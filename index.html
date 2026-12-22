@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Warmaster — Ejércitos y pizarra</title>
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<header>
+  <h1>⚔️ Warmaster</h1>
+  <p>Ejércitos y pizarra de batalla</p>
+  <nav>
+    <button id="tab-armies" class="tab active">Ejércitos</button>
+    <button id="tab-board" class="tab">Pizarra</button>
+  </nav>
+</header>
+
+<main>
+<!-- ============ EJÉRCITOS ============ -->
+<section id="view-armies">
+  <div class="card">
+    <h2>Nueva lista</h2>
+    <label>Nombre <input id="list-name" placeholder="Mi lista 2000 pts"></label>
+    <label>Ejército <select id="list-army"></select></label>
+    <label>Puntos objetivo <input id="list-target" type="number" value="2000" min="0" step="50"></label>
+    <p class="hint">Catálogo inicial editable en <code>data/armies.json</code> / <code>js/data.js</code>: ajústalo a tu reglamento; los puntos de ejemplo no se presentan como oficiales.</p>
+  </div>
+
+  <div class="card">
+    <h2>Unidades disponibles</h2>
+    <div id="catalog"></div>
+    <details>
+      <summary>Añadir unidad personalizada</summary>
+      <label>Nombre <input id="custom-name" placeholder="Unidad"></label>
+      <label>Tipo <input id="custom-type" placeholder="Infantería"></label>
+      <label>Puntos <input id="custom-points" type="number" value="50" min="0"></label>
+      <label>Mín. <input id="custom-min" type="number" value="0" min="0"></label>
+      <label>Máx. <input id="custom-max" type="number" value="0" min="0" title="0 = sin máximo"></label>
+      <button id="custom-add">Añadir al catálogo de esta lista</button>
+    </details>
+  </div>
+
+  <div class="card">
+    <h2>Mi lista <span id="list-total" class="badge">0 pts</span></h2>
+    <div id="list-warnings" class="warnings"></div>
+    <ul id="list-units" class="units"></ul>
+    <div class="row wrap">
+      <button id="list-save">💾 Guardar lista</button>
+      <button id="list-export">Exportar JSON</button>
+      <label class="filebtn">Importar JSON <input id="list-import" type="file" accept="application/json,.json" hidden></label>
+      <button id="list-to-board">Desplegar en pizarra →</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Listas guardadas</h2>
+    <ul id="saved-lists" class="units"></ul>
+  </div>
+</section>
+
+<!-- ============ PIZARRA ============ -->
+<section id="view-board" hidden>
+  <div class="card">
+    <h2>Pizarra de batalla</h2>
+    <div class="row wrap">
+      <label>Mesa
+        <select id="board-size">
+          <option value="180x120" selected>180 × 120 cm</option>
+          <option value="120x120">120 × 120 cm</option>
+          <option value="240x120">240 × 120 cm</option>
+          <option value="120x90">120 × 90 cm</option>
+        </select>
+      </label>
+      <label>Nombre <input id="board-name" placeholder="Batalla"></label>
+    </div>
+    <div class="row wrap tools">
+      <button data-tool="move" class="tool active">✋ Mover</button>
+      <button data-tool="measure" class="tool">📏 Medir</button>
+      <button id="add-unit">＋ Unidad</button>
+      <button id="add-terrain">＋ Escenografía</button>
+      <button id="board-save">💾 Guardar</button>
+      <button id="board-png">Exportar PNG</button>
+      <button id="board-clear">Vaciar</button>
+    </div>
+    <p class="hint">Arrastra con el dedo o el ratón. Toca una pieza para seleccionarla y girarla, duplicarla, cambiar su marcador o contar impactos. Con «Medir», toca dos puntos.</p>
+    <div id="board-wrap"><svg id="board" role="img" aria-label="Mesa de batalla a escala"></svg></div>
+    <div id="measure-readout" class="badge" hidden></div>
+  </div>
+
+  <div class="card" id="piece-panel" hidden>
+    <h2>Pieza seleccionada</h2>
+    <label>Nombre <input id="piece-label"></label>
+    <div class="row wrap">
+      <label>Bando
+        <select id="piece-side"><option value="a">Azul</option><option value="b">Rojo</option><option value="n">Neutral</option></select>
+      </label>
+      <label>Formación
+        <select id="piece-formation"><option value="line">Línea (3 peanas)</option><option value="column">Columna</option><option value="single">1 peana 40×20</option></select>
+      </label>
+      <label>Marcador
+        <select id="piece-status">
+          <option value="">Sin marcador</option><option>Desordenada</option><option>Huyendo</option>
+          <option>Confundida</option><option>En combate</option><option>Objetivo</option>
+        </select>
+      </label>
+    </div>
+    <div class="row wrap">
+      <button id="piece-rot-l">↺ 15°</button><button id="piece-rot-r">↻ 15°</button>
+      <button id="piece-rot-45">Girar 45°</button>
+      <button id="hits-minus">Impactos −</button><span id="hits-value" class="badge">0 impactos</span><button id="hits-plus">Impactos +</button>
+      <button id="piece-dup">Duplicar</button><button id="piece-del">Eliminar</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>🎲 Dados</h2>
+    <div class="row wrap">
+      <label>Dados <input id="dice-count" type="number" value="6" min="1" max="100"></label>
+      <label>Éxito con ≥ <input id="dice-target" type="number" value="4" min="2" max="6"></label>
+      <button id="dice-roll">Tirar</button>
+      <button data-dice="1">1 dado (orden)</button>
+      <button data-dice="6">6 dados</button>
+      <button data-dice="12">12 dados</button>
+    </div>
+    <div id="dice-result" class="dice"></div>
+    <h3>Historial</h3>
+    <ul id="dice-history" class="units"></ul>
+  </div>
+
+  <div class="card">
+    <h2>Pizarras guardadas</h2>
+    <ul id="saved-boards" class="units"></ul>
+  </div>
+</section>
+</main>
+<footer><small>Proyecto personal sin afiliación. Datos editables; consulta tu reglamento para valores oficiales.</small></footer>
+<script src="js/data.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
