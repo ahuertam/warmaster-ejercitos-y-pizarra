@@ -4,13 +4,19 @@ La versión actual permite llevar los bandos azul y rojo en el mismo dispositivo
 
 ## 1. Completar la partida local
 
+### Entregado en la versión local
+
+- Dados animados sobre la mesa, opción para omitir la animación y registro por partida.
+- Primer jugador, rondas, fases y paso de turno persistentes. Se activan los turnos con dos bandos.
+- Tiradas de mando de 2D6 para una unidad o brigada, con distancias, modificadores y avisos. Las excepciones se resuelven manualmente.
+- Deshacer y rehacer arrastres y rotaciones. Al cambiar de turno se conserva una copia de la mesa para recuperarla.
+- Bajas por peana o unidad, retorno de bajas, retirada del general, umbral de ruptura y cálculo básico de puntos de victoria. Las mejoras se anotan por coste.
+
+### Próximas entregas
+
 | Prioridad | Pendiente | Prueba de aceptación |
 | --- | --- | --- |
-| Alta | **Dados sobre la mesa**. Lanzar desde el panel, mostrar los dados rodando en una capa temporal, resaltar éxitos y conservar el resultado en el historial. Ofrecer movimiento reducido. | La animación termina con las mismas caras que muestra el historial. Se puede omitir sin cambiar la tirada. En red ambos ven el mismo resultado. |
-| Alta | **Pasar turno**. Mostrar el botón al desplegar el segundo ejército. Elegir quién empieza, distinguir fase y jugador activo y confirmar el cambio. | Con un bando no aparece. Al pasar azul → rojo → azul solo se incrementa una ronda. Recargar conserva la fase y el jugador. |
-| Alta | **Tiradas de mando**. Seleccionar una peana redonda de general, héroe o hechicero y una unidad o brigada. Mostrar distancia, Mando base, modificadores y valor final. Sumar 2D6 y registrar orden, fallo o pifia. Permitir correcciones por reglas de facción. | La comparación se hace con la suma y el valor modificado. Una tirada igual al valor final cumple el umbral. Identificar órdenes sucesivas y personajes con reglas especiales. Ver [Mando e iniciativa](https://warmaster.info/en/revolution/rules/command). |
-| Alta | **Deshacer y repetir movimientos**. Guardar una acción al soltar una pieza y una instantánea al cambiar de turno. | Un arrastre de 200 eventos se deshace con un toque. Deshacer un movimiento no vuelve a tirar los dados. |
-| Alta | **Bajas, ruptura y victoria**. Registrar peanas iniciales, retiradas y unidades destruidas, diferenciar una baja de borrar una ficha. Conservar puntos, mejoras asignadas y estado del general. | En el caso general, nueve unidades de tropa tienen umbral cinco. Una de tres peanas reducida a una suma media baja. Excluir personajes, contemplar excepciones de facción y avisar al perder al general. Ver [Final de la batalla](https://warmaster.info/en/revolution/rules/end-of-the-battle). |
+| Alta | **Excepciones y puntuación**. Asignar mejoras y objetos a la unidad concreta desde la lista, identificar tropas que no computan y registrar puntos de escenario. | Retirar una montura junto a su personaje contabiliza el coste solo una vez. Ajustar el escenario permite recalcular los puntos sin alterar el registro de bajas. |
 | Media | **Brigadas y peanas sueltas**. Selección múltiple, agrupar, separar apoyos y ofrecer una silueta de la posición anterior al arrastre. | Poder reformar una columna en línea sin perder la unidad, ver el recorrido de cada peana y cancelar. |
 | Media | **Escenario y arbitraje**. Bloquear terreno al terminar el despliegue. Añadir objetivos puntuables, zonas infranqueables, efectos con caducidad y notas por ronda. | Una medición no desplaza una colina. Al cambiar de fase se pueden revisar los efectos que terminan. |
 | Media | **Guardar fuera del navegador**. Exportar e importar toda la batalla en JSON versionado con validación y vista previa. | Cambiar de equipo y restaurar mesa, bandos, bajas e historial. Conservar la partida previa si falla la lectura. |

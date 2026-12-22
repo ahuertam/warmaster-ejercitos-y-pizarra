@@ -87,6 +87,18 @@
 
 <section id="view-board" hidden>
   <div class="card battlefield">
+    <div id="matchbar" class="row">
+      <button id="score-open" data-icon="flag">Partida</button>
+      <div id="turn-controls" class="row" hidden>
+        <strong id="active-side"></strong>
+        <select id="phase" aria-label="Fase de juego"></select>
+        <button id="pass-turn" data-icon="arrow">Pasar turno</button>
+      </div>
+      <div class="row right" id="moves">
+        <button id="undo" aria-label="Deshacer movimiento" title="Deshacer movimiento">↶</button>
+        <button id="redo" aria-label="Rehacer movimiento" title="Rehacer movimiento">↷</button>
+      </div>
+    </div>
     <div class="row wrap tools modes">
       <button data-tool="move" class="tool active" data-icon="move">Mover</button>
       <button data-tool="measure" class="tool" data-icon="ruler">Medir</button>
@@ -114,7 +126,7 @@
         <a href="https://warmaster.info/en/revolution/rules/movement#the-charge" target="_blank" rel="noopener">Regla de carga ↗</a>
       </div>
     </div>
-    <div class="row" id="guide"><span id="tool-help" role="status"></span><span id="measure-readout" class="badge" hidden></span><button id="reset-tool" hidden>Reiniciar</button></div>
+    <div class="row" id="guide"><span id="tool-help" role="status"></span><button id="order-open" data-icon="dice" hidden>Mando</button><span id="measure-readout" class="badge" hidden></span><button id="reset-tool" hidden>Reiniciar</button></div>
     <div class="row" id="quick" hidden>
       <strong id="quick-label"></strong>
       <button id="quick-left" aria-label="Girar 15 grados a la izquierda">↺ 15°</button>
@@ -179,13 +191,27 @@
         <select id="piece-formation"><option value="line">Línea</option><option value="column">Columna</option><option value="single">Peana suelta</option></select>
       </label>
       <label>Frente de peana<select id="piece-front"><option value="4">4 × 2 cm</option><option value="2">2 × 4 cm</option></select></label>
-      <label>Peanas<select id="piece-count"><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+      <label>Peanas en mesa<select id="piece-count"><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
       <label>Marcador
         <select id="piece-status">
           <option value="">Sin marcador</option><option>Desordenada</option><option>Huyendo</option>
           <option>Confundida</option><option>En combate</option><option>Objetivo</option>
         </select>
       </label>
+    </div>
+    <div id="unit-record" hidden>
+      <div class="row wrap">
+        <label id="role-field">Personaje<select id="role"><option>General</option><option>Héroe</option><option>Hechicero</option></select></label>
+        <label>Coste (pts)<input id="unit-points" type="number" min="0" max="99999"></label>
+        <label>Mejoras (pts)<input id="unit-extras" type="number" min="0" max="99999"></label>
+      </div>
+      <div class="row wrap">
+        <span id="stand-loss" class="hint"></span>
+        <button id="lose-stand">− Peana</button>
+        <button id="restore-stand">+ Peana</button>
+        <button id="casualty">Dar de baja</button>
+        <button id="order-piece" class="primary" data-icon="dice">Dar orden</button>
+      </div>
     </div>
     <div id="terrain-controls" hidden>
       <div class="row wrap">
@@ -235,10 +261,11 @@
       <label>Dados <input id="dice-count" type="number" value="6" min="1" max="100"></label>
       <label>Éxito con ≥ <input id="dice-target" type="number" value="4" min="2" max="6"></label>
       <button id="dice-roll">Tirar</button>
-      <button data-dice="1">1 dado (orden)</button>
+      <button data-dice="1">1 dado</button>
       <button data-dice="6">6 dados</button>
       <button data-dice="12">12 dados</button>
     </div>
+    <label class="inline"><input id="animate-roll" type="checkbox" checked> Animar tiradas</label>
     <div id="dice-result" class="dice"></div>
     <div class="row wrap"><h3>Historial</h3><button id="dice-clear">Limpiar historial</button></div>
     <ul id="dice-history" class="units"></ul>
@@ -272,12 +299,50 @@
   <p>Abre la web con Chrome o Edge desde HTTPS o localhost. En el menú del navegador, busca la opción de instalar esta página como aplicación. Espera a que se complete la primera carga para trabajar sin conexión.</p>
   <p>También puedes abrir el archivo index.html directamente con la carpeta de la app en tu PC. Cada origen y navegador tiene sus propias listas. Usa Exportar e Importar para trasladarlas.</p>
 </dialog>
+<dialog id="score-dialog">
+  <div class="heading"><h2 data-icon="flag">Partida</h2><button data-close aria-label="Cerrar" data-icon="close"></button></div>
+  <div class="row wrap">
+    <label>Primer bando<select id="starter"><option value="a">Azul</option><option value="b">Rojo</option></select></label>
+    <button id="restart">Reiniciar turnos</button>
+  </div>
+  <div id="score-results"></div>
+  <p class="hint">Las bajas cuentan para la ruptura. Los puntos de victoria incluyen el coste de las mejoras anotadas en cada pieza. Revisa las excepciones de facción y escenario.</p>
+  <h3>Unidades y personajes retirados</h3>
+  <ul id="fallen" class="units"></ul>
+  <button id="restore-turn" hidden>Recuperar mesa del inicio del turno</button>
+</dialog>
+<dialog id="order-dialog">
+  <div class="heading"><h2 data-icon="dice">Orden de mando</h2><button data-close aria-label="Cerrar" data-icon="close"></button></div>
+  <p id="leader-info"></p>
+  <div class="row">
+    <label>Mando base<input id="command-base" type="number" min="1" max="12" required></label>
+    <label>Ajuste manual<input id="modifier" type="number" min="-12" max="12" value="0" required></label>
+  </div>
+  <label class="inline"><input type="checkbox" id="dense"> Terreno denso</label>
+  <h3>Unidad o brigada de hasta cuatro</h3>
+  <div id="targets"></div>
+  <div id="calculation" aria-live="polite"></div>
+  <label id="override-label" class="inline" hidden><input type="checkbox" id="override"> Aplicar excepción y permitir tirada</label>
+  <div class="heading">
+    <a target="_blank" rel="noopener" href="https://warmaster.info/en/revolution/rules/command">Reglas de mando ↗</a>
+    <button id="command-roll" class="primary" data-icon="dice">Tirar 2D6</button>
+  </div>
+</dialog>
+<div id="roll-overlay" hidden>
+  <div id="roll-tray">
+    <div id="roll-faces" aria-hidden="true"></div>
+    <div id="roll-summary" role="status"></div>
+    <button id="finish-roll">Omitir animación</button>
+  </div>
+</div>
 <div id="toast" role="status" hidden></div>
 <script src="js/data.js"></script>
 <script src="js/rules.js"></script>
 <script src="js/icons.js"></script>
 <script src="js/geometry.js"></script>
+<script src="js/battle.js"></script>
 <script src="js/app.js"></script>
+<script src="js/match.js"></script>
 <script src="js/armies.js"></script>
 <script src="js/tools.js"></script>
 <script src="js/install.js"></script>

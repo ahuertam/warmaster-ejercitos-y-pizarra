@@ -1,0 +1,290 @@
+"use strict";
+
+const moves=battle.movements();
+const sideName=side=>battle.names[side]||"Neutral";
+const numeric=(id,low,high)=>Math.max(low,Math.min(high,Math.trunc(+$(id).value)||0));
+const opponent=side=>side==="a"?"b":"a";
+const scoringUnit=p=>p?.kind==="unit" && battle.sides.includes(p.side);
+
+function initMatch() {
+  moves.clear();
+  board.turn??=battle.firstTurn();
+  board.fallen??=[];
+  board.rolls??=store.get("wm-dice",[]).slice(0,50);
+  for(const p of board.pieces){
+    if(p.kind!=="unit")continue;
+    p.initial??=p.stands||3;
+    if(p.character && !["General","Héroe","Hechicero"].includes(p.tipo))p.tipo="Héroe";
+  }
+  hideRoll();
+  renderDice();
+}
+function resetMatch(starter="a") {
+  moves.clear();
+  board.turn=battle.firstTurn(starter);
+  delete board.checkpoint;
+}
+function turnPiece(p,angle) {
+  const before=moves.pose(p);
+  p.rot=angle%360;
+  geometry.constrain(p,board);
+  moves.record(p,before);
+  renderBoard();
+}
+function undo(redo=false) {
+  if(drag)return;
+  const piece=moves.apply(board,redo);
+  if(piece){
+    resetSelection();
+    selected=piece.id;
+    openPanel("piece",false);
+  }
+  renderBoard();
+}
+$("undo").onclick=()=>undo();
+$("redo").onclick=()=>undo(true);
+document.addEventListener("keydown",ev=>{
+  if($("view-board").hidden||document.querySelector("dialog[open]")||ev.target.matches("input,textarea,select"))return;
+  if((ev.ctrlKey||ev.metaKey)&&ev.key.toLowerCase()==="z"){
+    ev.preventDefault();undo(ev.shiftKey);
+  }
+});
+
+$("phase").innerHTML=battle.phases.map((name,i)=>`<option value="${i}">${name}</option>`).join("");
+$("phase").onchange=()=>{
+  board.turn.phase=+$("phase").value;
+  renderBoard();
+};
+$("pass-turn").onclick=()=>{
+  const next=battle.nextTurn(board.turn);
+  if(!confirm(`¿Pasar el turno al bando ${sideName(next.active)} en la ronda ${next.round}?`))return;
+  const {w,h,pieces,fallen}=board;
+  board.checkpoint=structuredClone({w,h,pieces,fallen});
+  board.turn=next;
+  moves.clear();
+  resetSelection();
+  renderBoard();
+};
+$("restore-turn").onclick=()=>{
+  if(!confirm("¿Restaurar las piezas y las bajas del inicio de este turno? Se conservarán las tiradas y órdenes."))return;
+  Object.assign(board,structuredClone(board.checkpoint));
+  $("board-size").value=board.w+"x"+board.h;
+  moves.clear();resetSelection();renderBoard();setZoom(1);
+  $("score-dialog").close();
+};
+
+function renderMatch() {
+  const turn=board.turn;
+  $("turn-controls").hidden=!battle.started(board);
+  $("score-open").classList.toggle("withdraw",battle.sides.some(side=>battle.score(board,side).withdraw));
+  $("active-side").textContent=`R${turn.round} · ${sideName(turn.active)}`;
+  $("active-side").dataset.side=turn.active;
+  $("phase").value=turn.phase;
+  $("undo").disabled=!moves.canUndo;
+  $("redo").disabled=!moves.canRedo;
+  const p=selPiece();
+  $("unit-record").hidden=!scoringUnit(p);
+  $("order-open").hidden=!(scoringUnit(p)&&p.character);
+  if(!scoringUnit(p))return;
+  p.initial??=p.stands||3;
+  $("unit-points").value=p.points||0;
+  $("unit-extras").value=p.extras||0;
+  $("role-field").hidden=$("order-piece").hidden=!p.character;
+  $("role").value=p.tipo;
+  $("lose-stand").hidden=$("restore-stand").hidden=!!p.character;
+  $("stand-loss").hidden=!!p.character;
+  $("stand-loss").textContent=(p.stands||3)+" de "+p.initial+" peanas";
+  $("lose-stand").disabled=(p.stands||3)<2;
+  $("restore-stand").disabled=(p.stands||3)>=p.initial;
+}
+$("role").onchange=e=>{selPiece().tipo=e.target.value;renderBoard()};
+for(const key of ["points","extras"]){
+  $("unit-"+key).onchange=()=>{
+    selPiece()[key]=numeric("unit-"+key,0,99999);
+    renderBoard();
+  };
+}
+function changeStands(delta) {
+  const p=selPiece();
+  p.stands=Math.min(p.initial,Math.max(1,(p.stands||3)+delta));
+  if(p.formation==="single")p.formation="line";
+  renderBoard();
+  warnLoss(p.side);
+}
+$("lose-stand").onclick=()=>changeStands(-1);
+$("restore-stand").onclick=()=>changeStands(1);
+$("casualty").onclick=()=>{
+  const p=selPiece();
+  board.fallen.push(p);
+  board.pieces=board.pieces.filter(x=>x!==p);
+  resetSelection();renderBoard();
+  if(!warnLoss(p.side))notify(`${p.label} · Baja registrada. Puedes recuperarla en Partida.`);
+};
+function warnLoss(side) {
+  const score=battle.score(board,side);
+  if(score.withdraw)notify(sideName(side)+(score.general?" · General caído":" · Punto de ruptura alcanzado")+" · Revisa Partida.");
+  return score.withdraw;
+}
+function renderScore() {
+  const turn=board.turn;
+  $("starter").value=turn.starter;
+  $("starter").disabled=!!(turn.passed||turn.orders.length);
+  $("restore-turn").hidden=!board.checkpoint;
+  const scores=Object.fromEntries(battle.sides.map(s=>[s,battle.score(board,s)]));
+  $("score-results").innerHTML=battle.sides.map(side=>{
+    const s=scores[side];
+    return `<div data-side="${side}"><strong>${sideName(side)}</strong>
+      <span>${s.lost} / ${s.threshold||"–"} bajas</span>
+      <b>${scores[opponent(side)].conceded} PV</b>
+      ${s.withdraw?`<small>${s.general?"General caído":"Ruptura"} · revisar retirada</small>`:""}</div>`;
+  }).join("");
+  $("fallen").innerHTML=board.fallen.map((p,i)=>`<li><span>${esc(p.label)} · ${sideName(p.side)}</span>
+    <button data-restore="${i}">Recuperar</button></li>`).join("")||"<li>Sin bajas completas.</li>";
+}
+$("score-open").onclick=()=>{renderScore();$("score-dialog").showModal()};
+$("starter").onchange=e=>{
+  resetMatch(e.target.value);renderBoard();renderScore();
+};
+$("restart").onclick=()=>{
+  if(!confirm("¿Reiniciar los turnos y las órdenes? Las bajas y las tiradas se conservarán."))return;
+  resetMatch(board.turn.starter);renderBoard();renderScore();
+};
+$("fallen").onclick=e=>{
+  const i=e.target.dataset.restore;if(i===undefined)return;
+  board.pieces.push(...board.fallen.splice(+i,1));renderScore();renderBoard();
+};
+
+// Se generan las caras una sola vez. La animación y el registro emplean la misma tirada.
+const dice=n=>Array.from({length:n},()=>1+Math.floor(Math.random()*6));
+const pips=["","5","19","159","1379","13579","134679"];
+const rotations=["","rotateY(0deg)","rotateX(90deg)","rotateY(90deg)","rotateY(-90deg)","rotateX(-90deg)","rotateY(180deg)"];
+function die(value,success,i) {
+  const faces=rotations.slice(1).map((rotation,j)=>`<span class="die-face" style="transform:${rotation} translateZ(calc(var(--size)/2))">
+    ${[1,2,3,4,5,6,7,8,9].map(n=>pips[j+1].includes(String(n))?"<b></b>":"<i></i>").join("")}</span>`).join("");
+  const stop=rotations[value].replace(/(-?\d+)deg/,(_,v)=>-Number(v)+"deg");
+  return `<span class="die ${success?"success":""}" data-value="${value}" style="--finish:${stop};--delay:${i%7*34}ms;--drift:${i%2?1:-1}">${faces}</span>`;
+}
+let rollTimer,settleTimer;
+$("animate-roll").checked=store.get("wm-animate",true);
+$("animate-roll").onchange=()=>store.set("wm-animate",$("animate-roll").checked);
+function hideRoll() {
+  clearTimeout(rollTimer);clearTimeout(settleTimer);
+  $("roll-overlay").hidden=true;
+  $("roll-faces").replaceChildren();
+}
+function settleRoll() {
+  clearTimeout(settleTimer);
+  $("roll-overlay").classList.remove("rolling");
+  $("finish-roll").textContent="Cerrar";
+}
+$("finish-roll").onclick=()=>{
+  if($("roll-overlay").classList.contains("rolling"))settleRoll();
+  else hideRoll();
+};
+function describeRoll(d) {
+  if(d.order)return `${d.actor} · ${d.sum} frente a ${d.objetivo} · ${d.result}`;
+  return `${d.exitos}/${d.dados.length} éxitos (≥${d.objetivo})`;
+}
+function displayRoll(d) {
+  hideRoll();
+  const layer=$("roll-overlay");
+  $("dock").classList.remove("open");
+  const animate=$("animate-roll").checked&&!matchMedia("(prefers-reduced-motion: reduce)").matches;
+  $("roll-faces").innerHTML=d.dados.map((value,i)=>die(value,d.order?d.success:value>=d.objetivo,i)).join("");
+  $("roll-faces").classList.toggle("many",d.dados.length>12);
+  $("roll-summary").textContent=describeRoll(d);
+  layer.classList.toggle("rolling",animate);
+  layer.hidden=false;
+  $("finish-roll").textContent=animate?"Omitir animación":"Cerrar";
+  if(animate)settleTimer=setTimeout(settleRoll,1050);
+  rollTimer=setTimeout(hideRoll,animate?5000:4000);
+}
+function renderDice() {
+  const latest=board.rolls[0];
+  $("dice-result").textContent=latest?describeRoll(latest):"";
+  $("dice-history").innerHTML=board.rolls.slice(0,20).map(d=>`<li><span>${esc(d.cuando)}
+    ${d.context?esc(" · "+d.context):""} · ${esc(d.dados.join(" "))}
+    <strong>${esc(describeRoll(d))}</strong>${d.note?`<small>${esc(d.note)}</small>`:""}</span></li>`).join("")
+    ||"<li>Sin tiradas todavía.</li>";
+}
+function recordRoll(roll) {
+  const t=board.turn;
+  const d={...roll,cuando:new Date().toLocaleTimeString("es-ES"),
+    context:battle.started(board)?`R${t.round} · ${sideName(t.active)} · ${battle.phases[t.phase]}`:""};
+  board.rolls.unshift(d);
+  board.rolls=board.rolls.slice(0,50);
+  store.set("wm-board-current",board);
+  renderDice();displayRoll(d);
+}
+function roll(n) {
+  const objetivo=numeric("dice-target",2,6);
+  $("dice-count").value=n;$("dice-target").value=objetivo;
+  const dados=dice(n);
+  recordRoll({dados,objetivo,exitos:dados.filter(v=>v>=objetivo).length});
+}
+$("dice-clear").onclick=()=>{
+  if(!board.rolls.length||!confirm("¿Limpiar el historial de esta mesa? Las órdenes seguirán contando."))return;
+  board.rolls=[];hideRoll();store.set("wm-board-current",board);renderDice();
+};
+$("dice-roll").onclick=()=>roll(numeric("dice-count",1,100));
+document.querySelectorAll("[data-dice]").forEach(b=>b.onclick=()=>roll(+b.dataset.dice));
+
+// Órdenes individuales o de brigada. Las excepciones requieren intervención explícita.
+function openOrder() {
+  const p=selPiece();
+  const limit=battle.range(p.tipo);
+  $("leader-info").textContent=`${p.label} · ${sideName(p.side)} · ${limit===Infinity?"Toda la mesa":limit+" cm"}`;
+  $("command-base").value=Number(p.mando)||"";
+  $("modifier").value=0;
+  $("dense").checked=$("override").checked=false;
+  $("targets").innerHTML=battle.troops(board,p.side).filter(t=>!t.character).map((t,i)=>{
+    const d=battle.commandDistance(geometry,p,t);
+    return `<label class="inline"><input type="checkbox" value="${esc(t.id)}">${i+1}. ${esc(t.label)}
+      <small class="right">X ${Math.round(t.x)} · Y ${Math.round(t.y)} · ${cm(d)}</small></label>`;
+  }).join("")||"<p>No hay tropas de este bando en la mesa.</p>";
+  updateOrder();$("order-dialog").showModal();
+}
+$("order-piece").onclick=$("order-open").onclick=openOrder;
+function updateOrder() {
+  const leader=selPiece();
+  const ids=Array.from($("targets").querySelectorAll(":checked"),el=>el.value);
+  const targets=board.pieces.filter(t=>ids.includes(t.id));
+  $("command-roll").disabled=true;
+  $("override-label").hidden=true;
+  if(!targets.length||targets.length>4||!$("command-base").validity.valid||!$("modifier").validity.valid){
+    $("calculation").textContent="Indica un mando válido y selecciona de una a cuatro unidades.";
+    return;
+  }
+  const spec=battle.order(geometry,board,leader,targets,{
+    base:+$("command-base").value,adjustment:+$("modifier").value,dense:$("dense").checked
+  });
+  const penalty=n=>n?" (−"+n+")":"";
+  const breakdown=[`Distancia ${cm(spec.distance)}${penalty(spec.penalty)}`,`Orden ${spec.repeats+1}${penalty(spec.repeats)}`,
+    spec.casualties?"Bajas −"+spec.casualties:"",spec.nearby?"Enemigo cercano −1":"",spec.dense?"Terreno −1":"",
+    spec.adjustment?"Ajuste "+spec.adjustment:""].filter(Boolean).join(" · ");
+  $("calculation").innerHTML=`<strong>2D6 ≤ ${spec.total}</strong><p>${breakdown}</p>
+    <span class="warn">${esc(spec.warnings.join(" "))}</span>`;
+  $("override-label").hidden=!spec.warnings.length;
+  $("command-roll").disabled=!!spec.warnings.length&&!$("override").checked;
+  return {leader,targets,spec,breakdown};
+}
+$("order-dialog").oninput=e=>{
+  if(e.target!==$("override"))$("override").checked=false;
+  updateOrder();
+};
+$("command-roll").onclick=()=>{
+  const request=updateOrder();
+  if(!request||$("command-roll").disabled)return;
+  const {leader,targets,spec,breakdown}=request;
+  const dados=dice(2);
+  const outcome=battle.resolve(dados,spec.total,leader.tipo,spec.repeats);
+  board.turn.orders.push({leader:leader.id,units:targets.map(t=>t.id),side:leader.side,
+    general:leader.tipo==="General",success:outcome.success});
+  leader.mando=String(spec.base);
+  const note=[targets.map(t=>t.label+" ("+Math.round(t.x)+", "+Math.round(t.y)+")").join(", "),"Mando "+spec.base,breakdown,
+    spec.warnings.length?"Excepción · "+spec.warnings.join(" "):""].filter(Boolean).join(" · ");
+  $("order-dialog").close();
+  renderBoard(false);
+  recordRoll({order:true,actor:leader.label,note,dados,objetivo:spec.total,...outcome});
+};
+initMatch();

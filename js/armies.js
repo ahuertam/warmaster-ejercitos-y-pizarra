@@ -213,7 +213,7 @@ function deploy(side) {
   const units=current.unidades.flatMap(u=>{
     const profile=profiles.find(p=>p.nombre===u.nombre&&p.tipo===u.tipo&&p.puntos===u.puntos);
     if(profile&&(rules.group(profile)==="Mejoras"||profile.en==="Fenbeast"))return [];
-    return Array(u.cantidad).fill({label:u.nombre,...boardProfile(profile),army:rules.army(current)?.slug});
+    return Array(u.cantidad).fill({label:u.nombre,points:u.puntos,initial:profile?.peanas||3,...boardProfile(profile),army:rules.army(current)?.slug});
   });
   if(!units.length)return notify("Añade alguna unidad que se pueda desplegar.");
   const columns=Math.floor(board.w/14),rows=Math.ceil(units.length/columns);
@@ -225,7 +225,11 @@ function deploy(side) {
     const x=board.w/2+(i%columns-(used-1)/2)*board.w/columns,dy=Math.min(8,board.h/2-rows*step+step/2)+row*step;
     return mkPiece({...u,side,x,rot:side==="a"?0:180,y:side==="a"?board.h-dy:dy});
   });
+  if((board.turn.passed||board.turn.orders.length||board.fallen.length)&&
+    !confirm("Al desplegar se reiniciarán los turnos y las bajas del bando elegido. ¿Continuar?"))return;
+  board.fallen=board.fallen.filter(p=>p.side!==side);
   board.pieces=board.pieces.filter(p=>p.kind!=="unit"||p.side!==side).concat(pieces);
+  resetMatch();
   resetSelection();show("board");renderBoard();setZoom(1);notify(countText(units.length)+" en la pizarra.");
 }
 $("blue").onclick=()=>deploy("a");

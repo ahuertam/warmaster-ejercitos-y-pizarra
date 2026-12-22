@@ -21,3 +21,10 @@ Los casos se eligieron para detectar decisiones de juego erróneas, pérdida de 
 - La visibilidad usa muestras en los bordes. Un hueco muy estrecho puede requerir la selección manual. El aviso de terreno usa su rectángulo envolvente. Faltan rutas alternativas, cargas de apoyo, maximización de contacto y comprobación del resto de peanas.
 - Los hechizos usan el punto elegido o el centro del lanzador. Las plantillas muestran geometría y candidatos. Hay que resolver manualmente línea de visión, elegibilidad, obstáculos, tirada, duración y efecto. El alcance de un bosque elíptico se aproxima con 96 segmentos.
 - Pruebas locales en Chromium y emulación táctil. Quedan por comprobar dispositivos físicos, instalación en Windows, Safari y el despliegue remoto. La sincronización entre dispositivos está en [el plan](PLAN.md).
+
+## Comprobaciones de la partida local
+
+- Empezar con rojo y pasar cuatro veces. La ronda final es la tercera. Volver a abrir la app conserva la fase y el jugador.
+- Probar objetivos a 20, 40 y 60 cm y justo fuera del límite. La distancia parte del borde de la peana redonda. Con dos unidades de brigada afectadas por un mismo modificador se aplica una sola penalización. El jugador verifica el terreno, la composición al inicio de fase, las reglas de facción y la tabla de pifias.
+- Interrumpir la animación y activar movimiento reducido. Las caras coinciden con la tirada guardada. Un arrastre genera un solo movimiento reversible y no afecta a dados, impactos ni órdenes.
+- Retirar un general, reducir una unidad de tres peanas a una y recuperar una baja. El marcador usa la regla general de ruptura y redondea la media puntuación hacia arriba al múltiplo de cinco. El umbral usa las tropas desplegadas y retiradas. Añadir o borrar piezas durante la partida puede cambiarlo. Usar «Dar de baja» para las pérdidas de juego.
