@@ -1,0 +1,25 @@
+empire|Imperio|Alabarderos|Arcabuceros|Ballesteros|Flagelantes|Hostigadores|Caballeros|Pistoleros|Cañón de salvas|Cañón|Tanque de vapor|General|Héroe|Hechicero|Grifo|Altar de guerra
+tomb-kings|Reyes Funerarios|Esqueletos|Arqueros esqueleto|Caballería esqueleto|Carros de esqueletos|Buitres|Gigante de hueso|Esfinge|Lanzacráneos|Lanzahuesos|Rey funerario|Sacerdote funerario|Dragón zombi|Carro funerario
+chaos|Guerreros del Caos|Guerreros del Caos|Bárbaros del Caos|Ogros|Trolls|Jinetes bárbaros|Caballeros del Caos|Mastines del Caos|Carros del Caos|Arpías|Dragones ogro|Engendro del Caos|General|Héroe|Hechicero|Dragón del Caos|Carro
+orcs|Orcos y Goblins|Guerreros orcos|Orcos negros|Goblins|Trolls|Ogros|Jinetes de jabalí|Jinetes de lobo|Carros de lobos|Gigante|Lanzapiedros|General orco|Héroe orco|Chamán orco|Héroe goblin|Chamán goblin|Serpiente alada|Carro
+high-elves|Altos Elfos|Lanceros|Arqueros|Yelmos plateados|Guardianes de Ellyrion|Carros|Águilas gigantes|Jinete de dragón|Lanzavirotes élfico|General|Héroe|Mago|Águila gigante|Dragón|Carro
+dwarfs|Enanos|Guerreros|Mineros|Arcabuceros|Montaraces|Matatrolls|Cañón|Cañón lanzallamas|Girocóptero|General|Héroe|Herrero rúnico|Yunque
+skaven|Skaven|Guerreros de clan|Alimañas|Jezzails|Monjes de plaga|Enjambres de ratas|Corredores de alcantarillas|Ratas ogro|Cañón de disformidad|Rueda de la muerte|Campana gritona|Vidente gris|Héroe|Brujo|Guardaespaldas rata ogro
+lizardmen|Hombres Lagarto|Eslizones|Saurios|Guardia del templo|Salamandras|Króxigors|Jinetes de gélido|Terradones|Estegadón|Mago slann en palanquín|Héroe saurio|Héroe eslizón|Chamán eslizón|Estegadón de monta|Carnosaurio
+bretonnia|Bretonia|Arqueros|Hombres de armas|Campesinos|Escuderos|Caballeros|Caballeros del Grial|Caballeros de pegaso|Trabuquete|General|Héroe|Hechicera|Unicornio|Pegaso|Hipogrifo|Relicario del Grial
+kislev|Kislev|Lanceros alados|Arqueros a caballo|Cosacos|Arqueros|Guardia roja|Hacheros|Osos|Carro de guerra|General|Héroe|Chamán|Oso|Yozhin|Zarina
+dark-elves|Elfos Oscuros|Lanceros|Ballesteros|Elfas brujas|Jinetes oscuros|Caballeros gélidos|Arpías|Hidra de guerra|Lanzavirotes élfico|General|Héroe|Hechicera|Mantícora|Carro|Caldero de sangre
+daemons|Demonios del Caos|Hordas demoníacas|Enjambre demoníaco|Caballería demoníaca|Mastines demoníacos|Carros demoníacos|Bestias demoníacas|Demonios voladores|Gran demonio|Príncipe demonio|Señor demonio|Hechicero demoníaco|Alas demoníacas|Favor de los dioses|Carro|Poderes mágicos
+vampire-counts|Condes Vampiro|Esqueletos|Zombis|Necrófagos|Guardia de los túmulos|Hueste espectral|Caballeros negros|Lobos espectrales|Murciélagos vampiro|Señor vampiro|Vampiro|Nigromante|Pesadilla alada|Carruaje negro
+araby|Arabia|Lanceros|Arqueros|Guardias|Caballeros|Jinetes del desierto|Jinetes de camello|Alfombras mágicas|Elefantes|General|Héroe|Hechicero|Alfombra voladora|Elefante|Genio
+dogs-of-war|Mercenarios|Piqueros|Ballesteros|Arcabuceros|Espadachines|Ogros|Enanos|Bárbaros|Caballería ligera|Caballeros|Cañones a caballo|Gigante|Hombres pájaro|General|Héroe|Pagador|Hechicero|Grifo|Carro del pagador
+ogre-kingdoms|Reinos Ogros|Ogros toro|Sueltafuegos|Tripasduras|Yethis|Gnoblars|Matarifes voraces|Jinetes de rinobuey|Dientes de sable|Gigante esclavo|Lanzachatarra|Déspota|Matón|Carnicero|Rinobuey
+albion|Albión|Guerreros|Honderos|Ogros|Loberos|Jinetes|Carros|Gigante|Águilas gigantes|Bestia del pantano|General|Héroe|Druida|Águila gigante|Carro
+goblins|Goblins|Goblins|Rebaño de garrapatos|Trolls|Jinetes de lobo|Carros de lobos|Vagoneta de ataque|Gigante|Lanzagoblins|Lanzapinchoz|Kaudillo goblin|Héroe goblin|Chamán goblin|Carro de lobos|Serpiente alada
+witch-hunters|Cazadores de Brujas|Fanáticos|Alabarderos|Ballesteros|Arcabuceros|Flagelantes|Mastines|Caballeros|Pistoleros|Cañón|General|Héroe|Sacerdote guerrero|Altar de guerra
+chaos-dwarfs|Enanos del Caos|Enanos del Caos|Trabuqueros|Hobgoblins|Orcos negros|Esclavos orcos|Hobgoblins en lobo|Centauros toro|Cañón estremecedor|Cohete de muerte|Lanzavirotes|General|Héroe|Hechicero|Gran tauro|Lammasu|Señor hechicero
+wood-elves|Elfos Silvanos|Guardia del bosque|Guardia eterna|Bailarines guerreros|Forestales|Dríades|Arbóreos|Jinetes del bosque|Jinetes salvajes|Jinetes de halcón|Hombre árbol|General|Noble|Hombre árbol ancestral|Espectro de las ramas|Tejehechizos|Gran ciervo|Unicornio|Halcón|Dragón del bosque
+beastmen|Hombres Bestia|Gors|Ungors|Bestigors|Minotauros|Centigors|Mastines del Caos|Carros de tuskgors|Dragones ogro|Engendro del Caos|Shaggoth|Señor de las bestias|Minotauro de condenación|Beligor|Chamán del rebaño|Carro de tuskgors
+norse|Norsca|Guerreros libres|Huscarles|Cazadores|Berserkers|Ulfwerener|Jinetes de la guardia|Gigante de tormenta|Mamut de guerra|Valquirias|Jarl|Héroe|Chamán|Licántropo|Cuerno resonante
+cathay|Catai|Abanderados|Ballesteros|Arcabuceros|Guerreros de terracota|Comehombres|Carros|Caballería imperial|Caballería hu|Lanzacohetes|Arcos triples|General|Héroe|Hechicero|Carro|Dragón celestial|Tigre|Qilin
+nippon|Nippon|Ashigaru|Arqueros ashigaru|Ashigaru con teppo|Samuráis|Mikata (ronin y monjes)|Ninjas|Oni|Caballería samurái|Komainu|Tengu|Shogun|Daimyo|Shugenja|Tatsu|Santuario

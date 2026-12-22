@@ -1,55 +1,36 @@
-# Warmaster — Ejércitos y pizarra
+# Warmaster · Ejércitos y pizarra
 
-App web autónoma (HTML/CSS/JavaScript, **sin dependencias ni build**) con solo dos cosas:
+Herramienta independiente para construir listas y jugar con dos bandos en una mesa a escala. Funciona con HTML, CSS y JavaScript, sin compilación. El estado se guarda en el navegador. La conexión entre dos dispositivos está en [el plan de mejora](docs/PLAN.md).
 
-1. **Creador de ejércitos/listas**: elige ejército, añade unidades con puntos, avisos de mínimos/máximos y de puntos objetivo, guarda listas en el navegador (`localStorage`) y exporta/importa listas en JSON. Puedes añadir unidades personalizadas y desplegar una lista directamente en la pizarra.
-2. **Pizarra de batalla a escala**: mesa de 180×120 cm (y otros tamaños), rejilla de 10 cm, zonas de despliegue, unidades como rectángulos proporcionales a peanas de 40×20 mm (línea de 3 peanas, columna o peana suelta) que se arrastran y giran con dedo o ratón, escenografía (bosque, colina, edificio, río, muro u otro) con **forma** (elipse, rectángulo o irregular), **tamaño en cm** (deslizadores y botones +/−) y **color** (paleta o color personalizado) editables al tocarla, marcadores de estado (desordenada, huyendo, confundida, en combate, objetivo) y contador de impactos, regla para medir en cm tocando dos puntos, tirador de dados d6 con objetivo de éxito, historial y botón para limpiarlo, guardado de pizarras en `localStorage` y exportación a PNG. Pensada para móvil.
+## Abrir e instalar
 
-> Es código nuevo y equivalente en funcionalidad, escrito para poder leerlo, copiarlo y seguirlo por tu cuenta. No es una copia del código interno de ningún espacio de Muse, y no tiene afiliación con los titulares de Warmaster/Warhammer.
+- **PC sin servidor**. Abre `index.html` con las carpetas `assets`, `css` y `js` en su sitio. El catálogo está incluido.
+- **Web local**. Desde la raíz, ejecuta `python3 -m http.server 8000` y abre [localhost](http://localhost:8000/).
+- **GitHub Pages**. El proyecto admite la publicación de la raíz de la rama `main` en [la ruta del repositorio](https://ahuertam.github.io/warmaster-ejercitos-y-pizarra/). Los recursos, el manifiesto y el alcance del servicio de caché usan rutas relativas. No se necesita un servidor de aplicación.
+- **Instalación en PC**. Abre la versión HTTPS o localhost con Chrome o Edge. Pulsa el icono del monitor o usa la opción de instalación del navegador. La primera carga completa guarda los archivos para el modo sin conexión. Para publicar cambios en estos archivos, actualiza el identificador de versión en `sw.js` y su lista de recursos. Cierra las ventanas de la versión anterior para activar la actualización.
 
-## Ejecutarlo
+## Preparar los ejércitos
 
-- **Local, sin servidor**: abre `index.html` en el navegador. Funciona porque el catálogo va también en `js/data.js` (los navegadores bloquean `fetch` de JSON desde `file://`).
-- **Con servidor local** (opcional): `python3 -m http.server 8000` y abre `http://localhost:8000`.
-- **GitHub Pages**: en el repo, *Settings → Pages → Build and deployment → Deploy from a branch*, rama `main`, carpeta `/ (root)`. La app quedará en `https://ahuertam.github.io/warmaster-ejercitos-y-pizarra/`.
+Pulsa el nombre del ejército en la cabecera. Ajusta el objetivo, busca por nombre en español o inglés y usa **Añadir mínimos** o los botones **+**. La pestaña Renombre muestra los aliados admitidos por la tabla de la facción. Las fichas incluyen ataques, impactos, armadura, mando, peanas, límites ajustados y puntos. En móvil se despliegan con **Perfil**.
 
-## Estructura
+Los 25 ejércitos, 369 perfiles, 24 regimientos de renombre y los datos de magia se basan en [Warmaster Revolution Armies 2.26](https://warmaster.info/en/revolution/armies/). Las traducciones son propias. El editor ajusta los límites por millares completos, mantiene los cupos absolutos y requiere un general incluso en partidas pequeñas. Para menos de 1000 puntos se eliminan los restantes mínimos y se usan los máximos de 1000. El objetivo cero desactiva el aviso de presupuesto. Consulta [Selección de ejército](https://warmaster.info/en/revolution/armies/picking-the-army) y [contratación de aliados](https://warmaster.info/en/revolution/armies/regiments-of-renown) al revisar las reglas especiales.
 
-```
-index.html        Estructura y pantallas (Ejércitos / Pizarra)
-css/styles.css    Estilos, tema oscuro, táctil (botones ≥44 px)
-js/data.js        Catálogo de ejércitos (espejo de data/armies.json)
-js/app.js         Toda la lógica: listas, pizarra SVG, dados, PNG
-data/armies.json  Catálogo editable en JSON
-README.md         Este archivo
-```
+**Guardar lista** crea o actualiza la lista abierta. **Nueva lista** permite empezar otra. El JSON conserva las unidades propias. La importación admite archivos de hasta 1 MB, 100 perfiles propios y 500 unidades en total. Las listas antiguas conservan los costes y señalan las diferencias. Los datos se guardan por navegador y origen. Exporta las listas antes de cambiar de dispositivo, de dirección o de borrar los datos del navegador.
 
-## Cómo está montado
+## Jugar en la pizarra
 
-- **Sin framework**: dos secciones en `index.html` que se muestran/ocultan con las pestañas; `js/app.js` renderiza listas y pizarra reescribiendo el HTML/SVG en cada cambio (suficiente para este tamaño y muy fácil de seguir).
-- **Pizarra en SVG con unidades = centímetros**: el `viewBox` es `0 0 ancho alto` de la mesa, así que una peana de 40×20 mm mide literalmente `4×2` unidades. Arrastrar usa *Pointer Events* (mismo código para ratón y dedo) convirtiendo píxeles a cm según el tamaño en pantalla; girar es `rotate(grados)` sobre el grupo SVG. Medir guarda dos puntos y usa `Math.hypot` para la distancia en cm.
-- **Exportar PNG sin librerías**: se redibuja el mismo estado en un `<canvas>` (escala 8 px/cm) y se descarga con `toDataURL`.
-- **Persistencia**: `localStorage` con claves `wm-lists` (listas), `wm-boards` (pizarras guardadas), `wm-board-current` (autoguardado de la pizarra abierta) y `wm-dice` (historial). Ojo: es por navegador/dispositivo; para mover listas entre aparatos usa exportar/importar JSON.
+1. Pulsa **Desplegar**, elige azul o rojo y repite con la segunda lista. Se sustituye únicamente la tropa del bando elegido. Los personajes se muestran sobre peanas de 25 mm de diámetro. Los apoyos, las monturas y las mejoras se gestionan manualmente.
+2. En **Mesa** cambia el tamaño, añade terreno, fichas independientes o reglas de 1, 5, 10, 15, 20 y 30 cm. La cuadrícula representa 10 cm. Usa **Mover** para arrastrar. En **Pieza** puedes ajustar los grados, la formación, las peanas, los impactos y los marcadores. Para retirar una ficha o regla selecciónala y pulsa **Quitar**, Supr o Retroceso.
+3. Acerca o aleja con **+** y **−**. Pulsa el porcentaje para volver al 100 %. Arrastra el fondo para recorrer la mesa ampliada. Usa **Medir** con dos toques para leer una distancia en centímetros.
+4. En **Hechizos** selecciona el ejército y el hechizo. Toca al lanzador o el origen y luego el objetivo o dirección. Si seleccionas primero un personaje desplegado, se usa su ejército. Un círculo discontinuo delimita el alcance y uno relleno representa un área. Los rayos se prolongan hasta su alcance. Para Furia del bosque toca el bosque. Enanos y Nippon tienen antimagia y una habilidad de su mejora. Consulta [Magia](https://warmaster.info/en/revolution/rules/magic) y el enlace específico de cada plantilla.
+5. En **Cargas** toca atacante y defensor. Ajusta paso, visión y, si procede, peana objetivo. El triángulo marca el frente. Las diagonales parten de las esquinas de la peana enemiga. La línea discontinua indica el desplazamiento al contacto central y la celeste una visual posible. El ángulo se mide desde el frente de la peana atacante hacia el centro de la defensora. La ayuda estima la primera peana. Comprueba los obstáculos, las excepciones y la formación final en [Movimiento](https://warmaster.info/en/revolution/rules/movement) y [Visibilidad](https://warmaster.info/en/revolution/rules/game-values).
+6. Abre **Dados** para tirar y **Archivo** para guardar, cargar o exportar la mesa como PNG. En móvil los paneles se abren desde la barra superior. En PC están al lado de la mesa.
 
-## Modelo de datos
+## Mantenimiento y pruebas
 
-Catálogo (`data/armies.json` y su espejo `js/data.js`):
+- `python3 -B scripts/catalogo.py` requiere Python 3.10 o posterior. Lee las tablas de la fuente y regenera `data/armies.json` y `js/data.js`. Admite como argumento una carpeta con las páginas descargadas en archivos como `empire.html`. Si cambia el orden de los perfiles, revisa `scripts/nombres.txt`. Al cambiar de edición revisa también las formas en `scripts/hechizos.py`, las excepciones y la versión.
+- `node --test tests/*.test.js` ejecuta las pruebas de catálogo, listas y geometría sin dependencias externas.
+- `node tests/browser.cjs` ejecuta la prueba opcional con Playwright y Chromium instalados. Admite `CHROMIUM_PATH` para indicar otro ejecutable de Chromium. Usa un servidor temporal en la interfaz local y un perfil efímero.
+- [Revisión funcional y límites](docs/REVISION.md) · [Plan de partida y colaboración en tiempo real](docs/PLAN.md) · [Ilustración de cabecera](docs/arte.md).
 
-```json
-{ "ejercitos": [ { "nombre": "Imperio", "unidades": [
-  { "nombre": "Infantería", "tipo": "Infantería", "puntos": 60, "min": 2, "max": 0 }
-]}]}
-```
-
-`min`/`max` a `0` = sin límite. Lista guardada: `{id, nombre, ejercito, objetivo, unidades:[{nombre,tipo,puntos,cantidad}]}`.
-Pieza de pizarra: `{id, kind:"unit"|"terrain", label, side:"a"|"b"|"n", x, y, rot, formation:"line"|"column"|"single", status, hits, w, h, terrain, shape:"ellipse"|"rect"|"blob", color:"#rrggbb"|null, blob:[radios]|null}` con `x/y` en cm desde la esquina superior izquierda de la mesa. En escenografía, `w/h` son su ancho/alto en cm, `color:null` usa el color por defecto del tipo y `blob` guarda los radios relativos del contorno irregular para que no cambie al redibujar. Las pizarras guardadas antes de estos campos se completan con valores por defecto al cargarlas.
-
-## Ampliar el catálogo
-
-El catálogo incluido trae los 23 ejércitos con una plantilla inicial de unidades y **puntos de ejemplo, no oficiales**. Para poner los valores de tu reglamento («Warmaster 2.0 Beta ESP»): edita `data/armies.json` **y** refleja el mismo contenido en `js/data.js` (es el mismo JSON asignado a `window.WARMASTER_DATA`), o cambia `app.js` para cargar el JSON con `fetch` si solo lo vas a usar con servidor/Pages. Añade o quita unidades libremente; la interfaz se genera desde los datos.
-
-## Ideas para seguir
-
-- Instantáneas por turno, flechas de movimiento, zoom de la mesa.
-- Cargar el catálogo completo desde `data/armies.json` con `fetch` y un editor de catálogo en la propia app.
-- Compartir listas/pizarras por enlace codificando el JSON en la URL.
+Proyecto personal sin afiliación con los titulares del juego. La app incluye estadísticas, nombres y referencias. El reglamento completo se consulta en la fuente.

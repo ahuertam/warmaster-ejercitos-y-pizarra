@@ -1,0 +1,233 @@
+"use strict";
+
+let origin=null, aim=null, attacker=null, enemy=null;
+const spellArmy=()=>DATA.ejercitos.find(a=>a.slug===$("spell-army").value);
+const activeSpell=()=>spellArmy().hechizos[+$("spell-name").value];
+const cm=n=>n.toFixed(1)+" cm";
+const point=p=>p.x+","+p.y;
+const polygon=(points,color)=>`<polygon points="${points.map(point).join(" ")}" fill="${color}" fill-opacity=".12" stroke="${color}" stroke-width=".34"/>`;
+const line=(a,b,color,width=.32)=>`<path d="M${point(a)} L${point(b)}" stroke="${color}" stroke-width="${width}"/>`;
+const dot=p=>`<circle cx="${p.x}" cy="${p.y}" r=".85" stroke="white" fill="#6a4282" stroke-width=".3"/>`;
+const ring=(o,r,filled=false)=>`<circle cx="${o.x}" cy="${o.y}" r="${r}" fill="#bba0ff" fill-opacity="${filled?.23:0}" stroke="#ecd5ff" stroke-width=".4" stroke-dasharray="${filled?"none":"1.4 1"}"/>`;
+
+$("spell-army").innerHTML=DATA.ejercitos.map(a=>`<option value="${a.slug}">${esc(a.nombre)}</option>`).join("");
+function loadSpells(slug) {
+  $("spell-army").value=slug;
+  $("spell-name").innerHTML=spellArmy().hechizos.map((s,i)=>`<option value="${i}">${esc(s.nombre)} · ${s.tirada}</option>`).join("");
+}
+$("spell-army").onchange=()=>{loadSpells($("spell-army").value);resetSelection("spell");renderBoard(false)};
+$("spell-name").onchange=()=>{aim=null;renderBoard(false)};
+for(const id of ["pace","sight","defender"])$(id).oninput=()=>renderBoard(false);
+$("pace").onchange=()=>{$("pace").value=pace();renderBoard(false)};
+const pace=()=>Math.min(200,Math.max(1,+$("pace").value||1));
+let zoom=1;
+function setZoom(next) {
+  const wrap=$("board-wrap"),svg=$("board");
+  const piece=selPiece();
+  const x=piece?piece.x/board.w:(wrap.scrollLeft+wrap.clientWidth/2)/svg.clientWidth;
+  const y=piece?piece.y/board.h:(wrap.scrollTop+wrap.clientHeight/2)/svg.clientHeight;
+  zoom=Math.min(6,Math.max(1,next));
+  svg.style.width=zoom*100+"%";
+  $("zoom-out").disabled=zoom===1;
+  $("zoom-in").disabled=zoom===6;
+  $("fit").textContent=zoom*100+" %";
+  if(tool==="move")renderBoard(false);
+  wrap.scrollTo(svg.clientWidth*x-wrap.clientWidth/2,svg.clientHeight*y-wrap.clientHeight/2);
+}
+$("zoom-out").disabled=true;
+$("zoom-in").onclick=()=>setZoom(zoom+.5);
+$("zoom-out").onclick=()=>setZoom(zoom-.5);
+$("fit").onclick=()=>setZoom(1);
+function addAccessory(options) {
+  const wrap=$("board-wrap"),svg=$("board");
+  const x=(wrap.scrollLeft+wrap.clientWidth/2)*board.w/svg.clientWidth;
+  const y=(wrap.scrollTop+wrap.clientHeight/2)*board.h/svg.clientHeight;
+  resetSelection();
+  const p=mkPiece({x,y,side:"n",...options});
+  while(board.pieces.some(old=>accessory(old)&&geometry.distance(old,p)<3)&&p.y<board.h-6)p.y+=5;
+  board.pieces.push(p);selected=p.id;renderBoard();
+}
+for(const btn of $("tokens").children){
+  const token=btn.textContent;
+  const [glyph,color]=tokenTypes[token];
+  btn.innerHTML=`<span aria-hidden="true" style="background:${color}">${glyph}</span>${token}`;
+  btn.onclick=()=>addAccessory({kind:"marker",label:token,token});
+}
+for(const btn of $("rulers").children){
+  btn.onclick=()=>addAccessory({kind:"ruler",label:btn.textContent,length:parseInt(btn.textContent,10)});
+}
+$("quick-left").onclick=()=>rotate(-15);
+$("quick-right").onclick=()=>rotate(15);
+$("quick-delete").onclick=()=>$("piece-del").click();
+document.addEventListener("keydown",ev=>{
+  if($("view-board").hidden||!accessory(selPiece())||document.querySelector("dialog[open]"))return;
+  if(ev.target.matches("input,select,textarea"))return;
+  if(ev.key==="Delete"||ev.key==="Backspace"){ev.preventDefault();$("quick-delete").click()}
+});
+function resetSelection(next="move") {
+  openPanel("table",false);
+  tool=next;selected=null;measurePts=[];origin=aim=attacker=enemy=null;
+  $("measure-readout").hidden=true;
+  $("spell-options").hidden=tool!=="spell";
+  $("charge-options").hidden=tool!=="charge";
+  $("reset-tool").hidden=tool==="move";
+  $("defender").innerHTML='<option value="-1">Automática</option>';
+  for(const btn of document.querySelectorAll(".tool")){
+    btn.classList.toggle("active",btn.dataset.tool===tool);
+    btn.setAttribute("aria-pressed",btn.dataset.tool===tool);
+  }
+}
+function selectAttacker(p) {
+  attacker=p;enemy=null;
+  $("pace").value=p.pace||20;
+  $("sight").value="front";
+  $("defender").innerHTML='<option value="-1">Automática</option>';
+}
+for(const btn of document.querySelectorAll(".tool"))btn.onclick=()=>{
+  const p=selPiece();
+  resetSelection(btn.dataset.tool);
+  if(tool==="spell"){
+    loadSpells(p?.army||rules.army(current)?.slug||"empire");
+    if(p?.kind==="unit")origin=p;
+  }
+  if(tool==="charge"&&p?.kind==="unit"&&!p.character)selectAttacker(p);
+  renderBoard(false);
+};
+$("reset-tool").onclick=()=>{resetSelection(tool);renderBoard(false)};
+function useTool(pt,p) {
+  if(accessory(p))p=null;
+  if(tool==="spell"){
+    if(!origin){
+      origin=p?.kind==="unit"?p:pt;
+    }else aim=p||pt;
+  }else{
+    if(!p||p.kind!=="unit"||p.character)return notify("Selecciona una unidad de tropas.");
+    if(!attacker||enemy)selectAttacker(p);
+    else if(p.side===attacker.side||p.side==="n"||attacker.side==="n")return notify("Elige una unidad del bando contrario.");
+    else {
+      enemy=p;
+      $("defender").innerHTML='<option value="-1">Automática</option>'+geometry.stands(p).map(s=>`<option value="${s.i}">Peana ${s.i+1}</option>`).join("");
+    }
+  }
+  renderBoard(false);
+}
+function spellOverlay(help) {
+  const s=activeSpell(),r=s.alcance;
+  $("spell-link").href=source(spellArmy().slug)+"#"+s.id;
+  const details=[s.nombre+" ("+s.tirada+")",s.forma,r?r+" cm":null,s.nota,s.forma==="Bosque"?"10 cm desde el borde":null,
+    s.forma==="Ilusión"?"Más de 20 cm de los enemigos":null].filter(Boolean);
+  $("spell-info").textContent=details.join(" · ");
+  if(s.forma==="Sin plantilla"){help.textContent="Este efecto no requiere medir distancias.";return ""}
+  if(!origin){help.textContent="Toca al lanzador o el punto de origen de la plantilla.";return ""}
+  let svg=dot(origin);
+  const prefix=origin.label?origin.label+" · ":"";
+  if(s.forma==="Contacto"){
+    help.textContent=prefix+"Sin alcance a distancia. Comprueba la unión a la unidad y el contacto según la regla.";
+    return svg+(origin.kind?polygon(geometry.contour(origin),"#dfbcff"):"");
+  }
+  if(r)svg+=ring(origin,r,s.forma==="Área");
+  if(s.forma==="Rayo"){
+    const dir=aim||geometry.world({...origin,rot:origin.rot||0},0,-r);
+    const d=geometry.distance(origin,dir);
+    if(!d){help.textContent="Elige otra dirección.";return svg}
+    const end={x:origin.x+(dir.x-origin.x)*r/d,y:origin.y+(dir.y-origin.y)*r/d};
+    svg+=line(origin,end,"#fcdda2",.7)+dot(end);
+    const crossed=board.pieces.filter(p=>p.kind==="unit"&&p!==origin&&geometry.crosses(origin,end,p,1e-6));
+    for(const p of crossed)svg+=polygon(geometry.contour(p),"#ffda88");
+    help.textContent=prefix+`Toca para apuntar el rayo de ${r} cm. Cruza ${countText(crossed.length)}. Comprueba dónde lo detiene el terreno.`;
+    return svg;
+  }
+  if(s.forma==="Área"){
+    for(const p of board.pieces){
+      if(p.kind==="unit"&&p!==origin&&geometry.pointDistance(origin,geometry.contour(p))<=r)
+        svg+=polygon(geometry.contour(p),"#e2cbff");
+    }
+  }
+  if(!aim||s.forma==="Bosque"&&(aim.kind!=="terrain"||aim.terrain!=="Bosque")){
+    help.textContent=prefix+(s.forma==="Bosque"?"Toca el bosque objetivo.":"Toca un objetivo para medir desde el centro del lanzador hasta el borde más cercano.");
+    return svg;
+  }
+  const contour=aim.kind?geometry.contour(aim):[aim];
+  const d=geometry.pointDistance(origin,contour);
+  const ok=!r||d<=r;
+  if(s.forma==="Bosque")svg+=`<polygon points="${contour.map(point).join(" ")}" stroke="#e0b0ff" stroke-linejoin="round" stroke-width="20" fill="#e0b0ff" opacity=".34"/>`;
+  svg+=line(origin,aim,ok?"#caf2cf":"#ff8b79")+dot(aim);
+  help.textContent=prefix+(aim.label&&aim.kind==="unit"?aim.label+" · ":"")+cm(d)+(ok?" · En alcance":" · Fuera de alcance")+" · Medido desde el origen al borde. Comprueba las condiciones del hechizo.";
+  return svg;
+}
+function chargeOverlay(help) {
+  if(!attacker){help.textContent="Toca primero la unidad que carga y después la unidad enemiga. El triángulo indica el frente.";return ""}
+  const a=attacker;
+  let svg=polygon(geometry.corners(a),"#abf7ff");
+  if(!enemy){
+    help.textContent=a.label+" · Selecciona una unidad enemiga. Ajusta el movimiento y la visión según su ficha.";
+    return svg;
+  }
+  const result=geometry.charge(a,enemy,board.pieces,$("sight").value==="all",+$("defender").value);
+  const {b,zone,dest,angle,line:los,travel,gap,terrain,blocked,visible}=result;
+  const color=travel<=pace()&&visible&&!blocked&&!terrain&&!zone.tie?"#aefaca":"#ffbe82";
+  for(const sx of [-1,1])for(const sy of [-1,1]){
+    const pt=geometry.world(b,sx*b.w/2,sy*b.h/2);
+    svg+=line(pt,geometry.world({...pt,rot:b.rot},sx*320,sy*320),"#fce5ac",.23);
+  }
+  svg+=polygon(geometry.corners(b),"#ffcc7e")+polygon(geometry.corners(dest),color);
+  svg+=`<g stroke-dasharray="1 .6">${line(result.a,dest,color,.45)}</g>`;
+  if(los)svg+=line(los.from,los.to,"#bcf7ff",.2);
+  const outside=geometry.corners(dest).some(p=>p.x<0||p.y<0||p.x>board.w||p.y>board.h);
+  let verdict="Contacto central en alcance";
+  if(gap>pace())verdict="Fuera de alcance";
+  else if(!visible)verdict="Sin visión directa detectada";
+  else if(zone.tie)verdict="Empate de zonas · decide con 1D6";
+  else if(blocked||outside||terrain)verdict="Revisa el espacio de contacto";
+  else if(travel>pace())verdict="Contacto central fuera de alcance";
+  help.textContent=[verdict,a.label+" → "+enemy.label,`peana ${result.a.i+1} → ${b.i+1}`,
+    zone.name+(zone.tie?" / "+zone.tie:""),`ángulo ${Math.round(angle)}°`,`separación ${cm(gap)}`,
+    `esquina más alejada ${cm(travel)} / ${pace()} cm`,terrain?"Terreno en la trayectoria":null,
+    "Estimación de la primera peana. Verifica visión, paso y formación final."].filter(Boolean).join(" · ");
+  return svg;
+}
+function overlay() {
+  const help=$("tool-help");
+  let svg="";
+  if(tool==="spell")svg=spellOverlay(help);
+  else if(tool==="charge")svg=chargeOverlay(help);
+  else help.textContent=tool==="move"?(zoom>1?"Arrastra el fondo para desplazarte o pulsa el porcentaje para encajar.":"Arrastra para mover. Selecciona una pieza para editarla. Cada cuadro mide 10 cm."):"Toca dos puntos para medir la distancia.";
+  return `<g pointer-events="none" id="overlay">${svg}</g>`;
+}
+function openPanel(name,open=true) {
+  $("dock").classList.toggle("open",open);
+  for(const btn of $("panels").children){
+    const active=btn.dataset.panel===name;
+    btn.classList.toggle("active",active);
+    btn.setAttribute("aria-pressed",active);
+    $("panel-"+btn.dataset.panel).hidden=!active;
+  }
+  $("drawer").scrollTop=0;
+}
+for(const btn of $("panels").children)btn.onclick=()=>{
+  const hide=btn.classList.contains("active")&&$("dock").classList.contains("open");
+  openPanel(btn.dataset.panel,!hide);
+};
+$("close-drawer").onclick=()=>$("dock").classList.remove("open");
+document.addEventListener("keydown",ev=>{if(ev.key==="Escape")$("dock").classList.remove("open")});
+document.addEventListener("pointerdown",ev=>{
+  if(!ev.target.closest("#dock"))$("dock").classList.remove("open");
+});
+function renderPieceIndex() {
+  const selectedPiece=selPiece();
+  $("panels").querySelector('[data-panel="piece"]').title=selectedPiece?.label||"Editar pieza";
+  const index=$("piece-index");
+  const names=board.pieces.map(p=>(p.kind==="terrain"?p.terrain:p.label)+" · "+({a:"Azul",b:"Rojo",n:"Neutral"})[p.side]);
+  const key=JSON.stringify(names);
+  if(index.dataset.key===key)return;
+  index.dataset.key=key;
+  index.innerHTML=names.length?`<label>Localizar pieza<select id="find-piece"><option value="">${names.length} en mesa</option>${names.map((name,i)=>`<option value="${i}">${i+1}. ${esc(name)}</option>`).join("")}</select></label>`:"";
+  if(names.length)$("find-piece").onchange=e=>{
+    if(!e.target.value)return;
+    const p=board.pieces[+e.target.value];
+    e.target.value="";
+    resetSelection();selected=p.id;openPanel("piece");renderBoard(false);
+    $("board").querySelector(".selected")?.scrollIntoView({block:"nearest",inline:"nearest"});
+  };
+}
+resetSelection();renderBoard(false);

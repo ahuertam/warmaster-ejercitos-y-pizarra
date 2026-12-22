@@ -1,0 +1,152 @@
+"use strict";
+
+// Coordenadas SVG en cm. A 0° el frente está arriba. Los giros positivos son horarios.
+const geometry = (()=>{
+  const epsilon=1e-7;
+  const rad=a=>a*Math.PI/180;
+  const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+  const mix=(a,b,t)=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t});
+  function world(p,x,y) {
+    const c=Math.cos(rad(p.rot)),s=Math.sin(rad(p.rot));
+    return {x:p.x+x*c-y*s,y:p.y+x*s+y*c};
+  }
+  const local=(p,pt)=>world({x:0,y:0,rot:-p.rot},pt.x-p.x,pt.y-p.y);
+  const number=p=>p.formation==="single"?1:p.stands||3;
+  function dims(p) {
+    if(p.kind==="terrain")return [p.w,p.h];
+    if(p.kind==="marker")return [4,4];
+    if(p.kind==="ruler")return [p.length,1.6];
+    if(p.character)return [2.5,2.5];
+    const w=p.front||4,h=8/w,n=number(p);
+    return p.formation==="column"?[w,h*n]:[w*n,h];
+  }
+  function stands(p) {
+    const n=number(p),w=p.front||4,h=8/w;
+    return Array.from({length:n},(_,i)=>{
+      const offset=i-(n-1)/2;
+      return {...(p.formation==="column"?world(p,0,h*offset):world(p,w*offset,0)),rot:p.rot,w,h,i};
+    });
+  }
+  function corners(p) {
+    const [w,h]=p.kind?dims(p):[p.w,p.h];
+    return [[-w,-h],[w,-h],[w,h],[-w,h]].map(([x,y])=>world(p,x/2,y/2));
+  }
+  function contour(p) {
+    if(p.kind==="marker")return contour({...p,kind:"terrain",w:4,h:4,shape:"ellipse"});
+    if(p.character)return contour({...p,kind:"terrain",character:false,w:2.5,h:2.5,shape:"ellipse"});
+    if(p.kind!=="terrain"||p.shape==="rect")return corners(p);
+    const radii=p.shape==="blob"?p.blob:Array(96).fill(1);
+    return radii.map((r,i)=>{
+      const a=i*2*Math.PI/radii.length;
+      return world(p,p.w/2*r*Math.cos(a),p.h/2*r*Math.sin(a));
+    });
+  }
+  function constrain(p,board) {
+    const [w,h]=dims(p),c=Math.abs(Math.cos(rad(p.rot))),s=Math.abs(Math.sin(rad(p.rot)));
+    const dx=p.character?1.25:Math.min(board.w,w*c+h*s)/2,dy=p.character?1.25:Math.min(board.h,h*c+w*s)/2;
+    p.x=Math.min(board.w-dx,Math.max(dx,p.x));
+    p.y=Math.min(board.h-dy,Math.max(dy,p.y));
+  }
+  // Recorta el polígono por un semiplano para comparar la superficie ocupada en cada zona.
+  function clip(poly,f) {
+    const result=[];
+    poly.forEach((a,i)=>{
+      const b=poly[(i+1)%poly.length],fa=f(a),fb=f(b);
+      if(fa>=0)result.push(a);
+      if((fa>=0)!==(fb>=0))result.push(mix(a,b,fa/(fa-fb)));
+    });
+    return result;
+  }
+  function area(poly) {
+    return Math.abs(poly.reduce((sum,a,i)=>{
+      const b=poly[(i+1)%poly.length];
+      return sum+a.x*b.y-b.x*a.y;
+    },0))/2;
+  }
+  const zones=["Frente","Flanco derecho","Retaguardia","Flanco izquierdo"];
+  function sector(attacker,target) {
+    const scores=zones.map((name,i)=>{
+      const axis={...target,rot:target.rot+90*i};
+      const w=i%2?target.h:target.w,h=i%2?target.w:target.h;
+      let poly=corners(attacker).map(pt=>local(axis,pt));
+      poly=clip(poly,p=>-p.y-h/2);
+      for(const sign of [-1,1])poly=clip(poly,p=>w/2-h/2-p.y+sign*p.x);
+      return {i,name,area:area(poly)};
+    }).sort((a,b)=>Math.abs(a.area-b.area)<epsilon?a.i-b.i:b.area-a.area);
+    return {...scores[0],tie:Math.abs(scores[0].area-scores[1].area)<epsilon? scores[1].name:null};
+  }
+  function pointDistance(pt,poly) {
+    let inside=false,best=Infinity;
+    poly.forEach((a,i)=>{
+      const b=poly[(i+1)%poly.length],dx=b.x-a.x,dy=b.y-a.y;
+      const t=((pt.x-a.x)*dx+(pt.y-a.y)*dy)/(dx*dx+dy*dy||1);
+      best=Math.min(best,distance(pt,mix(a,b,Math.max(0,Math.min(1,t)))));
+      if((a.y>pt.y)!==(b.y>pt.y)&&pt.x<a.x+dx*(pt.y-a.y)/dy)inside=!inside;
+    });
+    return inside?0:best;
+  }
+  // Intersección de un segmento con una caja orientada. Tocar el borde no corta la visión.
+  function crosses(from,to,p,margin=-epsilon) {
+    if(p.character)return pointDistance(p,[from,to])<=1.25+margin;
+    const a=local(p,from),b=local(p,to),[w,h]=p.kind?dims(p):[p.w,p.h];
+    let start=0,end=1;
+    for(const [k,r] of [["x",w/2+margin],["y",h/2+margin]]){
+      const d=b[k]-a[k];
+      if(Math.abs(d)<epsilon){if(Math.abs(a[k])>r)return false;continue}
+      const u=(-r-a[k])/d,v=(r-a[k])/d;
+      start=Math.max(start,Math.min(u,v));end=Math.min(end,Math.max(u,v));
+      if(start>end)return false;
+    }
+    return true;
+  }
+  function separation(a,b) {
+    const A=corners(a),B=corners(b);
+    if(A.some((pt,i)=>crosses(pt,A[(i+1)%4],b)))return 0;
+    return Math.min(...A.map(pt=>pointDistance(pt,B)),...B.map(pt=>pointDistance(pt,A)));
+  }
+  function sight(a,b,omni,obstacles) {
+    const A=corners(a),B=corners(b);
+    const origins=omni?A:[A[0],A[1]];
+    const ends=B.flatMap((pt,i)=>[pt,mix(pt,B[(i+1)%4],.5)]);
+    for(let i=0;i<origins.length;i++){
+      const pt=origins[i],next=origins[(i+1)%origins.length];
+      for(const offset of [.5,0,.25,.75]){
+        const from=mix(pt,next,offset);
+        for(const to of ends){
+          if(!omni && local(a,to).y>-a.h/2+epsilon)continue;
+          if(crosses(from,to,a))continue;
+          // Una visual tangente a otra unidad se deja para revisión manual.
+          if(!obstacles.some(o=>crosses(from,to,o,o.kind==="unit"?epsilon:-epsilon)))return {from,to};
+        }
+      }
+    }
+    return null;
+  }
+  function charge(attacker,enemy,pieces,omni=false,manual=-1) {
+    const A=stands(attacker),B=stands(enemy);
+    const others=pieces.filter(p=>p!==attacker&&p!==enemy&&p.kind==="unit"&&!p.character);
+    const candidates=B.map(b=>{
+      const choices=A.map(a=>({a,line:sight(a,b,omni,[...others,...A.filter(x=>x!==a),...B.filter(x=>x!==b)])}));
+      return {b,choices,gap:separation(attacker,b),visible:choices.some(x=>x.line)};
+    });
+    candidates.sort((a,b)=>Number(b.visible)-Number(a.visible)||a.gap-b.gap||distance(a.b,attacker)-distance(b.b,attacker));
+    const {b,choices,gap,visible}=candidates.find(c=>c.b.i===manual)||candidates[0];
+    const zone=sector(attacker,b);
+    const edge={...b,rot:b.rot+zone.i*90};
+    const depth=zone.i%2?b.w:b.h;
+    const dest={...world(edge,0,-(depth+A[0].h)/2),rot:edge.rot+180,w:A[0].w,h:A[0].h};
+    const finish=corners(dest);
+    const moves=choices.map(({a,line})=>{
+      const travel=Math.max(...corners(a).map((pt,i)=>distance(pt,finish[i])));
+      return {a,line,travel};
+    }).sort((a,b)=>Number(!!b.line)-Number(!!a.line)||a.travel-b.travel);
+    const best=moves[0];
+    const delta=local(best.a,b);
+    const angle=Math.atan2(delta.x,-delta.y)*180/Math.PI;
+    const blocked=others.some(p=>crosses(best.a,dest,p)||separation(dest,p)<epsilon);
+    const terrain=pieces.some(p=>p.kind==="terrain"&&crosses(best.a,b,p));
+    return {b,gap,visible,zone,dest,angle,blocked,terrain,...best};
+  }
+  return {dims,world,local,stands,corners,contour,constrain,pointDistance,distance,sector,separation,crosses,charge};
+})();
+if(typeof module!=="undefined")module.exports=geometry;

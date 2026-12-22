@@ -3,66 +3,138 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Warmaster — Ejércitos y pizarra</title>
+<meta name="theme-color" content="#101317">
+<title>Warmaster Revolution · Ejércitos y pizarra</title>
+<link rel="icon" href="assets/crest.svg">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
 <header>
-  <h1>⚔️ Warmaster</h1>
-  <p>Ejércitos y pizarra de batalla</p>
-  <nav>
-    <button id="tab-armies" class="tab active">Ejércitos</button>
-    <button id="tab-board" class="tab">Pizarra</button>
-  </nav>
-</header>
-
-<main>
-<!-- ============ EJÉRCITOS ============ -->
-<section id="view-armies">
-  <div class="card">
-    <h2>Nueva lista</h2>
-    <label>Nombre <input id="list-name" placeholder="Mi lista 2000 pts"></label>
-    <label>Ejército <select id="list-army"></select></label>
-    <label>Puntos objetivo <input id="list-target" type="number" value="2000" min="0" step="50"></label>
-    <p class="hint">Catálogo inicial editable en <code>data/armies.json</code> / <code>js/data.js</code>: ajústalo a tu reglamento; los puntos de ejemplo no se presentan como oficiales.</p>
-  </div>
-
-  <div class="card">
-    <h2>Unidades disponibles</h2>
-    <div id="catalog"></div>
-    <details>
-      <summary>Añadir unidad personalizada</summary>
-      <label>Nombre <input id="custom-name" placeholder="Unidad"></label>
-      <label>Tipo <input id="custom-type" placeholder="Infantería"></label>
-      <label>Puntos <input id="custom-points" type="number" value="50" min="0"></label>
-      <label>Mín. <input id="custom-min" type="number" value="0" min="0"></label>
-      <label>Máx. <input id="custom-max" type="number" value="0" min="0" title="0 = sin máximo"></label>
-      <button id="custom-add">Añadir al catálogo de esta lista</button>
-    </details>
-  </div>
-
-  <div class="card">
-    <h2>Mi lista <span id="list-total" class="badge">0 pts</span></h2>
-    <div id="list-warnings" class="warnings"></div>
-    <ul id="list-units" class="units"></ul>
-    <div class="row wrap">
-      <button id="list-save">💾 Guardar lista</button>
-      <button id="list-export">Exportar JSON</button>
-      <label class="filebtn">Importar JSON <input id="list-import" type="file" accept="application/json,.json" hidden></label>
-      <button id="list-to-board">Desplegar en pizarra →</button>
+  <div class="bar container">
+    <h1><img src="assets/crest.svg" width="38" alt=""><span>Warmaster<small>Revolution</small></span></h1>
+    <nav>
+      <button id="tab-armies" class="tab active" aria-pressed="true" data-icon="swords">Ejércitos</button>
+      <button id="tab-board" class="tab" aria-pressed="false" data-icon="map">Pizarra</button>
+    </nav>
+    <div class="row right">
+      <button id="saved-open" data-icon="folder">Mis listas</button>
+      <button id="install" data-icon="pc" aria-label="Instalar en este equipo" title="Instalar en este equipo"></button>
     </div>
   </div>
-
-  <div class="card">
-    <h2>Listas guardadas</h2>
-    <ul id="saved-lists" class="units"></ul>
+</header>
+<main class="container">
+<section id="view-armies">
+  <div class="hero">
+    <div>
+      <label for="list-army" class="eyebrow">Ejército</label>
+      <div class="selector">
+        <span id="army-title" data-icon="down"></span>
+        <select id="list-army"></select>
+      </div>
+      <a id="rules-link" data-icon="book" target="_blank" rel="noopener">Reglas del ejército <span data-icon="external"></span></a>
+    </div>
   </div>
+  <div class="workspace">
+    <section class="card library">
+      <div class="heading">
+        <h2>Catálogo de unidades <small id="count"></small></h2>
+        <label class="search" data-icon="search"><input id="query" type="search" placeholder="Buscar unidad…" aria-label="Buscar unidad"></label>
+      </div>
+      <div class="row filters" id="filters" aria-label="Filtrar por categoría">
+        <button class="active">Todas</button><button>Tropas</button><button>Personajes</button><button>Mejoras</button><button>Renombre</button>
+      </div>
+      <div id="catalog"></div>
+      <details id="custom">
+        <summary>Añadir unidad personalizada</summary>
+        <div class="fields">
+          <label>Nombre<input id="custom-name" maxlength="100" placeholder="Unidad"></label>
+          <label>Tipo<input id="custom-type" maxlength="100" placeholder="Infantería"></label>
+          <label>Puntos<input id="custom-points" type="number" value="50" min="0" max="99999"></label>
+          <label>Mínimo<input id="custom-min" type="number" value="0" min="0" max="500"></label>
+          <label>Máximo (0 sin límite)<input id="custom-max" type="number" value="0" min="0" max="500"></label>
+          <button id="custom-add">Añadir al catálogo</button>
+        </div>
+      </details>
+    </section>
+    <aside id="roster" class="card">
+      <div class="heading">
+        <h2 data-icon="flag">Mi lista</h2>
+        <button class="quiet" id="list-new" data-icon="plus">Nueva lista</button>
+      </div>
+      <div class="config">
+        <label>Nombre de la lista<input id="list-name" maxlength="100" placeholder="Sin nombre"></label>
+        <label>Objetivo (pts)<input id="list-target" type="number" value="2000" min="0" max="99999" step="1"></label>
+      </div>
+      <div class="points" aria-live="polite">
+        <div class="row"><span id="list-total"></span><span id="list-left" class="right"></span></div>
+        <progress id="progress" value="0" max="2000" aria-label="Puntos utilizados"></progress>
+      </div>
+      <ul id="list-units" class="units"></ul>
+      <div id="list-warnings" aria-live="polite"></div>
+      <div class="actions">
+        <button id="list-save" class="primary" data-icon="save">Guardar lista</button>
+        <button id="list-to-board" data-icon="map">Desplegar</button>
+        <button id="list-import-btn" class="quiet" data-icon="upload">Importar</button>
+        <input id="list-import" type="file" accept="application/json,.json" hidden>
+        <button id="list-export" class="quiet" data-icon="download">Exportar</button>
+      </div>
+      <a class="back" href="#view-armies">Volver al catálogo ↑</a>
+    </aside>
+  </div>
+  <button id="jump" data-icon="flag">Mi lista <span id="jump-text"></span> ↑</button>
 </section>
 
-<!-- ============ PIZARRA ============ -->
 <section id="view-board" hidden>
-  <div class="card">
-    <h2>Pizarra de batalla</h2>
+  <div class="card battlefield">
+    <div class="row wrap tools modes">
+      <button data-tool="move" class="tool active" data-icon="move">Mover</button>
+      <button data-tool="measure" class="tool" data-icon="ruler">Medir</button>
+      <button data-tool="spell" class="tool" data-icon="star">Hechizos</button>
+      <button data-tool="charge" class="tool" data-icon="swords">Cargas</button>
+      <div class="row zoomer">
+        <button id="zoom-out" aria-label="Alejar">−</button>
+        <button id="fit" title="Encajar mesa" aria-label="Encajar mesa">100 %</button>
+        <button id="zoom-in" aria-label="Acercar">+</button>
+      </div>
+    </div>
+    <div id="spell-options" hidden>
+      <div class="row wrap">
+        <label>Ejército<select id="spell-army"></select></label>
+        <label>Hechizo o habilidad<select id="spell-name"></select></label>
+        <a id="spell-link" target="_blank" rel="noopener">Ver regla ↗</a>
+      </div>
+      <div id="spell-info"></div>
+    </div>
+    <div id="charge-options" hidden>
+      <div class="row wrap">
+        <label>Movimiento (cm)<input id="pace" type="number" min="1" max="200" value="20"></label>
+        <label>Visión<select id="sight"><option value="front">Frontal</option><option value="all">360°</option></select></label>
+        <label>Peana objetivo<select id="defender"><option value="-1">Automática</option></select></label>
+        <a href="https://warmaster.info/en/revolution/rules/movement#the-charge" target="_blank" rel="noopener">Regla de carga ↗</a>
+      </div>
+    </div>
+    <div class="row" id="guide"><span id="tool-help" role="status"></span><span id="measure-readout" class="badge" hidden></span><button id="reset-tool" hidden>Reiniciar</button></div>
+    <div class="row" id="quick" hidden>
+      <strong id="quick-label"></strong>
+      <button id="quick-left" aria-label="Girar 15 grados a la izquierda">↺ 15°</button>
+      <button id="quick-right" aria-label="Girar 15 grados a la derecha">↻ 15°</button>
+      <button id="quick-delete" data-icon="close">Quitar</button>
+    </div>
+    <div id="board-wrap"><svg id="board" role="img" aria-label="Mesa de batalla a escala"></svg></div>
+  </div>
+
+  <aside id="dock">
+  <div id="panels">
+    <button data-panel="table" data-icon="map">Mesa</button>
+    <button data-panel="piece" data-icon="flag">Pieza</button>
+    <button data-panel="dice" data-icon="dice">Dados</button>
+    <button data-panel="archive" data-icon="folder">Archivo</button>
+  </div>
+  <div id="drawer">
+  <button id="close-drawer" aria-label="Cerrar panel" data-icon="close"></button>
+  <div class="card" id="panel-table">
+    <h2>Mesa de batalla</h2>
     <div class="row wrap">
       <label>Mesa
         <select id="board-size">
@@ -74,30 +146,40 @@
       </label>
       <label>Nombre <input id="board-name" placeholder="Batalla"></label>
     </div>
+    <h3>Añadir piezas</h3>
     <div class="row wrap tools">
-      <button data-tool="move" class="tool active">✋ Mover</button>
-      <button data-tool="measure" class="tool">📏 Medir</button>
       <button id="add-unit">＋ Unidad</button>
+      <select aria-label="Tipo para añadir" id="new-terrain"><option>Bosque</option><option>Colina</option><option>Edificio</option><option>Río</option><option>Muro</option><option>Otro</option></select>
       <button id="add-terrain">＋ Escenografía</button>
-      <button id="board-save">💾 Guardar</button>
-      <button id="board-png">Exportar PNG</button>
-      <button id="board-clear">Vaciar</button>
     </div>
-    <p class="hint">Arrastra con el dedo o el ratón. Toca una pieza para seleccionarla y girarla, duplicarla, cambiar su marcador o contar impactos. Si es escenografía (bosque, colina…), abajo puedes cambiar su forma, tamaño en cm y color. Con «Medir», toca dos puntos.</p>
-    <div id="board-wrap"><svg id="board" role="img" aria-label="Mesa de batalla a escala"></svg></div>
-    <div id="measure-readout" class="badge" hidden></div>
+    <h3>Fichas sueltas</h3>
+    <div class="row wrap" id="tokens">
+      <button>Carga</button><button>Herida</button><button>Confusión</button>
+      <button>Desorden</button><button>Huida</button><button>Combate</button><button>Objetivo</button>
+    </div>
+    <h3>Reglas fijas</h3>
+    <div class="row wrap" id="rulers">
+      <button>1 cm</button><button>5 cm</button><button>10 cm</button>
+      <button>15 cm</button><button>20 cm</button><button>30 cm</button>
+    </div>
+    <p class="hint">Para desplegar un ejército completo, abre Ejércitos y pulsa Desplegar. Puedes elegir el bando azul o el rojo.</p>
+    <div id="piece-index"></div>
   </div>
-
-  <div class="card" id="piece-panel" hidden>
-    <h2>Pieza seleccionada</h2>
+  <div class="card" id="panel-piece" hidden>
+    <p class="hint" id="no-piece">Selecciona una pieza en la mesa para editarla.</p>
+    <div id="piece-panel" hidden>
+    <h2>Pieza seleccionada</h2><p id="piece-coords" class="hint"></p>
     <label>Nombre <input id="piece-label"></label>
     <div class="row wrap">
       <label>Bando
         <select id="piece-side"><option value="a">Azul</option><option value="b">Rojo</option><option value="n">Neutral</option></select>
       </label>
+      <label>Peana<select id="piece-kind"><option value="unit">Tropa</option><option value="character">Personaje · Ø 25 mm</option></select></label>
       <label>Formación
-        <select id="piece-formation"><option value="line">Línea (3 peanas)</option><option value="column">Columna</option><option value="single">1 peana 40×20</option></select>
+        <select id="piece-formation"><option value="line">Línea</option><option value="column">Columna</option><option value="single">Peana suelta</option></select>
       </label>
+      <label>Frente de peana<select id="piece-front"><option value="4">4 × 2 cm</option><option value="2">2 × 4 cm</option></select></label>
+      <label>Peanas<select id="piece-count"><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
       <label>Marcador
         <select id="piece-status">
           <option value="">Sin marcador</option><option>Desordenada</option><option>Huyendo</option>
@@ -120,7 +202,7 @@
             <option value="blob">Irregular</option>
           </select>
         </label>
-        <button id="terrain-blob-new" type="button">🎲 Otra forma irregular</button>
+        <button id="terrain-blob-new" type="button">Otra forma irregular</button>
       </div>
       <div class="size-controls">
         <label>Ancho <span id="terrain-w-value" class="badge">18 cm</span>
@@ -139,15 +221,16 @@
       <label>Color personalizado <input id="terrain-color-custom" type="color" value="#3f6b35"></label>
     </div>
     <div class="row wrap">
-      <button id="piece-rot-l">↺ 15°</button><button id="piece-rot-r">↻ 15°</button>
+      <label>Giro (°)<input id="rotation" type="number" step="1" value="0"></label><button id="piece-rot-l">↺ 15°</button><button id="piece-rot-r">↻ 15°</button>
       <button id="piece-rot-45">Girar 45°</button>
       <button id="hits-minus">Impactos −</button><span id="hits-value" class="badge">0 impactos</span><button id="hits-plus">Impactos +</button>
       <button id="piece-dup">Duplicar</button><button id="piece-del">Eliminar</button>
     </div>
   </div>
 
-  <div class="card">
-    <h2>🎲 Dados</h2>
+  </div>
+  <div class="card" id="panel-dice" hidden>
+    <h2 data-icon="dice">Dados</h2>
     <div class="row wrap">
       <label>Dados <input id="dice-count" type="number" value="6" min="1" max="100"></label>
       <label>Éxito con ≥ <input id="dice-target" type="number" value="4" min="2" max="6"></label>
@@ -157,18 +240,46 @@
       <button data-dice="12">12 dados</button>
     </div>
     <div id="dice-result" class="dice"></div>
-    <div class="row wrap"><h3>Historial</h3><button id="dice-clear">🧹 Limpiar historial</button></div>
+    <div class="row wrap"><h3>Historial</h3><button id="dice-clear">Limpiar historial</button></div>
     <ul id="dice-history" class="units"></ul>
   </div>
 
-  <div class="card">
-    <h2>Pizarras guardadas</h2>
+  <div class="card" id="panel-archive" hidden>
+    <h2>Archivo</h2>
+    <div class="row wrap">      <button id="board-save">Guardar</button>
+      <button id="board-png">Exportar PNG</button>
+      <button id="board-clear">Vaciar</button>
+    </div>
+    <h3>Pizarras guardadas</h3>
     <ul id="saved-boards" class="units"></ul>
   </div>
+  </div>
+  </aside>
 </section>
 </main>
-<footer><small>Proyecto personal sin afiliación. Datos editables; consulta tu reglamento para valores oficiales.</small></footer>
+<footer><small>Proyecto independiente · <a href="https://warmaster.info/en/revolution/armies/" target="_blank" rel="noopener">Warmaster Revolution Armies 2.26 ↗</a></small></footer>
+<dialog id="saved-dialog">
+  <div class="heading"><h2 data-icon="folder">Mis listas</h2><button data-close aria-label="Cerrar" data-icon="close"></button></div>
+  <ul id="saved-lists" class="units"></ul>
+</dialog>
+<dialog id="deploy-dialog">
+  <div class="heading"><h2>Desplegar en pizarra</h2><button data-close aria-label="Cerrar" data-icon="close"></button></div>
+  <p>Elige tu bando. Se sustituirán sus unidades y se conservarán el otro bando y la escenografía. Las mejoras y peanas de apoyo se gestionan manualmente.</p>
+  <div class="row"><button id="blue">Azul · abajo</button><button id="red">Rojo · arriba</button></div>
+</dialog>
+<dialog id="install-dialog">
+  <div class="heading"><h2>Instalar en PC</h2><button data-close aria-label="Cerrar" data-icon="close"></button></div>
+  <p>Abre la web con Chrome o Edge desde HTTPS o localhost. En el menú del navegador, busca la opción de instalar esta página como aplicación. Espera a que se complete la primera carga para trabajar sin conexión.</p>
+  <p>También puedes abrir el archivo index.html directamente con la carpeta de la app en tu PC. Cada origen y navegador tiene sus propias listas. Usa Exportar e Importar para trasladarlas.</p>
+</dialog>
+<div id="toast" role="status" hidden></div>
 <script src="js/data.js"></script>
+<script src="js/rules.js"></script>
+<script src="js/icons.js"></script>
+<script src="js/geometry.js"></script>
 <script src="js/app.js"></script>
+<script src="js/armies.js"></script>
+<script src="js/tools.js"></script>
+<script src="js/install.js"></script>
 </body>
 </html>
