@@ -288,3 +288,44 @@ $("command-roll").onclick=()=>{
   recordRoll({order:true,actor:leader.label,note,dados,objetivo:spec.total,...outcome});
 };
 initMatch();
+
+// Apertura en dos pasos para conservar el estado actual si se cancela la vista previa.
+const archive=createArchive(window.WARMASTER_DATA);
+let preview=null;
+$("board-export").onclick=()=>{
+  try{
+    const blob=new Blob([archive.write(board)],{type:"application/json"});
+    if(blob.size>archive.maxBytes)throw new Error();
+    const a=document.createElement("a");
+    a.href=URL.createObjectURL(blob);
+    a.download=(board.nombre.trim()||"batalla")+".warmaster.json";
+    a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  }catch{notify("No se pudo exportar. Revisa los datos de las piezas y el límite de 2 MB.")}
+};
+$("board-import-btn").onclick=()=>$("board-import").click();
+$("board-import").onchange=async e=>{
+  const file=e.target.files[0];
+  e.target.value="";
+  if(!file)return;
+  try{
+    if(file.size>archive.maxBytes)throw new Error();
+    preview=archive.read(JSON.parse(await file.text()));
+    const {w,h,nombre,pieces,fallen,turn,rolls}=preview;
+    $("archive-preview").textContent=[
+      nombre||"Sin nombre",w+" × "+h+" cm · "+pieces.length+" piezas",
+      "Ronda "+turn.round+" · "+sideName(turn.active)+" · "+battle.phases[turn.phase],
+      fallen.length+" bajas completas · "+rolls.length+" tiradas"
+    ].join("\n");
+    $("archive-dialog").showModal();
+  }catch{
+    preview=null;notify("Partida no válida. Usa un archivo de batalla de hasta 2 MB.");
+  }
+};
+$("archive-dialog").onclose=()=>{preview=null};
+$("archive-accept").onclick=()=>{
+  if(!preview||!store.set("wm-board-current",preview))return;
+  loadBoard(preview);
+  $("archive-dialog").close();
+  notify("Partida abierta como copia. Usa Guardar para añadirla al archivo.");
+};

@@ -28,3 +28,7 @@ Los casos se eligieron para detectar decisiones de juego erróneas, pérdida de 
 - Probar objetivos a 20, 40 y 60 cm y justo fuera del límite. La distancia parte del borde de la peana redonda. Con dos unidades de brigada afectadas por un mismo modificador se aplica una sola penalización. El jugador verifica el terreno, la composición al inicio de fase, las reglas de facción y la tabla de pifias.
 - Interrumpir la animación y activar movimiento reducido. Las caras coinciden con la tirada guardada. Un arrastre genera un solo movimiento reversible y no afecta a dados, impactos ni órdenes.
 - Retirar un general, reducir una unidad de tres peanas a una y recuperar una baja. El marcador usa la regla general de ruptura y redondea la media puntuación hacia arriba al múltiplo de cinco. El umbral usa las tropas desplegadas y retiradas. Añadir o borrar piezas durante la partida puede cambiarlo. Usar «Dar de baja» para las pérdidas de juego.
+
+## Intercambio de archivos
+
+Se han probado la exportación, la cancelación en la vista previa, el rechazo de un JSON ajeno y la restauración completa antes de recargar sin conexión. El lector comprueba la versión, el tamaño de la mesa, los identificadores únicos, las coordenadas, las formas, los límites de las peanas, el turno y las caras de los dados. La copia recibe un identificador de guardado nuevo al pulsar Guardar. Un archivo importado puede haber sido editado por su autor. En una futura partida en red el servicio deberá validar cada operación.

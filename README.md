@@ -34,11 +34,17 @@ Los 25 ejércitos, 369 perfiles, 24 regimientos de renombre y los datos de magia
 - **Deshacer y rehacer** actúan sobre hasta 100 arrastres o giros del turno. También puedes usar Ctrl o Cmd + Z y añadir Mayús para rehacer. El historial de gestos se vacía al recargar, cambiar de turno, redimensionar o cargar otra mesa. Después de pasar turno, Partida permite restaurar las piezas y las bajas del inicio de ese turno sin borrar tiradas ni órdenes.
 - **Peanas y bajas**. Al preparar la mesa, el selector de peanas fija el número inicial y actual. Durante la partida usa − Peana y + Peana. Ajusta manualmente los puntos adicionales de monturas u objetos en cada unidad. **Dar de baja** retira la pieza y la cuenta en el marcador. **Eliminar** solo corrige el montaje. Partida muestra las bajas, la ruptura, los puntos de victoria obtenidos del contrario y la opción de recuperar una pieza. Ver [Final de la batalla](https://warmaster.info/en/revolution/rules/end-of-the-battle).
 
+## Pasar una batalla de PC a móvil
+
+En **Pizarra → Archivo → Partida completa**, pulsa **Exportar JSON**. En el otro dispositivo abre **Importar JSON**, revisa el resumen y elige **Abrir copia**. Usa **Guardar** para conservar la copia como partida independiente. La apertura sustituye el autoguardado actual. Antes de abrir otra partida, guarda la que quieras conservar.
+
+El archivo `.warmaster.json` admite hasta 2 MB. Incluye la mesa, la escenografía, las tropas, las fichas, las reglas, las bajas, el turno, las órdenes, las últimas 50 tiradas y, si existe, la copia del inicio de turno. El zoom, la selección, las plantillas temporales, los gestos reversibles y las listas privadas se quedan en el dispositivo. Para enviar solo un ejército, sigue usando **Ejércitos → Exportar**.
+
 ## Mantenimiento y pruebas
 
 - `python3 -B scripts/catalogo.py` requiere Python 3.10 o posterior. Lee las tablas de la fuente y regenera `data/armies.json` y `js/data.js`. Admite como argumento una carpeta con las páginas descargadas en archivos como `empire.html`. Si cambia el orden de los perfiles, revisa `scripts/nombres.txt`. Al cambiar de edición revisa también las formas en `scripts/hechizos.py`, las excepciones y la versión.
-- `node --test tests/*.test.js` ejecuta las pruebas de catálogo, listas y geometría sin dependencias externas.
-- `node tests/browser.cjs` ejecuta la prueba opcional con Playwright y Chromium instalados. Admite `CHROMIUM_PATH` para indicar otro ejecutable de Chromium. Usa un servidor temporal en la interfaz local y un perfil efímero.
+- `node --test tests/*.test.js` ejecuta las pruebas de catálogo, listas, geometría, órdenes, bajas y archivos de partida sin dependencias externas.
+- `node tests/browser.cjs` ejecuta la prueba opcional con Playwright y Chromium instalados. Admite `CHROMIUM_PATH` para indicar otro ejecutable de Chromium. Usa un servidor temporal en la interfaz local y un perfil efímero. Para guardar capturas, define `WM_PREVIEW` con una carpeta existente y su separador final.
 - [Revisión funcional y límites](docs/REVISION.md) · [Plan de partida y colaboración en tiempo real](docs/PLAN.md) · [Ilustración de cabecera](docs/arte.md).
 
 Proyecto personal sin afiliación con los titulares del juego. La app incluye estadísticas, nombres y referencias. El reglamento completo se consulta en la fuente.

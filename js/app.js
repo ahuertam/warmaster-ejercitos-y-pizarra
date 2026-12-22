@@ -226,15 +226,20 @@ $("board-save").onclick=()=>{
   all.push(JSON.parse(JSON.stringify(board)));if(!store.set("wm-boards",all))return;renderSavedBoards();renderBoard();
   notify("Pizarra guardada en este navegador.");
 };
+function loadBoard(next) {
+  board=next;
+  initMatch();
+  $("board-name").value=board.nombre;
+  $("board-size").value=board.w+"x"+board.h;
+  resetSelection();renderBoard();setZoom(1);
+}
 function renderSavedBoards(){
   const all=store.get("wm-boards",[]);
   $("saved-boards").innerHTML=all.map(b=>`<li><span><strong>${esc(b.nombre||"Batalla")}</strong> · ${b.w}×${b.h} cm · ${b.pieces.length} piezas</span>
     <span><button data-loadboard="${esc(b.id)}">Cargar</button> <button data-delboard="${esc(b.id)}">Borrar</button></span></li>`).join("")
     ||"<li>Ninguna pizarra guardada.</li>";
   document.querySelectorAll("[data-loadboard]").forEach(btn=>btn.onclick=()=>{
-    board=JSON.parse(JSON.stringify(all.find(b=>b.id===btn.dataset.loadboard)));
-    initMatch();
-    $("board-name").value=board.nombre;$("board-size").value=`${board.w}x${board.h}`;resetSelection();renderBoard();setZoom(1);
+    loadBoard(structuredClone(all.find(b=>b.id===btn.dataset.loadboard)));
   });
   document.querySelectorAll("[data-delboard]").forEach(btn=>btn.onclick=()=>{
     if(!confirm("¿Borrar la pizarra guardada?"))return;

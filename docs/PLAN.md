@@ -11,6 +11,7 @@ La versión actual permite llevar los bandos azul y rojo en el mismo dispositivo
 - Tiradas de mando de 2D6 para una unidad o brigada, con distancias, modificadores y avisos. Las excepciones se resuelven manualmente.
 - Deshacer y rehacer arrastres y rotaciones. Al cambiar de turno se conserva una copia de la mesa para recuperarla.
 - Bajas por peana o unidad, retorno de bajas, retirada del general, umbral de ruptura y cálculo básico de puntos de victoria. Las mejoras se anotan por coste.
+- Archivo de batalla JSON con versión de formato, vista previa e importación como copia independiente. Se conserva el estado de juego, incluido el punto de recuperación del turno cuando está disponible.
 
 ### Próximas entregas
 
@@ -19,9 +20,10 @@ La versión actual permite llevar los bandos azul y rojo en el mismo dispositivo
 | Alta | **Excepciones y puntuación**. Asignar mejoras y objetos a la unidad concreta desde la lista, identificar tropas que no computan y registrar puntos de escenario. | Retirar una montura junto a su personaje contabiliza el coste solo una vez. Ajustar el escenario permite recalcular los puntos sin alterar el registro de bajas. |
 | Media | **Brigadas y peanas sueltas**. Selección múltiple, agrupar, separar apoyos y ofrecer una silueta de la posición anterior al arrastre. | Poder reformar una columna en línea sin perder la unidad, ver el recorrido de cada peana y cancelar. |
 | Media | **Escenario y arbitraje**. Bloquear terreno al terminar el despliegue. Añadir objetivos puntuables, zonas infranqueables, efectos con caducidad y notas por ronda. | Una medición no desplaza una colina. Al cambiar de fase se pueden revisar los efectos que terminan. |
-| Media | **Guardar fuera del navegador**. Exportar e importar toda la batalla en JSON versionado con validación y vista previa. | Cambiar de equipo y restaurar mesa, bandos, bajas e historial. Conservar la partida previa si falla la lectura. |
 
 ## 2. Sesión por invitación
+
+**Punto de partida técnico.** El esquema `warmaster-battle` versión 1 de `js/archive.js` permite intercambiar una instantánea completa sin identificadores locales de guardado. La lógica de mando, puntuación y rondas está en `js/battle.js`. El siguiente paso para la conexión es separar de la interfaz las acciones de partida y probar que, al aplicar la misma secuencia a dos copias, ambas llegan al mismo estado. El formato de archivo por sí solo no resuelve la concurrencia.
 
 **Experiencia propuesta.** En Archivo, el anfitrión elige «Crear sesión» con una copia de la mesa o una mesa vacía. Se asigna un bando y copia el enlace. El invitado lo abre en el navegador, escribe un alias, solicita la plaza restante y el anfitrión acepta. Ambos ven quién está conectado y la última acción confirmada. El anfitrión puede revocar una invitación, cerrar la mesa o conservar una copia local.
 

@@ -376,3 +376,4 @@ input[type=color]{height:44px}
 #roll-faces:not(.many){gap:17px}
 #targets .right{font-size:11px}
 #view-board #stand-loss{margin:0;align-self:center}
+#archive-preview{white-space:pre-line;overflow-wrap:anywhere;border-block:1px solid var(--line);padding:16px 0;line-height:1.75;color:var(--gold)}

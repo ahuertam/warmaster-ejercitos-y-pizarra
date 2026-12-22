@@ -156,7 +156,7 @@
           <option value="120x90">120 × 90 cm</option>
         </select>
       </label>
-      <label>Nombre <input id="board-name" placeholder="Batalla"></label>
+      <label>Nombre <input id="board-name" maxlength="160" placeholder="Batalla"></label>
     </div>
     <h3>Añadir piezas</h3>
     <div class="row wrap tools">
@@ -181,7 +181,7 @@
     <p class="hint" id="no-piece">Selecciona una pieza en la mesa para editarla.</p>
     <div id="piece-panel" hidden>
     <h2>Pieza seleccionada</h2><p id="piece-coords" class="hint"></p>
-    <label>Nombre <input id="piece-label"></label>
+    <label>Nombre <input id="piece-label" maxlength="160"></label>
     <div class="row wrap">
       <label>Bando
         <select id="piece-side"><option value="a">Azul</option><option value="b">Rojo</option><option value="n">Neutral</option></select>
@@ -273,9 +273,16 @@
 
   <div class="card" id="panel-archive" hidden>
     <h2>Archivo</h2>
-    <div class="row wrap">      <button id="board-save">Guardar</button>
+    <div class="row wrap">
+      <button id="board-save">Guardar</button>
       <button id="board-png">Exportar PNG</button>
       <button id="board-clear">Vaciar</button>
+    </div>
+    <h3>Partida completa</h3>
+    <div class="row wrap">
+      <button id="board-export" data-icon="download">Exportar JSON</button>
+      <button id="board-import-btn" data-icon="upload">Importar JSON</button>
+      <input id="board-import" type="file" accept=".json,application/json" hidden>
     </div>
     <h3>Pizarras guardadas</h3>
     <ul id="saved-boards" class="units"></ul>
@@ -298,6 +305,15 @@
   <div class="heading"><h2>Instalar en PC</h2><button data-close aria-label="Cerrar" data-icon="close"></button></div>
   <p>Abre la web con Chrome o Edge desde HTTPS o localhost. En el menú del navegador, busca la opción de instalar esta página como aplicación. Espera a que se complete la primera carga para trabajar sin conexión.</p>
   <p>También puedes abrir el archivo index.html directamente con la carpeta de la app en tu PC. Cada origen y navegador tiene sus propias listas. Usa Exportar e Importar para trasladarlas.</p>
+</dialog>
+<dialog id="archive-dialog">
+  <div class="heading"><h2 data-icon="folder">Abrir partida</h2><button data-close aria-label="Cerrar" data-icon="close"></button></div>
+  <p id="archive-preview"></p>
+  <p>La copia reemplazará la mesa abierta y su autoguardado. Las partidas guardadas seguirán en Archivo.</p>
+  <div class="row">
+    <button data-close>Cancelar</button>
+    <button id="archive-accept" class="primary">Abrir copia</button>
+  </div>
 </dialog>
 <dialog id="score-dialog">
   <div class="heading"><h2 data-icon="flag">Partida</h2><button data-close aria-label="Cerrar" data-icon="close"></button></div>
@@ -341,6 +357,7 @@
 <script src="js/icons.js"></script>
 <script src="js/geometry.js"></script>
 <script src="js/battle.js"></script>
+<script src="js/archive.js"></script>
 <script src="js/app.js"></script>
 <script src="js/match.js"></script>
 <script src="js/armies.js"></script>
