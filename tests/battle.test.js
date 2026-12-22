@@ -99,3 +99,90 @@ test("el movimiento se registra al soltar, sin restaurar impactos ni tiradas",()
   history.apply(board);piece.y+=1;history.record(piece,start);
   assert.equal(history.canRedo,false);
 });
+
+test("una brigada se limita a cuatro tropas aliadas sin personajes ni fichas",()=>{
+  const units=[1,2,3,4,5].map(i=>unit(String(i),15*i));
+  const enemy=unit("foe",60,20,"b"),terrain={...unit("wood"),kind:"terrain"};
+  const board={pieces:[...units,leader,terrain,enemy]};
+  for(const selection of [units,[units[0]],[units[0],leader],[enemy,units[0]],[terrain,units[0]]]){
+    assert.equal(battle.group(board,selection,"g"),false);
+  }
+  assert.equal(battle.group(board,units.slice(0,4),"g"),true);
+  assert.equal(battle.members(board,units[1]).length,4);
+  battle.detach(board,units[0]);battle.detach(board,units[1]);
+  assert.equal(battle.members(board,units[2]).length,2);
+  battle.detach(board,units[2]);
+  assert.equal(units.some(p=>p.brigade),false);
+});
+
+test("la brigada conserva las distancias al girar y al llegar al borde, con un único deshacer",()=>{
+  const pieces=[unit("u1",12),unit("u2",37),unit("u3",56),unit("u4",72)];
+  const board={w:120,h:90,pieces};
+  assert.ok(geo.lineUp(board,pieces));
+  assert.ok(battle.inContact(geo,pieces));
+  const history=battle.movements();
+  const entries=pieces.map(p=>({p,before:history.pose(p)}));
+  assert.ok(geo.rotateGroup(board,pieces,45));
+  assert.ok(geo.fitGroup(board,pieces,pieces.map(p=>({...p,x:p.x-100,y:p.y+120}))));
+  history.recordGroup(entries);
+  assert.ok(battle.inContact(geo,pieces));
+  for(const p of pieces)assert.ok(geo.corners(p).every(pt=>pt.x>=-1e-6&&pt.y<=90.000001));
+  assert.ok(Math.abs(geo.distance(pieces[0],pieces[3])-36)<1e-6);
+  history.apply(board);
+  assert.equal(history.canUndo,false);
+  assert.deepEqual(pieces.map(history.pose),entries.map(e=>e.before));
+  history.apply(board,true);
+  assert.ok(pieces.every(p=>p.rot===45));
+});
+
+test("las subbrigadas heredan órdenes y solo pueden actuar de forma consecutiva",()=>{
+  const troops=[unit("A",30),unit("B",42),unit("C",54),unit("D",66)];
+  const board={pieces:[leader,...troops],turn:battle.firstTurn()};
+  board.turn.start=battle.orderStart(board);
+  const issue=units=>board.turn.orders.push({leader:leader.id,side:"a",units,success:true});
+  issue(["A","B","C","D"]);
+  battle.group(board,troops,"g");
+  battle.detach(board,troops[0]);
+  issue(["A"]);
+  const spec=battle.order(geo,board,leader,troops.slice(1),settings);
+  assert.equal(spec.repeats,1);
+  assert.deepEqual(spec.warnings,[]);
+  issue(["B","C","D"]);
+  const back=battle.order(geo,board,leader,[troops[0]],settings);
+  assert.equal(back.repeats,2);
+  assert.match(back.warnings.join(" "),/secuencia/);
+  const mixed=battle.order(geo,board,leader,troops.slice(0,2),settings);
+  assert.match(mixed.warnings.join(" "),/secuencia/);
+});
+
+test("una brigada requiere contacto sin superposición, incluso con peanas giradas",()=>{
+  const a=unit("a",30),b=unit("b",42),c=unit("c",42);
+  assert.ok(battle.inContact(geo,[a,b]));
+  assert.equal(battle.inContact(geo,[a,b,c]),false);
+  b.x=37;b.rot=45;
+  assert.ok(geo.overlap(a,b));
+  assert.equal(battle.inContact(geo,[a,b]),false);
+});
+
+test("cambiar el tamaño de mesa conserva el contacto o cancela el cambio completo",()=>{
+  const a=unit("a",160),b=unit("b",172),c=unit("c",50);
+  const board={w:180,h:120,pieces:[a,b,c]};
+  battle.group(board,[a,b],"g");
+  assert.ok(geo.resize(board,120,90));
+  assert.ok(battle.inContact(geo,[a,b]));
+  assert.ok(b.x<=114);
+  a.x=8;b.x=170;
+  const before=structuredClone(board);
+  assert.equal(geo.resize(board,120,90),false);
+  assert.deepEqual(board,before);
+});
+
+test("aproximarse durante las órdenes no habilita una brigada en ese turno",()=>{
+  const a=unit("a",30),b=unit("b",60);
+  const board={pieces:[leader,a,b],turn:battle.firstTurn()};
+  board.turn.start=battle.orderStart(board);
+  b.x=42;
+  assert.match(battle.order(geo,board,leader,[a,b],settings).warnings.join(" "),/inicio/);
+  board.turn=battle.nextTurn(battle.nextTurn(board.turn));
+  assert.deepEqual(battle.order(geo,board,leader,[a,b],settings).warnings,[]);
+});

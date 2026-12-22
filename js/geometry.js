@@ -47,6 +47,56 @@ const geometry = (()=>{
     p.x=Math.min(board.w-dx,Math.max(dx,p.x));
     p.y=Math.min(board.h-dy,Math.max(dy,p.y));
   }
+  // Todos los miembros reciben exactamente la misma corrección en el borde de mesa.
+  function fitGroup(board,units,poses) {
+    const points=poses.flatMap((pose,i)=>corners({...units[i],...pose}));
+    const xs=points.map(pt=>pt.x),ys=points.map(pt=>pt.y);
+    const left=Math.min(...xs),right=Math.max(...xs),top=Math.min(...ys),bottom=Math.max(...ys);
+    if(right-left>board.w+epsilon||bottom-top>board.h+epsilon)return false;
+    const dx=Math.max(-left,Math.min(0,board.w-right));
+    const dy=Math.max(-top,Math.min(0,board.h-bottom));
+    poses.forEach(({x,y,rot},i)=>Object.assign(units[i],{x:x+dx,y:y+dy,rot}));
+    return true;
+  }
+  // Escalar solo el centro de la brigada. Si no cabe, dejar intacta la mesa.
+  function resize(board,w,h) {
+    const groups=new Map();
+    const copies=board.pieces.map(p=>({...p}));
+    for(const p of copies){
+      if(!p.brigade){p.x*=w/board.w;p.y*=h/board.h;continue}
+      if(!groups.has(p.brigade))groups.set(p.brigade,[]);
+      groups.get(p.brigade).push(p);
+    }
+    for(const units of groups.values()){
+      const dx=units.reduce((s,p)=>s+p.x,0)/units.length*(w/board.w-1);
+      const dy=units.reduce((s,p)=>s+p.y,0)/units.length*(h/board.h-1);
+      if(!fitGroup({w,h},units,units.map(p=>({x:p.x+dx,y:p.y+dy,rot:p.rot}))))return false;
+    }
+    copies.forEach(({x,y},i)=>Object.assign(board.pieces[i],{x,y}));
+    return true;
+  }
+  function rotateGroup(board,units,delta) {
+    const center={x:0,y:0,rot:delta};
+    for(const p of units){center.x+=p.x/units.length;center.y+=p.y/units.length}
+    return fitGroup(board,units,units.map(p=>({
+      ...world(center,p.x-center.x,p.y-center.y),rot:(p.rot+delta)%360
+    })));
+  }
+  function lineUp(board,units) {
+    const anchor=units[0];
+    const widths=units.map(p=>dims(p)[0]);
+    const total=widths.reduce((sum,w)=>sum+w,0);
+    const center={x:0,y:0,rot:anchor.rot};
+    for(const p of units){center.x+=p.x/units.length;center.y+=p.y/units.length}
+    const ordered=units.map((p,i)=>({i,x:local(center,p).x})).sort((a,b)=>a.x-b.x);
+    let offset=-total/2;
+    const poses=[];
+    for(const {i} of ordered){
+      poses[i]={...world(center,offset+widths[i]/2,(dims(units[i])[1]-dims(anchor)[1])/2),rot:center.rot};
+      offset+=widths[i];
+    }
+    return fitGroup(board,units,poses);
+  }
   // Recorta el polígono por un semiplano para comparar la superficie ocupada en cada zona.
   function clip(poly,f) {
     const result=[];
@@ -99,6 +149,16 @@ const geometry = (()=>{
     }
     return true;
   }
+  // Las cuatro normales de los rectángulos distinguen un borde común de un solapamiento.
+  function overlap(a,b) {
+    function separated(p,q) {
+      const points=corners(q).map(pt=>local(p,pt));
+      const [w,h]=dims(p);
+      return [-1,1].some(sign=>points.every(pt=>sign*pt.x>=w/2-epsilon)||
+        points.every(pt=>sign*pt.y>=h/2-epsilon));
+    }
+    return !separated(a,b)&&!separated(b,a);
+  }
   function separation(a,b) {
     const A=corners(a),B=corners(b);
     if(A.some((pt,i)=>crosses(pt,A[(i+1)%4],b)))return 0;
@@ -147,6 +207,6 @@ const geometry = (()=>{
     const terrain=pieces.some(p=>p.kind==="terrain"&&crosses(best.a,b,p));
     return {b,gap,visible,zone,dest,angle,blocked,terrain,...best};
   }
-  return {dims,world,local,stands,corners,contour,constrain,pointDistance,distance,sector,separation,crosses,charge};
+  return {fitGroup,rotateGroup,lineUp,resize,dims,world,local,stands,corners,contour,constrain,pointDistance,distance,sector,separation,overlap,crosses,charge};
 })();
 if(typeof module!=="undefined")module.exports=geometry;

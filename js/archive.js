@@ -45,6 +45,10 @@ function createArchive(data) {
       out.stands=integer(p.stands??3,1,4);
       out.initial=integer(p.initial??out.stands,out.stands,4);
       out.character=bool(p.character??false);
+      if(p.brigade!==undefined){
+        check(!out.character&&out.side!=="n");
+        out.brigade=id(p.brigade);
+      }
       out.tipo=text(p.tipo??"");
       if(out.character)one(out.tipo,["General","Héroe","Hechicero"]);
       out.mando=text(p.mando??"–",4);
@@ -76,6 +80,16 @@ function createArchive(data) {
     check(pieces.every(p=>p.x<=w&&p.y<=h));
     const ids=[...pieces,...fallen].map(p=>p.id);
     check(ids.length===new Set(ids).size);
+    const groups=new Map();
+    for(const p of pieces){
+      if(!p.brigade)continue;
+      if(!groups.has(p.brigade))groups.set(p.brigade,[]);
+      groups.get(p.brigade).push(p);
+    }
+    for(const group of groups.values()){
+      check(group.length>=2&&group.length<=4&&group.every(p=>p.side===group[0].side));
+    }
+    check(!fallen.some(p=>p.brigade));
     return {w,h,pieces,fallen};
   }
   function turn(t) {
@@ -88,7 +102,16 @@ function createArchive(data) {
       check(units.length>0&&units.length===new Set(units).size);
       return {units,leader:id(o.leader),side:side(o.side),general:bool(o.general),success:bool(o.success)};
     });
-    return {starter,active,passed,round,phase:integer(t.phase,0,2),orders};
+    const state={starter,active,passed,round,phase:integer(t.phase,0,2),orders};
+    if(t.start!==undefined){
+      state.start=list(t.start,1000,p=>({
+        kind:"unit",id:id(p.id),x:number(p.x,0,240),y:number(p.y,0,120),rot:number(p.rot,-360,360),
+        side:side(p.side),formation:one(p.formation,["line","column","single"]),
+        front:one(p.front??4,[2,4]),stands:integer(p.stands??3,1,4)
+      }));
+      check(new Set(state.start.map(p=>p.id)).size===state.start.length);
+    }
+    return state;
   }
   function roll(d) {
     const dados=list(d.dados,100,n=>integer(n,1,6));
@@ -107,6 +130,7 @@ function createArchive(data) {
     const raw=file.board;
     const board={...table(raw),nombre:text(raw.nombre),id:null,
       turn:turn(raw.turn),rolls:list(raw.rolls,50,roll)};
+    board.terrainLocked=bool(raw.terrainLocked??false);
     if(raw.checkpoint)board.checkpoint=table(raw.checkpoint);
     return board;
   }

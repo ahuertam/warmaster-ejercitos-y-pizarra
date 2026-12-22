@@ -66,7 +66,7 @@ document.addEventListener("keydown",ev=>{
 });
 function resetSelection(next="move") {
   openPanel("table",false);
-  tool=next;selected=null;measurePts=[];origin=aim=attacker=enemy=null;
+  draft=[];tool=next;selected=null;measurePts=[];origin=aim=attacker=enemy=null;
   $("measure-readout").hidden=true;
   $("spell-options").hidden=tool!=="spell";
   $("charge-options").hidden=tool!=="charge";
@@ -91,10 +91,12 @@ for(const btn of document.querySelectorAll(".tool"))btn.onclick=()=>{
     if(p?.kind==="unit")origin=p;
   }
   if(tool==="charge"&&p?.kind==="unit"&&!p.character)selectAttacker(p);
+  if(tool==="brigade"&&battle.eligible(p))draft=battle.members(board,p);
   renderBoard(false);
 };
 $("reset-tool").onclick=()=>{resetSelection(tool);renderBoard(false)};
 function useTool(pt,p) {
+  if(tool==="brigade"){toggleDraft(p);return}
   if(accessory(p))p=null;
   if(tool==="spell"){
     if(!origin){
@@ -226,6 +228,8 @@ function renderPieceIndex() {
     if(!e.target.value)return;
     const p=board.pieces[+e.target.value];
     e.target.value="";
+    if(tool==="brigade"){toggleDraft(p);return}
+    if(board.terrainLocked&&p.kind==="terrain")return notify("Desbloquea la escenografía para editarla.");
     resetSelection();selected=p.id;openPanel("piece");renderBoard(false);
     $("board").querySelector(".selected")?.scrollIntoView({block:"nearest",inline:"nearest"});
   };

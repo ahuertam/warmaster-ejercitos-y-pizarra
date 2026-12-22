@@ -25,10 +25,17 @@ function resetMatch(starter="a") {
   delete board.checkpoint;
 }
 function turnPiece(p,angle) {
-  const before=moves.pose(p);
-  p.rot=angle%360;
-  geometry.constrain(p,board);
-  moves.record(p,before);
+  const entries=captureGroup(p);
+  if(entries.length>1){
+    if(!geometry.rotateGroup(board,entries.map(e=>e.p),angle-p.rot)){
+      notify("La brigada no cabe con ese giro.");
+      renderPiecePanel();return;
+    }
+  }else{
+    p.rot=angle%360;
+    geometry.constrain(p,board);
+  }
+  moves.recordGroup(entries);
   renderBoard();
 }
 function undo(redo=false) {
@@ -67,7 +74,12 @@ $("pass-turn").onclick=()=>{
 };
 $("restore-turn").onclick=()=>{
   if(!confirm("¿Restaurar las piezas y las bajas del inicio de este turno? Se conservarán las tiradas y órdenes."))return;
-  Object.assign(board,structuredClone(board.checkpoint));
+  const copy=structuredClone(board.checkpoint);
+  if(board.terrainLocked){
+    if(copy.w!==board.w||copy.h!==board.h)return notify("Desbloquea la escenografía para recuperar una mesa de otro tamaño.");
+    copy.pieces=copy.pieces.filter(p=>p.kind!=="terrain").concat(board.pieces.filter(p=>p.kind==="terrain"));
+  }
+  Object.assign(board,copy);
   $("board-size").value=board.w+"x"+board.h;
   moves.clear();resetSelection();renderBoard();setZoom(1);
   $("score-dialog").close();
@@ -115,6 +127,7 @@ $("lose-stand").onclick=()=>changeStands(-1);
 $("restore-stand").onclick=()=>changeStands(1);
 $("casualty").onclick=()=>{
   const p=selPiece();
+  battle.detach(board,p);
   board.fallen.push(p);
   board.pieces=board.pieces.filter(x=>x!==p);
   resetSelection();renderBoard();
@@ -230,25 +243,40 @@ $("dice-roll").onclick=()=>roll(numeric("dice-count",1,100));
 document.querySelectorAll("[data-dice]").forEach(b=>b.onclick=()=>roll(+b.dataset.dice));
 
 // Órdenes individuales o de brigada. Las excepciones requieren intervención explícita.
-function openOrder() {
-  const p=selPiece();
+function orderLeader() {
+  return board.pieces.find(p=>p.id===$("leader-select").value);
+}
+function openOrder(group=null) {
+  const leaders=group?battle.troops(board,group[0].side).filter(p=>p.character):[selPiece()];
+  if(!leaders.length)return notify("Necesitas un personaje del mismo bando para dar la orden.");
+  $("leader-field").hidden=!group;
+  $("leader-select").innerHTML=leaders.map(p=>`<option value="${esc(p.id)}">${esc(p.label)} · Mando ${esc(p.mando||"–")} · X ${Math.round(p.x)} Y ${Math.round(p.y)}</option>`).join("");
+  $("leader-select").onchange=()=>prepareOrder(group);
+  prepareOrder(group);
+  $("order-dialog").showModal();
+}
+function prepareOrder(group) {
+  const p=orderLeader();
   const limit=battle.range(p.tipo);
   $("leader-info").textContent=`${p.label} · ${sideName(p.side)} · ${limit===Infinity?"Toda la mesa":limit+" cm"}`;
   $("command-base").value=Number(p.mando)||"";
   $("modifier").value=0;
   $("dense").checked=$("override").checked=false;
-  $("targets").innerHTML=battle.troops(board,p.side).filter(t=>!t.character).map((t,i)=>{
+  $("targets").innerHTML=(group||battle.troops(board,p.side).filter(t=>!t.character)).map((t,i)=>{
     const d=battle.commandDistance(geometry,p,t);
-    return `<label class="inline"><input type="checkbox" value="${esc(t.id)}">${i+1}. ${esc(t.label)}
+    return `<label class="inline"><input type="checkbox" ${group?"checked disabled":""} value="${esc(t.id)}">${i+1}. ${esc(t.label)}
       <small class="right">X ${Math.round(t.x)} · Y ${Math.round(t.y)} · ${cm(d)}</small></label>`;
   }).join("")||"<p>No hay tropas de este bando en la mesa.</p>";
-  updateOrder();$("order-dialog").showModal();
+  updateOrder();
 }
-$("order-piece").onclick=$("order-open").onclick=openOrder;
+$("order-piece").onclick=$("order-open").onclick=()=>openOrder();
 function updateOrder() {
-  const leader=selPiece();
+  const leader=orderLeader();
   const ids=Array.from($("targets").querySelectorAll(":checked"),el=>el.value);
   const targets=board.pieces.filter(t=>ids.includes(t.id));
+  if($("leader-field").hidden){
+    for(const box of $("targets").querySelectorAll("input"))box.disabled=!box.checked&&ids.length>=4;
+  }
   $("command-roll").disabled=true;
   $("override-label").hidden=true;
   if(!targets.length||targets.length>4||!$("command-base").validity.valid||!$("modifier").validity.valid){
@@ -263,7 +291,8 @@ function updateOrder() {
     spec.casualties?"Bajas −"+spec.casualties:"",spec.nearby?"Enemigo cercano −1":"",spec.dense?"Terreno −1":"",
     spec.adjustment?"Ajuste "+spec.adjustment:""].filter(Boolean).join(" · ");
   $("calculation").innerHTML=`<strong>2D6 ≤ ${spec.total}</strong><p>${breakdown}</p>
-    <span class="warn">${esc(spec.warnings.join(" "))}</span>`;
+    <span class="warn">${esc(spec.warnings.join(" "))}</span>
+    ${targets.length>1?"<p>Al tirar, estas tropas quedarán agrupadas. Podrás separarlas sin perder la orden.</p>":targets[0].brigade?"<p>Al tirar, esta unidad saldrá de la brigada.</p>":""}`;
   $("override-label").hidden=!spec.warnings.length;
   $("command-roll").disabled=!!spec.warnings.length&&!$("override").checked;
   return {leader,targets,spec,breakdown};
@@ -278,12 +307,21 @@ $("command-roll").onclick=()=>{
   const {leader,targets,spec,breakdown}=request;
   const dados=dice(2);
   const outcome=battle.resolve(dados,spec.total,leader.tipo,spec.repeats);
+  board.turn.start??=battle.orderStart(board);
+  const old=targets[0].brigade;
+  const sameGroup=old && targets.every(t=>t.brigade===old) && battle.members(board,targets[0]).length===targets.length;
+  if(targets.length>1&&!sameGroup)battle.group(board,targets,uid());
+  if(targets.length===1)battle.detach(board,targets[0]);
   board.turn.orders.push({leader:leader.id,units:targets.map(t=>t.id),side:leader.side,
     general:leader.tipo==="General",success:outcome.success});
   leader.mando=String(spec.base);
   const note=[targets.map(t=>t.label+" ("+Math.round(t.x)+", "+Math.round(t.y)+")").join(", "),"Mando "+spec.base,breakdown,
     spec.warnings.length?"Excepción · "+spec.warnings.join(" "):""].filter(Boolean).join(" · ");
   $("order-dialog").close();
+  if(targets.length>1){
+    resetSelection();
+    selected=targets[0].id;
+  }
   renderBoard(false);
   recordRoll({order:true,actor:leader.label,note,dados,objetivo:spec.total,...outcome});
 };

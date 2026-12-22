@@ -41,3 +41,21 @@ test("el lector rechaza archivos ajenos, distancias, identificadores y tiradas i
     assert.throws(()=>archive.read(value));
   }
 });
+
+test("guarda bloqueo, brigada y referencia inicial sin admitir grupos inválidos",()=>{
+  const f=file();
+  f.board.terrainLocked=true;
+  f.board.pieces[0].brigade="b";
+  assert.throws(()=>archive.read(f));
+  f.board.pieces.push({...unit,id:"a3",brigade:"b"});
+  f.board.turn.start=battle.orderStart(f.board);
+  const copy=archive.read(f);
+  assert.equal(copy.terrainLocked,true);
+  assert.equal(copy.turn.start.length,2);
+  assert.equal(battle.members(copy,copy.pieces[0]).length,2);
+  f.board.pieces.at(-1).side="b";
+  assert.throws(()=>archive.read(f));
+  f.board.pieces.at(-1).side="a";
+  for(let i=0;i<3;i++)f.board.pieces.push({...unit,id:"add"+i,brigade:"b"});
+  assert.throws(()=>archive.read(f));
+});

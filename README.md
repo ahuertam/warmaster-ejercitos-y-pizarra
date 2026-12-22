@@ -26,6 +26,17 @@ Los 25 ejércitos, 369 perfiles, 24 regimientos de renombre y los datos de magia
 5. En **Cargas** toca atacante y defensor. Ajusta paso, visión y, si procede, peana objetivo. El triángulo marca el frente. Las diagonales parten de las esquinas de la peana enemiga. La línea discontinua indica el desplazamiento al contacto central y la celeste una visual posible. El ángulo se mide desde el frente de la peana atacante hacia el centro de la defensora. La ayuda estima la primera peana. Comprueba los obstáculos, las excepciones y la formación final en [Movimiento](https://warmaster.info/en/revolution/rules/movement) y [Visibilidad](https://warmaster.info/en/revolution/rules/game-values).
 6. Abre **Dados** para tirar y **Archivo** para guardar, cargar o exportar la mesa como PNG. En móvil los paneles se abren desde la barra superior. En PC están al lado de la mesa.
 
+## Bloquear el terreno y mover brigadas
+
+El candado de la pizarra o **Mesa → Bloquear escenografía** fija el terreno. Puedes medir y seleccionar bosques para hechizos. Vaciar la mesa conserva el terreno bloqueado. Desbloquéalo para editarlo o cambiar el tamaño de una mesa con terreno.
+
+1. Pulsa **Brigada** y toca de dos a cuatro tropas del mismo bando. Repite el toque para quitar una. También puedes usar Mayús + clic o **Mesa → Localizar pieza**. La selección deja fuera personajes y accesorios.
+2. **Agrupar** conserva la posición de las tropas. Si están separadas, **En línea** las coloca en contacto para preparar el despliegue. Comprueba el espacio disponible. Arrastrar o girar una integrante mueve a todas. Deshacer revierte el gesto completo.
+3. Pulsa **Dar orden** y elige un personaje aliado. También puedes empezar con el personaje y marcar las tropas en **Mando**. Una tirada cubre todo el grupo. La app toma las posiciones de la primera tirada como referencia del inicio de las órdenes. Si las tropas se juntan más tarde, avisa al intentar darles una orden conjunta.
+4. Con una orden recibida, **Separar unidad** aparta la seleccionada de un grupo de tres o cuatro. **Desagrupar** libera a todas. Las cargas se resuelven individualmente y las que no carguen deben acabar en contacto. Para un movimiento posterior, da otra orden a cada unidad o subgrupo y termina con uno antes de pasar al siguiente. Se conserva la penalización por órdenes previas. La mesa permite mover libremente. Comprueba el recorrido de cada peana y las excepciones en [Órdenes de brigada](https://warmaster.info/en/revolution/rules/command#brigade-orders).
+
+El bloqueo y las brigadas se guardan en la partida y en su JSON. La selección sin confirmar es temporal.
+
 ## Llevar una partida local
 
 - **Partida** permite elegir el primer bando antes de emitir órdenes. Con unidades de ambos colores aparece el turno junto al selector de fase. El paso de turno pide confirmación, reinicia las órdenes y vuelve a la fase de mando. La ronda avanza cuando vuelve a jugar el primer bando. Reiniciar turnos conserva la mesa, los dados y las bajas.

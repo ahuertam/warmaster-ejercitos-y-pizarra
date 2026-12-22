@@ -6,6 +6,8 @@ La versión actual permite llevar los bandos azul y rojo en el mismo dispositivo
 
 ### Entregado en la versión local
 
+- Bloqueo de escenografía y selección de dos a cuatro tropas aliadas. Las brigadas comparten movimiento, giro y tirada. Cada unidad conserva su historial de mando después de separarse.
+
 - Dados animados sobre la mesa, opción para omitir la animación y registro por partida.
 - Primer jugador, rondas, fases y paso de turno persistentes. Se activan los turnos con dos bandos.
 - Tiradas de mando de 2D6 para una unidad o brigada, con distancias, modificadores y avisos. Las excepciones se resuelven manualmente.
@@ -18,8 +20,8 @@ La versión actual permite llevar los bandos azul y rojo en el mismo dispositivo
 | Prioridad | Pendiente | Prueba de aceptación |
 | --- | --- | --- |
 | Alta | **Excepciones y puntuación**. Asignar mejoras y objetos a la unidad concreta desde la lista, identificar tropas que no computan y registrar puntos de escenario. | Retirar una montura junto a su personaje contabiliza el coste solo una vez. Ajustar el escenario permite recalcular los puntos sin alterar el registro de bajas. |
-| Media | **Brigadas y peanas sueltas**. Selección múltiple, agrupar, separar apoyos y ofrecer una silueta de la posición anterior al arrastre. | Poder reformar una columna en línea sin perder la unidad, ver el recorrido de cada peana y cancelar. |
-| Media | **Escenario y arbitraje**. Bloquear terreno al terminar el despliegue. Añadir objetivos puntuables, zonas infranqueables, efectos con caducidad y notas por ronda. | Una medición no desplaza una colina. Al cambiar de fase se pueden revisar los efectos que terminan. |
+| Media | **Peanas sueltas**. Separar apoyos y ofrecer una silueta de la posición anterior al arrastre. | Poder reformar una columna en línea sin perder la unidad, ver el recorrido de cada peana y cancelar. |
+| Media | **Escenario y arbitraje**. Añadir objetivos puntuables, zonas infranqueables, efectos con caducidad y notas por ronda. | Al cambiar de fase se pueden revisar los efectos que terminan. |
 
 ## 2. Sesión por invitación
 

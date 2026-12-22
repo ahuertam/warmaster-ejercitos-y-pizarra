@@ -95,12 +95,14 @@
         <button id="pass-turn" data-icon="arrow">Pasar turno</button>
       </div>
       <div class="row right" id="moves">
+        <button id="terrain-lock" aria-label="Bloquear escenografía" aria-pressed="false" title="Bloquear escenografía"></button>
         <button id="undo" aria-label="Deshacer movimiento" title="Deshacer movimiento">↶</button>
         <button id="redo" aria-label="Rehacer movimiento" title="Rehacer movimiento">↷</button>
       </div>
     </div>
     <div class="row wrap tools modes">
       <button data-tool="move" class="tool active" data-icon="move">Mover</button>
+      <button data-tool="brigade" class="tool" data-icon="brigade">Brigada</button>
       <button data-tool="measure" class="tool" data-icon="ruler">Medir</button>
       <button data-tool="spell" class="tool" data-icon="star">Hechizos</button>
       <button data-tool="charge" class="tool" data-icon="swords">Cargas</button>
@@ -127,6 +129,18 @@
       </div>
     </div>
     <div class="row" id="guide"><span id="tool-help" role="status"></span><button id="order-open" data-icon="dice" hidden>Mando</button><span id="measure-readout" class="badge" hidden></span><button id="reset-tool" hidden>Reiniciar</button></div>
+    <div id="brigade-bar" hidden>
+      <div class="row wrap">
+        <strong id="brigade-title" aria-live="polite"></strong>
+        <button id="form-brigade" class="primary">Agrupar</button>
+        <button id="line-up">En línea</button>
+        <button id="group-order" class="primary" data-icon="dice">Dar orden</button>
+        <button id="detach">Separar unidad</button>
+        <button id="disband">Desagrupar</button>
+        <button id="cancel-brigade">Cancelar</button>
+      </div>
+      <p class="hint" id="brigade-hint"></p>
+    </div>
     <div class="row" id="quick" hidden>
       <strong id="quick-label"></strong>
       <button id="quick-left" aria-label="Girar 15 grados a la izquierda">↺ 15°</button>
@@ -164,6 +178,7 @@
       <select aria-label="Tipo para añadir" id="new-terrain"><option>Bosque</option><option>Colina</option><option>Edificio</option><option>Río</option><option>Muro</option><option>Otro</option></select>
       <button id="add-terrain">＋ Escenografía</button>
     </div>
+    <label class="inline"><input id="lock-check" type="checkbox"> Bloquear escenografía</label>
     <h3>Fichas sueltas</h3>
     <div class="row wrap" id="tokens">
       <button>Carga</button><button>Herida</button><button>Confusión</button>
@@ -329,6 +344,7 @@
 </dialog>
 <dialog id="order-dialog">
   <div class="heading"><h2 data-icon="dice">Orden de mando</h2><button data-close aria-label="Cerrar" data-icon="close"></button></div>
+  <label id="leader-field" hidden>Personaje que da la orden<select id="leader-select"></select></label>
   <p id="leader-info"></p>
   <div class="row">
     <label>Mando base<input id="command-base" type="number" min="1" max="12" required></label>
@@ -361,6 +377,7 @@
 <script src="js/app.js"></script>
 <script src="js/match.js"></script>
 <script src="js/armies.js"></script>
+<script src="js/brigades.js"></script>
 <script src="js/tools.js"></script>
 <script src="js/install.js"></script>
 </body>

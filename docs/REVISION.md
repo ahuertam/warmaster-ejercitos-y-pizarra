@@ -24,6 +24,9 @@ Los casos se eligieron para detectar decisiones de juego erróneas, pérdida de 
 
 ## Comprobaciones de la partida local
 
+- Intentar incluir un personaje, enemigos o una quinta unidad. Solo se admiten de dos a cuatro tropas aliadas. Las pruebas distinguen contacto de superposición y verifican giros, límites, cambios de tamaño, separación y órdenes sucesivas. Al pasar turno se descarta la posición inicial de las órdenes anteriores.
+- Intentar arrastrar un bosque bloqueado, recargar y vaciar la pizarra. El terreno se conserva y vuelve a poder moverse tras desbloquearlo. Al activar el candado se descartan los gestos reversibles del terreno.
+
 - Empezar con rojo y pasar cuatro veces. La ronda final es la tercera. Volver a abrir la app conserva la fase y el jugador.
 - Probar objetivos a 20, 40 y 60 cm y justo fuera del límite. La distancia parte del borde de la peana redonda. Con dos unidades de brigada afectadas por un mismo modificador se aplica una sola penalización. El jugador verifica el terreno, la composición al inicio de fase, las reglas de facción y la tabla de pifias.
 - Interrumpir la animación y activar movimiento reducido. Las caras coinciden con la tirada guardada. Un arrastre genera un solo movimiento reversible y no afecta a dados, impactos ni órdenes.

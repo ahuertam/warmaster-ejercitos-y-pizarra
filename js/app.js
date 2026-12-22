@@ -104,6 +104,8 @@ function shapeSvg(p,w,h,fill){
 
 function renderBoard(persist=true){
   const svg=$("board");svg.setAttribute("viewBox",`0 0 ${board.w} ${board.h}`);
+  const highlighted=tool==="brigade"?draft:battle.members(board,selPiece());
+  const groupIds=new Map();
   let g="";
   for(let x=0;x<=board.w;x+=10)g+=`<line x1="${x}" y1="0" x2="${x}" y2="${board.h}" stroke="rgba(255,255,255,.25)" stroke-width=".15"/>`;
   for(let y=0;y<=board.h;y+=10)g+=`<line x1="0" y1="${y}" x2="${board.w}" y2="${y}" stroke="rgba(255,255,255,.25)" stroke-width=".15"/>`;
@@ -117,11 +119,15 @@ function renderBoard(persist=true){
     const short=p.character?({General:"G",Héroe:"H",Hechicero:"M"}[p.tipo]||label[0]||"P"):
       label.length>Math.max(4,w)?label.slice(0,Math.max(3,w-1))+"…":label;
     const marker=[p.status,p.hits?`💥${p.hits}`:""].filter(Boolean).join(" ");
-    g+=`<g class="piece ${p.id===selected?"selected":""}" data-id="${esc(p.id)}"
+    if(p.brigade&&!groupIds.has(p.brigade))groupIds.set(p.brigade,groupIds.size+1);
+    const focus=highlighted.includes(p);
+    const locked=board.terrainLocked&&p.kind==="terrain"&&tool==="move";
+    g+=`<g class="piece ${p.id===selected?"selected":""}${focus?" highlighted":""}${locked?" locked":""}" data-id="${esc(p.id)}"
         transform="translate(${p.x} ${p.y}) rotate(${p.rot})">
       ${accessory(p)?accessorySvg(p):shapeSvg(p,w,h,fill)}
       ${p.kind==="unit"&&!p.character?standMarks(p,w,h):""}
-      <title>${esc(label)}</title>
+      <title>${esc(label)}${p.brigade?" · Brigada "+groupIds.get(p.brigade):""}</title>
+      ${p.brigade?`<text class="group-id" x="${-w/2}" y="${h/2+1.9}" fill="#ffdd94" stroke="#181710" stroke-width=".34" paint-order="stroke" font-size="1.85">B${groupIds.get(p.brigade)}</text>`:""}
       <text text-anchor="middle" transform="rotate(${Math.cos(p.rot*Math.PI/180)<0?180:0})" dy=".62" font-size="1.85" fill="#fff" style="pointer-events:none">${accessory(p)?"":esc(short)}</text>
       ${marker?`<text text-anchor="middle" y="${-h/2-1}" font-size="2.4" fill="#ffe27a" stroke="#000" stroke-width=".12" style="pointer-events:none">${esc(marker)}</text>`:""}
     </g>`;
@@ -139,6 +145,7 @@ function renderBoard(persist=true){
   if(persist)store.set("wm-board-current",board);
   renderPieceIndex();
   renderPiecePanel();
+  renderBrigades();
 }
 function svgPoint(ev){
   const r=$("board").getBoundingClientRect();
@@ -146,7 +153,7 @@ function svgPoint(ev){
 }
 let drag=null,pan=null;
 function tapBoard(pt,id){
-  if(tool==="spell"||tool==="charge"){
+  if(tool==="spell"||tool==="charge"||tool==="brigade"){
     useTool(pt,board.pieces.find(p=>p.id===id));return;
   }
   measurePts.push(pt);if(measurePts.length>2)measurePts=[pt];
@@ -160,13 +167,18 @@ $("board").addEventListener("pointerdown",ev=>{
   if(!ev.isPrimary||ev.button!==0)return;
   ev.preventDefault();const pt=svgPoint(ev);
   const wrap=$("board-wrap");
+  if(tool==="move"&&ev.shiftKey&&ev.target.closest(".piece:not(.locked)")){
+    const p=selPiece();
+    resetSelection("brigade");
+    if(battle.eligible(p))draft=battle.members(board,p);
+  }
   if(tool!=="move"){
     pan={x:wrap.scrollLeft+ev.clientX,y:wrap.scrollTop+ev.clientY,
       start:{x:ev.clientX,y:ev.clientY},pt,id:ev.target.closest(".piece")?.dataset.id};
     $("board").setPointerCapture(ev.pointerId);
     return;
   }
-  const g=ev.target.closest(".piece");
+  const g=ev.target.closest(".piece:not(.locked)");
   selected=g?g.dataset.id:null;
   if(!g){
     openPanel("table",false);
@@ -175,7 +187,10 @@ $("board").addEventListener("pointerdown",ev=>{
       $("board").setPointerCapture(ev.pointerId);
     }
   }
-  if(g){openPanel("piece",false);const p=board.pieces.find(x=>x.id===selected);drag={p,before:moves.pose(p),dx:p.x-pt.x,dy:p.y-pt.y};
+  if(g){
+    openPanel("piece",false);
+    const p=selPiece();
+    drag={p,entries:captureGroup(p),dx:p.x-pt.x,dy:p.y-pt.y};
     $("board").setPointerCapture(ev.pointerId);}
   renderBoard(false);
   if(drag){
@@ -190,23 +205,39 @@ $("board").addEventListener("pointermove",ev=>{
     return;
   }
   if(!drag||!ev.isPrimary)return;const pt=svgPoint(ev);
-  drag.p.x=Math.max(0,Math.min(board.w,pt.x+drag.dx));
-  drag.p.y=Math.max(0,Math.min(board.h,pt.y+drag.dy));
-  geometry.constrain(drag.p,board);
-  const el=$("board").querySelector(".selected");
-  el?.setAttribute("transform",`translate(${drag.p.x} ${drag.p.y}) rotate(${drag.p.rot})`);
+  const {entries,dx,dy}=drag;
+  const deltaX=pt.x+dx-entries[0].before.x;
+  const deltaY=pt.y+dy-entries[0].before.y;
+  if(entries.length===1){
+    const p=drag.p;
+    p.x=pt.x+dx;p.y=pt.y+dy;
+    geometry.constrain(p,board);
+  }else{
+    geometry.fitGroup(board,entries.map(e=>e.p),entries.map(({before})=>({
+      x:before.x+deltaX,y:before.y+deltaY,rot:before.rot
+    })));
+  }
+  for(const el of $("board").querySelectorAll(".highlighted")){
+    const piece=entries.find(e=>e.p.id===el.dataset.id)?.p;
+    if(piece)el.setAttribute("transform",`translate(${piece.x} ${piece.y}) rotate(${piece.rot})`);
+  }
 });
 $("board").addEventListener("pointerup",ev=>{
   if(ev.isPrimary&&pan?.start&&!pan.moved)tapBoard(pan.pt,pan.id);
 });
 $("board").addEventListener("lostpointercapture",()=>{
   pan=null;
-  if(drag){moves.record(drag.p,drag.before);drag=null;renderBoard()}
+  if(drag){moves.recordGroup(drag.entries);drag=null;renderBoard()}
 });
-$("board-size").onchange=e=>{const[w,h]=e.target.value.split("x").map(Number);for(const p of board.pieces){p.x*=w/board.w;p.y*=h/board.h}
+$("board-size").onchange=e=>{
+  const [w,h]=e.target.value.split("x").map(Number);
+  if(!geometry.resize(board,w,h)){
+    e.target.value=board.w+"x"+board.h;
+    return notify("Una brigada no cabe en esa mesa. Acércala o desagrúpala antes de cambiar el tamaño.");
+  }
   moves.clear();board.w=w;board.h=h;resetSelection();renderBoard();setZoom(1);
   const units=board.pieces.filter(p=>p.kind==="unit"&&!p.character);
-  if(units.some((p,i)=>units.slice(i+1).some(q=>geometry.separation(p,q)<1e-6)))
+  if(units.some((p,i)=>units.slice(i+1).some(q=>(!p.brigade||p.brigade!==q.brigade)&&geometry.separation(p,q)<1e-6)))
     notify("Hay unidades en contacto tras cambiar la mesa. Revisa sus posiciones.");
 };
 $("board-name").oninput=e=>{board.nombre=e.target.value;store.set("wm-board-current",board)};
@@ -219,7 +250,11 @@ $("add-terrain").onclick=()=>{
     shape:d.shape,w:d.w,h:d.h,color:null,blob:d.shape==="blob"?newBlob():null});
   board.pieces.push(p);selected=p.id;openPanel("piece");renderBoard();
 };
-$("board-clear").onclick=()=>{if(confirm("¿Vaciar la pizarra?")){board.pieces=[];board.fallen=[];resetMatch();resetSelection();renderBoard()}};
+$("board-clear").onclick=()=>{
+  if(!confirm(board.terrainLocked?"¿Vaciar la mesa conservando la escenografía bloqueada?":"¿Vaciar la pizarra?"))return;
+  board.pieces=board.pieces.filter(p=>board.terrainLocked&&p.kind==="terrain");
+  board.fallen=[];resetMatch();resetSelection();renderBoard();
+};
 $("board-save").onclick=()=>{
   board.nombre=$("board-name").value.trim()||"Batalla";board.id=board.id||uid();
   const all=store.get("wm-boards",[]).filter(b=>b.id!==board.id);
@@ -305,8 +340,8 @@ $("terrain-color-custom").oninput=e=>{const p=selPiece();
   if(p&&p.kind==="terrain"){p.color=e.target.value;renderBoard()}};
 $("piece-label").oninput=e=>{const p=selPiece();if(!p)return;
   if(p.kind==="terrain")p.terrain=e.target.value;else p.label=e.target.value;renderBoard()};
-$("piece-kind").onchange=e=>{const p=selPiece();if(p){p.character=e.target.value==="character";if(p.character&&!["General","Héroe","Hechicero"].includes(p.tipo))p.tipo="Héroe";renderBoard()}};
-$("piece-side").onchange=e=>{const p=selPiece();if(p){p.side=e.target.value;renderBoard()}};
+$("piece-kind").onchange=e=>{const p=selPiece();if(p){battle.detach(board,p);p.character=e.target.value==="character";if(p.character&&!["General","Héroe","Hechicero"].includes(p.tipo))p.tipo="Héroe";renderBoard()}};
+$("piece-side").onchange=e=>{const p=selPiece();if(p){battle.detach(board,p);p.side=e.target.value;renderBoard()}};
 $("piece-formation").onchange=e=>{const p=selPiece();if(p){p.formation=e.target.value;renderBoard()}};
 $("piece-status").onchange=e=>{const p=selPiece();if(p){p.status=e.target.value;renderBoard()}};
 $("rotation").onchange=e=>{const p=selPiece();if(p){turnPiece(p,+e.target.value||0)}};
@@ -318,8 +353,8 @@ $("hits-plus").onclick=()=>{const p=selPiece();if(p){p.hits++;renderBoard()}};
 $("hits-minus").onclick=()=>{const p=selPiece();if(p){p.hits=Math.max(0,p.hits-1);renderBoard()}};
 $("piece-dup").onclick=()=>{const p=selPiece();if(!p)return;
   const c={...p,id:uid(),x:Math.min(board.w,p.x+6),y:Math.min(board.h,p.y+6)};
-  board.pieces.push(c);selected=c.id;renderBoard()};
-$("piece-del").onclick=()=>{board.pieces=board.pieces.filter(p=>p.id!==selected);selected=null;openPanel("table",false);renderBoard()};
+  delete c.brigade;board.pieces.push(c);selected=c.id;renderBoard()};
+$("piece-del").onclick=()=>{battle.detach(board,selPiece());board.pieces=board.pieces.filter(p=>p.id!==selected);selected=null;openPanel("table",false);renderBoard()};
 
 /* El PNG comparte la geometría y los marcadores visibles de la pizarra. */
 $("board-png").onclick=async()=>{

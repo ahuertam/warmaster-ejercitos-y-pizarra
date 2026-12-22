@@ -377,3 +377,24 @@ input[type=color]{height:44px}
 #targets .right{font-size:11px}
 #view-board #stand-loss{margin:0;align-self:center}
 #archive-preview{white-space:pre-line;overflow-wrap:anywhere;border-block:1px solid var(--line);padding:16px 0;line-height:1.75;color:var(--gold)}
+
+/* Selección de tropas y bloqueo del terreno */
+#view-board #terrain-lock{margin-right:5px}
+#view-board #terrain-lock.active{background:#453521;border-color:#bf9458}
+#board .locked{pointer-events:none;cursor:default}
+#board .highlighted .body{stroke:#ffda8b;stroke-width:.4}
+#board .highlighted.selected .body{stroke:white}
+#board .group-id{pointer-events:none}
+#brigade-bar{background:var(--deep);border-radius:8px;margin:9px 0;padding:10px 12px}
+#brigade-bar strong{color:var(--gold);margin-right:auto;line-height:36px}
+#view-board #brigade-bar .row{margin:0;gap:6px;align-items:center}
+#view-board #brigade-bar button{min-height:36px}
+#brigade-hint{margin:6px 0 0;overflow-wrap:anywhere}
+#leader-field{margin-top:14px}
+@media(min-width:981px) and (max-width:1180px){
+  #view-board .modes .tool{flex-direction:column;font-size:12px;padding:6px 0}
+}
+@media(max-width:365px){
+  #view-board .modes .tool{font-size:11px;padding-inline:0}
+  #view-board #brigade-bar button{font-size:12px;padding:6px}
+}

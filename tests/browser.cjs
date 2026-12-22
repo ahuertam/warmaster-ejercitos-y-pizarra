@@ -178,6 +178,7 @@ const assert=require("node:assert/strict"),fs=require("fs"),http=require("http")
  assert.deepEqual(copy.rolls,previous.rolls);
  assert.deepEqual(copy.pieces.map(p=>p.id),previous.pieces.map(p=>p.id));
  console.log("Partida JSON OK");
+ await require("./brigades.cjs")(browser,url);
  await page.context().setOffline(true);await page.reload();await click("#tab-board");
  assert.equal(await pieces.count(),22);console.log("offline refresh OK");
  await page.goto(url+'index.html');assert.equal(await page.locator('#list-army option').count(),25);

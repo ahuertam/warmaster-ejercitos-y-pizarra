@@ -1,5 +1,8 @@
 "use strict";
 const paths = {
+  brigade:"M3 4h7v7H3zM14 4h7v7h-7zM3 14h7v6H3zM14 14h7v6h-7z",
+  locked:"M4 10h16v11H4zM7 10V7a5 5 0 0 1 10 0v3M12 14v3",
+  unlocked:"M4 10h16v11H4zM7 10V7a5 5 0 0 1 10 0M12 14v3",
   move:"M12 2v20M2 12h20M9 5l3-3 3 3M5 9l-3 3 3 3M9 19l3 3 3-3M19 9l3 3-3 3",
   ruler:"M2 16 16 2l6 6L8 22zM6 12l3 3m1-7 3 3m1-7 3 3",
   swords:"M4 3l4 1 13 14-3 3L4 7zM14 20l6-6M3 18l6-6M5 21l5-5M14 8l4-4 3-1-1 4-4 4",
