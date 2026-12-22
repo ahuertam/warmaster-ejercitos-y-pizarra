@@ -179,8 +179,14 @@ const assert=require("node:assert/strict"),fs=require("fs"),http=require("http")
  assert.deepEqual(copy.pieces.map(p=>p.id),previous.pieces.map(p=>p.id));
  console.log("Partida JSON OK");
  await require("./brigades.cjs")(browser,url);
+ await require("./scenes.cjs")(browser,url);
  await page.context().setOffline(true);await page.reload();await click("#tab-board");
- assert.equal(await pieces.count(),22);console.log("offline refresh OK");
+ assert.equal(await pieces.count(),22);
+ await click("[data-panel=table]");await click("#scenes-open");
+ assert.equal(await page.locator("#scene-list button").count(),4);
+ await click("#scene-list button:last-child");
+ assert.match(await txt("#scene-title"),/Bosque de Ámbar/);
+ await click("#scenes-dialog [data-close]");console.log("offline refresh OK");
  await page.goto(url+'index.html');assert.equal(await page.locator('#list-army option').count(),25);
  assert.deepEqual(errors,[]);await browser.close();server.close();console.log("OK");
 })().catch(err=>{console.error(err);process.exit(1)});

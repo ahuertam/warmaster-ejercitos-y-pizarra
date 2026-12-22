@@ -83,6 +83,11 @@ module.exports=async function testBrigades(browser,url){
   await mobile.locator(".piece").nth(0).tap();await mobile.locator(".piece").nth(1).tap();
   await mobile.tap("#form-brigade");
   assert.equal(await mobile.locator(".highlighted").count(),2);
+  const field=await mobile.locator("#board-wrap").boundingBox();
+  for(const body of await mobile.locator(".highlighted .body").all()){
+    const box=await body.boundingBox();
+    assert.ok(box.y>=field.y && box.y+box.height<=field.y+field.height);
+  }
   if(process.env.WM_PREVIEW)await mobile.screenshot({path:process.env.WM_PREVIEW+"brigade-mobile.png"});
   await mobile.tap("#disband");
   assert.equal(await mobile.locator(".highlighted").count(),1);

@@ -65,8 +65,8 @@ $("phase").onchange=()=>{
 $("pass-turn").onclick=()=>{
   const next=battle.nextTurn(board.turn);
   if(!confirm(`¿Pasar el turno al bando ${sideName(next.active)} en la ronda ${next.round}?`))return;
-  const {w,h,pieces,fallen}=board;
-  board.checkpoint=structuredClone({w,h,pieces,fallen});
+  const {w,h,pieces,fallen,sceneName,sceneNotes}=board;
+  board.checkpoint=structuredClone({w,h,pieces,fallen,sceneName,sceneNotes});
   board.turn=next;
   moves.clear();
   resetSelection();
@@ -78,15 +78,18 @@ $("restore-turn").onclick=()=>{
   if(board.terrainLocked){
     if(copy.w!==board.w||copy.h!==board.h)return notify("Desbloquea la escenografía para recuperar una mesa de otro tamaño.");
     copy.pieces=copy.pieces.filter(p=>p.kind!=="terrain").concat(board.pieces.filter(p=>p.kind==="terrain"));
+    copy.sceneName=board.sceneName;copy.sceneNotes=board.sceneNotes;
   }
+  delete board.sceneName;delete board.sceneNotes;
   Object.assign(board,copy);
-  $("board-size").value=board.w+"x"+board.h;
+  syncSize();
   moves.clear();resetSelection();renderBoard();setZoom(1);
   $("score-dialog").close();
 };
 
 function renderMatch() {
   const turn=board.turn;
+  $("focus-side").hidden=!board.pieces.some(p=>p.kind==="unit"&&battle.sides.includes(p.side));
   $("turn-controls").hidden=!battle.started(board);
   $("score-open").classList.toggle("withdraw",battle.sides.some(side=>battle.score(board,side).withdraw));
   $("active-side").textContent=`R${turn.round} · ${sideName(turn.active)}`;

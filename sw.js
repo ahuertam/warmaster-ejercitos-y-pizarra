@@ -1,7 +1,7 @@
 const prefix="warmaster-"+self.registration.scope+"-";
-const version=prefix+"2.26-4";
+const version=prefix+"2.26-5";
 const assets=["index.html","css/styles.css","js/data.js","js/rules.js","js/icons.js","js/geometry.js",
-  "js/app.js","js/battle.js","js/archive.js","js/match.js","js/armies.js","js/tools.js","js/brigades.js","js/install.js","assets/crest.svg","assets/campana.jpg",
+  "js/app.js","js/battle.js","js/archive.js","js/match.js","js/armies.js","js/tools.js","js/brigades.js","js/scenarios.js","js/scenes.js","js/install.js","assets/crest.svg","assets/campana.jpg",
   "assets/icon-192.png","assets/icon-512.png","manifest.webmanifest"];
 self.addEventListener("install",event=>{
   event.waitUntil(caches.open(version).then(cache=>cache.addAll(assets.map(path=>new Request(path,{cache:"reload"})))));

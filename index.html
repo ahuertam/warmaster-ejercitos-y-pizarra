@@ -88,11 +88,11 @@
 <section id="view-board" hidden>
   <div class="card battlefield">
     <div id="matchbar" class="row">
-      <button id="score-open" data-icon="flag">Partida</button>
+      <button id="score-open" data-icon="flag" aria-label="Partida">Partida</button>
       <div id="turn-controls" class="row" hidden>
         <strong id="active-side"></strong>
         <select id="phase" aria-label="Fase de juego"></select>
-        <button id="pass-turn" data-icon="arrow">Pasar turno</button>
+        <button id="pass-turn" data-icon="arrow" aria-label="Pasar turno">Pasar turno</button>
       </div>
       <div class="row right" id="moves">
         <button id="terrain-lock" aria-label="Bloquear escenografía" aria-pressed="false" title="Bloquear escenografía"></button>
@@ -107,6 +107,7 @@
       <button data-tool="spell" class="tool" data-icon="star">Hechizos</button>
       <button data-tool="charge" class="tool" data-icon="swords">Cargas</button>
       <div class="row zoomer">
+        <button id="focus-side" data-icon="flag" title="Centrar las tropas y alternar entre bandos">Tropas</button>
         <button id="zoom-out" aria-label="Alejar">−</button>
         <button id="fit" title="Encajar mesa" aria-label="Encajar mesa">100 %</button>
         <button id="zoom-in" aria-label="Acercar">+</button>
@@ -168,17 +169,22 @@
           <option value="120x120">120 × 120 cm</option>
           <option value="240x120">240 × 120 cm</option>
           <option value="120x90">120 × 90 cm</option>
+          <option value="custom">Personalizada…</option>
         </select>
       </label>
       <label>Nombre <input id="board-name" maxlength="160" placeholder="Batalla"></label>
     </div>
+    <div class="row wrap">
+      <button id="scenes-open" data-icon="map">Escenarios</button>
+      <button id="size-open" data-icon="ruler">Tamaño</button>
+    </div>
+    <label class="inline"><input id="lock-check" type="checkbox"> Bloquear escenografía</label>
     <h3>Añadir piezas</h3>
     <div class="row wrap tools">
       <button id="add-unit">＋ Unidad</button>
       <select aria-label="Tipo para añadir" id="new-terrain"><option>Bosque</option><option>Colina</option><option>Edificio</option><option>Río</option><option>Muro</option><option>Otro</option></select>
       <button id="add-terrain">＋ Escenografía</button>
     </div>
-    <label class="inline"><input id="lock-check" type="checkbox"> Bloquear escenografía</label>
     <h3>Fichas sueltas</h3>
     <div class="row wrap" id="tokens">
       <button>Carga</button><button>Herida</button><button>Confusión</button>
@@ -307,6 +313,36 @@
 </section>
 </main>
 <footer><small>Proyecto independiente · <a href="https://warmaster.info/en/revolution/armies/" target="_blank" rel="noopener">Warmaster Revolution Armies 2.26 ↗</a></small></footer>
+<dialog id="size-dialog">
+  <div class="heading"><h2>Tamaño de mesa</h2><button data-close aria-label="Cerrar" data-icon="close"></button></div>
+  <p>Las piezas conservan sus medidas en centímetros. Comprueba las posiciones después del cambio.</p>
+  <form id="size-form">
+    <div class="row">
+      <label>Ancho (cm)<input type="number" id="size-w" required min="90" max="360"></label>
+      <label>Fondo (cm)<input type="number" id="size-h" required min="75" max="240"></label>
+    </div>
+    <p>De 90 a 360 cm de ancho y de 75 a 240 cm de fondo.</p>
+    <button class="primary">Aplicar tamaño</button>
+  </form>
+</dialog>
+<dialog id="scenes-dialog">
+  <div class="heading"><h2 data-icon="map">Escenarios</h2><button data-close aria-label="Cerrar" data-icon="close"></button></div>
+  <div class="row wrap scene-files">
+    <button id="scene-import-btn" data-icon="upload">Importar JSON</button>
+      <button id="scene-save-btn" data-icon="download">Exportar</button>
+    <input id="scene-import" type="file" accept=".json,application/json" hidden>
+  </div>
+  <div id="scene-list"></div>
+  <svg id="scene-map" role="img" aria-label="Vista previa del terreno"></svg>
+  <h3 id="scene-title"></h3>
+  <p id="scene-notes"></p>
+  <p class="hint" id="scene-impact"></p>
+  <button id="scene-apply" class="primary">Aplicar escenario</button>
+    <div class="row wrap scene-files">
+      <label>Nombre de mi escenario<input id="scene-name" maxlength="160"></label>
+      <button id="scene-export" data-icon="download">Exportar mi terreno</button>
+    </div>
+</dialog>
 <dialog id="saved-dialog">
   <div class="heading"><h2 data-icon="folder">Mis listas</h2><button data-close aria-label="Cerrar" data-icon="close"></button></div>
   <ul id="saved-lists" class="units"></ul>
@@ -379,6 +415,8 @@
 <script src="js/armies.js"></script>
 <script src="js/brigades.js"></script>
 <script src="js/tools.js"></script>
+<script src="js/scenarios.js"></script>
+<script src="js/scenes.js"></script>
 <script src="js/install.js"></script>
 </body>
 </html>

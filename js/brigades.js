@@ -39,7 +39,7 @@ function renderBrigades() {
   $("terrain-lock").title=locked?"Desbloquear escenografía":"Bloquear escenografía";
   $("terrain-lock").setAttribute("aria-label",$("terrain-lock").title);
   $("new-terrain").disabled=$("add-terrain").disabled=locked;
-  $("board-size").disabled=locked&&board.pieces.some(p=>p.kind==="terrain");
+  $("size-open").disabled=$("board-size").disabled=locked&&board.pieces.some(p=>p.kind==="terrain");
 
   const editing=tool==="brigade",p=selPiece();
   $("brigade-bar").hidden=!editing&&!p?.brigade;

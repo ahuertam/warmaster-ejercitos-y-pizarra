@@ -36,7 +36,7 @@ function createArchive(data) {
   function piece(p) {
     const out={
       id:id(p.id),kind:one(p.kind,["unit","terrain","marker","ruler"]),label:text(p.label),
-      side:one(p.side,["a","b","n"]),x:number(p.x,0,240),y:number(p.y,0,120),rot:number(p.rot,-360,360),
+      side:one(p.side,["a","b","n"]),x:number(p.x,0,360),y:number(p.y,0,240),rot:number(p.rot,-360,360),
       hits:integer(p.hits??0),status:text(p.status??""),formation:"line"
     };
     if(out.kind==="unit"){
@@ -73,8 +73,7 @@ function createArchive(data) {
   }
 
   function table(raw) {
-    const w=integer(raw.w),h=integer(raw.h);
-    one(w+"x"+h,["180x120","120x120","240x120","120x90"]);
+    const w=integer(raw.w,90,360),h=integer(raw.h,75,240);
     const pieces=list(raw.pieces,1000,piece),fallen=list(raw.fallen,1000,piece);
     check(fallen.every(p=>p.kind==="unit"&&p.side!=="n"));
     check(pieces.every(p=>p.x<=w&&p.y<=h));
@@ -90,7 +89,10 @@ function createArchive(data) {
       check(group.length>=2&&group.length<=4&&group.every(p=>p.side===group[0].side));
     }
     check(!fallen.some(p=>p.brigade));
-    return {w,h,pieces,fallen};
+    const result={w,h,pieces,fallen};
+    if(raw.sceneName!==undefined)result.sceneName=text(raw.sceneName);
+    if(raw.sceneNotes!==undefined)result.sceneNotes=text(raw.sceneNotes,400);
+    return result;
   }
   function turn(t) {
     const starter=side(t.starter),passed=integer(t.passed);
@@ -105,7 +107,7 @@ function createArchive(data) {
     const state={starter,active,passed,round,phase:integer(t.phase,0,2),orders};
     if(t.start!==undefined){
       state.start=list(t.start,1000,p=>({
-        kind:"unit",id:id(p.id),x:number(p.x,0,240),y:number(p.y,0,120),rot:number(p.rot,-360,360),
+        kind:"unit",id:id(p.id),x:number(p.x,0,360),y:number(p.y,0,240),rot:number(p.rot,-360,360),
         side:side(p.side),formation:one(p.formation,["line","column","single"]),
         front:one(p.front??4,[2,4]),stands:integer(p.stands??3,1,4)
       }));
@@ -137,6 +139,19 @@ function createArchive(data) {
   function write(board) {
     return JSON.stringify({format,version,board:read({format,version,board})});
   }
-  return {read,write,maxBytes};
+  function readScene(file) {
+    check(file.format==="warmaster-scenario"&&file.version===1);
+    const {w,h,pieces}=table({w:file.w,h:file.h,pieces:file.pieces,fallen:[]});
+    check(pieces.every(p=>p.kind==="terrain"));
+    return {format:file.format,version:1,nombre:text(file.nombre),notes:text(file.notes??"",400),w,h,pieces};
+  }
+  function scenario(board,nombre,notes="") {
+    const pieces=board.pieces.filter(p=>p.kind==="terrain").map((p,i)=>({
+      id:"t"+i,kind:"terrain",side:"n",label:p.terrain,terrain:p.terrain,
+      x:p.x,y:p.y,w:p.w,h:p.h,rot:p.rot,shape:p.shape,color:p.color,blob:p.blob
+    }));
+    return readScene({format:"warmaster-scenario",version:1,nombre,notes,w:board.w,h:board.h,pieces});
+  }
+  return {read,write,maxBytes,scenario,readScene};
 }
 if(typeof module!=="undefined")module.exports=createArchive;

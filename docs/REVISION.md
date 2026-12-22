@@ -12,7 +12,17 @@ Los casos se eligieron para detectar decisiones de juego erróneas, pérdida de 
 | Peanas casi sobre una diagonal | Un ángulo entre centros puede dar un flanco erróneo. | Comparación de áreas a ambos lados de la bisectriz, tolerancia numérica para empates y selección manual de la peana. Pruebas a ambos lados y sobre el límite. |
 | Carga a 20 cm, con giro, obstáculo o personaje interpuesto | La distancia libre no incluye el giro y una línea por el borde de otra unidad puede aparentar visibilidad. | Se mide la esquina con mayor recorrido hasta el contacto central. Se muestrean visuales, se excluyen personajes y se señala el terreno. Una visual tangente a otra unidad se trata de forma conservadora. |
 | Regla, ficha o plantilla encima de la mesa | Una ayuda podía bloquear una carga o alterar la escala. | Las ayudas no bloquean la geometría. Cada regla conserva su longitud al girar. Las plantillas son temporales y las reglas y fichas son persistentes. |
-| Móvil en vertical y PC en una subcarpeta | Los menús exigían desplazarse debajo de la mesa y las rutas absolutas romperían Pages. | Cajón superior táctil y panel lateral. Prueba local en Chromium con la ruta del repositorio y recarga sin red, incluidos los iconos y el catálogo. |
+| Móvil en vertical y PC en una subcarpeta | Los menús exigían desplazarse debajo de la mesa y las rutas absolutas romperían Pages. | Barra fija con paneles superpuestos en móvil e inspector lateral en PC. Prueba local en Chromium con la ruta del repositorio y recarga sin red, incluidos los iconos y el catálogo. |
+
+## Segunda revisión táctil
+
+En Chromium con emulación táctil de 375 × 812, la cabecera y las barras dejaban solo 221 px de alto para la mesa al formar una brigada. Tras compactar la cabecera, la vista de brigada dispone de unos 420 px. En la primera prueba la fila inferior desaparecía al abrir las acciones. Ahora se mantiene el borde inferior visible si el jugador estaba allí. La prueba comprueba que las dos unidades agrupadas permanecen en pantalla.
+
+En una mesa de 180 × 120 cm el encuadre del despliegue pasó del 100 % al 300 % en ese dispositivo simulado. Una tropa de 12 cm de frente ocupa unos 72 px en lugar de 24. La prueba mide 10 cm entre dos toques a esa escala y comprueba que encajar la vista deja intacto el estado de la partida. La tolerancia táctil de 10 px para apuntar a tropas queda fuera del cálculo de distancias, hechizos y cargas.
+
+Se probaron anchos de 320, 375, 390 y 768 px en vertical y 568, 667 y 812 px en horizontal. Se verificó el acceso a la barra de paneles y la anchura de la pantalla. Las pantallas bajas permiten desplazar los controles de herramienta dentro de su zona. En vista completa puede ser necesario acercarse para distinguir unidades contiguas.
+
+En **Escenarios** se probó aplicar la ciudadela con dos ejércitos, exportar su terreno, cambiar la mesa a 210 × 135 cm, recargar, recuperar el diseño y bloquear su sustitución. Los cuatro archivos se validan contra el lector de escenarios. El cambio de tamaño no calcula rutas ni garantiza que no se solapen tropas o terreno.
 
 ## Límites que requieren criterio del jugador
 

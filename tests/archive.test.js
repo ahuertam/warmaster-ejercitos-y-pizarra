@@ -59,3 +59,33 @@ test("guarda bloqueo, brigada y referencia inicial sin admitir grupos inválidos
   for(let i=0;i<3;i++)f.board.pieces.push({...unit,id:"add"+i,brigade:"b"});
   assert.throws(()=>archive.read(f));
 });
+
+test("los escenarios exportan solo terreno y permiten dimensiones personalizadas",()=>{
+  const game={...board,w:275,h:150,terrainLocked:true};
+  const scene=archive.scenario(game,"El bosque");
+  assert.deepEqual(scene.pieces.map(p=>p.kind),["terrain"]);
+  assert.equal(scene.pieces[0].id,"t0");
+  assert.equal(scene.turn,undefined);
+  assert.equal(scene.rolls,undefined);
+  assert.equal(scene.terrainLocked,undefined);
+  assert.deepEqual(archive.readScene(JSON.parse(JSON.stringify(scene))),scene);
+  assert.equal(archive.read(JSON.parse(archive.write(game))).w,275);
+  for(const change of [{w:361},{h:0},{w:88},{h:90.2},{version:2},{pieces:[unit]},{pieces:[{...scene.pieces[0],x:276}]}]){
+    assert.throws(()=>archive.readScene({...scene,...change}));
+  }
+  assert.throws(()=>archive.readScene(file()));
+  assert.throws(()=>archive.read(scene));
+});
+
+test("los cuatro escenarios incluidos se pueden importar y caben en la mesa",()=>{
+  const geometry=require("../js/geometry");
+  for(const name of ["dos-vados","paso-del-cuervo","ciudadela","bosque-de-ambar"]){
+    const scene=archive.readScene(require("../escenarios/"+name+".json"));
+    assert.ok(scene.pieces.length>=8);
+    for(const p of scene.pieces){
+      const copy=structuredClone(p);
+      geometry.constrain(copy,scene);
+      assert.deepEqual(copy,p);
+    }
+  }
+});

@@ -2,6 +2,7 @@
 /* Warmaster: ejércitos + pizarra. Sin dependencias. Estado en localStorage. */
 const $=id=>document.getElementById(id);
 let toastTimer;
+document.addEventListener("pointerdown",()=>{$("toast").hidden=true});
 function notify(msg) {
   const toast=$("toast");
   if(document.querySelector("dialog[open]")){alert(msg);return}
@@ -19,12 +20,15 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 
 /* ---------- pestañas ---------- */
 function show(view){
+  const enter=view==="board"&&$("view-board").hidden;
+  document.body.classList.toggle("playing",view==="board");
   for(const tab of document.querySelectorAll(".tab"))tab.setAttribute("aria-pressed",tab.id==="tab-"+view);
   if(view!=="board")hideRoll();
   window.scrollTo(0,0);
   $("dock").classList.remove("open");
   $("view-armies").hidden=view!=="armies";$("view-board").hidden=view!=="board";
   $("tab-armies").classList.toggle("active",view==="armies");$("tab-board").classList.toggle("active",view==="board");
+  if(enter&&compactBoard.matches&&board.pieces.some(battle.eligible))focusTroops(board.turn.active);
 }
 $("tab-armies").onclick=()=>show("armies");$("tab-board").onclick=()=>show("board");
 
@@ -92,21 +96,40 @@ function accessorySvg(p) {
     <text y="-1.35" font-size="1.9" fill="#ffda87" paint-order="stroke" stroke="#191512" stroke-width=".44" text-anchor="middle">${p.length} cm</text>`;
 }
 const layer=p=>p.kind==="terrain"?0:p.kind==="unit"?1:2;
-function shapeSvg(p,w,h,fill){
+function terrainPatterns(scope){
+  return `<defs>
+    <pattern id="${scope}-trees" width="6" height="5" patternUnits="userSpaceOnUse">
+      <path d="M1.5 0 0 3h3zM4.6 1.8 3.1 4.9h3z" fill="#162e23" stroke="#90b269" stroke-width=".28"/>
+    </pattern>
+    <pattern id="${scope}-waves" width="7" height="2.8" patternUnits="userSpaceOnUse">
+      <path d="M0 1.4q1.75 -1.6 3.5 0t3.5 0" fill="none" stroke="#bce9e8" stroke-width=".35"/>
+    </pattern>
+    <pattern id="${scope}-stone" width="4" height="3" patternUnits="userSpaceOnUse">
+      <path d="M0 0H4M0 1.5H4M2 0v1.5M0 1.5V3" stroke="#392518" stroke-width=".35"/>
+    </pattern>
+  </defs>`;
+}
+function shapeSvg(p,w,h,fill,scope="table"){
   const common=`class="body" fill="${fill}" fill-opacity="${p.kind==="terrain"?.78:.92}" stroke="#111" stroke-width=".25"`;
   if(p.character)return `<circle ${common} r="1.25" stroke="#ffe0a2"/>`;
-  if(p.kind==="terrain"&&p.shape==="ellipse")
-    return `<ellipse ${common} cx="0" cy="0" rx="${w/2}" ry="${h/2}"/>`;
-  if(p.kind==="terrain"&&p.shape==="blob")
-    return `<polygon ${common} points="${blobPoints(p,w,h)}" stroke-linejoin="round"/>`;
-  return `<rect ${common} x="${-w/2}" y="${-h/2}" width="${w}" height="${h}" rx=".6"/>`;
+  const rect=`rect x="${-w/2}" y="${-h/2}" width="${w}" height="${h}" rx=".45"`;
+  if(p.kind!=="terrain")return `<${rect} ${common}/>`;
+  const shape=p.shape==="ellipse"?`ellipse rx="${w/2}" ry="${h/2}"`:
+    p.shape==="blob"?`polygon points="${blobPoints(p,w,h)}" stroke-linejoin="round"`:rect;
+  const base=`<${shape} ${common}/>`;
+  const texture=new Map([["Bosque","trees"],["Muro","stone"],["Edificio","stone"],["Río","waves"]]).get(p.terrain);
+  if(texture)return base+`<${shape} fill="url(#${scope}-${texture})" opacity=".8" pointer-events="none"/>`;
+  if(p.terrain==="Colina")return base+[.8,.58,.36].map(s=>`<${shape} transform="scale(${s})" fill="#efcb7b" fill-opacity=".12" stroke="#6b4d25" stroke-width=".55"/>`).join("");
+  return base;
 }
 
 function renderBoard(persist=true){
+  const wrap=$("board-wrap");
+  const followBottom=compactBoard.matches&&wrap.scrollTop>0&&wrap.scrollHeight-wrap.scrollTop-wrap.clientHeight<8;
   const svg=$("board");svg.setAttribute("viewBox",`0 0 ${board.w} ${board.h}`);
   const highlighted=tool==="brigade"?draft:battle.members(board,selPiece());
   const groupIds=new Map();
-  let g="";
+  let g=terrainPatterns("table");
   for(let x=0;x<=board.w;x+=10)g+=`<line x1="${x}" y1="0" x2="${x}" y2="${board.h}" stroke="rgba(255,255,255,.25)" stroke-width=".15"/>`;
   for(let y=0;y<=board.h;y+=10)g+=`<line x1="0" y1="${y}" x2="${board.w}" y2="${y}" stroke="rgba(255,255,255,.25)" stroke-width=".15"/>`;
   g+=`<rect x="0" y="${board.h-30}" width="${board.w}" height="30" fill="rgba(59,110,165,.18)"/>
@@ -128,7 +151,8 @@ function renderBoard(persist=true){
       ${p.kind==="unit"&&!p.character?standMarks(p,w,h):""}
       <title>${esc(label)}${p.brigade?" · Brigada "+groupIds.get(p.brigade):""}</title>
       ${p.brigade?`<text class="group-id" x="${-w/2}" y="${h/2+1.9}" fill="#ffdd94" stroke="#181710" stroke-width=".34" paint-order="stroke" font-size="1.85">B${groupIds.get(p.brigade)}</text>`:""}
-      <text text-anchor="middle" transform="rotate(${Math.cos(p.rot*Math.PI/180)<0?180:0})" dy=".62" font-size="1.85" fill="#fff" style="pointer-events:none">${accessory(p)?"":esc(short)}</text>
+      <text text-anchor="middle" transform="rotate(${Math.cos(p.rot*Math.PI/180)<0?180:0})" dy=".66" font-size="2" font-weight="600" stroke="#151b21" stroke-width=".28" paint-order="stroke" fill="#fff" style="pointer-events:none"
+        ${!p.character&&short.length*1.14>w-.7?`textLength="${w-.7}" lengthAdjust="spacingAndGlyphs"`:""}>${accessory(p)?"":esc(short)}</text>
       ${marker?`<text text-anchor="middle" y="${-h/2-1}" font-size="2.4" fill="#ffe27a" stroke="#000" stroke-width=".12" style="pointer-events:none">${esc(marker)}</text>`:""}
     </g>`;
   }
@@ -146,12 +170,25 @@ function renderBoard(persist=true){
   renderPieceIndex();
   renderPiecePanel();
   renderBrigades();
+  if(followBottom)wrap.scrollTop=wrap.scrollHeight;
 }
 function svgPoint(ev){
   const r=$("board").getBoundingClientRect();
   return{x:(ev.clientX-r.left)/r.width*board.w,y:(ev.clientY-r.top)/r.height*board.h};
 }
 let drag=null,pan=null;
+function pieceAt(ev,pt){
+  const exact=ev.target.closest(".piece:not(.locked)");
+  if(exact||ev.pointerType!=="touch"||!["move","brigade","charge"].includes(tool))return exact;
+  // Ampliar la zona táctil en pantalla, sin cambiar las peanas ni las mediciones.
+  let best=10*board.w/$("board").getBoundingClientRect().width,match;
+  for(const p of board.pieces){
+    if(p.kind!=="unit"||(tool!=="move"&&p.character))continue;
+    const gap=p.character?geometry.distance(p,pt)-1.25:geometry.pointDistance(pt,geometry.corners(p));
+    if(gap<best){best=gap;match=p}
+  }
+  if(match)return Array.from($("board").querySelectorAll(".piece")).find(el=>el.dataset.id===match.id);
+}
 function tapBoard(pt,id){
   if(tool==="spell"||tool==="charge"||tool==="brigade"){
     useTool(pt,board.pieces.find(p=>p.id===id));return;
@@ -167,18 +204,18 @@ $("board").addEventListener("pointerdown",ev=>{
   if(!ev.isPrimary||ev.button!==0)return;
   ev.preventDefault();const pt=svgPoint(ev);
   const wrap=$("board-wrap");
-  if(tool==="move"&&ev.shiftKey&&ev.target.closest(".piece:not(.locked)")){
+  const g=pieceAt(ev,pt);
+  if(tool==="move"&&ev.shiftKey&&g){
     const p=selPiece();
     resetSelection("brigade");
     if(battle.eligible(p))draft=battle.members(board,p);
   }
   if(tool!=="move"){
     pan={x:wrap.scrollLeft+ev.clientX,y:wrap.scrollTop+ev.clientY,
-      start:{x:ev.clientX,y:ev.clientY},pt,id:ev.target.closest(".piece")?.dataset.id};
+      start:{x:ev.clientX,y:ev.clientY},pt,id:g?.dataset.id};
     $("board").setPointerCapture(ev.pointerId);
     return;
   }
-  const g=ev.target.closest(".piece:not(.locked)");
   selected=g?g.dataset.id:null;
   if(!g){
     openPanel("table",false);
@@ -229,30 +266,30 @@ $("board").addEventListener("lostpointercapture",()=>{
   pan=null;
   if(drag){moves.recordGroup(drag.entries);drag=null;renderBoard()}
 });
-$("board-size").onchange=e=>{
-  const [w,h]=e.target.value.split("x").map(Number);
-  if(!geometry.resize(board,w,h)){
-    e.target.value=board.w+"x"+board.h;
-    return notify("Una brigada no cabe en esa mesa. Acércala o desagrúpala antes de cambiar el tamaño.");
+function syncSize() {
+  const size=board.w+"x"+board.h;
+  const select=$("board-size");
+  select.querySelector("[data-custom]")?.remove();
+  if(!Array.from(select.options).some(option=>option.value===size)){
+    const option=new Option(board.w+" × "+board.h+" cm",size);
+    option.dataset.custom="";select.add(option,0);
   }
-  moves.clear();board.w=w;board.h=h;resetSelection();renderBoard();setZoom(1);
-  const units=board.pieces.filter(p=>p.kind==="unit"&&!p.character);
-  if(units.some((p,i)=>units.slice(i+1).some(q=>(!p.brigade||p.brigade!==q.brigade)&&geometry.separation(p,q)<1e-6)))
-    notify("Hay unidades en contacto tras cambiar la mesa. Revisa sus posiciones.");
-};
+  select.value=size;
+}
 $("board-name").oninput=e=>{board.nombre=e.target.value;store.set("wm-board-current",board)};
-$("add-unit").onclick=()=>{resetSelection();const p=mkPiece({x:20+Math.random()*30,y:board.h-15});board.pieces.push(p);selected=p.id;openPanel("piece");renderBoard()};
+$("add-unit").onclick=()=>{resetSelection();const p=mkPiece({x:20+Math.random()*30,y:board.h-15});board.pieces.push(p);selected=p.id;openPanel("piece");renderBoard();centerPiece(p)};
 $("add-terrain").onclick=()=>{
   resetSelection();
   const tipo=$("new-terrain").value;
   const d=terrainDefaults[tipo]||terrainDefaults.Otro;
   const p=mkPiece({kind:"terrain",terrain:tipo,side:"n",x:board.w/2,y:board.h/2,
     shape:d.shape,w:d.w,h:d.h,color:null,blob:d.shape==="blob"?newBlob():null});
-  board.pieces.push(p);selected=p.id;openPanel("piece");renderBoard();
+  board.pieces.push(p);selected=p.id;openPanel("piece");renderBoard();centerPiece(p);
 };
 $("board-clear").onclick=()=>{
   if(!confirm(board.terrainLocked?"¿Vaciar la mesa conservando la escenografía bloqueada?":"¿Vaciar la pizarra?"))return;
   board.pieces=board.pieces.filter(p=>board.terrainLocked&&p.kind==="terrain");
+  if(!board.terrainLocked){delete board.sceneName;delete board.sceneNotes}
   board.fallen=[];resetMatch();resetSelection();renderBoard();
 };
 $("board-save").onclick=()=>{
@@ -265,7 +302,7 @@ function loadBoard(next) {
   board=next;
   initMatch();
   $("board-name").value=board.nombre;
-  $("board-size").value=board.w+"x"+board.h;
+  syncSize();
   resetSelection();renderBoard();setZoom(1);
 }
 function renderSavedBoards(){
@@ -378,5 +415,5 @@ $("board-png").onclick=async()=>{
 };
 
 /* ---------- arranque ---------- */
-$("board-size").value=`${board.w}x${board.h}`;$("board-name").value=board.nombre||"";
+syncSize();$("board-name").value=board.nombre||"";
 renderSavedBoards();

@@ -7,6 +7,7 @@ La versión actual permite llevar los bandos azul y rojo en el mismo dispositivo
 ### Entregado en la versión local
 
 - Bloqueo de escenografía y selección de dos a cuatro tropas aliadas. Las brigadas comparten movimiento, giro y tirada. Cada unidad conserva su historial de mando después de separarse.
+- Cuatro escenarios con vista previa, dimensiones personalizables e intercambio de terreno por JSON. Encuadre táctil de las tropas y barra de paneles fija en móvil.
 
 - Dados animados sobre la mesa, opción para omitir la animación y registro por partida.
 - Primer jugador, rondas, fases y paso de turno persistentes. Se activan los turnos con dos bandos.

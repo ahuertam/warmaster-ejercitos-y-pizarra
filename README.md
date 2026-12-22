@@ -21,10 +21,25 @@ Los 25 ejércitos, 369 perfiles, 24 regimientos de renombre y los datos de magia
 
 1. Pulsa **Desplegar**, elige azul o rojo y repite con la segunda lista. Se sustituye únicamente la tropa del bando elegido. Los personajes se muestran sobre peanas de 25 mm de diámetro. Los apoyos, las monturas y las mejoras se gestionan manualmente.
 2. En **Mesa** cambia el tamaño, añade terreno, fichas independientes o reglas de 1, 5, 10, 15, 20 y 30 cm. La cuadrícula representa 10 cm. Usa **Mover** para arrastrar. En **Pieza** puedes ajustar los grados, la formación, las peanas, los impactos y los marcadores. Para retirar una ficha o regla selecciónala y pulsa **Quitar**, Supr o Retroceso.
-3. Acerca o aleja con **+** y **−**. Pulsa el porcentaje para volver al 100 %. Arrastra el fondo para recorrer la mesa ampliada. Usa **Medir** con dos toques para leer una distancia en centímetros.
+3. En móvil, al desplegar, se amplía la zona de tus unidades. Pulsa **Tropas** para centrar la vista y alternar entre bandos. Acerca o aleja con **+** y **−**. Pulsa el porcentaje para volver al 100 %. Arrastra el fondo para recorrer la mesa ampliada. Usa **Medir** con dos toques para leer una distancia en centímetros.
 4. En **Hechizos** selecciona el ejército y el hechizo. Toca al lanzador o el origen y luego el objetivo o dirección. Si seleccionas primero un personaje desplegado, se usa su ejército. Un círculo discontinuo delimita el alcance y uno relleno representa un área. Los rayos se prolongan hasta su alcance. Para Furia del bosque toca el bosque. Enanos y Nippon tienen antimagia y una habilidad de su mejora. Consulta [Magia](https://warmaster.info/en/revolution/rules/magic) y el enlace específico de cada plantilla.
 5. En **Cargas** toca atacante y defensor. Ajusta paso, visión y, si procede, peana objetivo. El triángulo marca el frente. Las diagonales parten de las esquinas de la peana enemiga. La línea discontinua indica el desplazamiento al contacto central y la celeste una visual posible. El ángulo se mide desde el frente de la peana atacante hacia el centro de la defensora. La ayuda estima la primera peana. Comprueba los obstáculos, las excepciones y la formación final en [Movimiento](https://warmaster.info/en/revolution/rules/movement) y [Visibilidad](https://warmaster.info/en/revolution/rules/game-values).
-6. Abre **Dados** para tirar y **Archivo** para guardar, cargar o exportar la mesa como PNG. En móvil los paneles se abren desde la barra superior. En PC están al lado de la mesa.
+6. Abre **Dados** para tirar y **Archivo** para guardar, cargar o exportar la mesa como PNG. En móvil la barra de paneles permanece al pie de la pantalla en vertical y a la derecha en horizontal. Toca otra vez el panel para cerrarlo. En PC están al lado de la mesa.
+
+## Preparar y compartir escenarios
+
+En **Mesa → Tamaño** puedes elegir de 90 a 360 cm de ancho y de 75 a 240 cm de fondo, en centímetros enteros. Al cambiar las dimensiones se recolocan los centros de las piezas y las brigadas. Las peanas y las reglas mantienen su tamaño. Conviene hacerlo antes de desplegar para evitar solapamientos.
+
+Abre **Mesa → Escenarios**, elige una vista previa y pulsa **Aplicar escenario**. La aplicación sustituye el terreno y las dimensiones, conserva los dos ejércitos, las fichas, el turno y las tiradas, y vacía el historial de deshacer. Revisa las posiciones. Con el candado activo puedes ver y exportar el terreno. Para modificarlo, desbloquéalo, toca el elemento y abre **Pieza** para ajustar forma, color, dimensiones y giro.
+
+| Escenario incluido | Mesa | Disposición |
+| --- | --- | --- |
+| [Los dos vados](escenarios/dos-vados.json) | 180 × 120 cm | Un río con dos pasos y edificios junto a los cruces. |
+| [Paso del Cuervo](escenarios/paso-del-cuervo.json) | 120 × 90 cm | Colinas enfrentadas y un paso central estrecho. |
+| [La ciudadela rota](escenarios/ciudadela.json) | 150 × 110 cm | Torres y muros alrededor de una plaza abierta. |
+| [Bosque de Ámbar](escenarios/bosque-de-ambar.json) | 240 × 120 cm | Claros entre bosques y colinas para maniobras de flanco. |
+
+Para compartir tu diseño, abre **Escenarios → Exportar**, escribe un nombre y pulsa **Exportar mi terreno**. Se descarga el terreno que está en la mesa, aunque estés viendo otra plantilla. **Importar JSON** muestra el diseño antes de aplicarlo. El archivo `.escenario.json` admite hasta 2 MB. Solo guarda el nombre, las notas del escenario, las medidas y la escenografía. Para llevarte también los ejércitos y el turno usa **Archivo → Partida completa**.
 
 ## Bloquear el terreno y mover brigadas
 
@@ -52,6 +67,8 @@ En **Pizarra → Archivo → Partida completa**, pulsa **Exportar JSON**. En el 
 El archivo `.warmaster.json` admite hasta 2 MB. Incluye la mesa, la escenografía, las tropas, las fichas, las reglas, las bajas, el turno, las órdenes, las últimas 50 tiradas y, si existe, la copia del inicio de turno. El zoom, la selección, las plantillas temporales, los gestos reversibles y las listas privadas se quedan en el dispositivo. Para enviar solo un ejército, sigue usando **Ejércitos → Exportar**.
 
 ## Mantenimiento y pruebas
+
+- `node scripts/escenarios.cjs` regenera los cuatro JSON y el catálogo local `js/scenarios.js`. Los diseños son propios. Los jugadores acuerdan los efectos de cada tipo de terreno.
 
 - `python3 -B scripts/catalogo.py` requiere Python 3.10 o posterior. Lee las tablas de la fuente y regenera `data/armies.json` y `js/data.js`. Admite como argumento una carpeta con las páginas descargadas en archivos como `empire.html`. Si cambia el orden de los perfiles, revisa `scripts/nombres.txt`. Al cambiar de edición revisa también las formas en `scripts/hechizos.py`, las excepciones y la versión.
 - `node --test tests/*.test.js` ejecuta las pruebas de catálogo, listas, geometría, órdenes, bajas y archivos de partida sin dependencias externas.

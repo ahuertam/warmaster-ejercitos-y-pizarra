@@ -20,28 +20,52 @@ $("spell-name").onchange=()=>{aim=null;renderBoard(false)};
 for(const id of ["pace","sight","defender"])$(id).oninput=()=>renderBoard(false);
 $("pace").onchange=()=>{$("pace").value=pace();renderBoard(false)};
 const pace=()=>Math.min(200,Math.max(1,+$("pace").value||1));
-let zoom=1;
-function setZoom(next) {
+const compactBoard=matchMedia("(max-width:980px)");
+let zoom=1,focusedSide;
+function layoutZoom(){
+  const wrap=$("board-wrap");
+  if(!wrap.clientWidth)return;
+  const base=compactBoard.matches?Math.min(wrap.clientWidth,wrap.clientHeight*board.w/board.h):wrap.clientWidth;
+  $("board").style.width=base*zoom+"px";
+}
+new ResizeObserver(layoutZoom).observe($("board-wrap"));
+function setZoom(next,focus=selPiece()) {
   const wrap=$("board-wrap"),svg=$("board");
-  const piece=selPiece();
-  const x=piece?piece.x/board.w:(wrap.scrollLeft+wrap.clientWidth/2)/svg.clientWidth;
-  const y=piece?piece.y/board.h:(wrap.scrollTop+wrap.clientHeight/2)/svg.clientHeight;
+  const x=focus?focus.x/board.w:wrap.scrollWidth<=wrap.clientWidth ? .5 : (wrap.scrollLeft+wrap.clientWidth/2)/svg.clientWidth;
+  const y=focus?focus.y/board.h:wrap.scrollHeight<=wrap.clientHeight ? .5 : (wrap.scrollTop+wrap.clientHeight/2)/svg.clientHeight;
   zoom=Math.min(6,Math.max(1,next));
-  svg.style.width=zoom*100+"%";
+  layoutZoom();
   $("zoom-out").disabled=zoom===1;
   $("zoom-in").disabled=zoom===6;
   $("fit").textContent=zoom*100+" %";
   if(tool==="move")renderBoard(false);
   wrap.scrollTo(svg.clientWidth*x-wrap.clientWidth/2,svg.clientHeight*y-wrap.clientHeight/2);
 }
+function focusTroops(side) {
+  const troops=battle.troops(board,side);
+  if(!troops.length){
+    if(battle.troops(board,opponent(side)).length)return focusTroops(opponent(side));
+    return setZoom(1);
+  }
+  focusedSide=side;
+  const center=key=>troops.reduce((sum,p)=>sum+p[key],0)/troops.length;
+  const wrap=$("board-wrap");
+  const ratio=Math.max(board.w/wrap.clientWidth,board.h/wrap.clientHeight);
+  setZoom(Math.max(1.5,Math.round(ratio*12)/2),{x:center("x"),y:center("y")});
+}
+function centerPiece(p) {
+  const wrap=$("board-wrap"),svg=$("board");
+  wrap.scrollTo(svg.clientWidth*p.x/board.w-wrap.clientWidth/2,svg.clientHeight*p.y/board.h-wrap.clientHeight/2);
+}
+$("focus-side").onclick=()=>focusTroops(focusedSide?opponent(focusedSide):board.turn.active);
 $("zoom-out").disabled=true;
 $("zoom-in").onclick=()=>setZoom(zoom+.5);
 $("zoom-out").onclick=()=>setZoom(zoom-.5);
 $("fit").onclick=()=>setZoom(1);
 function addAccessory(options) {
   const wrap=$("board-wrap"),svg=$("board");
-  const x=(wrap.scrollLeft+wrap.clientWidth/2)*board.w/svg.clientWidth;
-  const y=(wrap.scrollTop+wrap.clientHeight/2)*board.h/svg.clientHeight;
+  const x=wrap.scrollWidth<=wrap.clientWidth?board.w/2:(wrap.scrollLeft+wrap.clientWidth/2)*board.w/svg.clientWidth;
+  const y=wrap.scrollHeight<=wrap.clientHeight?board.h/2:(wrap.scrollTop+wrap.clientHeight/2)*board.h/svg.clientHeight;
   resetSelection();
   const p=mkPiece({x,y,side:"n",...options});
   while(board.pieces.some(old=>accessory(old)&&geometry.distance(old,p)<3)&&p.y<board.h-6)p.y+=5;
@@ -193,7 +217,11 @@ function overlay() {
   let svg="";
   if(tool==="spell")svg=spellOverlay(help);
   else if(tool==="charge")svg=chargeOverlay(help);
-  else help.textContent=tool==="move"?(zoom>1?"Arrastra el fondo para desplazarte o pulsa el porcentaje para encajar.":"Arrastra para mover. Selecciona una pieza para editarla. Cada cuadro mide 10 cm."):"Toca dos puntos para medir la distancia.";
+  else if(tool==="move"){
+    const p=selPiece();
+    help.textContent=p?(p.kind==="terrain"?p.terrain:p.label)+" · Abre Pieza para editar.":
+      (zoom>1?"Arrastra el fondo para desplazarte. Pulsa el porcentaje para encajar.":"Arrastra para mover. Cada cuadro mide 10 cm.");
+  }else help.textContent="Toca dos puntos para medir la distancia.";
   return `<g pointer-events="none" id="overlay">${svg}</g>`;
 }
 function openPanel(name,open=true) {

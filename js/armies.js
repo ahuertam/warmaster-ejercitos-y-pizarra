@@ -230,7 +230,9 @@ function deploy(side) {
   board.fallen=board.fallen.filter(p=>p.side!==side);
   board.pieces=board.pieces.filter(p=>p.kind!=="unit"||p.side!==side).concat(pieces);
   resetMatch();
-  resetSelection();show("board");renderBoard();setZoom(1);notify(countText(units.length)+" en la pizarra.");
+  resetSelection();show("board");renderBoard();
+  if(compactBoard.matches)focusTroops(side);else setZoom(1);
+  notify(countText(units.length)+" en la pizarra.");
 }
 $("blue").onclick=()=>deploy("a");
 $("red").onclick=()=>deploy("b");
