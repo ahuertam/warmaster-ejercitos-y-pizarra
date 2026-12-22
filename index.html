@@ -83,7 +83,7 @@
       <button id="board-png">Exportar PNG</button>
       <button id="board-clear">Vaciar</button>
     </div>
-    <p class="hint">Arrastra con el dedo o el ratón. Toca una pieza para seleccionarla y girarla, duplicarla, cambiar su marcador o contar impactos. Con «Medir», toca dos puntos.</p>
+    <p class="hint">Arrastra con el dedo o el ratón. Toca una pieza para seleccionarla y girarla, duplicarla, cambiar su marcador o contar impactos. Si es escenografía (bosque, colina…), abajo puedes cambiar su forma, tamaño en cm y color. Con «Medir», toca dos puntos.</p>
     <div id="board-wrap"><svg id="board" role="img" aria-label="Mesa de batalla a escala"></svg></div>
     <div id="measure-readout" class="badge" hidden></div>
   </div>
@@ -105,6 +105,39 @@
         </select>
       </label>
     </div>
+    <div id="terrain-controls" hidden>
+      <div class="row wrap">
+        <label>Tipo de escenografía
+          <select id="terrain-type">
+            <option>Bosque</option><option>Colina</option><option>Edificio</option>
+            <option>Río</option><option>Muro</option><option>Otro</option>
+          </select>
+        </label>
+        <label>Forma
+          <select id="terrain-shape">
+            <option value="ellipse">Elipse / óvalo</option>
+            <option value="rect">Rectángulo</option>
+            <option value="blob">Irregular</option>
+          </select>
+        </label>
+        <button id="terrain-blob-new" type="button">🎲 Otra forma irregular</button>
+      </div>
+      <div class="size-controls">
+        <label>Ancho <span id="terrain-w-value" class="badge">18 cm</span>
+          <span class="row"><button id="terrain-w-minus" type="button">−</button>
+          <input id="terrain-w" type="range" min="4" max="80" step="1" value="18">
+          <button id="terrain-w-plus" type="button">+</button></span>
+        </label>
+        <label>Alto <span id="terrain-h-value" class="badge">10 cm</span>
+          <span class="row"><button id="terrain-h-minus" type="button">−</button>
+          <input id="terrain-h" type="range" min="3" max="60" step="1" value="10">
+          <button id="terrain-h-plus" type="button">+</button></span>
+        </label>
+      </div>
+      <p class="hint">Color de la escenografía:</p>
+      <div class="row wrap" id="terrain-colors"></div>
+      <label>Color personalizado <input id="terrain-color-custom" type="color" value="#3f6b35"></label>
+    </div>
     <div class="row wrap">
       <button id="piece-rot-l">↺ 15°</button><button id="piece-rot-r">↻ 15°</button>
       <button id="piece-rot-45">Girar 45°</button>
@@ -124,7 +157,7 @@
       <button data-dice="12">12 dados</button>
     </div>
     <div id="dice-result" class="dice"></div>
-    <h3>Historial</h3>
+    <div class="row wrap"><h3>Historial</h3><button id="dice-clear">🧹 Limpiar historial</button></div>
     <ul id="dice-history" class="units"></ul>
   </div>
 

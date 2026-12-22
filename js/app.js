@@ -115,12 +115,43 @@ let board=store.get("wm-board-current",null)||{id:null,nombre:"",w:180,h:120,pie
 let selected=null,tool="move",measurePts=[];
 function mkPiece(o={}){
   return Object.assign({id:uid(),kind:"unit",label:"Unidad",side:"a",x:20,y:20,rot:0,
-    formation:"line",status:"",hits:0,w:18,h:10,terrain:"Bosque"},o);
+    formation:"line",status:"",hits:0,w:18,h:10,terrain:"Bosque",
+    shape:"ellipse",color:null,blob:null},o);
 }
 const dims=p=>p.kind==="terrain"?[p.w,p.h]:
   p.formation==="column"?[4,6]:p.formation==="single"?[4,2]:[12,2]; // peana 40×20 mm = 4×2 cm; línea = 3 peanas
 const sideColor=s=>s==="a"?"#3b6ea5":s==="b"?"#a53b3b":"#777";
-const terrainColor=t=>({"Bosque":"#3f6b35","Colina":"#8a7a4a","Edificio":"#9a8f7d","Río":"#3b6ea5","Muro":"#666"}[t]||"#3f6b35");
+const terrainColor=t=>({"Bosque":"#3f6b35","Colina":"#8a7a4a","Edificio":"#9a8f7d","Río":"#3b6ea5","Muro":"#666666","Otro":"#7a5a8a"}[t]||"#3f6b35");
+/* valores de partida al crear cada tipo de escenografía */
+const terrainDefaults={
+  "Bosque":{shape:"ellipse",w:20,h:14},"Colina":{shape:"ellipse",w:24,h:16},
+  "Edificio":{shape:"rect",w:14,h:10},"Río":{shape:"rect",w:40,h:6},
+  "Muro":{shape:"rect",w:20,h:3},"Otro":{shape:"blob",w:18,h:12}};
+/* contorno irregular: radios relativos (0..1) guardados en la pieza para que no cambie al redibujar */
+function newBlob(){const n=9;return Array.from({length:n},()=>0.68+Math.random()*0.32)}
+/* compatibilidad con pizarras guardadas antes de forma/tamaño/color */
+function normalizePiece(p){
+  if(p.kind!=="terrain")return p;
+  if(!["ellipse","rect","blob"].includes(p.shape))p.shape=(terrainDefaults[p.terrain]||{}).shape||"ellipse";
+  if(!(p.w>0))p.w=18;if(!(p.h>0))p.h=10;
+  if(p.color!==null&&!/^#[0-9a-f]{6}$/i.test(p.color||""))p.color=null;
+  if(p.shape==="blob"&&!(Array.isArray(p.blob)&&p.blob.length>=5))p.blob=newBlob();
+  return p;
+}
+const terrainFill=p=>p.color||terrainColor(p.terrain);
+function blobPoints(p,w,h){
+  const radii=(Array.isArray(p.blob)&&p.blob.length>=5)?p.blob:newBlob();
+  return radii.map((r,i)=>{const a=i/radii.length*Math.PI*2;
+    return `${(Math.cos(a)*w/2*r).toFixed(2)},${(Math.sin(a)*h/2*r).toFixed(2)}`}).join(" ");
+}
+function shapeSvg(p,w,h,fill){
+  const common=`class="body" fill="${fill}" fill-opacity="${p.kind==="terrain"?.78:.92}" stroke="#111" stroke-width=".25"`;
+  if(p.kind==="terrain"&&p.shape==="ellipse")
+    return `<ellipse ${common} cx="0" cy="0" rx="${w/2}" ry="${h/2}"/>`;
+  if(p.kind==="terrain"&&p.shape==="blob")
+    return `<polygon ${common} points="${blobPoints(p,w,h)}" stroke-linejoin="round"/>`;
+  return `<rect ${common} x="${-w/2}" y="${-h/2}" width="${w}" height="${h}" rx=".6"/>`;
+}
 
 function renderBoard(){
   const svg=$("board");svg.setAttribute("viewBox",`0 0 ${board.w} ${board.h}`);
@@ -130,14 +161,14 @@ function renderBoard(){
   g+=`<rect x="0" y="${board.h-30}" width="${board.w}" height="30" fill="rgba(59,110,165,.18)"/>
       <rect x="0" y="0" width="${board.w}" height="30" fill="rgba(165,59,59,.18)"/>`;
   for(const p of board.pieces){
+    normalizePiece(p);
     const[w,h]=dims(p);
-    const fill=p.kind==="terrain"?terrainColor(p.terrain):sideColor(p.side);
+    const fill=p.kind==="terrain"?terrainFill(p):sideColor(p.side);
     const label=p.kind==="terrain"?p.terrain:p.label;
     const marker=[p.status,p.hits?`💥${p.hits}`:""].filter(Boolean).join(" ");
     g+=`<g class="piece ${p.id===selected?"selected":""}" data-id="${p.id}"
         transform="translate(${p.x} ${p.y}) rotate(${p.rot})">
-      <rect class="body" x="${-w/2}" y="${-h/2}" width="${w}" height="${h}" rx=".6"
-        fill="${fill}" fill-opacity="${p.kind==="terrain"?.75:.92}" stroke="#111" stroke-width=".25"/>
+      ${shapeSvg(p,w,h,fill)}
       ${p.kind==="unit"&&p.formation==="line"?`<line x1="-2" y1="-1" x2="-2" y2="1" stroke="rgba(0,0,0,.5)" stroke-width=".2"/><line x1="2" y1="-1" x2="2" y2="1" stroke="rgba(0,0,0,.5)" stroke-width=".2"/>`:""}
       <text text-anchor="middle" dy=".7" font-size="2.1" fill="#fff" style="pointer-events:none">${esc(label)}</text>
       ${marker?`<text text-anchor="middle" y="${-h/2-1}" font-size="2.4" fill="#ffe27a" stroke="#000" stroke-width=".12" style="pointer-events:none">${esc(marker)}</text>`:""}
@@ -193,8 +224,11 @@ $("board-size").onchange=e=>{const[w,h]=e.target.value.split("x").map(Number);bo
 $("board-name").oninput=e=>board.nombre=e.target.value;
 $("add-unit").onclick=()=>{const p=mkPiece({x:20+Math.random()*30,y:board.h-15});board.pieces.push(p);selected=p.id;renderBoard()};
 $("add-terrain").onclick=()=>{
-  const t=prompt("Tipo de escenografía: Bosque, Colina, Edificio, Río o Muro","Bosque");if(t===null)return;
-  const p=mkPiece({kind:"terrain",terrain:t.trim()||"Bosque",side:"n",x:board.w/2,y:board.h/2});
+  const t=prompt("Tipo de escenografía: Bosque, Colina, Edificio, Río, Muro u Otro","Bosque");if(t===null)return;
+  const tipo=t.trim()||"Bosque";
+  const d=terrainDefaults[tipo]||terrainDefaults.Otro;
+  const p=mkPiece({kind:"terrain",terrain:tipo,side:"n",x:board.w/2,y:board.h/2,
+    shape:d.shape,w:d.w,h:d.h,color:null,blob:d.shape==="blob"?newBlob():null});
   board.pieces.push(p);selected=p.id;renderBoard();
 };
 $("board-clear").onclick=()=>{if(confirm("¿Vaciar la pizarra?")){board.pieces=[];selected=null;measurePts=[];renderBoard()}};
@@ -219,12 +253,46 @@ function renderSavedBoards(){
 }
 /* panel de pieza */
 const selPiece=()=>board.pieces.find(p=>p.id===selected);
+const TERRAIN_PALETTE=["#3f6b35","#2e5230","#6b8f3f","#8a7a4a","#b09a5e","#9a8f7d","#6e6257","#3b6ea5","#4a90b8","#666666","#8a4a3b","#7a5a8a"];
+$("terrain-colors").innerHTML=TERRAIN_PALETTE.map(c=>
+  `<button type="button" class="swatch" data-color="${c}" style="background:${c}" aria-label="Color ${c}"></button>`).join("");
 function renderPiecePanel(){
   const p=selPiece();$("piece-panel").hidden=!p;if(!p)return;
+  normalizePiece(p);
   $("piece-label").value=p.kind==="terrain"?p.terrain:p.label;
   $("piece-side").value=p.side;$("piece-formation").value=p.formation;$("piece-status").value=p.status;
   $("hits-value").textContent=`${p.hits} impactos`;
+  const isTerrain=p.kind==="terrain";
+  $("terrain-controls").hidden=!isTerrain;
+  if(isTerrain){
+    $("terrain-type").value=terrainDefaults[p.terrain]?p.terrain:"Otro";
+    $("terrain-shape").value=p.shape;
+    $("terrain-blob-new").hidden=p.shape!=="blob";
+    $("terrain-w").value=p.w;$("terrain-h").value=p.h;
+    $("terrain-w-value").textContent=`${p.w} cm`;$("terrain-h-value").textContent=`${p.h} cm`;
+    const fill=terrainFill(p).toLowerCase();
+    document.querySelectorAll(".swatch").forEach(b=>b.classList.toggle("active",b.dataset.color===fill));
+    if(document.activeElement!==$("terrain-color-custom"))$("terrain-color-custom").value=fill;
+  }
 }
+/* controles de escenografía: forma, tamaño en cm y color */
+$("terrain-type").onchange=e=>{const p=selPiece();if(!p||p.kind!=="terrain")return;
+  p.terrain=e.target.value;p.color=null;renderBoard()};
+$("terrain-shape").onchange=e=>{const p=selPiece();if(!p||p.kind!=="terrain")return;
+  p.shape=e.target.value;if(p.shape==="blob"&&!p.blob)p.blob=newBlob();renderBoard()};
+$("terrain-blob-new").onclick=()=>{const p=selPiece();if(p&&p.kind==="terrain"){p.blob=newBlob();renderBoard()}};
+const setTerrainSize=(key,v)=>{const p=selPiece();if(!p||p.kind!=="terrain")return;
+  p[key]=Math.max(key==="w"?4:3,Math.min(key==="w"?80:60,Math.round(v)||p[key]));renderBoard()};
+$("terrain-w").oninput=e=>setTerrainSize("w",+e.target.value);
+$("terrain-h").oninput=e=>setTerrainSize("h",+e.target.value);
+$("terrain-w-minus").onclick=()=>{const p=selPiece();if(p)setTerrainSize("w",p.w-1)};
+$("terrain-w-plus").onclick=()=>{const p=selPiece();if(p)setTerrainSize("w",p.w+1)};
+$("terrain-h-minus").onclick=()=>{const p=selPiece();if(p)setTerrainSize("h",p.h-1)};
+$("terrain-h-plus").onclick=()=>{const p=selPiece();if(p)setTerrainSize("h",p.h+1)};
+document.querySelectorAll(".swatch").forEach(b=>b.onclick=()=>{
+  const p=selPiece();if(p&&p.kind==="terrain"){p.color=b.dataset.color;renderBoard()}});
+$("terrain-color-custom").oninput=e=>{const p=selPiece();
+  if(p&&p.kind==="terrain"){p.color=e.target.value;renderBoard()}};
 $("piece-label").oninput=e=>{const p=selPiece();if(!p)return;
   if(p.kind==="terrain")p.terrain=e.target.value;else p.label=e.target.value;renderBoard()};
 $("piece-side").onchange=e=>{const p=selPiece();if(p){p.side=e.target.value;renderBoard()}};
@@ -248,9 +316,16 @@ $("board-png").onclick=()=>{
   for(let i=0;i<=board.w;i+=10){x.beginPath();x.moveTo(i,0);x.lineTo(i,board.h);x.stroke()}
   for(let i=0;i<=board.h;i+=10){x.beginPath();x.moveTo(0,i);x.lineTo(board.w,i);x.stroke()}
   for(const p of board.pieces){
+    normalizePiece(p);
     const[w,h]=dims(p);x.save();x.translate(p.x,p.y);x.rotate(p.rot*Math.PI/180);
-    x.fillStyle=p.kind==="terrain"?terrainColor(p.terrain):sideColor(p.side);
-    x.fillRect(-w/2,-h/2,w,h);x.strokeStyle="#111";x.lineWidth=.25;x.strokeRect(-w/2,-h/2,w,h);
+    x.fillStyle=p.kind==="terrain"?terrainFill(p):sideColor(p.side);
+    x.strokeStyle="#111";x.lineWidth=.25;x.beginPath();
+    if(p.kind==="terrain"&&p.shape==="ellipse")x.ellipse(0,0,w/2,h/2,0,0,Math.PI*2);
+    else if(p.kind==="terrain"&&p.shape==="blob"){
+      blobPoints(p,w,h).split(" ").forEach((pt,i)=>{const[px,py]=pt.split(",").map(Number);
+        i?x.lineTo(px,py):x.moveTo(px,py)});x.closePath();
+    }else x.rect(-w/2,-h/2,w,h);
+    x.globalAlpha=p.kind==="terrain"?.78:.92;x.fill();x.globalAlpha=1;x.stroke();
     x.fillStyle="#fff";x.font="2.1px sans-serif";x.textAlign="center";
     x.fillText(p.kind==="terrain"?p.terrain:p.label,0,.7);
     const marker=[p.status,p.hits?`💥${p.hits}`:""].filter(Boolean).join(" ");
@@ -277,6 +352,12 @@ function roll(n){
   diceHistory.unshift({cuando:new Date().toLocaleTimeString("es-ES"),dados,objetivo:target,exitos});
   diceHistory=diceHistory.slice(0,50);store.set("wm-dice",diceHistory);renderDice();
 }
+$("dice-clear").onclick=()=>{
+  if(!diceHistory.length)return;
+  if(!confirm("¿Limpiar todo el historial de dados?"))return;
+  diceHistory=[];store.set("wm-dice",diceHistory);
+  $("dice-result").textContent="";renderDice();
+};
 $("dice-roll").onclick=()=>roll(Math.min(100,Math.max(1,+$("dice-count").value||1)));
 document.querySelectorAll("[data-dice]").forEach(b=>b.onclick=()=>{$("dice-count").value=b.dataset.dice;roll(+b.dataset.dice)});
 

@@ -3,7 +3,7 @@
 App web autónoma (HTML/CSS/JavaScript, **sin dependencias ni build**) con solo dos cosas:
 
 1. **Creador de ejércitos/listas**: elige ejército, añade unidades con puntos, avisos de mínimos/máximos y de puntos objetivo, guarda listas en el navegador (`localStorage`) y exporta/importa listas en JSON. Puedes añadir unidades personalizadas y desplegar una lista directamente en la pizarra.
-2. **Pizarra de batalla a escala**: mesa de 180×120 cm (y otros tamaños), rejilla de 10 cm, zonas de despliegue, unidades como rectángulos proporcionales a peanas de 40×20 mm (línea de 3 peanas, columna o peana suelta) que se arrastran y giran con dedo o ratón, escenografía (bosque, colina, edificio, río, muro), marcadores de estado (desordenada, huyendo, confundida, en combate, objetivo) y contador de impactos, regla para medir en cm tocando dos puntos, tirador de dados d6 con objetivo de éxito e historial, guardado de pizarras en `localStorage` y exportación a PNG. Pensada para móvil.
+2. **Pizarra de batalla a escala**: mesa de 180×120 cm (y otros tamaños), rejilla de 10 cm, zonas de despliegue, unidades como rectángulos proporcionales a peanas de 40×20 mm (línea de 3 peanas, columna o peana suelta) que se arrastran y giran con dedo o ratón, escenografía (bosque, colina, edificio, río, muro u otro) con **forma** (elipse, rectángulo o irregular), **tamaño en cm** (deslizadores y botones +/−) y **color** (paleta o color personalizado) editables al tocarla, marcadores de estado (desordenada, huyendo, confundida, en combate, objetivo) y contador de impactos, regla para medir en cm tocando dos puntos, tirador de dados d6 con objetivo de éxito, historial y botón para limpiarlo, guardado de pizarras en `localStorage` y exportación a PNG. Pensada para móvil.
 
 > Es código nuevo y equivalente en funcionalidad, escrito para poder leerlo, copiarlo y seguirlo por tu cuenta. No es una copia del código interno de ningún espacio de Muse, y no tiene afiliación con los titulares de Warmaster/Warhammer.
 
@@ -42,7 +42,7 @@ Catálogo (`data/armies.json` y su espejo `js/data.js`):
 ```
 
 `min`/`max` a `0` = sin límite. Lista guardada: `{id, nombre, ejercito, objetivo, unidades:[{nombre,tipo,puntos,cantidad}]}`.
-Pieza de pizarra: `{id, kind:"unit"|"terrain", label, side:"a"|"b"|"n", x, y, rot, formation:"line"|"column"|"single", status, hits, w, h, terrain}` con `x/y` en cm desde la esquina superior izquierda de la mesa.
+Pieza de pizarra: `{id, kind:"unit"|"terrain", label, side:"a"|"b"|"n", x, y, rot, formation:"line"|"column"|"single", status, hits, w, h, terrain, shape:"ellipse"|"rect"|"blob", color:"#rrggbb"|null, blob:[radios]|null}` con `x/y` en cm desde la esquina superior izquierda de la mesa. En escenografía, `w/h` son su ancho/alto en cm, `color:null` usa el color por defecto del tipo y `blob` guarda los radios relativos del contorno irregular para que no cambie al redibujar. Las pizarras guardadas antes de estos campos se completan con valores por defecto al cargarlas.
 
 ## Ampliar el catálogo
 
