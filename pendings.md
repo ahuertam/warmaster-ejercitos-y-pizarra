@@ -23,6 +23,19 @@ Actualizado el 23 de diciembre de 2026. Seguir en este orden. Mantener **Mover**
 - [ ] **Inglés.** Revisar con jugadores anglófonos la terminología del tutorial, órdenes antiguas e informes de partidas mixtas. Comprobar textos largos y avisos nuevos en ambas orientaciones.
 - [ ] **Arte opcional.** Continuar las pasadas de ilustración por ejército descritas en [MINIATURAS](docs/MINIATURAS.md). Mantener el modo sencillo, las dimensiones y la legibilidad al alejar la cámara.
 
+## 4. Mejoras de la revisión del 23 de diciembre
+
+Detalle en la [revisión adversarial](docs/REVISION.md#partida-entre-dos-jugadores--23-de-diciembre-de-2026).
+
+- [ ] **Armadura tras otro disparo.** Mantener la armadura pendiente aunque el rival dispare con otra unidad. Cerrar la secuencia solo con un nuevo disparo de la misma unidad o al cambiar de blanco.
+- [ ] **Armadura del defensor.** Permitir que el dueño del blanco tire su salvación desde su cliente. El servidor debe aceptar la tirada del bando del blanco y comprobar el número de impactos pendientes.
+- [ ] **Informe tras recargar.** Recordar si se estaba grabando y reanudar al abrir la página. Si no se reanuda, mostrar un aviso visible.
+- [ ] **Propuestas sin `confirm`.** Mostrar las propuestas del rival en un aviso no bloqueante con **Aceptar**, **Rechazar** y la cuenta atrás. No interrumpir un arrastre.
+- [ ] **Deshacer sin aprobación.** Valorar que deshacer la última jugada propia, si el rival no ha actuado después, no requiera aprobación.
+- [ ] **Hechizos en español.** Añadir el nombre traducido de los 96 hechizos y usarlo en la plantilla, el historial y el informe.
+- [ ] **Marca de disparo.** Guardar el inicio del disparo con un identificador de tirada estable en lugar de comparar el contenido. Probar el vaciado del historial durante un disparo.
+- [ ] **Entorno de pruebas.** Declarar Playwright en un `package.json` de desarrollo y un script que lance todas las pruebas. Añadir una prueba que compare la versión de `sw.js` con un resumen de los recursos.
+
 ## Cómo retomar
 
 Revisar primero `git status -sb` y la [revisión adversarial](docs/REVISION.md). Ejecutar desde la raíz con las dependencias del servidor instaladas y Playwright/Chromium disponibles.

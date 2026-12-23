@@ -1,5 +1,25 @@
 # Revisión adversarial de uso
 
+## Partida entre dos jugadores · 23 de diciembre de 2026
+
+Se buscaron fallos que cambien el resultado de una jugada o desincronicen a los jugadores. `tests/duel.cjs` juega en un PC y un móvil simulado contra el servidor de salas. Los demás casos se comprobaron leyendo el código del cliente y del servidor.
+
+| Caso adverso | Resultado |
+| --- | --- |
+| El rival tira dados entre los impactos y la armadura | **Corregido.** Se perdía el paso de armadura. Ahora el tirador busca su disparo en las tiradas posteriores al inicio. |
+| El móvil pierde la conexión mientras el rival tira tres veces | **Corregido.** El informe del móvil solo anotaba la última tirada. Ahora registra todas en orden y coincide con el del PC. |
+| Con los ballesteros seleccionados, abrir Cargas y tocar otra unidad propia | **Corregido.** La herramienta se bloqueaba con «Elige una unidad del bando contrario». Ahora cambia el atacante. |
+| Tocar dos veces **Armadura** antes de la confirmación | Sin fallo. El cliente rechaza la segunda acción mientras espera la anterior. |
+| Carga con apoyo de infantería y deshacer en sala | Sin fallo. Ambas mesas vuelven a la posición inicial. Deshacer requiere la aprobación del rival. |
+| El rival **dispara** entre los impactos y la armadura | **Abierto.** Cualquier disparo posterior cierra la secuencia y se pierde la armadura pendiente. |
+| El jugador del blanco quiere tirar su armadura | **Abierto.** La tira el tirador. El servidor rechaza un disparo enviado por el bando del blanco. Warmaster deja la salvación en manos del dueño de la unidad. |
+| Recargar la página con el informe activo | **Abierto.** El informe queda en pausa sin aviso destacado. Las jugadas siguientes no se anotan hasta reactivarlo. |
+| Recibir una propuesta del rival durante un arrastre | **Abierto.** La propuesta usa un `confirm` nativo. Detiene la pantalla y caduca a los 30 s. |
+| Consultar un hechizo en español | **Abierto.** Los 96 hechizos del catálogo solo tienen nombre en inglés, también en la interfaz y el informe en español. |
+| Vaciar el historial o superar 50 tiradas en mitad de un disparo | **Riesgo bajo.** Se pierde la marca de inicio. Puede retomarse un disparo anterior entre las mismas unidades. |
+
+**Alcance.** La reconexión se simula cerrando el socket con el modo sin red. No mide latencia ni redes distintas. Playwright no figura como dependencia del proyecto. Las pruebas de navegador necesitan `NODE_PATH` y `CHROMIUM_PATH` en este equipo. La versión de `sw.js` se actualiza a mano. Hoy incluye todos los scripts de `index.html`.
+
 ## Perfil móvil, ayudas y planes privados · 23 de diciembre de 2026
 
 | Prueba | Resultado y límite |
