@@ -1,0 +1,31 @@
+const test=require("node:test");
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const path=require("node:path");
+const data=require("../data/armies.json");
+const art=require("../js/miniatures");
+const list=art.catalog(data);
+const archive=require("../js/archive")(data);
+
+test("cada perfil con peana tiene una ilustración vectorial reproducible y sin recursos externos",()=>{
+  assert.equal(list.length,335);
+  assert.equal(new Set(list.map(a=>a.id)).size,list.length);
+  assert.equal(new Set(list.map(art.draw)).size,list.length);
+  assert.deepEqual(list,require("../assets/unidades/catalogo.json"));
+  for(const entry of list){
+    const svg=art.file(entry);
+    assert.equal(fs.readFileSync(path.join(__dirname,"../assets/unidades",entry.id+".svg"),"utf8"),svg);
+    assert.doesNotMatch(svg,/<image|<script|href=|NaN|undefined|<text|foreignObject/);
+    assert.equal(entry.w/entry.h,{wide:2,tall:.5,round:1}[entry.shape]);
+  }
+});
+
+test("la identidad de la miniatura sobrevive al cambio de nombre y no admite rutas arbitrarias",()=>{
+  const b={w:180,h:120,nombre:"Prueba",turn:require("../js/battle").firstTurn(),fallen:[],rolls:[],
+    pieces:[{id:"a",label:"Veteranos",kind:"unit",side:"a",x:40,y:20,rot:0,formation:"line",artId:"empire/halberdiers"}]};
+  assert.equal(archive.read(JSON.parse(archive.write(b))).pieces[0].artId,b.pieces[0].artId);
+  b.pieces[0].artId="../ajeno.svg";
+  assert.throws(()=>archive.write(b));
+  delete b.pieces[0].artId;
+  assert.doesNotThrow(()=>archive.write(b));
+});

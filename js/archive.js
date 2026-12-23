@@ -46,6 +46,10 @@ function createArchive(data) {
       out.stands=integer(p.stands??3,1,4);
       out.initial=integer(p.initial??out.stands,out.stands,4);
       out.character=bool(p.character??false);
+      if(p.artId!==undefined){
+        check(/^[a-z0-9-]+\/[a-z0-9-]+$/.test(text(p.artId)));
+        out.artId=p.artId;
+      }
       if(out.formation==="custom"){
         check(!out.character&&geo.validLayout(p.layout,out.stands));
         out.layout=[...p.layout];

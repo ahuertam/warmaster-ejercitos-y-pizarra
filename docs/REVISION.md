@@ -1,5 +1,13 @@
 # Revisión adversarial de uso
 
+## Miniaturas cenitales
+
+Se comprobó en Chromium el espacio ocupado por los 335 trazados. Detectamos que la parte trasera de los carros rebasaba su marco y desplazamos el dibujo dentro del mismo espacio. Para los personajes se comprueban además los píxeles visibles respecto a la circunferencia. Cada salida se compara con su archivo SVG y se comprueba que las variantes tengan trazados distintos.
+
+El recorrido abre la galería en PC y móvil simulado, descarga un SVG y comprueba que activar miniaturas mantiene intacto el autoguardado de la mesa. También prueba la recarga sin red, una unidad renombrada con formación en L y giro de 45°, los modos clásico y con nombre, la generación de PNG y la lectura del SVG completo sin referencias externas. La claridad a tamaño real en dispositivos físicos y la fidelidad visual de cada perfil quedan para la [revisión artística](MINIATURAS.md).
+
+## Casos funcionales
+
 Los casos se eligieron para detectar decisiones de juego erróneas, pérdida de trabajo y problemas al cambiar de dispositivo. El alcance es funcional.
 
 | Caso | Riesgo observado | Cambio y comprobación |

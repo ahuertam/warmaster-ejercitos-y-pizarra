@@ -6,10 +6,10 @@ function regularize(p) {
   if(p.formation==="custom"||p.formation==="single")p.formation="line";
   delete p.layout;
 }
-function formationSvg(p,fill) {
+function formationSvg(p,fill,illustrated=false) {
   const tiles=geometry.stands({...p,x:0,y:0,rot:0}).map(({x,y,w,h,i})=>
     '<g transform="translate('+x+' '+y+')">'+shapeSvg(p,w,h,fill)+standMarks(p,w,h)+
-    '<text text-anchor="middle" fill="white" font-size="1.45" y=".5">'+(i+1)+'</text></g>');
+    (illustrated?"":'<text text-anchor="middle" fill="white" font-size="1.45" y=".5">'+(i+1)+'</text>')+'</g>');
   return tiles.join("");
 }
 function movementSvg(before,after) {

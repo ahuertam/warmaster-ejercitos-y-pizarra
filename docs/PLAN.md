@@ -12,6 +12,7 @@ Entregado en el cliente estático con almacenamiento local y modo sin conexión.
 - **Escenario y arbitraje**. Objetivos con control y valor, aviso de terreno infranqueable, notas por ronda y revisión de efectos al terminar fases o turnos.
 - **Movimiento e iniciativa**. Rejilla opcional por escenario, paso orientativo al arrastrar, carga en línea y evasión recta con vista previa y deshacer. Véase la [revisión de reglas](REVISION.md#movimiento-cargas-e-iniciativa).
 - **Despliegue opcional**. Inicio rápido o guía por unidades, por ejércitos, con exploración o con mapas externos. Las ayudas de reglas dejan disponible el movimiento manual y permiten acordar excepciones durante toda la batalla.
+- **Miniaturas opcionales**. Biblioteca SVG de 335 perfiles con peana, galería por ejército, selector local y exportación vectorial de la mesa. El [plan de ilustración](MINIATURAS.md) detalla las siguientes pasadas de arte y sus criterios de aceptación.
 
 ## 2. Sesión por invitación
 

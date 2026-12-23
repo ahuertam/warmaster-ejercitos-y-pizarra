@@ -12,6 +12,13 @@ const geometry = (()=>{
   }
   const local=(p,pt)=>world({x:0,y:0,rot:-p.rot},pt.x-p.x,pt.y-p.y);
   const number=p=>p.formation==="single"?1:p.stands||3;
+  // El perfil fija el frente físico. La ilustración se adapta a la peana.
+  function baseFormat(u){
+    if(["General","Héroe","Hechicero"].includes(u.tipo)||u.mando&&u.mando!=="–")return "round";
+    const narrow=["Pikemen","Pirazzo’s Lost Legion","Alcatani Fellowship","Ricco’s Republican Guard","Leopold’s Leopard Company"].includes(u.en);
+    const broad=["Harpies","Daemon Flyers","Fell Bats","Tengu","Birdmen","Birdmen of Catrazza"].includes(u.en);
+    return u.personal||u.tipo==="Infantería"&&!narrow||broad?"wide":"tall";
+  }
   const custom=p=>p.formation==="custom"&&!p.character;
   function grid(layout){
     const xs=layout.map(i=>i%4),ys=layout.map(i=>Math.floor(i/4));
@@ -367,6 +374,6 @@ const geometry = (()=>{
     return {pose,paths,reason,longest:cm};
   }
   return {fits,fitGroup,rotateGroup,lineUp,resize,dims,world,local,stands,corners,contour,constrain,pointDistance,distance,sector,separation,overlap,crosses,charge,chargePlan,initiativeTargets,evadePlan,sweeps,
-    validLayout,parts,edgeDistance,travel};
+    validLayout,parts,edgeDistance,travel,baseFormat};
 })();
 if(typeof module!=="undefined")module.exports=geometry;

@@ -198,6 +198,14 @@
       <button id="size-open" data-icon="ruler">Tamaño</button>
     </div>
     <button id="setup-open" data-icon="flag">Guía de despliegue</button>
+    <div class="row art-controls">
+      <label>Fichas de unidad<select id="unit-style">
+        <option value="classic">Clásicas</option>
+        <option value="art">Miniaturas</option>
+        <option value="named">Miniaturas con nombre</option>
+      </select></label>
+      <button id="art-open">Galería</button>
+    </div>
     <label class="inline"><input id="show-grid" type="checkbox" checked> Mostrar rejilla (10 cm)</label>
     <label class="inline"><input id="lock-check" type="checkbox"> Bloquear escenografía</label>
     <h3>Añadir piezas</h3>
@@ -330,6 +338,7 @@
     <div class="row wrap">
       <button id="board-save">Guardar</button>
       <button id="board-png">Exportar PNG</button>
+      <button id="board-svg">Exportar SVG</button>
       <button id="board-clear">Vaciar</button>
     </div>
     <h3>Partida completa</h3>
@@ -404,6 +413,16 @@
     <button class="primary">Asignar</button>
   </form>
   <ul id="equip-list" class="units"></ul>
+</dialog>
+<dialog id="art-gallery">
+  <div class="heading"><h2>Miniaturas</h2><button data-close aria-label="Cerrar" data-icon="close"></button></div>
+  <div class="row wrap">
+    <label>Ejército<select id="art-army"></select></label>
+    <button id="art-apply" class="primary">Usar en mi vista</button>
+  </div>
+  <p class="hint" id="art-count"></p>
+  <div id="art-cards"></div>
+  <p class="hint">Toca una miniatura para guardar su SVG. La elección de vista solo se aplica en este dispositivo.</p>
 </dialog>
 <dialog id="deploy-dialog">
   <div class="heading"><h2>Desplegar en pizarra</h2><button data-close aria-label="Cerrar" data-icon="close"></button></div>
@@ -552,6 +571,7 @@
 <script src="js/rules.js"></script>
 <script src="js/icons.js"></script>
 <script src="js/geometry.js"></script>
+<script src="js/miniatures.js"></script>
 <script src="js/deployment.js"></script>
 <script src="js/battle.js"></script>
 <script src="js/archive.js"></script>
@@ -562,6 +582,7 @@
 <script src="js/brigades.js"></script>
 <script src="js/formation.js"></script>
 <script src="js/setup.js"></script>
+<script src="js/art.js"></script>
 <script src="js/tools.js"></script>
 <script src="js/scenarios.js"></script>
 <script src="js/scenes.js"></script>

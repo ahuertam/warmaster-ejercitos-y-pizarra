@@ -162,6 +162,7 @@ function renderBoard(persist=true){
       <rect y="${board.h-depth}" width="${board.w}" height="${depth}" fill="${sideColor(bottom)}" opacity=".22"/>
       <rect width="${board.w}" height="${depth}" fill="${sideColor(opponent(bottom))}" opacity=".22"/></g>`;
   const pending=new Set(board.setup?deployment.next(board):[]);
+  const illustrations=unitIllustrations();
   for(const p of [...board.pieces].sort((a,b)=>layer(a)-layer(b))){
     normalizePiece(p);geometry.constrain(p,board);
     const[w,h]=dims(p);
@@ -173,14 +174,17 @@ function renderBoard(persist=true){
     if(p.brigade&&!groupIds.has(p.brigade))groupIds.set(p.brigade,groupIds.size+1);
     const focus=highlighted.includes(p);
     const locked=board.terrainLocked&&p.kind==="terrain"&&tool==="move";
+    const art=illustrations.draw(p);
     g+=`<g class="piece ${p.id===selected?"selected":""}${focus?" highlighted":""}${locked?" locked":""}" data-id="${esc(p.id)}"
         transform="translate(${p.x} ${p.y}) rotate(${p.rot})">
-      ${accessory(p)?accessorySvg(p):p.formation==="custom"?formationSvg(p,fill):shapeSvg(p,w,h,fill)}
+      ${accessory(p)?accessorySvg(p):p.formation==="custom"?formationSvg(p,fill,!!art):shapeSvg(p,w,h,fill)}
+      ${art}
       ${p.kind==="unit"&&!p.character&&p.formation!=="custom"?standMarks(p,w,h):""}
       <title>${esc(label)}${p.brigade?" · Brigada "+groupIds.get(p.brigade):""}</title>
       ${p.brigade?`<text class="group-id" x="${-w/2}" y="${h/2+1.9}" fill="#ffdd94" stroke="#181710" stroke-width=".34" paint-order="stroke" font-size="1.85">B${groupIds.get(p.brigade)}</text>`:""}
       <text text-anchor="middle" transform="rotate(${Math.cos(p.rot*Math.PI/180)<0?180:0})" dy=".66" font-size="2" font-weight="600" stroke="#151b21" stroke-width=".28" paint-order="stroke" fill="#fff" style="pointer-events:none"
-        ${!p.character&&short.length*1.14>w-.7?`textLength="${w-.7}" lengthAdjust="spacingAndGlyphs"`:""}>${accessory(p)||p.formation==="custom"?"":esc(short)}</text>
+        ${!p.character&&short.length*1.14>w-.7?`textLength="${w-.7}" lengthAdjust="spacingAndGlyphs"`:""}>${art||accessory(p)||p.formation==="custom"?"":esc(short)}</text>
+      ${art?illustrations.label(p,h):""}
       ${marker?`<text text-anchor="middle" y="${-h/2-1}" font-size="2.4" fill="#ffe27a" stroke="#000" stroke-width=".12" style="pointer-events:none">${esc(marker)}</text>`:""}
     </g>`;
     if(pending.has(p))g+=`<g pointer-events="none" stroke="#ffe093" fill="none" stroke-width=".27" stroke-dasharray=".65 .35">${geometry.parts(p).map(part=>`<polygon points="${geometry.contour(part).map(point).join(" ")}"/>`).join("")}</g>`;
@@ -193,7 +197,7 @@ function renderBoard(persist=true){
           <text x="${(a.x+b.x)/2}" y="${(a.y+b.y)/2-1.5}" text-anchor="middle" font-size="3.4" fill="#ffe27a" stroke="#000" stroke-width=".15">${d.toFixed(1)} cm</text>`;
     }
   }
-  svg.innerHTML=g+overlay();
+  svg.innerHTML=illustrations.defs()+g+overlay();
   renderMatch();
   if(persist)store.set("wm-board-current",board);
   renderPieceIndex();
@@ -475,15 +479,30 @@ $("piece-dup").onclick=()=>{const p=selPiece();if(!p)return;
   delete c.brigade;delete c.maneuver;board.pieces.push(c);selected=c.id;renderBoard()};
 $("piece-del").onclick=()=>{battle.detach(board,selPiece());board.pieces=board.pieces.filter(p=>p.id!==selected);selected=null;openPanel("table",false);renderBoard()};
 
-/* El PNG comparte la geometría y los marcadores visibles de la pizarra. */
-$("board-png").onclick=async()=>{
+/* El dibujo queda autocontenido, con las miniaturas y sin depender de la cámara. */
+function boardImage(){
   const svg=$("board").cloneNode(true);
   svg.removeAttribute("style");
+  svg.setAttribute("font-family","sans-serif");
+  const bg=document.createElementNS(svg.namespaceURI,"rect");
+  bg.setAttribute("width","100%");bg.setAttribute("height","100%");bg.setAttribute("fill","#46553e");
+  svg.prepend(bg);
+  return svg;
+}
+$("board-svg").onclick=()=>{
+  const svg=boardImage();
+  svg.setAttribute("width",board.w+"cm");svg.setAttribute("height",board.h+"cm");
+  const link=document.createElement("a");
+  link.download=(board.nombre||"pizarra-warmaster")+".svg";
+  link.href=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)],{type:"image/svg+xml"}));
+  link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+};
+$("board-png").onclick=async()=>{
+  const svg=boardImage();
   const c=document.createElement("canvas");
   for(const [key,value] of [["width",board.w],["height",board.h]]){
     c[key]=10*value;svg.setAttribute(key,c[key]);
   }
-  svg.setAttribute("font-family","sans-serif");
   const img=new Image();
   const url=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)],{type:"image/svg+xml"}));
   try{

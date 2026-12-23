@@ -1,0 +1,48 @@
+# Miniaturas cenitales para la pizarra
+
+El objetivo es reconocer desde arriba el bando, el frente y la clase de tropa incluso cuando hay varias unidades juntas. El dibujo pertenece a cada peana. El juego conserva el tamaño físico, las distancias, los contactos, la selección y la libertad de mover las piezas.
+
+![Muestra de miniaturas a escala de galería](../assets/unidades/muestra.svg)
+
+## Primera colección
+
+La [biblioteca por ejército](../assets/unidades/) contiene **335 ilustraciones SVG**. Una pieza se identifica con una clave como `empire/halberdiers`. El [inventario](../assets/unidades/catalogo.json) recoge el nombre en español, el ejército, el tipo, la familia de dibujo y el formato. Hay 42 modelos y variantes con equipo, siluetas y paletas por facción. Comparten componentes. La primera pasada admite mejoras artísticas por regimiento.
+
+| Formato de peana | Cantidad | Lienzo SVG | Ejemplo |
+| --- | ---: | --- | --- |
+| 4 × 2 cm | 129 | 200 × 100 | [Alabarderos](../assets/unidades/empire/halberdiers.svg) |
+| 2 × 4 cm | 122 | 100 × 200 | [Esfinge](../assets/unidades/tomb-kings/sphinx.svg) |
+| Ø 2,5 cm | 84 | 100 × 100, dibujo dentro del círculo | [General](../assets/unidades/bretonnia/general.svg) |
+
+Se incluyen 311 perfiles con peana de los 25 ejércitos y 24 de Renombre. El inventario incluye los cuatro apoyos y la Bestia del Pantano, aunque tengan reglas especiales de colocación. Los objetos y las monturas sin peana propia siguen formando parte de la ficha del portador. Los apoyos se representan en la última peana mientras sigan presentes. Las unidades personalizadas sin perfil conocido mantienen el dibujo clásico.
+
+## Cómo generar y guardar la colección
+
+1. **Elegir la silueta.** En [js/miniatures.js](../js/miniatures.js), `modelFor` asocia el perfil a un modelo. El nombre inglés estable sirve de referencia para que editar el nombre en español no cambie el dibujo. Al añadir perfiles, comprobar que el arma y la unidad coincidan. Las coincidencias por nombre son orientativas.
+2. **Componer el dibujo.** Crear contornos y piezas con `path`, `spot`, `pair` y `place`. Reutilizar el equipo de `warrior`, los animales de `mount`, las máquinas de `engine` o las criaturas de `beast`. Ajustar tela, metal y rasgos en `palettes` y `variants`. Para una criatura singular, crear una función propia y seleccionarla en `draw` por su clave completa. El frente apunta hacia arriba. El fondo es transparente.
+3. **Ajustar el encaje.** Usar `format` para el marco. Centrar el volumen visual y dejar espacio para las armas, las alas y la sombra. Si se trabaja en un editor vectorial, dibujar en el mismo lienzo, convertir los elementos en trazados simples e incorporar las coordenadas al modelo correspondiente. Mantener el dibujo sin texto, imágenes incrustadas, scripts, fuentes ni enlaces remotos.
+4. **Regenerar y comprobar** desde la raíz con Node, sin conexión ni dependencias de diseño.
+
+```sh
+node scripts/miniaturas.cjs
+node scripts/miniaturas.cjs --check
+node --test tests/*.test.js
+```
+
+El primer comando escribe los SVG, el inventario y la muestra. Sobrescribe los archivos generados. Los originales editables son las funciones vectoriales en `js/miniatures.js`. El segundo comando comprueba la coincidencia entre el código y los archivos sin modificar nada. La prueba de navegador se ejecuta con el procedimiento del [README](../README.md#mantenimiento-y-pruebas).
+
+## Integración y nitidez
+
+- [js/art.js](../js/art.js) coloca una copia por peana con las coordenadas de la geometría existente. En una formación irregular las casillas vacías quedan libres. La proporción se mantiene con `xMidYMid meet`. Se reserva un pequeño margen para ver el color de la base y sus divisiones.
+- La mesa define una vez cada símbolo que utiliza y lo referencia desde todas sus peanas. Esto permite jugar con archivos locales, en Pages o sin conexión sin descargar 335 imágenes. Al cambiar los modelos en una publicación hay que actualizar la versión de `sw.js`.
+- La preferencia gráfica es local. La partida conserva `artId` para identificar el modelo incluso si se renombra la ficha. Las partidas antiguas se resuelven por ejército y nombre cuando es posible. Una pieza desconocida sigue siendo jugable.
+- El SVG de **Archivo** incorpora todos los símbolos usados y las dimensiones en centímetros. El PNG es una copia de resolución fija. A encuadre completo en un teléfono hay pocos píxeles por peana, incluso con vectores. Usar **Tropas**, el zoom o el modo con nombre para distinguir unidades próximas.
+
+## Plan de mejora artística
+
+| Etapa | Trabajo | Criterio para cerrar |
+| --- | --- | --- |
+| 1 · Base entregada | 335 SVG, galería, tres vistas, descarga y exportación. | Comprobar inventario, recarga sin red, ajuste rectangular y circular y conservación de las medidas. |
+| 2 · Identificación | Revisar primero Imperio, Reyes Funerarios y Orcos. Diferenciar más las monturas, siluetas de monstruos y armas a distancia. | Comparar tropas vecinas en ambos bandos con zoom del 100 %, 300 % y 600 %. Verificar el frente y el tipo de tropa con nombres ocultos. |
+| 3 · Perfiles especiales | Revisar las demás facciones por lotes, empezando por voladores y máquinas. Añadir variantes de personajes montados y portadores de mejoras. | Cotejar cada figura con su ficha. Verificar los apoyos al retirar y recuperar peanas. |
+| 4 · Lectura en partida | Probar en móviles físicos, con dos jugadores y mesas densas. Ajustar contrastes y la separación de rótulos. | Distinguir ambos bandos, marcadores y frentes sin invadir peanas colindantes. Comparar fluidez y tamaño de exportación con una mesa de 100 piezas. |

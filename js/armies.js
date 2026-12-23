@@ -260,18 +260,16 @@ $("list-to-board").onclick=()=>{
 function boardProfile(profile) {
   if(!profile)return {stands:3,front:4,pace:20};
   const {en,tipo,peanas}=profile;
-  const character=!!profile.mando&&profile.mando!=="–"||["General","Héroe","Hechicero"].includes(tipo);
-  const infantry=tipo==="Infantería"||character||profile.personal;
-  const narrow=["Pikemen","Pirazzo’s Lost Legion","Alcatani Fellowship","Ricco’s Republican Guard","Leopold’s Leopard Company"].includes(en);
-  const broad=["Harpies","Daemon Flyers","Fell Bats","Tengu","Birdmen","Birdmen of Catrazza"].includes(en);
+  const shape=geometry.baseFormat(profile),character=shape==="round";
   const flies=["Giant Eagles","Magic Carpets","Pegasus Knights","Harpies","Daemon Flyers","Greater Daemon","Birdmen","Birdmen of Catrazza","Gyrocopter","Dragon Rider","Terradons","Tengu","Valkyries","Carrion","Fell Bats","Warhawk Riders"].includes(en);
   const pace=character?60:flies?100:tipo==="Artillería"?10:["Carro","Caballería"].includes(tipo)?30:20;
-  return {stands:peanas||3,character,mando:profile.mando,front:(infantry&&!narrow)||broad?4:2,pace,tipo};
+  return {stands:peanas||3,character,mando:profile.mando,front:shape==="tall"?2:4,pace,tipo};
 }
 function deploy(side) {
   $("deploy-dialog").close();
   const units=rules.roster(current).units.map(({row,profile,copy,gear})=>{
     const stats=boardProfile(profile);
+    if(profile?.en)stats.artId=miniatures.key(rules.army(current).slug,profile);
     if(profile?.en&&!profile.renombre&&!stats.character){
       const army=rules.army(current)?.slug;
       if(army==="tomb-kings"||army==="vampire-counts"&&profile.en!=="Ghouls")stats.reaction="undead";

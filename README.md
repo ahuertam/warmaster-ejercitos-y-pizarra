@@ -38,6 +38,14 @@ La partida conserva el nombre y coste del equipo. Las peanas de apoyo compatible
 5. En **Cargas** elige **Carga por orden**, **Carga por iniciativa** o **Evasión por iniciativa**. Toca tu unidad y luego el enemigo. Comprueba el recorrido y pulsa **Cargar** o **Evadir** para mover. **Reiniciar** borra la selección de la herramienta.
 6. Abre **Dados** para tirar y **Archivo** para guardar, cargar o exportar la mesa como PNG. En móvil la barra de paneles permanece al pie de la pantalla en vertical y a la derecha en horizontal. Toca otra vez el panel para cerrarlo. En PC están al lado de la mesa.
 
+## Miniaturas cenitales
+
+En **Pizarra → Mesa → Fichas de unidad** elige **Clásicas**, **Miniaturas** o **Miniaturas con nombre**. Las fichas clásicas son la opción inicial. Cada dispositivo recuerda su preferencia. En **Galería** puedes ver los 25 ejércitos y Renombre, tocar una peana para descargar su SVG o activar las ilustraciones. El triángulo indica el frente y la base conserva el color del bando.
+
+![Muestra de ocho peanas del catálogo](assets/unidades/muestra.svg)
+
+**Archivo → Exportar SVG** guarda una vista vectorial de la mesa con sus miniaturas. Usa **Partida completa** para seguir jugando. Hay 335 SVG descargables organizados por ejército en la [biblioteca](assets/unidades/). Consulta el [plan de producción y las instrucciones de generación](docs/MINIATURAS.md).
+
 ## Despliegue opcional
 
 El despliegue rápido sigue disponible por defecto. Marca **Abrir la guía cuando estén ambos bandos** al desplegar una lista o abre **Mesa → Guía de despliegue** o **Partida → Guía de despliegue**. Las piezas ya están en la pizarra y conservan sus posiciones. Para empezar directamente, elige **Seguir sin guía**.
