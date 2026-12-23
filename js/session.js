@@ -12,23 +12,33 @@ function profileOf(p){
     (army&&DATA.renombre.find(u=>u.nombre===p.label&&u.tipo===p.tipo));
   return {army,unit};
 }
+function pieceLabel(p,inEnglish=english){
+  if(!inEnglish)return p.label;
+  if(p.kind==="unit"){
+    const {unit}=profileOf(p);
+    if(unit?.nombre===p.label)return unit.en||unit.nombre;
+    if(!unit&&p.label==="Unidad")return translate(p.label,true);
+  }
+  if(p.kind==="terrain"&&p.terrain===p.label||p.kind==="marker"&&p.token===p.label)return translate(p.label,true);
+  return p.label;
+}
 function unitCard(p){
   const {army,unit}=profileOf(p);
   const normal=battle.paces(p,board.turn).move;
   const stats=[["Ataques",unit?.ataques??p.stats?.ataques],["Impactos",unit?.impactos??p.stats?.impactos],["Armadura",unit?.armadura??p.stats?.armadura],
     ["Mando",p.mando||unit?.mando],["Peanas",p.character?"1":(p.stands||3)+"/"+(p.initial||p.stands||3)],["Paso",normal+" cm"]];
-  const desc=[army?.nombre,p.tipo,p.copy?"Copia "+p.copy:null].filter(Boolean).join(" · ");
+  const desc=[tr(army?.nombre),tr(p.tipo),p.copy?tr("Copia")+" "+p.copy:null].filter(Boolean).join(" · ");
   const gear=(p.gear||[]).map(g=>{
     const support=army?.unidades.find(u=>u.nombre===g.name);
-    const bonus=support?.ataques&&support.ataques!=="–"?" · Ataques "+support.ataques:"";
-    return g.name+" (+"+g.points+" pts)"+(g.support&&p.supportLost?" · Retirado":bonus);
+    const bonus=support?.ataques&&support.ataques!=="–"?" · "+tr("Ataques")+" "+support.ataques:"";
+    return (support?unitName(support):g.name)+" (+"+g.points+" pts)"+(g.support&&p.supportLost?(english?" · Removed":" · Retirado"):bonus);
   });
   const points=battle.cost(p);
-  if(points!==(p.points||0))gear.unshift((p.points||0)+" pts base + "+(points-(p.points||0))+" pts de mejoras");
-  return `<div class="row"><strong>${esc(p.label)}</strong><b>${points} pts</b></div>
-    <small>${esc(desc||"Pieza manual")}</small>
-    <dl>${stats.map(([name,value])=>"<div><dt>"+name+"</dt><dd>"+esc(value??"–")+"</dd></div>").join("")}</dl>
-    <small>${unit?"Perfil base por peana":p.stats?"Perfil manual":"Sin perfil de catálogo"} · ${p.hits||0} impactos recibidos${p.status?" · "+esc(p.status):""}</small>
+  if(points!==(p.points||0))gear.unshift((p.points||0)+" pts base + "+(points-(p.points||0))+(english?" pts in upgrades":" pts de mejoras"));
+  return `<div class="row"><strong>${esc(pieceLabel(p))}</strong><b>${points} pts</b></div>
+    <small>${esc(desc||tr("Pieza manual"))}</small>
+    <dl>${stats.map(([name,value])=>"<div><dt>"+tr(name)+"</dt><dd>"+esc(value??"–")+"</dd></div>").join("")}</dl>
+    <small>${tr(unit?"Perfil base por peana":p.stats?"Perfil manual":"Sin perfil de catálogo")} · ${p.hits||0} ${tr("impactos recibidos")}${p.status?" · "+esc(tr(p.status)):""}</small>
     ${gear.map(line=>"<small>"+esc(line)+"</small>").join("")}`;
 }
 function openProfile(p){
@@ -62,7 +72,7 @@ volume.value=store.get("wm-volume",28);
 music.volume=Number(volume.value)/100;
 volume.oninput=()=>{music.volume=Number(volume.value)/100;store.set("wm-volume",Number(volume.value))};
 function musicState(){
-  $("music-toggle").textContent=music.paused?"Activar música":"Pausar música";
+  $("music-toggle").textContent=tr(music.paused?"Activar música":"Pausar música");
   $("music-toggle").setAttribute("aria-pressed",!music.paused);
 }
 music.onplay=music.onpause=musicState;

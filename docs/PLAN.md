@@ -4,6 +4,7 @@
 
 Entregado en el cliente estático con almacenamiento local y modo sin conexión.
 
+- Selector local español e inglés en la cabecera del catálogo y la mesa. Cada jugador puede usar su idioma en la misma sala. Los informes mantienen el idioma de inicio.
 - Perfil de unidad, punto de ruptura en la lista y la batalla, captura PNG directa, registro local de la partida con descarga HTML, música opcional y líneas de arrastre según el paso disponible.
 - Dados animados y registro de tiradas. Primer jugador, rondas, fases y paso de turno. Mando individual o de brigada con distancias y modificadores.
 - Selección de dos a cuatro tropas, desplazamiento y giro de la brigada, separación y continuidad de las órdenes. Deshacer y rehacer movimientos, restaurar la mesa de inicio del turno y exportar o abrir la partida completa.
@@ -80,6 +81,12 @@ Pendientes de implementación. El orden propuesto da prioridad a poder completar
 
 - [ ] Guardar por separado los planes de cada bando y revelar los dos tras la confirmación de ambos jugadores. Hasta entonces, el servidor solo debe enviar al rival el estado de preparación. Probar también la reconexión antes de revelar los mapas.
 - [ ] Proponer puntos de exploración según perfil, armadura, apoyos y montura. Mantener el ajuste manual. Permitir dejar unidades en reserva para infiltración o emboscada.
+
+### 3.8. Idiomas
+
+- [x] Interfaz en español e inglés, nombres de catálogo, ayudas de juego, escenarios incluidos e informes nuevos. Preferencia por navegador, disponible sin conexión y sin modificar el formato de las partidas.
+- [ ] Enviar códigos y parámetros para los avisos del servidor y el detalle histórico de órdenes. Mantener la lectura de partidas anteriores, que pueden traer esos textos en español.
+- [ ] Preparar una versión inglesa del tutorial con capturas y revisar términos del reglamento con jugadores anglófonos.
 
 ## 4. Criterios para abrir la beta pública
 

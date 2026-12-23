@@ -8,7 +8,7 @@ const artMode=$("unit-style");
 const artCache=new Map();
 const looks=Object.assign(Object.create(null),store.get("wm-art-choices",{}));
 const styleNames=new Map([...artMode.options].map(o=>[o.value,o.textContent]));
-const shortStyle=mode=>mode==="named"?"Con nombre":styleNames.get(mode);
+const shortStyle=mode=>tr(mode==="named"?"Con nombre":styleNames.get(mode));
 function addStyles(id,inherit){
   const field=$(id);
   field.add(new Option(inherit,""));
@@ -39,6 +39,7 @@ function modelOf(p){
   const profile=artIndex.get(p.artId)||legacyArt.get(p.army+"/"+p.label)||legacyArt.get("renown/"+p.label);
   return [picked,profile].find(model=>model&&!!p.character===(model.shape==="round"));
 }
+const artName=art=>english?profiles.get(art.id)?.en||art.name:art.name;
 function renderArtControls(){
   const p=selPiece();
   for(const side of battle.sides){
@@ -54,8 +55,8 @@ function renderArtControls(){
   choice.options[0].textContent=(p.side==="n"?"General":sideName(p.side))+" · "+shortStyle(armyStyle(p.side));
   choice.value=looks["unit:"+p.id]||"";
   $("piece-art-reset").hidden=!looks["model:"+p.id];
-  $("style-hint").textContent=model?"Modelo · "+model.name+" · Solo en tu vista.":
-    "Sin dibujo asignado. Elige una miniatura para verla en esta peana.";
+  $("style-hint").textContent=model?(english?"Model · ":"Modelo · ")+artName(model)+(english?" · Only in your view.":" · Solo en tu vista."):
+    tr("Sin dibujo asignado. Elige una miniatura para verla en esta peana.");
 }
 $("piece-style").onchange=e=>{
   const p=selPiece();
@@ -110,7 +111,7 @@ function unitIllustrations(){
     const flip=Math.cos(p.rot*Math.PI/180)<0;
     const spaced=flip?(p.status||p.hits):p.brigade;
     const dy=(flip?-1:1)*(h/2+(spaced?3.5:1.55));
-    const name=p.label.length>20?p.label.slice(0,19)+"…":p.label;
+    const label=pieceLabel(p),name=label.length>20?label.slice(0,19)+"…":label;
     return '<text class="mini-name" text-anchor="middle" transform="translate(0 '+dy+') rotate('+
       (flip?180:0)+')" font-size="1.45" font-weight="650" stroke="#111923" stroke-width=".44" paint-order="stroke" fill="#fff" pointer-events="none">'+esc(name)+'</text>';
   }
@@ -125,15 +126,15 @@ function artGallery(){
   const cards=artProfiles.filter(art=>art.army===$("art-army").value&&
     (!target||!!target.character===(art.shape==="round")));
   $("art-apply").hidden=!!target;
-  $("art-count").textContent=target?"Elige el dibujo para "+target.label+". Se conservarán sus medidas y sus reglas.":
-    cards.length+" perfiles · Vista cenital · Frente hacia arriba";
+  $("art-count").textContent=target?(english?"Choose artwork for "+pieceLabel(target)+". Dimensions and rules stay the same.":"Elige el dibujo para "+target.label+". Se conservarán sus medidas y sus reglas."):
+    cards.length+(english?" profiles · Top-down view · Facing up":" perfiles · Vista cenital · Frente hacia arriba");
   $("art-hint").hidden=!!target;
   $("art-cards").replaceChildren(...cards.map(art=>{
     const button=document.createElement("button");
-    button.title=target?"Usar "+art.name:"Descargar "+art.name+" en SVG";
+    button.title=target?(english?"Use ":"Usar ")+artName(art):(english?"Download ":"Descargar ")+artName(art)+" SVG";
     if(target)button.setAttribute("aria-pressed",modelOf(target)===art);
     button.innerHTML='<span class="art-sample '+art.shape+'">'+miniatures.file(art)+'</span><strong>'+
-      esc(art.name)+'</strong><small>'+(art.shape==="round"?"Ø 2,5":art.shape==="wide"?"4 × 2":"2 × 4")+' cm</small>';
+      esc(artName(art))+'</strong><small>'+(art.shape==="round"?"Ø 2,5":art.shape==="wide"?"4 × 2":"2 × 4")+' cm</small>';
     button.onclick=()=>{
       if(target){
         const unit=board.pieces.find(p=>p.id===target.id);

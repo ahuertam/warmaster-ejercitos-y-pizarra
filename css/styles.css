@@ -691,3 +691,25 @@ input[type=color]{height:44px}
 #manual-profile label{flex:1;min-width:0}
 #manual-profile input{width:100%;min-width:0}
 #report-content h2{margin-top:16px}
+
+/* El idioma se puede cambiar también desde la mesa compacta. */
+#language{padding:7px 10px;gap:6px;font-size:12px}
+#language svg{width:23px;border-radius:2px;box-shadow:0 0 0 1px #ffffff30}
+html[lang=es] #language .flag-es,html[lang=en] #language .flag-en{display:none}
+@media(max-width:680px){html[lang=en] #view-board #fit:before{content:"Fit · "}}
+@media(max-width:980px){
+  .playing .bar .right{display:flex;order:4}
+  .playing .bar .right button:not(#language){display:none}
+  .playing #language{min-height:34px;padding:5px 8px}
+}
+@media(max-width:560px){
+  .bar .right #saved-open{font-size:0;gap:0;width:38px}
+  #language span{display:none}
+  #language{min-width:40px;padding:7px}
+}
+@media(max-width:355px){
+  .bar h1{gap:4px;font-size:14px}
+  .bar h1 img{width:25px}
+  .bar .right{gap:4px}
+  .playing .bar{gap:5px}
+}

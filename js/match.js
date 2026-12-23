@@ -1,7 +1,7 @@
 "use strict";
 
 const moves=battle.movements();
-const sideName=side=>battle.names[side]||"Neutral";
+const sideName=side=>tr(battle.names[side]||"Neutral");
 const numeric=(id,low,high)=>Math.max(low,Math.min(high,Math.trunc(+$(id).value)||0));
 const opponent=side=>side==="a"?"b":"a";
 const scoringUnit=p=>p?.kind==="unit" && battle.sides.includes(p.side);
@@ -71,14 +71,14 @@ $("phase").onchange=()=>{
 };
 $("pass-turn").onclick=()=>{
   const next=battle.nextTurn(board.turn);
-  if(!confirm(`¿Pasar el turno al bando ${sideName(next.active)} en la ronda ${next.round}?`))return;
+  if(!confirm(english?`Pass the turn to ${sideName(next.active)} in round ${next.round}?`:`¿Pasar el turno al bando ${sideName(next.active)} en la ronda ${next.round}?`))return;
   if(!dispatch("pass"))return;
   moves.clear();
   resetSelection();
   renderBoard();reviewEffects();
 };
 $("restore-turn").onclick=()=>{
-  if(!confirm("¿Restaurar las piezas y las bajas del inicio de este turno? Se conservarán las tiradas y órdenes."))return;
+  if(!confirm(tr("¿Restaurar las piezas y las bajas del inicio de este turno? Se conservarán las tiradas y órdenes.")))return;
   const copy=structuredClone(board.checkpoint);
   if(board.terrainLocked){
     if(copy.w!==board.w||copy.h!==board.h)return notify("Desbloquea la escenografía para recuperar una mesa de otro tamaño.");
@@ -110,7 +110,7 @@ function renderMatch() {
   p.initial??=p.stands||3;
   $("unit-points").value=p.points||0;
   $("unit-extras").value=p.extras||0;
-  $("unit-gear").textContent=[p.copy?"Copia "+p.copy:"",...(p.gear||[]).map(g=>g.name+" (+"+g.points+")"),
+  $("unit-gear").textContent=[p.copy?tr("Copia")+" "+p.copy:"",...(p.gear||[]).map(g=>g.name+" (+"+g.points+")"),
     "Total "+battle.cost(p)+" pts"].filter(Boolean).join(" · ");
   $("break-field").hidden=!!p.character;
   $("no-break").checked=battle.excluded(p);
@@ -121,7 +121,7 @@ function renderMatch() {
   $("role").value=p.tipo;
   $("lose-stand").hidden=$("restore-stand").hidden=!!p.character;
   $("stand-loss").hidden=!!p.character;
-  $("stand-loss").textContent=(p.stands||3)+" de "+p.initial+" peanas";
+  $("stand-loss").textContent=(p.stands||3)+(english?" of ":" de ")+p.initial+(english?" stands":" peanas");
   $("lose-stand").disabled=(p.stands||3)<2;
   $("restore-stand").disabled=(p.stands||3)>=p.initial;
 }
@@ -152,11 +152,11 @@ $("casualty").onclick=()=>{
   board.fallen.push(p);
   board.pieces=board.pieces.filter(x=>x!==p);
   resetSelection();renderBoard();
-  if(!warnLoss(p.side))notify(`${p.label} · Baja registrada. Puedes recuperarla en Partida.`);
+  if(!warnLoss(p.side))notify(`${pieceLabel(p)} · ${english?"Casualty recorded. Restore it under Game.":"Baja registrada. Puedes recuperarla en Partida."}`);
 };
 function warnLoss(side) {
   const score=battle.score(board,side);
-  if(score.withdraw)notify(sideName(side)+(score.general?" · General caído":" · Punto de ruptura alcanzado")+" · Revisa Partida.");
+  if(score.withdraw)notify(sideName(side)+(score.general?tr(" · General caído"):tr(" · Punto de ruptura alcanzado"))+tr(" · Revisa Partida."));
   return score.withdraw;
 }
 function renderScore() {
@@ -170,23 +170,23 @@ function renderScore() {
     const bonus=board.bonus?.[side]||0,base=scores[opponent(side)].conceded,goals=battle.objectives(board,side);
     $("bonus-"+side).value=bonus;
     return `<div data-side="${side}"><strong>${sideName(side)}</strong>
-      <span>Ruptura · ${s.lost} / ${s.threshold||"–"} bajas</span>
-      <b>${base+bonus+goals} PV</b>
-      <span>${base} por bajas · ${goals} por objetivos · ${bonus} de escenario</span>
-      ${s.withdraw?`<small>${s.general?"General caído":"Ruptura"} · revisar retirada</small>`:""}</div>`;
+      <span>${tr("Ruptura")} · ${s.lost} / ${s.threshold||"–"} ${english?"losses":"bajas"}</span>
+      <b>${base+bonus+goals} ${english?"VP":"PV"}</b>
+      <span>${english?`${base} casualties · ${goals} objectives · ${bonus} scenario`:`${base} por bajas · ${goals} por objetivos · ${bonus} de escenario`}</span>
+      ${s.withdraw?`<small>${tr(s.general?"General caído":"Ruptura")} · ${english?"check withdrawal":"revisar retirada"}</small>`:""}</div>`;
   }).join("");
-  $("fallen").innerHTML=board.fallen.map((p,i)=>`<li><span>${esc(p.label)} · ${sideName(p.side)}</span>
-    <button data-restore="${i}">Recuperar</button></li>`).join("")||"<li>Sin bajas completas.</li>";
+  $("fallen").innerHTML=board.fallen.map((p,i)=>`<li><span>${esc(pieceLabel(p))} · ${sideName(p.side)}</span>
+    <button data-restore="${i}">${tr("Recuperar")}</button></li>`).join("")||"<li>"+tr("Sin bajas completas.")+"</li>";
   $("notes").innerHTML=(board.notes||[]).map((n,i)=>{
     const due=battle.due(turn,n);
-    const when=n.due===null?"Nota":due?"Revisar ahora":"Hasta el fin de "+battle.phases[(n.due-1)%3]+" · turno "+Math.ceil(n.due/3);
+    const when=n.due===null?tr("Nota"):due?tr("Revisar ahora"):(english?"Until end of ":"Hasta el fin de ")+tr(battle.phases[(n.due-1)%3])+(english?" · turn ":" · turno ")+Math.ceil(n.due/3);
     return `<li><span class="${due?"warn":""}">R${n.round} · ${sideName(n.side)} · ${esc(n.text)}<small>${when}</small></span>
-      <button data-note="${i}">${due?"Resolver":"Quitar"}</button></li>`;
+      <button data-note="${i}">${tr(due?"Resolver":"Quitar")}</button></li>`;
   }).reverse().join("");
 }
 function reviewEffects(){
   const pending=(board.notes||[]).filter(n=>battle.due(board.turn,n));
-  if(pending.length)notify("Revisa en Partida · "+pending.map(n=>n.text).join(" · ").slice(0,120));
+  if(pending.length)notify(tr("Revisa en Partida · ")+pending.map(n=>n.text).join(" · ").slice(0,120));
 }
 $("note-form").onsubmit=e=>{
   e.preventDefault();
@@ -212,7 +212,7 @@ $("starter").onchange=e=>{
   resetMatch(e.target.value);renderBoard();renderScore();
 };
 $("restart").onclick=()=>{
-  if(!confirm("¿Reiniciar los turnos y las órdenes? Las bajas y las tiradas se conservarán."))return;
+  if(!confirm(tr("¿Reiniciar los turnos y las órdenes? Las bajas y las tiradas se conservarán.")))return;
   resetMatch(board.turn.starter);renderBoard();renderScore();
 };
 $("fallen").onclick=e=>{
@@ -241,13 +241,15 @@ function hideRoll() {
 function settleRoll() {
   clearTimeout(settleTimer);
   $("roll-overlay").classList.remove("rolling");
-  $("finish-roll").textContent="Cerrar";
+  $("finish-roll").textContent=tr("Cerrar");
 }
 $("finish-roll").onclick=()=>{
   if($("roll-overlay").classList.contains("rolling"))settleRoll();
   else hideRoll();
 };
-function describeRoll(d) {
+function describeRoll(d,inEnglish=english) {
+  if(inEnglish)return d.order?`${d.actor} · ${d.sum} vs ${d.objetivo} · ${translate(d.result,true)}`:
+    `${d.exitos}/${d.dados.length} successes (≥${d.objetivo})`;
   if(d.order)return `${d.actor} · ${d.sum} frente a ${d.objetivo} · ${d.result}`;
   return `${d.exitos}/${d.dados.length} éxitos (≥${d.objetivo})`;
 }
@@ -261,7 +263,7 @@ function displayRoll(d) {
   $("roll-summary").textContent=describeRoll(d);
   layer.classList.toggle("rolling",animate);
   layer.hidden=false;
-  $("finish-roll").textContent=animate?"Omitir animación":"Cerrar";
+  $("finish-roll").textContent=tr(animate?"Omitir animación":"Cerrar");
   if(animate)settleTimer=setTimeout(settleRoll,1050);
   rollTimer=setTimeout(hideRoll,animate?5000:4000);
 }
@@ -269,14 +271,14 @@ function renderDice() {
   const latest=board.rolls[0];
   $("dice-result").textContent=latest?describeRoll(latest):"";
   $("dice-history").innerHTML=board.rolls.slice(0,20).map(d=>`<li><span>${esc(d.cuando)}
-    ${d.context?esc(" · "+d.context):""} · ${esc(d.dados.join(" "))}
+    ${d.context?esc(" · "+d.context.split(" · ").map(tr).join(" · ")):""} · ${esc(d.dados.join(" "))}
     <strong>${esc(describeRoll(d))}</strong>${d.note?`<small>${esc(d.note)}</small>`:""}</span></li>`).join("")
-    ||"<li>Sin tiradas todavía.</li>";
+    ||"<li>"+tr("Sin tiradas todavía.")+"</li>";
 }
 function recordRoll(roll) {
   const t=board.turn;
   const d={...roll,cuando:new Date().toLocaleTimeString("es-ES"),
-    context:battle.started(board)?`R${t.round} · ${sideName(t.active)} · ${battle.phases[t.phase]}`:""};
+    context:battle.started(board)?`R${t.round} · ${battle.names[t.active]} · ${battle.phases[t.phase]}`:""};
   board.rolls.unshift(d);
   board.rolls=board.rolls.slice(0,50);
   store.set("wm-board-current",board);
@@ -290,7 +292,7 @@ function roll(n) {
   recordRoll({dados,objetivo,exitos:dados.filter(v=>v>=objetivo).length});
 }
 $("dice-clear").onclick=()=>{
-  if(!board.rolls.length||!confirm("¿Limpiar el historial de esta mesa? Las órdenes seguirán contando."))return;
+  if(!board.rolls.length||!confirm(tr("¿Limpiar el historial de esta mesa? Las órdenes seguirán contando.")))return;
   board.rolls=[];hideRoll();store.set("wm-board-current",board);renderDice();
 };
 $("dice-roll").onclick=()=>roll(numeric("dice-count",1,100));
@@ -304,7 +306,7 @@ function openOrder(group=null) {
   const leaders=group?battle.troops(board,group[0].side).filter(p=>p.character):[selPiece()];
   if(!leaders.length)return notify("Necesitas un personaje del mismo bando para dar la orden.");
   $("leader-field").hidden=!group;
-  $("leader-select").innerHTML=leaders.map(p=>`<option value="${esc(p.id)}">${esc(p.label)} · Mando ${esc(p.mando||"–")} · X ${Math.round(p.x)} Y ${Math.round(p.y)}</option>`).join("");
+  $("leader-select").innerHTML=leaders.map(p=>`<option value="${esc(p.id)}">${esc(pieceLabel(p))} · ${tr("Mando")} ${esc(p.mando||"–")} · X ${Math.round(p.x)} Y ${Math.round(p.y)}</option>`).join("");
   $("leader-select").onchange=()=>prepareOrder(group);
   prepareOrder(group);
   $("order-dialog").showModal();
@@ -312,15 +314,15 @@ function openOrder(group=null) {
 function prepareOrder(group) {
   const p=orderLeader();
   const limit=battle.range(p.tipo);
-  $("leader-info").textContent=`${p.label} · ${sideName(p.side)} · ${limit===Infinity?"Toda la mesa":limit+" cm"}`;
+  $("leader-info").textContent=`${pieceLabel(p)} · ${sideName(p.side)} · ${limit===Infinity?tr("Toda la mesa"):limit+" cm"}`;
   $("command-base").value=Number(p.mando)||"";
   $("modifier").value=0;
   $("dense").checked=$("override").checked=false;
   $("targets").innerHTML=(group||battle.troops(board,p.side).filter(t=>!t.character)).map((t,i)=>{
     const d=battle.commandDistance(geometry,p,t);
-    return `<label class="inline"><input type="checkbox" ${group?"checked disabled":""} value="${esc(t.id)}">${i+1}. ${esc(t.label)}
+    return `<label class="inline"><input type="checkbox" ${group?"checked disabled":""} value="${esc(t.id)}">${i+1}. ${esc(pieceLabel(t))}
       <small class="right">X ${Math.round(t.x)} · Y ${Math.round(t.y)} · ${cm(d)}</small></label>`;
-  }).join("")||"<p>No hay tropas de este bando en la mesa.</p>";
+  }).join("")||"<p>"+tr("No hay tropas de este bando en la mesa.")+"</p>";
   updateOrder();
 }
 $("order-piece").onclick=$("order-open").onclick=()=>openOrder();
@@ -334,7 +336,7 @@ function updateOrder() {
   $("command-roll").disabled=true;
   $("override-label").hidden=true;
   if(!targets.length||targets.length>4||!$("command-base").validity.valid||!$("modifier").validity.valid){
-    $("calculation").textContent="Indica un mando válido y selecciona de una a cuatro unidades.";
+    $("calculation").textContent=tr("Indica un mando válido y selecciona de una a cuatro unidades.");
     return;
   }
   const spec=battle.order(geometry,board,leader,targets,{
@@ -344,9 +346,11 @@ function updateOrder() {
   const breakdown=[`Distancia ${cm(spec.distance)}${penalty(spec.penalty)}`,`Orden ${spec.repeats+1}${penalty(spec.repeats)}`,
     spec.casualties?"Bajas −"+spec.casualties:"",spec.nearby?"Enemigo cercano −1":"",spec.dense?"Terreno −1":"",
     spec.adjustment?"Ajuste "+spec.adjustment:""].filter(Boolean).join(" · ");
-  $("calculation").innerHTML=`<strong>2D6 ≤ ${spec.total}</strong><p>${breakdown}</p>
-    <span class="warn">${esc(spec.warnings.join(" "))}</span>
-    ${targets.length>1?"<p>Al tirar, estas tropas quedarán agrupadas. Podrás separarlas sin perder la orden.</p>":targets[0].brigade?"<p>Al tirar, esta unidad saldrá de la brigada.</p>":""}`;
+  $("calculation").innerHTML=`<strong>2D6 ≤ ${spec.total}</strong><p>${english?[`Distance ${cm(spec.distance)}${penalty(spec.penalty)}`,`Order ${spec.repeats+1}${penalty(spec.repeats)}`,
+    spec.casualties?"Losses −"+spec.casualties:"",spec.nearby?"Enemy nearby −1":"",spec.dense?"Terrain −1":"",
+    spec.adjustment?"Modifier "+spec.adjustment:""].filter(Boolean).join(" · "):breakdown}</p>
+    <span class="warn">${esc(spec.warnings.map(tr).join(" "))}</span>
+    ${targets.length>1?"<p>"+tr("Al tirar, estas tropas quedarán agrupadas. Podrás separarlas sin perder la orden.")+"</p>":targets[0].brigade?"<p>"+tr("Al tirar, esta unidad saldrá de la brigada.")+"</p>":""}`;
   $("override-label").hidden=!spec.warnings.length;
   $("command-roll").disabled=!!spec.warnings.length&&!$("override").checked;
   return {leader,targets,spec,breakdown};
@@ -410,9 +414,9 @@ $("board-import").onchange=async e=>{
     preview=archive.read(JSON.parse(await file.text()));
     const {w,h,nombre,pieces,fallen,turn,rolls}=preview;
     $("archive-preview").textContent=[
-      nombre||"Sin nombre",w+" × "+h+" cm · "+pieces.length+" piezas",
-      "Ronda "+turn.round+" · "+sideName(turn.active)+" · "+battle.phases[turn.phase],
-      fallen.length+" bajas completas · "+rolls.length+" tiradas"
+      nombre||tr("Sin nombre"),w+" × "+h+" cm · "+pieces.length+(english?" pieces":" piezas"),
+      tr("Ronda ")+turn.round+" · "+sideName(turn.active)+" · "+tr(battle.phases[turn.phase]),
+      fallen.length+tr(" bajas completas · ")+rolls.length+tr(" tiradas")
     ].join("\n");
     $("archive-dialog").showModal();
   }catch{

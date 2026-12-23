@@ -36,8 +36,11 @@ module.exports=async function testOnline(browser,url){
     assert.equal(await a.inputValue("#army-style-b"),"");
     assert.equal(await b.locator("#board .miniatures").count(),0);
     await click(a,"[data-panel=archive]");await click(a,"#report-on");
+    await click(b,"#language");
+    assert.equal(await a.getAttribute("html","lang"),"es");
+    assert.equal(await b.getAttribute("html","lang"),"en");
     await click(b,"#board .piece .body");await b.waitForSelector("#profile-dialog");
-    assert.match(await b.textContent("#profile-dialog"),/Alabarderos/);
+    assert.match(await b.textContent("#profile-dialog"),/Halberdiers/);
     await click(b,"#profile-dialog [data-close]");
     const box=await a.locator(".piece .body").first().boundingBox();
     const x=box.x+box.width/2,y=box.y+box.height/2;
@@ -51,6 +54,7 @@ module.exports=async function testOnline(browser,url){
     assert.deepEqual(await faces(a),await faces(b));assert.equal((await faces(a)).length,6);
     await click(a,"#pass-turn");await sync(3);
     await b.reload();await sync(3);
+    assert.match(await b.textContent("#active-side"),/Red/);
     assert.equal((await data(b)).turn.active,"b");
     await click(b,"#pass-turn");await sync(4);
     assert.deepEqual(await data(a),await data(b));
@@ -103,6 +107,7 @@ module.exports=async function testOnline(browser,url){
     await click(a,"[data-panel=table]");await click(a,"#scenes-open");await click(a,"#scene-wm");
     await click(a,"#scene-list button:nth-child(3)");await click(a,"#scene-apply");await sync(17);
     assert.equal((await data(b)).sceneRef,"WM06");
+    assert.match(await b.textContent("#battle-notes"),/Four approaches/);
     assert.deepEqual(await data(a),await data(b));
     await click(a,"#room-status");await click(a,"#room-close");
     await b.waitForSelector("#room-status",{state:"hidden"});

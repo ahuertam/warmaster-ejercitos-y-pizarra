@@ -66,15 +66,15 @@ function scenePreview(scene,index=-1) {
     zonesSvg(scene)+
     [...pieces].sort((a,b)=>layer(a)-layer(b)).map(p=>'<g transform="translate('+p.x+' '+p.y+') rotate('+p.rot+')">'+
       shapeSvg(p,p.w,p.h,terrainFill(p),"sample")+'</g>').join("")+"</g>";
-  $("scene-title").textContent=scene.nombre+" · "+w+" × "+h+" cm";
-  $("scene-notes").textContent=scene.notes||pieces.length+" elementos de escenografía";
+  $("scene-title").textContent=scenarioText(scene.nombre,"nombre")+" · "+w+" × "+h+" cm";
+  $("scene-notes").textContent=scenarioText(scene.notes,"notes")||pieces.length+tr(" elementos de escenografía");
   const hostOnly=online?.active&&!online.host&&((scene.landscape||"pradera")!==(board.landscape||"pradera")||
     (scene.groundColor||null)!==(board.groundColor||null));
-  $("scene-impact").textContent=hostOnly?"Pide al anfitrión que aplique el escenario para cambiar el paisaje.":board.terrainLocked?
-    "Desbloquea la escenografía en Mesa para poder sustituirla.":
-    scene.sceneRef?"Mapa editable. Conservas tus tropas. Ajusta el despliegue y resuelve las reglas especiales a mano."+
-      (board.setup?" La guía activa sustituye las zonas del mapa.":""):
-    "Se sustituirán el terreno y el tamaño de la mesa. Las tropas se adaptarán al espacio. Se conservan el turno y las tiradas.";
+  $("scene-impact").textContent=hostOnly?tr("Pide al anfitrión que aplique el escenario para cambiar el paisaje."):board.terrainLocked?
+    tr("Desbloquea la escenografía en Mesa para poder sustituirla."):
+    scene.sceneRef?tr("Mapa editable. Conservas tus tropas. Ajusta el despliegue y resuelve las reglas especiales a mano.")+
+      (board.setup?tr(" La guía activa sustituye las zonas del mapa."):""):
+    tr("Se sustituirán el terreno y el tamaño de la mesa. Las tropas se adaptarán al espacio. Se conservan el turno y las tiradas.");
   $("scene-apply").disabled=!!board.terrainLocked||!!hostOnly;
 }
 function sceneGroup(wm,initial=null){
@@ -83,7 +83,7 @@ function sceneGroup(wm,initial=null){
   $("scene-wm").setAttribute("aria-pressed",wm);
   $("scene-list").replaceChildren(...list.map((scene,i)=>{
     const b=document.createElement("button");
-    b.textContent=scene.nombre;b.onclick=()=>scenePreview(scene,i);
+    b.textContent=scenarioText(scene.nombre,"nombre");b.onclick=()=>scenePreview(scene,i);
     return b;
   }));
   const i=Math.max(0,list.findIndex(scene=>scene.sceneRef?scene.sceneRef===initial?.sceneRef:scene.nombre===initial?.sceneName));
@@ -93,7 +93,7 @@ $("scene-original").onclick=()=>sceneGroup(false);
 $("scene-wm").onclick=()=>sceneGroup(true);
 $("scenes-open").onclick=()=>{
   sceneGroup(!!board.sceneRef,board);
-  $("scene-name").value=board.sceneName||board.nombre||"Mi escenario";
+  $("scene-name").value=board.sceneName||board.nombre||tr("Mi escenario");
   $("scenes-dialog").showModal();
   $("scenes-dialog").scrollTop=0;
 };
@@ -104,12 +104,12 @@ $("scene-save-btn").onclick=()=>{
 };
 $("scene-apply").onclick=()=>{
   if(board.terrainLocked||!sceneChoice)return;
-  if(board.pieces.length&&!confirm("¿Sustituir la escenografía actual y ajustar la mesa? Se perderá el historial de movimientos reversibles."))return;
+  if(board.pieces.length&&!confirm(tr("¿Sustituir la escenografía actual y ajustar la mesa? Se perderá el historial de movimientos reversibles.")))return;
   applySize(sceneChoice.w,sceneChoice.h,sceneChoice);
 };
 $("scene-export").onclick=()=>{
   try{
-    const name=$("scene-name").value.trim()||"Mi escenario";
+    const name=$("scene-name").value.trim()||tr("Mi escenario");
     const scene=archive.scenario(board,name,board.sceneNotes);
     const blob=new Blob([JSON.stringify(scene,null,2)],{type:"application/json"});
     if(blob.size>archive.maxBytes)throw new Error();
@@ -123,14 +123,14 @@ $("scene-import").onchange=async e=>{
   const file=e.target.files[0];e.target.value="";
   if(!file)return;
   sceneChoice=null;$("scene-apply").disabled=true;
-  $("scene-title").textContent="Leyendo escenario…";
+  $("scene-title").textContent=tr("Leyendo escenario…");
   try{
     if(file.size>archive.maxBytes)throw new Error();
     const scene=archive.readScene(JSON.parse(await file.text()));
     scenePreview(scene);
     $("scene-title").scrollIntoView({block:"nearest"});
   }catch{
-    $("scene-title").textContent="Archivo no válido";
+    $("scene-title").textContent=tr("Archivo no válido");
     notify("Escenario no válido. Elige un JSON de escenario de hasta 2 MB.");
   }
 };

@@ -4,6 +4,17 @@
 
 Puedes jugar en una sola pantalla desde [GitHub Pages](https://ahuertam.github.io/warmaster-ejercitos-y-pizarra/) o abriendo `index.html` en el PC. Si vais a jugar desde **dos dispositivos por wifi**, arrancad primero [el servidor local](#conectar-a-dos-jugadores) y preparad la partida en la dirección que aparece en el terminal. Cada dirección web tiene su propio almacenamiento.
 
+## Cambiar el idioma
+
+La bandera de la esquina superior derecha indica el idioma al que puedes cambiar. Pulsa la británica para ver la aplicación en inglés y la española para volver al español. En pantallas pequeñas aparece solo la bandera. En el teclado, llega hasta ella con Tab y pulsa Intro.
+
+- El navegador recuerda tu elección para esa dirección si puede guardar preferencias. El idioma inicial es español. Funciona también sin red después de cargar la versión actualizada.
+- Puedes cambiar de idioma con una lista a medio hacer o con piezas desplegadas. Busca por el nombre español o inglés. Por ejemplo, **Alabarderos** y **Halberdiers** llevan al mismo perfil.
+- En una partida compartida cada persona elige su idioma. **Pizarra → Archivo → Jugar en línea** se llama **Tabletop → Files → Play online**. Para invitar usa **Crear sesión → Copiar enlace** o **Create session → Copy link**.
+- Cada informe mantiene el idioma con el que empezó. Para iniciar otro en un idioma distinto, descarga antes el anterior y pulsa **Nuevo registro** o **New log**. Las notas, los nombres personalizados y los textos ya registrados se conservan.
+
+![Catálogo en inglés con la bandera para volver a español y el nombre de la lista intacto](capturas/idioma.png)
+
 ## Preparar la mesa
 
 1. En **Ejércitos** elige la facción y el límite de puntos. Para una prueba rápida, pulsa **Añadir mínimos** si aparece. Usa los botones de las unidades para completar la lista. Revisa los avisos y asigna las mejoras a sus portadores.

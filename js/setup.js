@@ -21,16 +21,16 @@ function scoutsSelected(){
 }
 function setupOptions(){
   const kind=$("setup-mode").value;
-  $("setup-description").textContent=setupText[kind]+(board.sceneRef?
-    " Esta guía usa franjas superior e inferior. Para seguir el plano de la batalla, usa el despliegue manual.":"");
+  $("setup-description").textContent=tr(setupText[kind])+(board.sceneRef?
+    tr(" Esta guía usa franjas superior e inferior. Para seguir el plano de la batalla, usa el despliegue manual."):"");
   $("setup-scouts").hidden=kind!=="scouts";
   const gap=$("setup-gap").valueAsNumber,depth=(board.h-gap)/2;
   const valid=$("setup-gap").validity.valid&&Number.isInteger(gap);
-  $("setup-area").textContent=!valid?"Indica una distancia entera de 0 a 240 cm.":depth<=0?
-    "No queda espacio para ambas zonas. Ajusta la separación según el escenario o amplía la mesa.":
-    "Franja por bando de "+cm(depth)+" en una mesa de "+board.w+" × "+board.h+" cm.";
+  $("setup-area").textContent=!valid?tr("Indica una distancia entera de 0 a 240 cm."):depth<=0?
+    tr("No queda espacio para ambas zonas. Ajusta la separación según el escenario o amplía la mesa."):
+    tr("Franja por bando de ")+cm(depth)+tr(" en una mesa de ")+board.w+" × "+board.h+" cm.";
   $("setup-begin").disabled=!valid||depth<=0||!battle.sides.every(s=>battle.troops(board,s).length);
-  $("setup-begin").textContent=kind==="scouts"?"Tirar 2D6 e iniciar":kind==="army"?"Tirar 1D6 e iniciar":"Iniciar guía";
+  $("setup-begin").textContent=kind==="scouts"?tr("Tirar 2D6 e iniciar"):kind==="army"?tr("Tirar 1D6 e iniciar"):tr("Iniciar guía");
 }
 function scoutTotals(){
   const chosen=scoutsSelected();
@@ -47,10 +47,10 @@ function openSetup(){
       $("scout-roster").append(title);
       for(const [i,p] of battle.troops(board,s).entries()){
         const label=document.createElement("label");
-        label.textContent=(i+1)+". "+p.label;
+        label.textContent=(i+1)+". "+pieceLabel(p);
         const select=document.createElement("select");
         select.dataset.unit=p.id;select.dataset.side=s;
-        ["Sin asignar","1 · Patrulla","2 · Explorador","3 · Volador o especial"].forEach((text,n)=>select.add(new Option(text,n)));
+        [tr("Sin asignar"),tr("1 · Patrulla"),tr("2 · Explorador"),tr("3 · Volador o especial")].forEach((text,n)=>select.add(new Option(text,n)));
         label.append(select);$("scout-roster").append(label);
       }
     }
@@ -83,7 +83,7 @@ function setupRoll(g,roll){
     const bonus=score[s]-roll[s].reduce((n,d)=>n+d,0);
     return sideName(s)+" "+roll[s].join(" + ")+(bonus?" + "+bonus+" pts":"")+" = "+score[s];
   });
-  return totals.join("  /  ")+" · "+(score.winner?"Gana "+sideName(score.winner):"Empate");
+  return totals.join("  /  ")+" · "+(score.winner?tr("Gana ")+sideName(score.winner):tr("Empate"));
 }
 function renderSetup(){
   const g=board.setup,p=selPiece(),all=setupList();
@@ -98,12 +98,12 @@ function renderSetup(){
   const outside=unit=>!deployment.inside(board,unit,geometry);
   const total=all.length,ready=all.filter(u=>completed.has(u.id)).length;
   const side=todo[0]&&g.mode!=="maps"?sideName(todo[0].side):"";
-  const step=ready===total?"Despliegue completo":side?side+" · "+(todo[0].character&&g.mode==="alternate"?"personajes":"despliegue"):"Despliegue libre";
+  const step=ready===total?tr("Despliegue completo"):side?side+" · "+(todo[0].character&&g.mode==="alternate"?tr("personajes"):tr("despliegue")):tr("Despliegue libre");
   if(g){
-    $("setup-badge").textContent="Guía "+ready+"/"+total;
-    if(canMark)$("ready-unit").textContent=completed.has(p.id)?"Reabrir":"Lista";
+    $("setup-badge").textContent=tr("Guía ")+ready+"/"+total;
+    if(canMark)$("ready-unit").textContent=completed.has(p.id)?tr("Reabrir"):tr("Lista");
     if(tool==="move"&&(!p||canMark))$("tool-help").textContent=canMark?
-      p.label+" · "+(outside(p)?"Fuera de zona":todo.includes(p)?"En zona":completed.has(p.id)?"Lista":"Sugerido · "+step):step;
+      pieceLabel(p)+" · "+(outside(p)?tr("Fuera de zona"):todo.includes(p)?tr("En zona"):completed.has(p.id)?tr("Lista"):tr("Sugerido · ")+step):step;
   }
   if(!setupDialog.open)return;
   if($("setup-options").hidden!==!!g)setupDialog.scrollTop=0;
@@ -111,29 +111,29 @@ function renderSetup(){
   $("setup-live").hidden=!g;
   if(!g){
     $("setup-summary").textContent=battle.sides.every(s=>battle.troops(board,s).length)?
-      "Usa las posiciones actuales como punto de partida. La guía no recoloca piezas.":"Añade ambos bandos a la pizarra para iniciar la guía.";
+      tr("Usa las posiciones actuales como punto de partida. La guía no recoloca piezas."):tr("Añade ambos bandos a la pizarra para iniciar la guía.");
     setupOptions();return;
   }
-  $("setup-summary").textContent=deployment.names[g.mode]+" · "+ready+"/"+total+" listas · "+g.gap+" cm entre zonas";
+  $("setup-summary").textContent=tr(deployment.names[g.mode])+" · "+ready+"/"+total+tr(" listas · ")+g.gap+tr(" cm entre zonas");
   $("setup-rolls").textContent=g.roll?setupRoll(g,g.roll):"";
   $("setup-reroll").hidden=!g.roll||!!deployment.scores(g).winner;
   $("setup-first").parentElement.hidden=g.mode==="maps";
   $("setup-first").value=g.first;$("setup-bottom").value=g.bottom;
-  $("setup-advice").textContent=(g.roll&&!deployment.scores(g).winner?"Orden provisional hasta desempatar. ":step+". ")+setupText[g.mode];
+  $("setup-advice").textContent=(g.roll&&!deployment.scores(g).winner?tr("Orden provisional hasta desempatar. "):step+". ")+tr(setupText[g.mode]);
   const unit=$("setup-unit"),previous=unit.value;
   const pool=[...todo,...all.filter(u=>!completed.has(u.id)&&!todo.includes(u))];
-  unit.replaceChildren(...pool.map(u=>new Option((todo.includes(u)?"★ ":"")+sideName(u.side)+" · "+u.label+
-    (u.copy?" "+u.copy:"")+(outside(u)?" · fuera de zona":""),u.id)));
+  unit.replaceChildren(...pool.map(u=>new Option((todo.includes(u)?"★ ":"")+sideName(u.side)+" · "+pieceLabel(u)+
+    (u.copy?" "+u.copy:"")+(outside(u)?tr(" · fuera de zona"):""),u.id)));
   if(pool.some(u=>u.id===previous))unit.value=previous;
   unit.parentElement.hidden=!pool.length;
   const misplaced=all.filter(outside);
-  $("setup-review").textContent="Cada franja mide "+cm(deployment.depth(board))+". "+misplaced.length+" piezas fuera de zona. "+
-    "Las estrellas señalan el grupo sugerido. Mueve cualquier pieza y pulsa Lista para marcarla.";
+  $("setup-review").textContent=tr("Cada franja mide ")+cm(deployment.depth(board))+". "+misplaced.length+tr(" piezas fuera de zona. ")+
+    tr("Las estrellas señalan el grupo sugerido. Mueve cualquier pieza y pulsa Lista para marcarla.");
   const fresh=!board.turn.passed&&!board.turn.phase&&!board.turn.orders.length;
-  $("setup-start-rule").textContent=!fresh?"La partida ya está en curso. Puedes quitar la guía y conservar el turno.":
-    g.mode==="scouts"?"Empieza "+sideName(deployment.other(g.first))+" según exploración.":
-    g.mode==="army"?sideName(g.first)+" decide quién juega primero.":
-    g.turnRoll?setupRoll(g,g.turnRoll):"Tira por el primer turno o elige el bando acordado.";
+  $("setup-start-rule").textContent=!fresh?tr("La partida ya está en curso. Puedes quitar la guía y conservar el turno."):
+    g.mode==="scouts"?tr("Empieza ")+sideName(deployment.other(g.first))+tr(" según exploración."):
+    g.mode==="army"?sideName(g.first)+tr(" decide quién juega primero."):
+    g.turnRoll?setupRoll(g,g.turnRoll):tr("Tira por el primer turno o elige el bando acordado.");
   $("setup-starters").hidden=!fresh;
   $("setup-turn-roll").hidden=!fresh||["scouts","army"].includes(g.mode)||!!(g.turnRoll&&deployment.scores(g,g.turnRoll).winner);
   const starter=g.mode==="scouts"?deployment.other(g.first):g.turnRoll?deployment.scores(g,g.turnRoll).winner:null;

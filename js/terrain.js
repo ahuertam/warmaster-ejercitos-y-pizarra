@@ -36,11 +36,12 @@ function renderTerrainControls(){
   $("ground-reset").disabled||=!board.groundColor;
   $("route-bar").hidden=tool!=="route";
 }
-$("new-terrain").onchange=()=>{
+function renderTerrainButton(){
   const linear=terrainDefaults[$("new-terrain").value].linear;
   $("trace-terrain").hidden=!linear;
-  $("add-terrain").textContent=linear?"＋ Tramo recto":"＋ Escenografía";
-};
+  $("add-terrain").textContent=tr(linear?"＋ Tramo recto":"＋ Escenografía");
+}
+$("new-terrain").onchange=renderTerrainButton;
 let tracing=null;
 function beginTrace(p){
   if(board.terrainLocked)return;
@@ -70,7 +71,9 @@ function tracePreview(help){
   const {type,breadth,points}=tracing;
   $("route-save").disabled=points.length<2;
   $("route-back").disabled=!points.length;
-  help.textContent=type+" · "+(points.length<2?"Toca "+(points.length?"otro punto":"el inicio"):points.length+" puntos · Toca para seguir");
+  help.textContent=tr(type)+" · "+(points.length<2?
+    (english?(points.length?"Tap another point":"Tap the start"):"Toca "+(points.length?"otro punto":"el inicio")):
+    points.length+tr(" puntos · Toca para seguir"));
   return '<g id="path-preview">'+(points.length>1?pathArt({path:points,terrain:type,breadth},terrainColor(type)):"")+
     points.map(a=>`<circle cx="${a.x}" cy="${a.y}" r=".95" fill="#ffda91" stroke="#382616" stroke-width=".28"/>`).join("")+'</g>';
 }

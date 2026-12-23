@@ -18,8 +18,21 @@
       <button id="tab-board" class="tab" aria-pressed="false" data-icon="map">Pizarra</button>
     </nav>
     <div class="row right">
-      <button id="saved-open" data-icon="folder">Mis listas</button>
+      <button id="saved-open" aria-label="Mis listas" title="Mis listas" data-icon="folder">Mis listas</button>
       <button id="install" data-icon="pc" aria-label="Instalar en este equipo" title="Instalar en este equipo"></button>
+      <button id="language" type="button" lang="en" aria-label="Switch to English" title="Switch to English">
+        <svg class="flag-en" viewBox="0 0 60 36" aria-hidden="true">
+          <rect width="60" height="36" fill="#16386e"/>
+          <path d="M0 0L60 36M0 36L60 0" stroke="white" stroke-width="8"/>
+          <path d="M0 0L60 36M0 36L60 0" stroke="#cf1638" stroke-width="3"/>
+          <path d="M0 18H60M30 0V36" stroke="white" stroke-width="12"/>
+          <path d="M0 18H60M30 0V36" stroke="#cf1638" stroke-width="7"/>
+        </svg>
+        <svg class="flag-es" viewBox="0 0 60 36" aria-hidden="true">
+          <rect width="60" height="36" fill="#be1232"/><path d="M0 18H60" stroke="#ffcd27" stroke-width="18"/>
+        </svg>
+        <span>EN</span>
+      </button>
     </div>
   </div>
 </header>
@@ -651,6 +664,7 @@
 <script src="js/battle.js"></script>
 <script src="js/archive.js"></script>
 <script src="js/actions.js"></script>
+<script src="js/i18n.js"></script>
 <script src="js/app.js"></script>
 <script src="js/terrain.js"></script>
 <script src="js/match.js"></script>
@@ -661,8 +675,8 @@
 <script src="js/art.js"></script>
 <script src="js/session.js"></script>
 <script src="js/report.js"></script>
-<script src="js/tools.js"></script>
 <script src="js/scenarios.js"></script>
+<script src="js/tools.js"></script>
 <script src="js/scenes.js"></script>
 <script src="js/online.js"></script>
 <script src="js/install.js"></script>

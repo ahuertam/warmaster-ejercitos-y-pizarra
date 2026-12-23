@@ -6,22 +6,30 @@ let current=blank(DATA.ejercitos[0].nombre);
 let dirty=false, filter="Todas";
 const normalize=s=>s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
 const amount=name=>current.unidades.find(u=>u.nombre===name)?.cantidad||0;
-const mayReplace=()=>!dirty || confirm("Se perderán los cambios sin guardar de la lista actual. ¿Continuar?");
+const mayReplace=()=>!dirty || confirm(tr("Se perderán los cambios sin guardar de la lista actual. ¿Continuar?"));
 const savedLists=()=>store.get("wm-lists",[]);
-const countText=n=>n===1?"1 unidad":n+" unidades";
+const countText=n=>english?n+(n===1?" unit":" units"):n===1?"1 unidad":n+" unidades";
 const source=slug=>DATA.fuente+slug;
 
+const unitName=u=>english&&u.en?u.en:u.nombre;
+function listLabel(name){
+  if(!english)return name;
+  return rules.catalog(current,true).find(u=>u.nombre===name)?.en||name;
+}
+function renderArmyNames(){
+  const names=DATA.ejercitos.map(a=>a.nombre).sort((a,b)=>tr(a).localeCompare(tr(b),english?"en":"es"));
+  if(!rules.army(current))names.push(current.ejercito);
+  $("list-army").innerHTML=names.map(n=>`<option value="${esc(n)}">${esc(tr(n))}</option>`).join("");
+  $("list-army").value=current.ejercito;
+  $("army-title").innerHTML=esc(tr(current.ejercito))+icon("down");
+}
 function openList(list) {
   current=list;
   dirty=false;
   $("list-name").value=list.nombre;
   $("list-target").value=list.objetivo;
   const army=rules.army(list);
-  const names=DATA.ejercitos.map(a=>a.nombre).sort((a,b)=>a.localeCompare(b,"es"));
-  if(!army) names.push(list.ejercito);
-  $("list-army").innerHTML=names.map(n=>`<option>${esc(n)}</option>`).join("");
-  $("list-army").value=list.ejercito;
-  $("army-title").innerHTML=esc(list.ejercito)+icon("down");
+  renderArmyNames();
   $("rules-link").href=source(army?.slug||"");
   $("query").value="";
   $("custom").open=false;
@@ -46,7 +54,7 @@ $("jump").onclick=()=>$("roster").scrollIntoView();
 $("query").oninput=renderCatalog;
 $("filters").onclick=e=>{
   const btn=e.target.closest("button");
-  if(btn){filter=btn.textContent;renderCatalog()}
+  if(btn){filter=btn.dataset.filter;renderCatalog()}
 };
 
 function emblem(u) {
@@ -64,34 +72,34 @@ function renderCatalog() {
   const query=normalize($("query").value);
   const all=rules.catalog(current,filter==="Renombre");
   const visible=all.filter(u=>(filter==="Todas"||rules.group(u)===filter)
-    &&normalize([u.nombre,u.en,u.tipo].join(" ")).includes(query));
+    &&normalize([u.nombre,u.en,u.tipo,tr(u.tipo)].join(" ")).includes(query));
   $("count").textContent=visible.length;
   for(const btn of $("filters").children){
-    btn.classList.toggle("active",btn.textContent===filter);
-    btn.setAttribute("aria-pressed",btn.textContent===filter);
+    btn.classList.toggle("active",btn.dataset.filter===filter);
+    btn.setAttribute("aria-pressed",btn.dataset.filter===filter);
   }
-  const header=["Ataques","Impactos","Armadura","Mando","Peanas"];
+  const header=["Ataques","Impactos","Armadura","Mando","Peanas"].map(tr);
   const rows=visible.map(u=>{
     const i=all.indexOf(u),[min,max]=rules.limits(u,current.objetivo);
     const stats=[u.ataques,u.impactos,u.armadura,u.mando,u.peanas||null];
     const glyph=emblem(u),n=amount(u.nombre);
-    const label=esc(u.nombre);
+    const label=esc(unitName(u));
     const range=[min||"–",max||"–"].join(" / ");
-    return `<div class="catalog-row" title="${esc(u.en||u.nombre)}">
+    return `<div class="catalog-row" title="${esc(english?u.nombre:u.en||u.nombre)}">
       <div class="profile">
         <span class="glyph ${glyph}">${icon(glyph)}</span>
-        <span><strong>${label}</strong><small>${esc(u.tipo)}${n?` · ×${n}`:""}</small></span>
+        <span><strong>${label}</strong><small>${esc(u.personal?u.tipo:tr(u.tipo))}${n?` · ×${n}`:""}</small></span>
       </div>
       ${stats.map((s,j)=>`<span class="stat" title="${header[j]}">${esc(s??"–")}</span>`).join("")}
       <span class="range">${range}</span><b>${u.puntos}</b>
-      <button data-add="${i}" aria-label="Añadir ${label}">${icon("plus")}</button>
-      <details class="compact"><summary>Perfil</summary>${stats.map((s,j)=>header[j]+" "+esc(s??"–")).join(" · ")}</details>
+      <button data-add="${i}" aria-label="${tr("Añadir")} ${label}">${icon("plus")}</button>
+      <details class="compact"><summary>${tr("Perfil")}</summary>${stats.map((s,j)=>header[j]+" "+esc(s??"–")).join(" · ")}</details>
     </div>`;
   });
-  const hires=filter==="Renombre" ? `<p class="hint">Aliados disponibles · máximo ${Math.floor(current.objetivo/1000)} en total. <a target="_blank" rel="noopener" href="${source("regiments-of-renown")}">Reglas de contratación ↗</a></p>`:"";
-  $("catalog").innerHTML=hires+(rows.length?`<div class="catalog-row columns"><span>Unidad</span>
-    ${["At.","Imp.","Arm.","Mdo.","Pean."].map((s,i)=>`<abbr class="stat" title="${header[i]}">${s}</abbr>`).join("")}
-    <span>Mín / Máx</span><span>Pts</span><span></span></div>${rows.join("")}`:"<p class='hint'>No hay unidades que coincidan.</p>");
+  const hires=filter==="Renombre" ? `<p class="hint">${english?"Available allies · maximum":"Aliados disponibles · máximo"} ${Math.floor(current.objetivo/1000)} ${english?"in total":"en total"}. <a target="_blank" rel="noopener" href="${source("regiments-of-renown")}">${english?"Hiring rules":"Reglas de contratación"} ↗</a></p>`:"";
+  $("catalog").innerHTML=hires+(rows.length?`<div class="catalog-row columns"><span>${tr("Unidad")}</span>
+    ${["At.","Imp.","Arm.","Mdo.","Pean."].map((s,i)=>`<abbr class="stat" title="${header[i]}">${tr(s)}</abbr>`).join("")}
+    <span>${tr("Mín / Máx")}</span><span>Pts</span><span></span></div>${rows.join("")}`:"<p class='hint'>"+tr("No hay unidades que coincidan.")+"</p>");
   $("catalog").onclick=e=>{
     const btn=e.target.closest("[data-add]");
     if(btn)change(all[+btn.dataset.add],1);
@@ -107,7 +115,7 @@ function change(u,delta) {
     let quota=remaining;
     const keep=current.equipment.filter(e=>(e.unit!==row.nombre||e.copy<=remaining)&&
       (e.upgrade!==row.nombre||quota-- > 0));
-    if(keep.length<current.equipment.length&&!confirm("Se quitarán las asignaciones de las copias retiradas y sus objetos. ¿Continuar?"))return;
+    if(keep.length<current.equipment.length&&!confirm(tr("Se quitarán las asignaciones de las copias retiradas y sus objetos. ¿Continuar?")))return;
     current.equipment=keep;
   }
   if(row)row.cantidad+=delta;
@@ -115,27 +123,40 @@ function change(u,delta) {
   current.unidades=current.unidades.filter(x=>x.cantidad>0);
   dirty=true;renderEditor();
 }
+function listWarning(warning){
+  if(!english)return warning;
+  const over=warning.match(/^Exceso de (\d+) pts\.$/);
+  if(over)return over[1]+" pts over target.";
+  const limit=warning.match(/^Renombre · máximo (\d+) en total\.$/);
+  if(limit)return "Renown · maximum "+limit[1]+" in total.";
+  const row=current.unidades.find(u=>warning.startsWith(u.nombre+" · "));
+  if(!row)return tr(warning);
+  const issue=warning.slice(row.nombre.length+3);
+  return listLabel(row.nombre)+" · "+issue.replace(/^máximo /,"maximum ")
+    .replace("perfil fuera de catálogo. Se conserva su coste.","profile outside catalogue. Its cost is retained.")
+    .replace("faltan unidades a las que asignar peanas.","not enough units to assign stands.");
+}
 function renderEditor() {
   const focus=document.activeElement;
   const key=["add","inc","dec"].find(k=>focus?.dataset[k]!==undefined);
   renderCatalog();
   const total=rules.total(current),target=current.objetivo;
   $("list-total").innerHTML=`<strong>${total}</strong> / ${target||"∞"} pts`;
-  $("list-left").textContent=target?(target>=total?`${target-total} libres`:`+${total-target} pts`):"Sin límite";
+  $("list-left").textContent=target?(target>=total?`${target-total} ${english?"left":"libres"}`:`+${total-target} pts`):tr("Sin límite");
   $("progress").max=target||1;
   $("progress").value=target?total:0;
   $("progress").classList.toggle("over",!!target&&total>target);
   $("jump").lastChild.textContent=" ↓";
   $("jump-text").textContent=`${total} / ${target||"∞"} pts`;
   $("list-units").innerHTML=current.unidades.map((u,i)=>`<li>
-    <div class="step"><button data-dec="${i}" aria-label="Restar ${esc(u.nombre)}">−</button>${u.cantidad}<button data-inc="${i}" aria-label="Sumar ${esc(u.nombre)}">+</button></div>
-    <strong>${esc(u.nombre)}</strong><span>${u.cantidad*u.puntos} pts</span>
-    <button class="quiet" data-del="${i}" aria-label="Quitar ${esc(u.nombre)}">${icon("close")}</button></li>`).join("")
-    ||`<li class="empty">${icon("swords")}<strong>Tu lista está vacía</strong>Añade unidades desde el catálogo.</li>`;
+    <div class="step"><button data-dec="${i}" aria-label="${tr("Restar")} ${esc(listLabel(u.nombre))}">−</button>${u.cantidad}<button data-inc="${i}" aria-label="${tr("Sumar")} ${esc(listLabel(u.nombre))}">+</button></div>
+    <strong>${esc(listLabel(u.nombre))}</strong><span>${u.cantidad*u.puntos} pts</span>
+    <button class="quiet" data-del="${i}" aria-label="${tr("Quitar")} ${esc(listLabel(u.nombre))}">${icon("close")}</button></li>`).join("")
+    ||`<li class="empty">${icon("swords")}<strong>${tr("Tu lista está vacía")}</strong>${tr("Añade unidades desde el catálogo.")}</li>`;
   const {missing,warnings}=rules.review(current);
-  const needs=missing.map(m=>`${m.amount} × ${esc(m.unit.nombre)}`).join(", ");
-  $("list-warnings").innerHTML=(needs?`<div class="notice"><strong>${icon("alert")} Mínimos pendientes</strong><p>${needs}</p><button class="quiet" id="fill">Añadir mínimos ${icon("arrow")}</button></div>`:"")
-    +warnings.map(w=>`<p class="warn">${esc(w)}</p>`).join("");
+  const needs=missing.map(m=>`${m.amount} × ${esc(unitName(m.unit))}`).join(", ");
+  $("list-warnings").innerHTML=(needs?`<div class="notice"><strong>${icon("alert")} ${tr("Mínimos pendientes")}</strong><p>${needs}</p><button class="quiet" id="fill">${tr("Añadir mínimos")} ${icon("arrow")}</button></div>`:"")
+    +warnings.map(w=>`<p class="warn">${esc(listWarning(w))}</p>`).join("");
   if(needs)$("fill").onclick=()=>{
     if(missing.reduce((n,m)=>n+m.amount,rules.count(current))>500)return notify("Los mínimos superan las 500 unidades.");
     for(const m of missing)change(m.unit,m.amount);
@@ -147,11 +168,11 @@ function renderEditor() {
     army,label:row.nombre,character:!!profile&&geometry.baseFormat(profile)==="round",
     artId:profile?.en?miniatures.key(army,profile):undefined
   })));
-  $("list-break").textContent="Ruptura "+(threshold||"–")+" · "+countText(counted)+
-    (army==="bretonnia"?" · Solo caballeros":army==="nippon"&&counted?" · Nippon +1":"");
+  $("list-break").textContent=tr("Ruptura")+" "+(threshold||"–")+" · "+countText(counted)+
+    (army==="bretonnia"?" · "+tr("Solo caballeros"):army==="nippon"&&counted?" · Nippon +1":"");
   $("equip-open").disabled=!units.length;
-  $("equip-summary").textContent=[current.equipment?.length?current.equipment.length+" asignaciones":"",
-    pending?pending+" mejoras sin asignar":""].filter(Boolean).join(" · ");
+  $("equip-summary").textContent=[current.equipment?.length?current.equipment.length+(english?" assignments":" asignaciones"):"",
+    pending?pending+(english?" unassigned upgrades":" mejoras sin asignar"):""].filter(Boolean).join(" · ");
   $("equip-summary").hidden=!$("equip-summary").textContent;
   if(key)document.querySelector(`[data-${key}="${focus.dataset[key]}"]`)?.focus({preventScroll:true});
 }
@@ -173,8 +194,8 @@ $("custom-add").onclick=()=>{
 
 $("saved-open").onclick=()=>{
   const lists=savedLists();
-  $("saved-lists").innerHTML=lists.map((l,i)=>`<li><span><strong>${esc(l.nombre||"Sin nombre")}</strong><small>${esc(l.ejercito)} · ${Array.isArray(l.unidades)?rules.total(l):"?"} pts</small></span>
-    <button data-load="${i}">Cargar</button><button data-dellist="${i}">Borrar</button></li>`).join("")||"<li>Ninguna lista guardada.</li>";
+  $("saved-lists").innerHTML=lists.map((l,i)=>`<li><span><strong>${esc(l.nombre||tr("Sin nombre"))}</strong><small>${esc(tr(l.ejercito))} · ${Array.isArray(l.unidades)?rules.total(l):"?"} pts</small></span>
+    <button data-load="${i}">${tr("Abrir")}</button><button data-dellist="${i}">${tr("Borrar")}</button></li>`).join("")||"<li>"+tr("Ninguna lista guardada.")+"</li>";
   $("saved-lists").onclick=e=>{
     const {load,dellist}=e.target.dataset;
     if(load!==undefined){
@@ -185,7 +206,7 @@ $("saved-open").onclick=()=>{
         $("saved-dialog").close();openList({...list,id:l.id});
       }catch{notify("No se pudo leer esta lista.")}
     }
-    if(dellist!==undefined&&confirm("¿Borrar la lista guardada?")){
+    if(dellist!==undefined&&confirm(tr("¿Borrar la lista guardada?"))){
       if(!store.set("wm-lists",lists.filter((_,i)=>i!==+dellist)))return;
       if(current.id===lists[dellist].id){current.id=null;dirty=true}
       $("saved-dialog").close();$("saved-open").click();
@@ -220,22 +241,22 @@ function renderEquipment(){
   const source=$("equip-source"),target=$("equip-target");
   source.replaceChildren();
   upgrades.forEach(({row,left},i)=>{
-    if(left)source.add(new Option(row.nombre+" · "+row.puntos+" pts · ×"+left,i));
+    if(left)source.add(new Option(listLabel(row.nombre)+" · "+row.puntos+" pts · ×"+left,i));
   });
-  source.add(new Option("Objeto personalizado","item"));
+  source.add(new Option(tr("Objeto personalizado"),"item"));
   source.onchange=()=>{
     const custom=source.value==="item";
     $("equip-custom").hidden=$("item-name").disabled=$("item-cost").disabled=!custom;
     target.replaceChildren();
     units.forEach((unit,i)=>{
-      if(accepts(unit,upgrades[source.value]))target.add(new Option(unit.row.nombre+" · "+unit.copy,i));
+      if(accepts(unit,upgrades[source.value]))target.add(new Option(listLabel(unit.row.nombre)+" · "+unit.copy,i));
     });
     $("equip-form").querySelector("button").disabled=!target.length;
-    if(!target.length)target.add(new Option("Sin portadores disponibles",""));
+    if(!target.length)target.add(new Option(tr("Sin portadores disponibles"),""));
   };
   source.onchange();
   $("equip-list").innerHTML=(current.equipment||[]).map((e,i)=>
-    `<li><span>${esc(e.unit)} · ${e.copy}<small>${esc(e.upgrade||e.item)} · ${e.points??upgrades.find(u=>u.row.nombre===e.upgrade).row.puntos} pts</small></span><button data-unequip="${i}">Quitar</button></li>`).join("");
+    `<li><span>${esc(listLabel(e.unit))} · ${e.copy}<small>${esc(e.upgrade?listLabel(e.upgrade):e.item)} · ${e.points??upgrades.find(u=>u.row.nombre===e.upgrade).row.puntos} pts</small></span><button data-unequip="${i}">${tr("Quitar")}</button></li>`).join("");
 }
 $("equip-open").onclick=()=>{renderEquipment();$("equip-dialog").showModal()};
 $("equip-form").onsubmit=e=>{
@@ -260,11 +281,11 @@ $("equip-list").onclick=e=>{
 };
 $("list-to-board").onclick=()=>{
   $("deploy-style").value="";
-  $("blue").textContent=lengthwise(board)?"Azul · izquierda":"Azul · abajo";
-  $("red").textContent=lengthwise(board)?"Rojo · derecha":"Rojo · arriba";
+  $("blue").textContent=tr(lengthwise(board)?"Azul · izquierda":"Azul · abajo");
+  $("red").textContent=tr(lengthwise(board)?"Rojo · derecha":"Rojo · arriba");
   const {pending}=rules.roster(current);
   $("deploy-warning").hidden=!pending;
-  $("deploy-warning").textContent=pending+" mejoras sin portador. No se incluirán en mesa. Puedes asignarlas en Mejoras y objetos.";
+  $("deploy-warning").textContent=english?pending+" upgrades without a bearer will be left out. Assign them under Upgrades and items.":pending+" mejoras sin portador. No se incluirán en mesa. Puedes asignarlas en Mejoras y objetos.";
   $("deploy-dialog").showModal();
 };
 function boardProfile(profile) {
@@ -307,14 +328,14 @@ function deploy(side) {
     return mkPiece({...u,side,x,rot:side==="a"?0:180,y:side==="a"?board.h-dy:dy});
   });
   if((board.turn.passed||board.turn.orders.length||board.fallen.length)&&
-    !confirm("Al desplegar se reiniciarán los turnos y las bajas del bando elegido. ¿Continuar?"))return;
+    !confirm(tr("Al desplegar se reiniciarán los turnos y las bajas del bando elegido. ¿Continuar?")))return;
   board.fallen=board.fallen.filter(p=>p.side!==side);
   if($("deploy-style").value)setArmyStyle(side,$("deploy-style").value);
   board.pieces=board.pieces.filter(p=>p.kind!=="unit"||p.side!==side).concat(pieces);
   resetMatch();
   resetSelection();show("board");renderBoard();
   if(compactBoard.matches)focusTroops(side);else setZoom(1);
-  notify(countText(units.length)+" en la pizarra.");
+  notify(countText(units.length)+(english?" on the table.":" en la pizarra."));
   if($("setup-auto").checked&&battle.sides.every(s=>battle.troops(board,s).length)){
     $("setup-auto").checked=false;
     openSetup();

@@ -4,6 +4,8 @@ Herramienta independiente para construir listas y jugar con dos bandos en una me
 
 **[Tutorial con capturas](docs/TUTORIAL.md)** · [Invitar a otro jugador](docs/TUTORIAL.md#conectar-a-dos-jugadores) · [Dibujar un río o una carretera](docs/TUTORIAL.md#dibujar-un-río-o-un-camino)
 
+**Español / English** · Pulsa la bandera de arriba a la derecha para cambiar el idioma de la aplicación sin recargar. **Select the flag in the top right to switch to English.** Each player can choose their own language in the same room. [Guía de idioma](docs/TUTORIAL.md#cambiar-el-idioma).
+
 ## Abrir e instalar
 
 - **PC sin servidor**. Abre `index.html` con las carpetas `assets`, `css` y `js` en su sitio. El catálogo está incluido.

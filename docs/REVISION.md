@@ -1,5 +1,12 @@
 # Revisión adversarial de uso
 
+## Idioma de la interfaz
+
+- Los filtros y las opciones de estado usan valores estables. El texto de un botón traducido no se utiliza para identificar una categoría o un objetivo. La prueba de idioma añade un mago, busca infantería, despliega y comprueba el perfil sin modificar la lista al traducir.
+- Se comprueba que una ficha de objetivo conserva el valor interno `Objetivo` y que al renombrar un río como **Bosque** se respeta el nombre escrito. El catálogo y las fichas usan el nombre inglés del perfil cuando conservan su nombre original.
+- `tests/language.cjs` incluye una recarga sin red en una subruta, una cabecera de 320 px y la alternancia con un registro activo. `tests/online.cjs` compara la partida de un anfitrión en español y un invitado en inglés.
+- Para ampliar la interfaz, añadir las etiquetas a `js/i18n.js`. Los textos del HTML inicial se enlazan antes de generar la lista. Para contenido dinámico, traducir al mostrarlo con `tr` y escapar los valores que se inserten en HTML. No traducir identificadores del catálogo, valores del protocolo ni texto libre.
+
 ## Seguimiento de una partida
 
 - Se probó un arrastre de 12 a 24 cm y vuelta a 18 cm sin soltar una unidad de paso 20. El color volvió al verde antes de confirmar. El límite se aplica como aviso.

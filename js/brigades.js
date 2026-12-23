@@ -36,7 +36,7 @@ function renderBrigades() {
   $("terrain-lock").setAttribute("aria-pressed",locked);
   $("terrain-lock").classList.toggle("active",locked);
   $("terrain-lock").innerHTML=icon(locked?"locked":"unlocked");
-  $("terrain-lock").title=locked?"Desbloquear escenografía":"Bloquear escenografía";
+  $("terrain-lock").title=tr(locked?"Desbloquear escenografía":"Bloquear escenografía");
   $("terrain-lock").setAttribute("aria-label",$("terrain-lock").title);
   $("new-terrain").disabled=$("add-terrain").disabled=locked;
   $("size-open").disabled=$("board-size").disabled=locked&&board.pieces.some(p=>p.kind==="terrain");
@@ -48,7 +48,7 @@ function renderBrigades() {
   const units=editing?draft:battle.members(board,p);
   const n=units.length;
   const contact=n>=2&&battle.inContact(geometry,units);
-  $("brigade-title").textContent=editing?`Selección · ${n}/4`:`Brigada · ${n} · ${sideName(p.side)}`;
+  $("brigade-title").textContent=editing?`${english?"Selection":"Selección"} · ${n}/4`:`${tr("Brigada")} · ${n} · ${sideName(p.side)}`;
   $("form-brigade").hidden=$("cancel-brigade").hidden=!editing;
   $("form-brigade").disabled=n<2;
   $("group-order").hidden=$("disband").hidden=editing;
@@ -56,7 +56,7 @@ function renderBrigades() {
   $("detach").hidden=editing||n<3;
   const hint=$("brigade-hint");
   if(editing){
-    hint.textContent=n?units.map(t=>t.label).join(" · "):"Toca de dos a cuatro tropas del mismo bando. Vuelve a tocar una para retirarla.";
+    hint.textContent=n?units.map(t=>pieceLabel(t)).join(" · "):tr("Toca de dos a cuatro tropas del mismo bando. Vuelve a tocar una para retirarla.");
     return;
   }
   const last=board.turn.orders.filter(o=>units.some(t=>o.units.includes(t.id))).at(-1);
@@ -66,12 +66,12 @@ function renderBrigades() {
     action=last.success?"Orden recibida. Separa a quienes carguen. Para otro movimiento, da una nueva orden.":
       "Orden fallida. Consulta el resultado en Dados antes de mover.";
   }
-  hint.textContent=p.label+" · "+action;
+  hint.textContent=pieceLabel(p)+" · "+tr(action);
 }
 $("cancel-brigade").onclick=()=>{resetSelection();renderBoard(false)};
 $("form-brigade").onclick=()=>{
   const units=draft;
-  if(units.some(p=>p.brigade)&&!confirm("¿Reagrupar las tropas seleccionadas y separarlas de sus brigadas anteriores?"))return;
+  if(units.some(p=>p.brigade)&&!confirm(tr("¿Reagrupar las tropas seleccionadas y separarlas de sus brigadas anteriores?")))return;
   if(!battle.group(board,units,uid()))return;
   resetSelection();selected=units[0].id;
   renderBoard();
@@ -85,7 +85,7 @@ $("detach").onclick=()=>{
   const p=selPiece();
   battle.detach(board,p);
   renderBoard();
-  notify(p.label+" se mueve por separado.");
+  notify(pieceLabel(p)+tr(" se mueve por separado."));
 };
 $("disband").onclick=()=>{
   for(const p of battle.members(board,selPiece()))delete p.brigade;

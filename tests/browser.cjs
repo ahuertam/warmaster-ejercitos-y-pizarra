@@ -19,6 +19,7 @@ const assert=require("node:assert/strict"),fs=require("fs"),http=require("http")
  const click=sel=>page.locator(sel).first().click(), select=(sel,v)=>page.selectOption(sel,v), txt=sel=>page.textContent(sel);
 
  const url="http://127.0.0.1:"+server.address().port+root;
+ await require("./language.cjs")(browser,url);
  await require("./session.cjs")(browser,url);
  await require("./terrain.cjs")(browser,url);
  await require("./art.cjs")(browser,url);

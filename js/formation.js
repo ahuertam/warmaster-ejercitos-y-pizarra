@@ -32,7 +32,7 @@ function showReform(){
   $("stand-grid").replaceChildren(...Array.from({length:16},(_,i)=>{
     const b=document.createElement("button"),n=slots.indexOf(i);
     b.textContent=n<0?"":String(n+1);b.classList.toggle("active",n===selected);
-    b.setAttribute("aria-label",n<0?"Colocar en casilla "+(i+1):"Peana "+(n+1));
+    b.setAttribute("aria-label",n<0?tr("Colocar en casilla ")+(i+1):tr("Peana ")+(n+1));
     b.setAttribute("aria-pressed",n===selected);
     b.onclick=()=>{
       if(n>=0)reform.selected=n;
@@ -54,8 +54,8 @@ function showReform(){
   map.setAttribute("viewBox",[x,y,Math.max(...xs)-x+2,Math.max(...ys)-y+2].join(" "));
   map.innerHTML=movementSvg(p,next)+paths.map(({to},i)=>polygon(geometry.corners(to),"#79b9de")+
     '<text font-size="1.25" fill="white" text-anchor="middle" stroke="#1b2f3c" stroke-width=".25" paint-order="stroke" x="'+to.x+'" y="'+(to.y+.5)+'">'+(i+1)+'</text>').join("");
-  $("reform-travel").textContent=valid?"Recorrido por peana · "+paths.map(({cm:d},i)=>(i+1)+" → "+cm(d)).join(" · "):
-    "Une todas las peanas por los lados para aplicar la formación.";
+  $("reform-travel").textContent=valid?tr("Recorrido por peana · ")+paths.map(({cm:d},i)=>(i+1)+" → "+cm(d)).join(" · "):
+    tr("Une todas las peanas por los lados para aplicar la formación.");
 }
 function openReform(){
   const p=selPiece();

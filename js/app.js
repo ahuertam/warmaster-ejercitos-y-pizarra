@@ -6,6 +6,7 @@ const flipped=()=>$("board").classList.contains("flipped");
 const viewRatio=n=>flipped()?1-n:n;
 document.addEventListener("pointerdown",()=>{$("toast").hidden=true});
 function notify(msg) {
+  msg=tr(msg);
   const toast=$("toast");
   if(document.querySelector("dialog[open]")){alert(msg);return}
   toast.textContent=msg;toast.hidden=false;
@@ -192,6 +193,10 @@ function setGrid(visible){
 $("show-grid").onchange=()=>setGrid($("show-grid").checked);
 $("grid-toggle").onclick=()=>setGrid(board.showGrid===false);
 
+// Solo los títulos y notas originales de la colección tienen traducción.
+function scenarioText(text,field,inEnglish=english){
+  return inEnglish&&SCENARIOS.some(scene=>scene[field]===text)?translate(text,true):text;
+}
 function renderBoard(persist=true){
   const wrap=$("board-wrap");
   const followBottom=compactBoard.matches&&wrap.scrollTop>0&&wrap.scrollHeight-wrap.scrollTop-wrap.clientHeight<8;
@@ -200,13 +205,13 @@ function renderBoard(persist=true){
   const groupIds=new Map();
   $("show-grid").checked=board.showGrid!==false;
   $("grid-toggle").setAttribute("aria-pressed",board.showGrid!==false);
-  $("grid-toggle").title=board.showGrid===false?"Mostrar rejilla":"Ocultar rejilla";
+  $("grid-toggle").title=tr(board.showGrid===false?"Mostrar rejilla":"Ocultar rejilla");
   renderTerrainControls();
   let g=terrainPatterns("table")+landscapeSvg(board,"table")+gridSvg(board);
   g+=zonesSvg(board);
   $("battle-brief").hidden=!board.sceneRef;
-  $("battle-title").textContent=board.sceneName||"Batalla";
-  $("battle-notes").textContent=board.sceneNotes||"";
+  $("battle-title").textContent=scenarioText(board.sceneName,"nombre")||tr("Batalla");
+  $("battle-notes").textContent=scenarioText(board.sceneNotes,"notes")||"";
   const pending=new Set(board.setup?deployment.next(board):[]);
   const illustrations=unitIllustrations();
   for(const p of [...board.pieces].sort((a,b)=>layer(a)-layer(b))){
@@ -214,10 +219,10 @@ function renderBoard(persist=true){
     normalizePiece(p);geometry.constrain(p,board);
     const[w,h]=dims(p);
     const fill=p.kind==="terrain"?terrainFill(p):sideColor(p.side);
-    const label=p.label;
+    const label=pieceLabel(p);
     const short=p.character?({General:"G",Héroe:"H",Hechicero:"M"}[p.tipo]||label[0]||"P"):
       label.length>Math.max(4,w)?label.slice(0,Math.max(3,w-1))+"…":label;
-    const marker=[p.impassable?"⛔":null,p.status,p.hits?`💥${p.hits}`:""].filter(Boolean).join(" ");
+    const marker=[p.impassable?"⛔":null,tr(p.status),p.hits?`💥${p.hits}`:""].filter(Boolean).join(" ");
     if(p.brigade&&!groupIds.has(p.brigade))groupIds.set(p.brigade,groupIds.size+1);
     const focus=highlighted.includes(p);
     const locked=board.terrainLocked&&p.kind==="terrain"&&tool==="move";
@@ -227,7 +232,7 @@ function renderBoard(persist=true){
       ${accessory(p)?accessorySvg(p):p.formation==="custom"?formationSvg(p,fill,!!art):shapeSvg(p,w,h,fill)}
       ${art}
       ${p.kind==="unit"&&!p.character&&p.formation!=="custom"?standMarks(p,w,h):""}
-      <title>${esc(label)}${p.brigade?" · Brigada "+groupIds.get(p.brigade):""}</title>
+      <title>${esc(label)}${p.brigade?" · "+tr("Brigada")+" "+groupIds.get(p.brigade):""}</title>
       ${p.brigade?`<text class="group-id" x="${-w/2}" y="${h/2+1.9}" fill="#ffdd94" stroke="#181710" stroke-width=".34" paint-order="stroke" font-size="1.85">B${groupIds.get(p.brigade)}</text>`:""}
       <text text-anchor="middle" transform="rotate(${Math.cos(p.rot*Math.PI/180)<0?180:0})" dy=".66" font-size="2" font-weight="600" stroke="#151b21" stroke-width=".28" paint-order="stroke" fill="#fff" style="pointer-events:none"
         ${!p.character&&short.length*1.14>w-.7?`textLength="${w-.7}" lengthAdjust="spacingAndGlyphs"`:""}>${art||accessory(p)||p.formation==="custom"||hideTerrainLabel(p)?"":esc(short)}</text>
@@ -346,7 +351,7 @@ $("board").addEventListener("pointermove",ev=>{
     const limit=Math.min(...entries.map(({p})=>battle.paces(p,board.turn).move));
     const out=$(entries.length>1?"brigade-hint":"tool-help");
     const over=d>limit+1e-7;
-    out.textContent=cm(d)+" / "+cm(limit)+(over?" · Supera el paso ordinario":" · Movimiento ordinario");
+    out.textContent=cm(d)+" / "+cm(limit)+(english?(over?" · Beyond normal move":" · Normal move"):(over?" · Supera el paso ordinario":" · Movimiento ordinario"));
     $("overlay").innerHTML=preview.map(p=>movementSvg(entries.find(e=>e.p.id===p.id).p,p,over)).join("");
   }
 });
@@ -360,7 +365,7 @@ $("board").addEventListener("pointerup",ev=>{
     const hazard=board.pieces.find(t=>t.kind==="terrain"&&t.impassable&&drag.entries.some(({p,before})=>
       battle.eligible(p)&&geometry.travel({...p,...before},p).some(path=>
         p.pace===100?geometry.overlap(path.to,t):geometry.sweeps(path,t))));
-    if(hazard)notify("Revisa el paso por "+hazard.label+" · infranqueable. Puedes deshacer el movimiento.");
+    if(hazard)notify(tr("Revisa el paso por ")+hazard.label+tr(" · infranqueable. Puedes deshacer el movimiento."));
     moves.recordGroup(drag.entries);drag=null;renderBoard();
   }
 });
@@ -396,7 +401,7 @@ $("add-terrain").onclick=()=>{
   board.pieces.push(p);selected=p.id;openPanel("piece");renderBoard();centerPiece(p);
 };
 $("board-clear").onclick=()=>{
-  if(!confirm(board.terrainLocked?"¿Vaciar la mesa conservando la escenografía bloqueada?":"¿Vaciar la pizarra?"))return;
+  if(!confirm(board.terrainLocked?tr("¿Vaciar la mesa conservando la escenografía bloqueada?"):tr("¿Vaciar la pizarra?")))return;
   journal?.pause();
   board.pieces=board.pieces.filter(p=>board.terrainLocked&&p.kind==="terrain");
   if(!board.terrainLocked){delete board.sceneRef;delete board.sceneName;delete board.sceneNotes}
@@ -418,14 +423,14 @@ function loadBoard(next) {
 }
 function renderSavedBoards(){
   const all=store.get("wm-boards",[]);
-  $("saved-boards").innerHTML=all.map(b=>`<li><span><strong>${esc(b.nombre||"Batalla")}</strong> · ${b.w}×${b.h} cm · ${b.pieces.length} piezas</span>
-    <span><button data-loadboard="${esc(b.id)}">Cargar</button> <button data-delboard="${esc(b.id)}">Borrar</button></span></li>`).join("")
-    ||"<li>Ninguna pizarra guardada.</li>";
+  $("saved-boards").innerHTML=all.map(b=>`<li><span><strong>${esc(b.nombre||tr("Batalla"))}</strong> · ${b.w}×${b.h} cm · ${b.pieces.length} ${english?"pieces":"piezas"}</span>
+    <span><button data-loadboard="${esc(b.id)}">${tr("Abrir")}</button> <button data-delboard="${esc(b.id)}">${tr("Borrar")}</button></span></li>`).join("")
+    ||"<li>"+tr("Ninguna pizarra guardada.")+"</li>";
   document.querySelectorAll("[data-loadboard]").forEach(btn=>btn.onclick=()=>{
     loadBoard(structuredClone(all.find(b=>b.id===btn.dataset.loadboard)));
   });
   document.querySelectorAll("[data-delboard]").forEach(btn=>btn.onclick=()=>{
-    if(!confirm("¿Borrar la pizarra guardada?"))return;
+    if(!confirm(tr("¿Borrar la pizarra guardada?")))return;
     store.set("wm-boards",all.filter(b=>b.id!==btn.dataset.delboard));renderSavedBoards();
   });
 }
@@ -440,9 +445,9 @@ function renderPiecePanel(){
   $("guide").hidden=accessory(p);
   $("piece-panel").hidden=!p;$("no-piece").hidden=!!p;if(!p)return;
   normalizePiece(p);
-  $("piece-label").value=p.label;
+  if(document.activeElement!==$("piece-label"))$("piece-label").value=pieceLabel(p);
   $("piece-side").value=p.side;$("piece-formation").value=p.formation;$("piece-status").value=p.status;
-  $("hits-value").textContent=`${p.hits} impactos`;
+  $("hits-value").textContent=`${p.hits} ${tr("impactos")}`;
   const isTerrain=p.kind==="terrain";
   $("objective-fields").hidden=p.kind!=="marker"||p.token!=="Objetivo";
   $("objective-side").value=p.side;
@@ -451,7 +456,7 @@ function renderPiecePanel(){
   $("fortified").checked=!!p.fortified;
   $("fortified").parentElement.hidden=!!p.character;
   $("terrain-controls").hidden=!isTerrain;
-  $("quick-label").textContent=p.label;
+  $("quick-label").textContent=pieceLabel(p);
   $("piece-kind").parentElement.hidden=p.kind!=="unit";
   $("piece-label").parentElement.hidden=p.kind==="ruler";
   for(const id of ["piece-side","piece-status"])$(id).parentElement.hidden=accessory(p);
@@ -462,7 +467,7 @@ function renderPiecePanel(){
   $("piece-count").value=p.stands||3;
   $("reform-open").hidden=p.character||(p.stands||3)<2;
   $("rotation").value=p.rot;
-  $("piece-coords").textContent=`X ${p.x.toFixed(1)} · Y ${p.y.toFixed(1)} cm · ${p.character?"Ø 2,5 cm · Mando "+(p.mando||"–"):dims(p).join(" × ")+" cm"}`;
+  $("piece-coords").textContent=`X ${p.x.toFixed(1)} · Y ${p.y.toFixed(1)} cm · ${p.character?"Ø 2,5 cm · "+tr("Mando")+" "+(p.mando||"–"):dims(p).join(" × ")+" cm"}`;
   if(isTerrain){
     $("terrain-type").value=Object.hasOwn(terrainDefaults,p.terrain)?p.terrain:"Otro";
     const path=p.shape==="route";

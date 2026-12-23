@@ -3,12 +3,12 @@
 // La sala mantiene una copia independiente del autoguardado local.
 online=(()=>{
   const dialog=$("room-dialog"),key="wm-room:"+location.pathname;
-  const state={get host(){return credentials?.host},active:false,side:null,save,send,ghost,release};
+  const state={get host(){return credentials?.host},active:false,side:null,translate,save,send,ghost,release};
   let socket,credentials,invite,base,rev=0,connected=false,pending,timeout,retry,original,lastDrag=0;
   let external=null;
   const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
   const clean=b=>archive.read({format:"warmaster-battle",version:1,board:b});
-  const message=text=>{$("room-message").textContent=text};
+  const message=text=>{$("room-message").textContent=tr(text)};
   function transmit(d){
     if(socket?.readyState!==1)return false;
     socket.send(JSON.stringify(d));return true;
@@ -85,11 +85,16 @@ online=(()=>{
     if($("score-dialog").open)renderScore();
     if(prev.passed!==board.turn.passed||prev.phase!==board.turn.phase)reviewEffects();
   }
+  function translate(){
+    $("room-open").textContent=tr(state.active?"Gestionar sala":"Jugar en línea");
+    $("room-start").textContent=tr(external?"Solicitar plaza":"Crear sesión");
+    if(state.active)$("room-status").textContent=connected?sideName(state.side)+" · "+rev:tr("Reconectando");
+  }
   function controls(){
     const active=state.active;
     $("room-entry").hidden=active;$("room-live").hidden=!active;
     $("room-status").hidden=!active;$("room-close").hidden=!credentials?.host;
-    $("room-open").textContent=active?"Gestionar sala":"Jugar en línea";
+    translate();
     for(const id of ["board-import-btn","saved-boards","dice-clear","starter","restart"])$(id).hidden=active;
     $("blue").disabled=active&&state.side==="b";
     $("red").disabled=active&&state.side==="a";
@@ -97,7 +102,6 @@ online=(()=>{
     $("room-invite").hidden=!invite;
     $("room-remove").hidden=!credentials?.host||!!invite;
     if(active){
-      $("room-status").textContent=connected?sideName(state.side)+" · "+rev:"Reconectando";
       $("room-link").value=invite?location.href.split("#")[0]+"#"+new URLSearchParams({
         mesa:credentials.id,invite,server:credentials.url
       }):"";
@@ -114,7 +118,7 @@ online=(()=>{
     if(copy)loadBoard(copy);
     if(external){
       external=null;history.replaceState(null,"",location.href.split("#")[0]);
-      $("room-host").hidden=false;$("room-url").readOnly=false;$("room-start").textContent="Crear sesión";
+      $("room-host").hidden=false;$("room-url").readOnly=false;$("room-start").textContent=tr("Crear sesión");
       $("room-url").value="";
     }
   }
@@ -130,7 +134,7 @@ online=(()=>{
       try{sessionStorage.setItem(key,JSON.stringify(credentials))}catch{}
       external=null;
       history.replaceState(null,"",location.href.split("#")[0]);
-      $("room-host").hidden=false;$("room-url").readOnly=false;$("room-start").textContent="Crear sesión";
+      $("room-host").hidden=false;$("room-url").readOnly=false;$("room-start").textContent=tr("Crear sesión");
       if(!credentials.host)dialog.close();
       show("board");resetSelection();moves.clear();
     }
@@ -147,7 +151,7 @@ online=(()=>{
     journal?.observe(base);
     install(base);controls();
     if(opening)setZoom(1);
-    message("Acción "+rev+" · "+m.last);
+    message(tr("Acción ")+rev+" · "+m.last);
     $("room-status").title=m.last;
     if(m.message)warn(m.message);
     if(m.roll)displayRoll(board.rolls[0]);
@@ -158,11 +162,11 @@ online=(()=>{
       end();notify(m.message);return;
     }
     if(m.kind==="waiting")return warn("Esperando la aprobación del otro jugador…");
-    if(m.kind==="request")return transmit({type:"admit",request:m.request,yes:confirm("¿Admitir a "+m.name+" en tu mesa?")});
-    if(m.kind==="proposal")return transmit({type:"decide",op:m.op,yes:confirm(m.reason+". ¿Aceptar el cambio propuesto por el rival?")});
+    if(m.kind==="request")return transmit({type:"admit",request:m.request,yes:confirm(tr("¿Admitir a ")+m.name+tr(" en tu mesa?"))});
+    if(m.kind==="proposal")return transmit({type:"decide",op:m.op,yes:confirm(m.reason+tr(". ¿Aceptar el cambio propuesto por el rival?"))});
     if(m.kind==="invite"){invite=m.invite;controls()}
     if(m.kind==="status"){
-      $("room-players").textContent=Object.entries(m.names).map(([k,name])=>sideName(k)+" · "+name+(m.online.includes(k)?" en línea":" sin conexión")).join(" / ");
+      $("room-players").textContent=Object.entries(m.names).map(([k,name])=>sideName(k)+" · "+name+(m.online.includes(k)?tr(" en línea"):tr(" sin conexión"))).join(" / ");
       $("room-status").classList.toggle("paired",m.online.length===2);
     }
     if(m.kind==="ghost"||m.kind==="signal")paint(m);
@@ -235,12 +239,12 @@ online=(()=>{
   };
   $("room-renew").onclick=()=>transmit({type:"renew"});
   $("room-remove").onclick=()=>{
-    if(confirm("¿Retirar la otra plaza e invalidar su acceso anterior?"))transmit({type:"remove"});
+    if(confirm(tr("¿Retirar la otra plaza e invalidar su acceso anterior?")))transmit({type:"remove"});
   };
-  $("room-close").onclick=()=>{if(confirm("¿Cerrar y borrar esta sala para ambos jugadores?"))transmit({type:"close"})};
-  $("room-leave").onclick=()=>{if(confirm("¿Dejar la plaza y volver a tu mesa local? Guarda una copia si quieres conservarla."))end()};
+  $("room-close").onclick=()=>{if(confirm(tr("¿Cerrar y borrar esta sala para ambos jugadores?")))transmit({type:"close"})};
+  $("room-leave").onclick=()=>{if(confirm(tr("¿Dejar la plaza y volver a tu mesa local? Guarda una copia si quieres conservarla.")))end()};
   $("room-local").onclick=()=>{
-    if(!confirm("¿Abrir en local la última jugada confirmada? Se guardará una copia independiente y se conservará la mesa anterior en Archivo."))return;
+    if(!confirm(tr("¿Abrir en local la última jugada confirmada? Se guardará una copia independiente y se conservará la mesa anterior en Archivo.")))return;
     const saved=store.get("wm-boards",[]);
     const prior=saved.find(game=>game.id===original.id);
     if(!equal(prior,original)&&(original.pieces.length||original.fallen.length||original.rolls.length||original.notes?.length||original.nombre)){
@@ -269,7 +273,7 @@ online=(()=>{
     if(state.active||!params.get("mesa")||!params.get("invite"))return false;
     external={room:params.get("mesa"),invite:params.get("invite")};
     $("room-url").value=params.get("server")||"";$("room-url").readOnly=true;
-    $("room-host").hidden=true;$("room-start").textContent="Solicitar plaza";
+    $("room-host").hidden=true;$("room-start").textContent=tr("Solicitar plaza");
     message("Confirma que conoces al anfitrión y confías en el servidor antes de unirte.");
     dialog.showModal();
     return true;
