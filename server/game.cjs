@@ -1,6 +1,8 @@
 "use strict";
 const crypto=require("node:crypto");
-const archive=require("../js/archive")(require("../data/armies.json"));
+const data=require("../data/armies.json");
+const archive=require("../js/archive")(data);
+const assists=require("../js/assist");
 const battle=require("../js/battle");
 const geo=require("../js/geometry");
 const deployment=require("../js/deployment");
@@ -14,10 +16,22 @@ const preparing=b=>b.setup&&!b.turn.passed&&!b.turn.phase&&!b.turn.orders.length
 function roll(board,side,d){
   const t=board.turn;
   let result;
-  if(d.type==="dice"){
+  if(d.type==="spell")result=assists.cast(data,d.spell,random());
+  else if(d.type==="dice"){
     check(integer(d.count,1,100)&&integer(d.target,2,6));
+    if(d.shot){
+      const shooter=board.pieces.find(p=>p.id===d.shot.source);
+      const target=board.pieces.find(p=>p.id===d.shot.target);
+      check(shooter?.kind==="unit"&&shooter.side===side&&target?.kind==="unit"&&target.side!==side);
+      d.shot={...d.shot,from:shooter.label,to:target.label};
+    }
     const dados=Array.from({length:d.count},random);
-    result={dados,objetivo:d.target};
+    result={dados,objetivo:d.target,...(d.shot?{shot:d.shot}:{}),...(["attack","save"].includes(d.topic)?{topic:d.topic}:d.topic==="zone"&&d.count===1?{topic:"zone"}:{})};
+    if(d.incident){
+      const p=board.pieces.find(p=>p.id===d.incident.unit);
+      check(d.count===1&&!d.shot&&!d.topic&&p?.side===side);
+      result.incident=assists.incident(p,d.incident.kind);
+    }
   }else{
     const leader=board.pieces.find(p=>p.id===d.leader);
     check(t.active===side&&leader?.character&&leader.side===side&&integer(d.base,1,12)&&integer(d.adjustment,-12,12));
@@ -31,9 +45,10 @@ function roll(board,side,d){
     t.start??=battle.orderStart(board);
     if(targets.length>1)battle.group(board,targets,crypto.randomUUID());
     else battle.detach(board,targets[0]);
+    for(const p of targets)p.spent=0;
     leader.mando=String(spec.base);
     t.orders.push({leader:leader.id,units:d.ids,side,general:leader.tipo==="General",success:outcome.success,doubleSix:outcome.sum===12});
-    result={order:true,actor:leader.label,note:[targets.map(p=>p.label).join(", "),"Mando "+spec.base,
+    result={order:true,actor:leader.label,command:assists.command(targets,spec),note:[targets.map(p=>p.label).join(", "),"Mando "+spec.base,
       "Orden "+(spec.repeats+1),spec.distance.toFixed(1)+" cm",...spec.warnings].join(" · "),dados,objetivo:spec.total,...outcome};
   }
   board.rolls.unshift({...result,cuando:new Date().toISOString().slice(11,19)+" UTC",context:"R"+t.round+" · "+battle.names[side]+" · "+battle.phases[t.phase]});
@@ -67,12 +82,13 @@ function patch(board,side,d,host){
   }
   const meta=d.meta||{};
   for(const k of Object.keys(meta)){
-    check(["fallen","notes","bonus","terrainLocked","showGrid","landscape","groundColor","nombre"].includes(k));
+    check(["fallen","reserves","notes","bonus","terrainLocked","showGrid","landscape","groundColor","nombre"].includes(k));
     if(k==="landscape"||k==="groundColor"){
       check(host===side,"El anfitrión elige el paisaje");
       check(!board.terrainLocked,"Desbloquea la escenografía");
       agreement="Cambiar el paisaje";
     }
+    if(k==="reserves")check(eq((board.reserves||[]).filter(foreign),meta.reserves.filter(foreign)),"Reservas del otro bando");
     if(k==="fallen")check(eq(board.fallen.filter(foreign),meta.fallen.filter(foreign)),"Bajas del otro bando");
     if(k==="terrainLocked"&&!meta[k])agreement="Desbloquear el terreno";
     if(k==="bonus")check((meta[k]?.[enemy]||0)===(board.bonus?.[enemy]||0),"Puntos del otro bando");
@@ -102,7 +118,7 @@ function play(room,side,d){
       if(d.action==="open")agreement="Activar la guía de despliegue. Antes de empezar, ambos bandos podrán mover sus piezas libremente";
       if(d.action==="start")agreement="Comenzar la batalla con el bando "+battle.names[d.side];
     }
-    else if(d.type==="dice"||d.type==="order")roll(b,side,d);
+    else if(["dice","order","spell"].includes(d.type))roll(b,side,d);
     else if(d.type==="patch")agreement=patch(b,side,d,room.host);
     else if(d.type==="phase"||d.type==="pass"){
       check(side===b.turn.active,"Es el turno del rival");

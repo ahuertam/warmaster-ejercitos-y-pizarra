@@ -713,3 +713,106 @@ html[lang=es] #language .flag-es,html[lang=en] #language .flag-en{display:none}
   .bar .right{gap:4px}
   .playing .bar{gap:5px}
 }
+
+/* La pizarra ampliada mantiene la barra de herramientas y los paneles. */
+body.wide-table header,body.wide-table footer{display:none}
+body.wide-table main.container{width:100%;margin:0}
+body.wide-table #view-board{margin:0}
+@media(min-width:981px){
+  body.wide-table{overflow:hidden}
+  .wide-table #view-board{height:100dvh;gap:6px}
+  .wide-table #view-board .battlefield{min-height:0;display:flex;flex-direction:column;overflow:auto;padding:10px}
+  .wide-table #board-wrap{min-height:160px;max-height:none;flex:1}
+  .wide-table #view-board #dock{max-height:100dvh;overflow:auto;top:0}
+}
+.cast-bar{gap:5px;margin-top:6px}
+#spell-info{flex:1 1 240px;min-width:0}
+#cast-dialog{width:min(420px,94vw)}
+#cast-route{overflow-wrap:anywhere}
+#cast-confirm{margin-top:12px;width:100%}
+@media(max-width:980px){
+  #view-board #spell-options{max-height:31dvh}
+  #view-board #spell-options label{flex:1 1 32%;font-size:11px;gap:2px}
+  #view-board #spell-options select{padding-inline:3px}
+  #view-board .cast-bar button{padding:5px 8px;min-height:34px}
+  #spell-info{font-size:12px;line-height:1.3}
+  #view-board #spell-options a{font-size:11px;max-width:48px}
+}
+@media(max-width:500px){
+  #view-board #matchbar:has(#turn-controls:not([hidden])) #moves{gap:2px}
+  #view-board #matchbar:has(#turn-controls:not([hidden])) #moves button{min-width:30px;padding:4px}
+}
+
+#ranks-dialog{width:min(610px,94vw)}
+#ranks-dialog label:not(.inline){flex:1 1 130px}
+#ranks-map{width:100%;height:28dvh;background:var(--deep);border-radius:8px;margin:10px 0}
+#ranks-paths,#ranks-warning{font-size:13px;margin:6px 0;overflow-wrap:anywhere}
+
+#event-helper,#combat-helper{background:var(--deep);padding:10px;border-radius:8px;margin:6px 0 12px}
+#event-helper summary,#combat-helper summary{font-weight:600;color:var(--gold)}
+#combat-helper .row label{flex:1 1 43%}
+#view-board #combat-helper button{width:100%;margin-top:7px}
+#combat-helper label{margin:5px 0}
+#secret-bar{background:#292c35;padding:6px;border-radius:6px;margin:5px 0;font-size:12px}
+#secret-bar button{margin-left:auto}
+#maneuver-dialog label{margin:9px 0}
+#view-board #charge-options #charge-detail{padding-inline:7px}
+@media(max-height:500px) and (orientation:landscape) and (max-width:980px){
+  #secret-bar{grid-row:5;grid-column:1/-1}
+  #view-board #charge-options .row:first-child{display:grid;grid-template-columns:1fr auto}
+  #charge-mode{grid-column:1/-1}
+}
+
+/* Ficha de consulta inmediata, incluso al seleccionar una brigada. */
+#unit-strip,#shot-options{background:#12171b;border:1px solid #444039;border-radius:8px;padding:6px;margin:6px 0}
+#unit-strip{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#unit-strip .row{gap:5px}
+#view-board #profile-open{display:flex;flex-direction:column;align-items:start;gap:2px;flex:1;min-width:145px;background:transparent;border:0;text-align:left;padding:4px}
+#strip-name{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#strip-stats{color:var(--ink);font-weight:500;line-height:1.45;font-size:12px}
+#shot-options label:first-child{flex:1 1 124px}
+#shot-options label:nth-child(2){width:90px}
+#shot-options .row{gap:5px}
+#shot-summary{color:var(--gold);font-size:13px;margin-top:3px}
+#shot-dialog{width:min(480px,94vw)}
+#shot-dialog label{flex:1 1 82px}
+#shot-names,#shot-advice{overflow-wrap:anywhere}
+#shot-fire{width:100%}
+@media(max-width:980px){
+  #unit-strip{order:1;margin:4px 0 0;padding:3px 6px;flex:none}
+  #view-board #unit-strip .row{flex:1 0 auto}
+  #view-board #unit-strip .row button{min-height:36px;font-size:12px;padding:4px 7px;flex:1}
+  #view-board #profile-open{min-width:min(100%,242px);min-height:37px;font-size:13px}
+  #view-board #shot-options{flex:none;padding:4px;margin:3px 0}
+  #view-board #shot-options input,#view-board #shot-options select{padding-inline:3px}
+  #view-board #shot-options button{min-height:35px;font-size:13px;padding:6px 10px}
+  #view-board #shot-options label{font-size:11px;gap:2px}
+  #view-board #shot-options label:nth-child(2){width:72px}
+  #view-board #shot-options label:first-child{flex-basis:45%}
+  #view-board #shot-options label.inline{flex:none}
+  #view-board #shot-options .row button.primary{flex:1}
+}
+@media(max-width:980px) and (max-height:510px) and (orientation:landscape){
+  #unit-strip,#shot-options{grid-column:2;grid-row:4;max-height:30dvh;overflow:auto}
+  #view-board #unit-strip .row button .icon{display:none}
+  #view-board #profile-open{min-width:176px}
+}
+
+@media(max-width:980px){
+  #view-board #shot-options .row{display:grid;grid-template-columns:minmax(0,1fr) 80px 48px 40px;align-items:end}
+  #view-board #shot-options label:first-child{grid-column:1/3}
+  #view-board #shot-options label:nth-child(2){grid-column:3/5;width:100%}
+  #view-board #shot-options .row .inline{grid-row:2;grid-column:3;align-self:center}
+  #view-board #shot-review{grid-row:2;grid-column:1/3}
+  #view-board #shot-options:has(#shot-again:not([hidden])) #shot-review{grid-column:1}
+  #view-board #shot-again{grid-column:2;grid-row:2;font-size:11px;padding-inline:3px}
+  #view-board #shot-close{grid-row:2;grid-column:4}
+  #view-board #shot-options input[type=checkbox]{min-height:18px}
+  #view-board #unit-strip{user-select:none;-webkit-user-select:none}
+}
+
+@media(min-width:981px){
+  #view-board .battlefield:has(#brigade-bar:not([hidden])) #unit-strip{display:none}
+  #view-board .battlefield:has(#unit-strip:not([hidden])) #guide{margin-block:0;min-height:24px}
+  #view-board #unit-strip{margin-block:3px;padding-block:2px}
+}

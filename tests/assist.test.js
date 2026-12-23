@@ -1,0 +1,78 @@
+const test=require("node:test");
+const assert=require("node:assert/strict");
+const data=require("../data/armies.json");
+const {cast,scouting}=require("../js/assist");
+const geo=require("../js/geometry");
+const battle=require("../js/battle");
+const archive=require("../js/archive")(data);
+test("magia, tirada natural y lectura con dificultad del catálogo",()=>{
+  const spells=data.ejercitos[0].hechizos;
+  const roll=(n,modifier,goal=5)=>cast(data,{army:"empire",id:spells.find(s=>s.tirada===goal+"+").id,modifier,from:"A",to:"B"},n);
+  assert.equal(roll(4,0).success,false);
+  assert.equal(roll(4,0,4).success,true);
+  assert.equal(roll(1,10).success,false);
+  assert.equal(roll(6,-10).success,true);
+  const copy=archive.read(JSON.parse(archive.write({nombre:"",w:180,h:120,turn:battle.firstTurn(),pieces:[],fallen:[],rolls:[{...roll(4,1),cuando:"",objetivo:2}]})));
+  assert.equal(copy.rolls[0].objetivo,5);
+  assert.equal(copy.rolls[0].success,true);
+  assert.throws(()=>roll(4,13));
+});
+test("filas, frentes distintos y borde de mesa",()=>{
+  const troops=[0,1,2,3].map(i=>({x:20+i*10,y:15,kind:"unit",rot:0,front:i===2?2:4,stands:3,formation:"line"}));
+  for(const n of [4,2,1]){
+    const next=geo.ranks(troops,troops[1],n);
+    assert.deepEqual(next[1],troops[1]);
+    assert.ok(battle.inContact(geo,next));
+    assert.equal(new Set(next.map(p=>p.x)).size===1,n===1);
+  }
+  troops[0].x=174;
+  assert.ok(geo.ranks(troops.slice(0,3),troops[0],4).some(p=>!geo.fits(p,{w:180,h:120},true)));
+});
+test("exploradores y reservas",()=>{
+  assert.equal(scouting({character:true,tipo:"General"}),2);
+  assert.equal(scouting({tipo:"Caballería"},{armadura:"5+"}),1);
+  assert.equal(scouting({pace:100}),3);
+  assert.equal(battle.score({pieces:[],reserves:[{side:"a",kind:"unit"}]},"a").threshold,1);
+});
+const {volley,combat,incident,incidentResult}=require("../js/assist");
+test("alcance exacto por peana, pantalla y disparo hacia atrás",()=>{
+  const p={kind:"unit",formation:"line",front:4,x:40,y:42,rot:0,stands:3};
+  const target={...p,y:10,rot:180,stands:1};
+  const board={pieces:[p,target]};
+  const count=(r=30,omni=false)=>volley(geo,board,p,target,r,omni).filter(s=>s.line).length;
+  assert.equal(count(29),0);
+  assert.equal(count(),3);
+  target.x=44;
+  assert.equal(count(),2);
+  target.x=40;
+  p.rot=180;
+  assert.equal(count(),0);
+  assert.equal(count(30,true),3);
+  p.rot=0;
+  board.pieces.push({...p,y:25});
+  assert.equal(count(),0);
+});
+test("ataques, salvaciones, retirada y resultados de incidencias",()=>{
+  assert.deepEqual(combat({stands:2,attacks:3,bonus:1,hits:6,saves:2,health:3,difference:5,losers:2}),
+    {dice:8,unblocked:4,lost:1,left:1,retreat:3});
+  const p={kind:"unit",stands:1,initial:3,id:"f",label:"Ave"};
+  assert.equal(incidentResult(incident(p,"home"),5)[1],"50 cm");
+  assert.equal(incidentResult(incident(p,"exit"),2).at(-1),"Baja");
+  assert.match(incidentResult(incident(p,"blunder"),6)[1],/carga/);
+  assert.throws(()=>incident(p,"desconocido"));
+});
+test("distancia por orden, deshacer y reinicio al pasar turno",()=>{
+  const actions=require("../js/actions")(battle,geo),moves=battle.movements();
+  const p={id:"p",kind:"unit",side:"a",formation:"line",x:40,y:30,rot:0,spent:0};
+  const board={w:180,h:120,turn:battle.firstTurn(),pieces:[p],fallen:[]};
+  for(const dx of [7,-4]){
+    const before=moves.pose(p);
+    assert.ok(actions.apply(board,actions.event(board,"move",{id:"p",dx,dy:0})));
+    moves.record(p,before);
+  }
+  assert.equal(p.spent,11);
+  moves.apply(board);assert.equal(p.spent,7);
+  moves.apply(board,true);assert.equal(p.spent,11);
+  assert.ok(actions.apply(board,actions.event(board,"pass")));
+  assert.equal(p.spent,undefined);
+});

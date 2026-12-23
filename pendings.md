@@ -1,0 +1,36 @@
+# Pendientes de la pizarra
+
+Actualizado el 23 de diciembre de 2026. Seguir en este orden. Mantener **Mover** disponible para resolver excepciones en mesa, conservar las medidas en centímetros y comprobar que el cliente estático funciona en una subruta de GitHub Pages sin servidor de salas.
+
+## 1. Antes de publicar
+
+- [ ] **Móvil físico.** Probar iPhone/Safari y Android/Chrome en vertical y horizontal, también con la aplicación instalada. En **Mover**, tocar una unidad pequeña junto a otra, abrir **Perfil**, volver, **Disparar**, elegir el blanco, tirar y resolver armadura. Repetir con **Magia**, cambiar de hechizo y cancelar. Revisar 320 px, teclado abierto, zoom, pantalla completa y vuelta tras suspender. Los controles han de seguir visibles y la ficha debe conservar la selección. Las pruebas actuales usan Chromium simulado.
+- [ ] **Dos equipos.** Probar el recorrido anterior entre PC y móvil en redes distintas. Incorporar una prueba automática de extremo a extremo con dos jugadores para disparo, armadura, magia, incidencias y deshacer una carga apoyada. Comparar ambos historiales y el informe tras reconectar. Hoy hay pruebas separadas del navegador y del servidor.
+- [ ] **Publicación.** Publicar el cliente en Pages y actualizar el proceso Node al mismo código antes de crear salas con despliegue secreto. Seguir [SALAS](docs/SALAS.md). Verificar HTTPS/WSS, orígenes, almacenamiento persistente, invitación y reconexión. Comprobar la actualización de la caché desde la versión anterior, instalación en Windows y apertura sin red. No hay un servicio público de salas incluido con Pages.
+
+## 2. Ayudas de juego
+
+- [ ] **Movimiento por orden.** El arrastre acumula distancias. Incorporar el coste de giros, reformas, cambios de formación y maniobras asistidas al mismo saldo. Mostrar el recorrido por peana con giros y huecos. Aceptación: tras varios gestos, deshacer, rehacer y recargar deben dar el mismo saldo en ambos clientes.
+- [ ] **Cargas e iniciativa.** Ampliar las pruebas de apoyos, empates, borde bloqueado, línea escalonada, evasión atravesando aliados y confusión. Añadir propuestas de envolvente y contactos múltiples, comprobación de visibilidad a 2 cm y restricciones de terreno por tropa. Revisar reacciones obligatorias y disparos defensivos por perfil. Ofrecer alternativas sin bloquear el movimiento libre.
+- [ ] **Disparo.** Revisar alcances, arcos y armas especiales por ejército contra las fichas originales. Resolver ataques variables y el blanco visible más cercano por peana, cobertura y retroceso. Conservar los ajustes manuales. Probar también el caso de que se intercale una tirada del rival entre impactos y armadura.
+- [ ] **Magia y combate.** Añadir pasos opcionales para dispersión, efectos, duración y recordatorios. Revisar lanzadores especiales y distinguir una consulta de plantilla de un lanzamiento. Completar apoyos, persecución y retirada en combates múltiples. Hoy los jugadores aplican daños y desplazamientos.
+- [ ] **Reservas y exploración.** Contrastar las propuestas de exploración, las monturas y los casos de emboscada e infiltración por lista. Revisar pifias, salidas y regreso de voladores con sus excepciones. Por ahora las tiradas orientan y los jugadores resuelven los efectos en mesa.
+
+## 3. Colaboración, idioma y acabado
+
+- [ ] **Despliegue secreto.** Probar una pérdida de conexión justo al confirmar, la retirada del invitado y persistencia tras reiniciar el servicio. Verificar que la sustitución del invitado empieza con un plan vacío y que ninguna exportación, vista previa ni informe del rival muestra las unidades antes de la revelación.
+- [ ] **Estabilidad.** Ejecutar la prueba de 100 piezas durante 30 minutos entre redes reales. Medir latencia y reconexión al interrumpir arrastre, tirada, aprobación y turno. Objetivos y condiciones de apertura en [PLAN, apartado 4](docs/PLAN.md#4-criterios-para-abrir-la-beta-pública).
+- [ ] **Inglés.** Revisar con jugadores anglófonos la terminología del tutorial, órdenes antiguas e informes de partidas mixtas. Comprobar textos largos y avisos nuevos en ambas orientaciones.
+- [ ] **Arte opcional.** Continuar las pasadas de ilustración por ejército descritas en [MINIATURAS](docs/MINIATURAS.md). Mantener el modo sencillo, las dimensiones y la legibilidad al alejar la cámara.
+
+## Cómo retomar
+
+Revisar primero `git status -sb` y la [revisión adversarial](docs/REVISION.md). Ejecutar desde la raíz con las dependencias del servidor instaladas y Playwright/Chromium disponibles.
+
+```sh
+node --test tests/*.test.js
+npm test --prefix server
+node tests/browser.cjs
+```
+
+Para reproducir el caso móvil usar `tests/shooting.cjs`. Los escenarios de brigadas, magia, caminos y despliegue privado están en `tests/milestones.cjs`. Ambos los ejecuta `tests/browser.cjs`. Registrar los fallos con navegador, tamaño, pasos y resultado esperado antes de marcar una tarea como terminada.

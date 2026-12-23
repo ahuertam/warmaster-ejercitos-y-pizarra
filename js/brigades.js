@@ -53,6 +53,7 @@ function renderBrigades() {
   $("form-brigade").disabled=n<2;
   $("group-order").hidden=$("disband").hidden=editing;
   $("line-up").hidden=editing||contact;
+  $("ranks-open").hidden=editing;
   $("detach").hidden=editing||n<3;
   const hint=$("brigade-hint");
   if(editing){
@@ -93,3 +94,53 @@ $("disband").onclick=()=>{
   notify("Brigada separada. Cada unidad conserva su historial de órdenes.");
 };
 $("group-order").onclick=()=>openOrder(battle.members(board,selPiece()));
+
+$("ranks-open").onclick=()=>{
+  const units=battle.members(board,selPiece());
+  for(const id of ["ranks-first","ranks-anchor"]){
+    $(id).replaceChildren(...units.map((p,i)=>new Option((i+1)+". "+pieceLabel(p),p.id)));
+    $(id).value=selected;
+  }
+  $("ranks-fit").checked=false;
+  $("ranks-dialog").showModal();
+  previewRanks();
+};
+function previewRanks(){
+  const group=battle.members(board,selPiece());
+  const anchor=group.find(p=>p.id===$("ranks-anchor").value);
+  if(!anchor||group.length<2){$("ranks-dialog").close();return}
+  const first=$("ranks-first").value;
+  const units=[...group].sort((a,b)=>Number(b.id===first)-Number(a.id===first));
+  const next=geometry.ranks(units,anchor,+$("ranks-kind").value);
+  if($("ranks-fit").checked)geometry.fitGroup(board,next,next);
+  const others=board.pieces.filter(p=>!group.includes(p)&&(p.kind==="terrain"||battle.eligible(p)));
+  const blocked=others.filter(t=>next.some(q=>geometry.overlap(q,t))&&(t.kind==="unit"||t.impassable));
+  const trips=units.map((p,i)=>geometry.travel(p,next[i]));
+  const terrain=others.filter(t=>t.kind==="terrain"&&trips.some(paths=>paths.some(path=>geometry.sweeps(path,t))));
+  const reason=next.some(p=>!geometry.fits(p,board,true))?tr("Fuera de la mesa"):
+    !battle.inContact(geometry,next)?tr("Sin contacto o con solapamiento"):
+    blocked.length?tr("Obstáculo en destino")+" · "+blocked.map(p=>pieceLabel(p)).join(", "):"";
+  $("ranks-warning").textContent=reason||(terrain.length?tr("Comprueba el paso por el terreno")+" · "+terrain.map(t=>pieceLabel(t)).join(", "):"");
+  $("ranks-apply").disabled=!!reason;
+  $("ranks-paths").textContent=trips.map((paths,i)=>(i+1)+". "+pieceLabel(units[i])+" · "+cm(Math.max(...paths.map(p=>p.cm)))).join(" / ");
+  const map=$("ranks-map");
+  const points=[...units,...next].flatMap(geometry.corners);
+  const xs=points.map(p=>p.x),ys=points.map(p=>p.y);
+  const x=Math.min(...xs)-3,y=Math.min(...ys)-3;
+  map.setAttribute("viewBox",[x,y,Math.max(...xs)-x+3,Math.max(...ys)-y+3].join(" "));
+  map.innerHTML=units.map(p=>polygon(geometry.corners(p),"#92adc2")).join("")+
+    [...new Set([...terrain,...blocked])].map(p=>polygon(geometry.corners(p),"#ffac72")).join("")+
+    next.map((p,i)=>line(units[i],p,"#d4dfef",.15)+geometry.stands(p).map(s=>polygon(geometry.corners(s),reason?"#ff8877":"#92e2b9")).join("")+
+      '<text font-size="1.8" text-anchor="middle" fill="white" x="'+p.x+'" y="'+(p.y+.6)+'">'+(i+1)+'</text>').join("");
+  return reason?null:{units,next};
+}
+$("ranks-dialog").onchange=previewRanks;
+$("ranks-apply").onclick=()=>{
+  const change=previewRanks();
+  if(!change)return;
+  const entries=change.units.map(p=>({p,before:moves.pose(p)}));
+  entries.forEach(({p},i)=>Object.assign(p,moves.pose(change.next[i])));
+  moves.recordGroup(entries);
+  $("ranks-dialog").close();
+  renderBoard();
+};

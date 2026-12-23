@@ -2,7 +2,7 @@
 
 Herramienta independiente para construir listas y jugar con dos bandos en una mesa a escala. Funciona con HTML, CSS y JavaScript, sin compilación. La partida local se guarda en el navegador. Para conectar dos dispositivos existe un [servidor opcional de salas](docs/SALAS.md).
 
-**[Tutorial con capturas](docs/TUTORIAL.md)** · [Invitar a otro jugador](docs/TUTORIAL.md#conectar-a-dos-jugadores) · [Dibujar un río o una carretera](docs/TUTORIAL.md#dibujar-un-río-o-un-camino)
+**[Tutorial con capturas](docs/TUTORIAL.md)** · [English guide](docs/TUTORIAL.en.md) · [Pendientes por prioridad](pendings.md) · [Invitar a otro jugador](docs/TUTORIAL.md#conectar-a-dos-jugadores) · [Dibujar un río o una carretera](docs/TUTORIAL.md#dibujar-un-río-o-un-camino)
 
 **Español / English** · Pulsa la bandera de arriba a la derecha para cambiar el idioma de la aplicación sin recargar. **Select the flag in the top right to switch to English.** Each player can choose their own language in the same room. [Guía de idioma](docs/TUTORIAL.md#cambiar-el-idioma).
 
@@ -42,6 +42,14 @@ La partida conserva el nombre y coste del equipo. Las peanas de apoyo compatible
 5. En **Cargas** elige **Carga por orden**, **Carga por iniciativa** o **Evasión por iniciativa**. Toca tu unidad y luego el enemigo. Comprueba el recorrido y pulsa **Cargar** o **Evadir** para mover. **Reiniciar** borra la selección de la herramienta.
 6. Abre **Dados** para tirar y **Archivo** para guardar, cargar o exportar la mesa como PNG. En móvil la barra de paneles permanece al pie de la pantalla en vertical y a la derecha en horizontal. Toca otra vez el panel para cerrarlo. En PC están al lado de la mesa.
 
+### Acciones desde la unidad
+
+Con **Mover**, toca una peana. En móvil aparece una franja con el perfil, los puntos y los accesos **Disparar** y **Magia**. Toca el nombre para ampliar los atributos. El botón ⛶ amplía la pizarra con sus herramientas.
+
+- **Disparar** permite elegir al enemigo en la mesa o en la lista, revisar alcance, visión por peana, dados, dificultad y armadura y tirar. Ajusta manualmente las excepciones según [Disparo](https://warmaster.info/en/revolution/rules/shooting).
+- **Magia** parte de la unidad elegida. Elige el hechizo, marca el objetivo si se pide y pulsa **Lanzar** para revisar el ajuste y tirar. Se permite usar cualquier origen para representar excepciones. Comprobad quién puede lanzar y resolved la dispersión y el efecto aparte.
+- **Dados** incluye ayudas para combate, regreso de voladores, pifias y salidas. Las bajas y movimientos quedan en manos de los jugadores. Véase el [ejemplo en móvil](docs/TUTORIAL.md#disparar-y-lanzar-magia).
+
 ## Miniaturas cenitales
 
 En **Pizarra → Mesa → Aspecto de las fichas** elige **Clásicas** (opción inicial), **Miniaturas** o **Miniaturas con nombre**.
@@ -68,7 +76,7 @@ La separación inicial propuesta es de 80 cm entre franjas. En una mesa de 180 �
 | Una unidad por bando | Empieza quien tiene más unidades, con 1D6 por bando para el empate. Se alternan tropas, después personajes. Puedes tirar por separado para el primer turno. |
 | Un ejército primero | El mejor 1D6 decide qué ejército se coloca primero. Quien despliega primero elige el primer turno. |
 | Exploración | Antes de tirar, asignad juntos los puntos por pieza según la [tabla de exploración](https://warmaster.info/en/revolution/rules/battlefields#scouting). Se suman 2D6 por bando. El ganador elige borde y coloca sus exploradores. Después va el ejército rival y finalmente el resto del ganador. El rival juega primero. Revisad aparte las emboscadas, infiltraciones y mejoras que se colocan con su portador. |
-| Mapas o pantallas | Preparad los planes en privado fuera de la aplicación y trasladadlos tras revelarlos. Todas las posiciones en la pizarra son visibles para ambos. |
+| Mapas o pantallas | Preparad los planes en privado fuera de la aplicación y trasladadlos tras revelarlos. En salas normales se ven todas las posiciones. Para ocultarlas al rival al crear una sesión, elige [Despliegue secreto](docs/SALAS.md#despliegue-secreto). |
 
 El contorno dorado señala las piezas sugeridas. Usa **Localizar** o toca una pieza, muévela y pulsa **Lista**. **Reabrir** desmarca la pieza. Toca **Guía** para revisar el progreso y elegir el primer turno. Puedes saltar pasos o **Quitar guía y conservar la mesa** en cualquier momento. Las recomendaciones no impiden mover, cambiar el orden ni colocar piezas fuera de zona.
 
@@ -76,10 +84,10 @@ En sala el servidor tira los dados del despliegue y ambos jugadores ven el mismo
 
 ## Mover, cargar y evadir
 
-Al arrastrar una tropa se ve la distancia del gesto frente al paso ordinario. La brigada usa el menor paso de sus integrantes. Marca **Pieza → En posición fortificada** cuando corresponda y desmárcalo al salir. El arrastre sigue siendo libre para desplegar y resolver excepciones. El indicador no suma arrastres ni sustituye el control de órdenes.
+Al arrastrar una tropa se ve la distancia del gesto frente al paso ordinario. La brigada usa el menor paso de sus integrantes. Marca **Pieza → En posición fortificada** cuando corresponda y desmárcalo al salir. El arrastre sigue siendo libre para desplegar y resolver excepciones. Tras una orden registrada, el indicador descuenta los arrastres sucesivos hasta otra orden o el cambio de turno. Cuenta aparte giros y reformas.
 
 - **Antes de la primera orden**, usa iniciativa para reaccionar a la unidad visible más próxima a 20 cm o menos. La pizarra resalta las opciones y vuelve a calcularlas tras cada movimiento. En un empate puedes elegir. Selecciona visión de 360° solo si lo permite la ficha. Para cargar se exige una visual frontal. Consulta [Mando e iniciativa](https://warmaster.info/en/revolution/rules/command#initiative-movement).
-- **Evadir** aleja la formación en línea recta. Ajusta la distancia para detenerte antes de un obstáculo. La vista previa comprueba el espacio disponible y los 5 cm de separación final de enemigos y combates. Las evasiones que atraviesan aliados se resuelven a mano.
+- **Evadir** aleja la formación en línea recta. Ajusta la distancia para detenerte antes de un obstáculo. La vista previa comprueba el espacio disponible y los 5 cm de separación final de enemigos y combates. En **Opciones** puedes permitir atravesar aliados y marcar confusión.
 - **Cargar** coloca a la unidad en la línea de batalla prevista. Las diagonales dividen las zonas del defensor. La línea celeste indica una visual y la discontinua une la primera peana con su destino. La distancia indicada es la mayor entre esquinas correspondientes de las peanas. Comprueba el paso y las excepciones con [Movimiento](https://warmaster.info/en/revolution/rules/movement#the-charge). El botón aparece solo si la propuesta pasa las comprobaciones. Una orden registrada como fallida impide cargar. Si tiras los dados físicamente, confirma la orden en mesa antes de pulsar el botón.
 - **Después de la maniobra**, la unidad se separa de la brigada. Deshacer recupera su posición, formación y agrupación si siguen siendo compatibles. La ficha recuerda la maniobra hasta pasar turno y Mando avisa si intentas darle otra orden. Los jugadores resuelven los disparos de respuesta y el combate.
 
@@ -129,6 +137,8 @@ El candado de la pizarra o **Mesa → Bloquear escenografía** fija el terreno. 
 4. Con una orden recibida, **Separar unidad** aparta la seleccionada de un grupo de tres o cuatro. **Desagrupar** libera a todas. Las cargas se resuelven individualmente y las que no carguen deben acabar en contacto. Para un movimiento posterior, da otra orden a cada unidad o subgrupo y termina con uno antes de pasar al siguiente. Se conserva la penalización por órdenes previas. La mesa permite mover libremente. Comprueba el recorrido de cada peana y las excepciones en [Órdenes de brigada](https://warmaster.info/en/revolution/rules/command#brigade-orders).
 
 El bloqueo y las brigadas se guardan en la partida y en su JSON. La selección sin confirmar es temporal.
+
+En una brigada, **Formación** propone línea, filas o columna. Elige la primera unidad y la que fija el frente. Revisa las distancias antes de aplicar el cambio. **Deshacer** restaura el grupo completo.
 
 ## Reformar unidades
 

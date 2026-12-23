@@ -23,7 +23,7 @@ journal=(()=>{
   }
   function roster(b){
     return battle.sides.map(side=>{
-      const all=[...battle.troops(b,side),...b.fallen.filter(p=>p.side===side)];
+      const all=[...battle.troops(b,side),...(b.reserves||[]).filter(p=>p.side===side),...b.fallen.filter(p=>p.side===side)];
       const armies=[...new Set(all.map(p=>word(profileOf(p).army?.nombre)).filter(Boolean))];
       return reportSide(side)+" · "+(armies.join(", ")||word("Sin facción"))+" · "+all.length+word(" fichas · ")+
         all.reduce((n,p)=>n+battle.cost(p),0)+" pts";
@@ -76,7 +76,7 @@ journal=(()=>{
     if(a.sceneName!==b.sceneName||a.w!==b.w||a.h!==b.h)events.push((scenarioText(b.sceneName,"nombre",inEnglish())||word("Mesa"))+" · "+b.w+" × "+b.h+" cm");
     if(b.rolls.length&&(b.rolls.length!==a.rolls.length||JSON.stringify(b.rolls[0])!==JSON.stringify(a.rolls[0]))){
       const d=b.rolls[0];
-      events.push((d.order?word("Mando"):word("Dados"))+" ["+d.dados.join(", ")+"] · "+describeRoll(d,inEnglish())+(d.note?" · "+d.note:""));
+      events.push((d.order?word("Mando"):word("Dados"))+" ["+d.dados.join(", ")+"] · "+describeRoll(d,inEnglish())+(d.spell?" · "+d.spell.from+" → "+d.spell.to:d.note?" · "+orderNote(d,inEnglish()):""));
     }
     if(b.notes?.length>(a.notes?.length||0))events.push(word("Nota · ")+b.notes.at(-1).text);
     for(const p of b.pieces){

@@ -1,5 +1,7 @@
 "use strict";
 
+let manualSpell=false,zoneDie=null;
+const checkMoves=["slide-edge","blocked-edge","pinned-edge","stagger","ignore-barrier","burst"];
 let origin=null, aim=null, attacker=null, enemy=null;
 const spellArmy=()=>DATA.ejercitos.find(a=>a.slug===$("spell-army").value);
 const activeSpell=()=>spellArmy().hechizos[+$("spell-name").value];
@@ -8,15 +10,15 @@ const point=p=>p.x+","+p.y;
 const polygon=(points,color)=>`<polygon points="${points.map(point).join(" ")}" fill="${color}" fill-opacity=".12" stroke="${color}" stroke-width=".34"/>`;
 const line=(a,b,color,width=.32)=>`<path d="M${point(a)} L${point(b)}" stroke="${color}" stroke-width="${width}"/>`;
 const dot=p=>`<circle cx="${p.x}" cy="${p.y}" r=".85" stroke="white" fill="#6a4282" stroke-width=".3"/>`;
-const ring=(o,r,filled=false)=>`<circle cx="${o.x}" cy="${o.y}" r="${r}" fill="#bba0ff" fill-opacity="${filled?.23:0}" stroke="#ecd5ff" stroke-width=".4" stroke-dasharray="${filled?"none":"1.4 1"}"/>`;
+const ring=(o,r,filled=false)=>`<circle cx="${o.x}" cy="${o.y}" r="${r}" fill="#74f2c0" fill-opacity="${filled?.23:0}" stroke="${filled?"#74f2c0":"#ecd5ff"}" stroke-dasharray="${filled?"none":"1.5 .8"}" stroke-width=".4" stroke-dasharray="${filled?"none":"1.4 1"}"/>`;
 
 $("spell-army").innerHTML=DATA.ejercitos.map(a=>`<option value="${a.slug}">${esc(a.nombre)}</option>`).join("");
 function loadSpells(slug) {
   $("spell-army").value=slug;
   $("spell-name").innerHTML=spellArmy().hechizos.map((s,i)=>`<option value="${i}">${esc(s.nombre)} · ${s.tirada}</option>`).join("");
 }
-$("spell-army").onchange=()=>{loadSpells($("spell-army").value);resetSelection("spell");renderBoard(false)};
-$("spell-name").onchange=()=>{aim=null;renderBoard(false)};
+$("spell-army").onchange=()=>{manualSpell=true;loadSpells($("spell-army").value);aim=null;renderBoard(false)};
+$("spell-name").onchange=()=>{manualSpell=true;aim=null;renderBoard(false)};
 for(const id of ["pace","sight","defender","ignore-fort"])$(id).oninput=()=>renderBoard(false);
 $("pace").onchange=()=>{$("pace").value=pace();renderBoard(false)};
 const pace=()=>Math.min(200,Math.max(1,+$("pace").value||1));
@@ -114,10 +116,11 @@ function resetSelection(next="move") {
   tracing=null;
   draft=[];tool=next;selected=null;measurePts=[];origin=aim=attacker=enemy=null;
   $("measure-readout").hidden=true;
+  $("shot-options").hidden=tool!=="shoot";
   $("spell-options").hidden=tool!=="spell";
   $("charge-options").hidden=tool!=="charge";
   if(tool==="charge")maneuverOptions();
-  $("reset-tool").hidden=tool==="move"||tool==="route";
+  $("reset-tool").hidden=tool==="move"||tool==="route"||tool==="shoot";
   $("defender").innerHTML='<option value="-1">'+tr("Automática")+'</option>';
   for(const btn of document.querySelectorAll(".tool")){
     btn.classList.toggle("active",btn.dataset.tool===tool);
@@ -125,14 +128,18 @@ function resetSelection(next="move") {
   }
 }
 function selectAttacker(p) {
-  attacker=p;enemy=null;
+  attacker=p;enemy=null;zoneDie=null;
+  for(const id of checkMoves)$(id).checked=false;
+  $("first-stand").replaceChildren(new Option(tr("Automática"),"-1"),...geometry.stands(p).map(s=>new Option(tr("Peana ") + (s.i+1),s.i)));
+  $("support-charge").replaceChildren(new Option("—",""));
   maneuverOptions();
   $("sight").value="front";
   $("ignore-fort").checked=false;
   $("defender").innerHTML='<option value="-1">'+tr("Automática")+'</option>';
 }
 for(const btn of document.querySelectorAll(".tool"))btn.onclick=()=>{
-  const manual=tool==="charge"&&btn.dataset.tool==="move"&&attacker&&board.pieces.includes(attacker)?attacker:null;
+  const sourcePiece=tool==="charge"?attacker:tool==="shoot"||tool==="spell"?origin:null;
+  const manual=btn.dataset.tool==="move"&&sourcePiece&&board.pieces.includes(sourcePiece)?sourcePiece:null;
   const p=selPiece();
   resetSelection(btn.dataset.tool);
   if(manual){
@@ -140,6 +147,7 @@ for(const btn of document.querySelectorAll(".tool"))btn.onclick=()=>{
     openPanel("piece",false);
   }
   if(tool==="spell"){
+    manualSpell=false;
     loadSpells(p?.army||rules.army(current)?.slug||"empire");
     if(p?.kind==="unit")origin=p;
   }
@@ -149,30 +157,72 @@ for(const btn of document.querySelectorAll(".tool"))btn.onclick=()=>{
 };
 $("reset-tool").onclick=()=>{resetSelection(tool);renderBoard(false)};
 function useTool(pt,p) {
+  if(tool==="shoot")return chooseShotTarget(p);
   if(tool==="brigade"){toggleDraft(p);return}
   if(accessory(p))p=null;
   if(tool==="spell"){
     if(!origin){
       origin=p?.kind==="unit"?p:pt;
+      if(!manualSpell&&origin.character&&origin.army&&origin.army!==spellArmy().slug)loadSpells(origin.army);
     }else aim=p?.shape==="route"?pt:p||pt;
   }else{
     if(!p||p.kind!=="unit"||p.character)return notify("Selecciona una unidad de tropas.");
     if(!attacker||enemy)selectAttacker(p);
     else if(p.side===attacker.side||p.side==="n"||attacker.side==="n")return notify("Elige una unidad del bando contrario.");
     else {
-      enemy=p;
+      enemy=p;zoneDie=null;
       $("defender").innerHTML='<option value="-1">'+tr("Automática")+'</option>'+geometry.stands(p).map(s=>`<option value="${s.i}">${english?"Stand":"Peana"} ${s.i+1}</option>`).join("");
     }
   }
   renderBoard(false);
 }
 const outline=(p,color)=>geometry.parts(p).map(part=>polygon(geometry.contour(part),color)).join("");
+function castReady(s){
+  if(s.forma==="Sin plantilla")return true;
+  if(!origin)return false;
+  if(["Contacto","Área","Libre"].includes(s.forma))return true;
+  if(s.forma==="Bosque")return aim?.kind==="terrain"&&aim.terrain==="Bosque";
+  return !!aim&&(s.forma!=="Rayo"||geometry.distance(origin,aim)>0);
+}
+$("spell-back").onclick=()=>{
+  if(aim)aim=null;else origin=null;
+  renderBoard(false);
+};
+$("spell-cancel").onclick=()=>document.querySelector('[data-tool="move"]').click();
+const castPoint=p=>p?(p.label?p.label+" ":"")+"("+p.x.toFixed(1)+", "+p.y.toFixed(1)+") cm":"—";
+function castRequest(){
+  return {army:spellArmy().slug,id:activeSpell().id,from:castPoint(origin),to:castPoint(aim),modifier:$("cast-mod").valueAsNumber};
+}
+let pendingCast;
+$("spell-cast").onclick=()=>{
+  if(!castReady(activeSpell()))return;
+  $("cast-mod").value=0;
+  pendingCast=castRequest();
+  $("cast-title").textContent=activeSpell().nombre+" · "+activeSpell().tirada;
+  $("cast-route").textContent=pendingCast.from+" → "+pendingCast.to;
+  $("cast-check").textContent=(origin?.kind==="unit"&&origin.tipo!=="Hechicero"?tr("Verifica que puede lanzar este hechizo.")+" ":"")+$("tool-help").textContent;
+  $("cast-dialog").showModal();
+};
+$("cast-confirm").onclick=()=>{
+  if(!$("cast-mod").reportValidity())return;
+  $("cast-dialog").close();
+  const spell=castRequest();
+  if(tool!=="spell"||!castReady(activeSpell())||spell.from!==pendingCast.from||spell.to!==pendingCast.to)return notify("La pieza ha cambiado.");
+  if(online?.active)return online.send({type:"spell",spell});
+  recordRoll(assists.cast(DATA,spell,dice(1)[0]));
+};
 function spellOverlay(help) {
   const s=activeSpell(),r=s.alcance;
   $("spell-link").href=source(spellArmy().slug)+"#"+s.id;
-  const details=[s.nombre+" ("+s.tirada+")",s.forma==="Objetivo"&&english?"Target":tr(s.forma),r?r+" cm":null,tr(s.nota),s.forma==="Bosque"?tr("10 cm desde el borde"):null,
+  const details=[s.nombre+" ("+s.tirada+")",s.forma==="Objetivo"&&english?"Target":tr(s.forma),r?(s.forma==="Área"?tr("Radio")+" ":s.forma==="Rayo"?tr("Longitud")+" ":"")+r+" cm":null,tr(s.nota),s.forma==="Bosque"?tr("10 cm desde el borde"):null,
     s.forma==="Ilusión"?tr("Más de 20 cm de los enemigos"):null].filter(Boolean);
-  $("spell-info").textContent=details.join(" · ");
+  const ready=castReady(s);
+  const step=ready?"Revisa la plantilla":!origin?"Elige al lanzador":"Señala el objetivo";
+  $("spell-info").textContent=tr(step)+" · "+details.join(" · ");
+  $("spell-back").hidden=!origin;
+  $("spell-cast").textContent=tr("Lanzar")+" · 1D6 · "+s.tirada;
+  $("spell-cast").disabled=!ready;
+  $("reset-tool").hidden=true;
   if(s.forma==="Sin plantilla"){help.textContent=tr("Este efecto no requiere medir distancias.");return ""}
   if(!origin){help.textContent=tr("Toca al lanzador o el punto de origen de la plantilla.");return ""}
   let svg=dot(origin);
@@ -194,11 +244,13 @@ function spellOverlay(help) {
     return svg;
   }
   if(s.forma==="Área"){
+    help.textContent=(english?"Affected units highlighted within ":"Unidades resaltadas en un radio de ")+r+" cm.";
     for(const p of board.pieces){
       if(p.kind==="unit"&&p!==origin&&geometry.edgeDistance(origin,p)<=r)
         svg+=outline(p,"#e2cbff");
     }
   }
+  if(s.forma==="Área"&&!aim)return svg;
   if(!aim||s.forma==="Bosque"&&(aim.kind!=="terrain"||aim.terrain!=="Bosque")){
     help.textContent=prefix+(s.forma==="Bosque"?tr("Toca el bosque objetivo."):tr("Toca un objetivo para medir desde el centro del lanzador hasta el borde más cercano."));
     return svg;
@@ -212,14 +264,16 @@ function spellOverlay(help) {
   return svg;
 }
 function reactions(){
-  return geometry.initiativeTargets(board,attacker,$("sight").value==="all",$("ignore-fort").checked);
+  return geometry.initiativeTargets(board,attacker,$("sight").value==="all",$("ignore-fort").checked,$("ignore-barrier").checked);
 }
 function currentCharge(){
   if(tool!=="charge"||!battle.eligible(attacker)||!battle.eligible(enemy)||
      attacker.side===enemy.side||!board.pieces.includes(attacker)||!board.pieces.includes(enemy))return null;
   const manual=+$("defender").value,evade=mode()==="evade";
-  const plan=evade?geometry.evadePlan(board,attacker,enemy,pace()):
-    geometry.chargePlan(board,attacker,enemy,pace(),manual);
+  const plan=evade?geometry.evadePlan(board,attacker,enemy,pace(),$("burst").checked):
+    geometry.chargePlan(board,attacker,enemy,pace(),manual,{
+      first:+$("first-stand").value,pinned:$("pinned-edge").checked,stagger:$("stagger").checked,slide:$("slide-edge").checked,blocked:$("blocked-edge").checked,die:zoneDie
+    });
   const limits=battle.paces(attacker,board.turn);
   let issue=battle.maneuverIssue(board,attacker,mode());
   if(online?.active&&attacker.side!==online.side)issue=tr("Solo puedes mover tus tropas");
@@ -234,6 +288,19 @@ function currentCharge(){
   const max=evade?limits.full:limits.charge;
   if(!issue&&(evade||limits.flying)&&pace()>max)issue=tr("Máximo ")+max+" cm";
   if(!issue&&(!$("pace").validity.valid||!$("pace").value))issue=tr("Indica un paso válido");
+  const support=board.pieces.find(p=>p.id===$("support-charge").value);
+  if(!evade&&support){
+    const end={...attacker,...plan.pose};
+    const back=geometry.dims(end)[1]/2+geometry.dims(support)[1]/2;
+    const dest={...support,...geometry.world(end,0,back),rot:end.rot};
+    const paths=geometry.travel(support,dest);
+    const length=Math.max(...paths.map(p=>p.cm));
+    const others=board.pieces.filter(p=>p!==attacker&&p!==support&&(battle.eligible(p)||p.kind==="terrain"));
+    plan.support={unit:support,dest,paths,length};
+    if(!possibleSupports().includes(support)||geometry.separation(end,dest)>1e-6||geometry.overlap(end,dest)||
+      length>battle.paces(support,board.turn).move+1e-6||geometry.routeIssue(board,dest,paths,others))
+      issue=tr("Revisa el apoyo de infantería");
+  }
   plan.reason=[issue,plan.reason].filter(Boolean).map(tr).join(" · ");
   return plan;
 }
@@ -242,6 +309,17 @@ $("charge-go").onclick=()=>{
   if(!plan||plan.reason||drag)return renderBoard(false);
   const entries=captureGroup(attacker),brigade=attacker.brigade,id=attacker.id;
   Object.assign(entries[0].before,{maneuver:attacker.maneuver,formation:attacker.formation,layout:attacker.layout});
+  for(const p of plan.through||[]){
+    let entry=entries.find(e=>e.p===p);
+    if(!entry){entry={p,before:moves.pose(p),extra:true};entries.push(entry)}
+    entry.before.status=p.status;p.status="Confundida";
+  }
+  if(plan.support){
+    const {unit,dest}=plan.support;
+    if(!entries.some(e=>e.p===unit))entries.push({p:unit,before:{...moves.pose(unit),maneuver:unit.maneuver,formation:unit.formation,layout:unit.layout},extra:true});
+    else Object.assign(entries.find(e=>e.p===unit).before,{maneuver:unit.maneuver,formation:unit.formation,layout:unit.layout});
+    Object.assign(unit,moves.pose(dest));unit.maneuver=mode();
+  }
   battle.detach(board,attacker);
   if(mode()!=="evade")regularize(attacker);
   Object.assign(attacker,plan.pose);
@@ -253,6 +331,7 @@ $("charge-go").onclick=()=>{
   renderBoard();
 };
 function chargeOverlay(help) {
+  $("charge-detail").disabled=!attacker;
   $("ignore-fort").parentElement.hidden=mode()==="order"||!attacker||!board.pieces.some(p=>
     p.side!==attacker.side&&p.fortified&&["Infantería","Artillería"].includes(p.tipo));
   if(!attacker){help.textContent=tr("Elige la maniobra y toca tu unidad. El triángulo indica el frente.");return ""}
@@ -274,7 +353,7 @@ function chargeOverlay(help) {
   $("charge-go").hidden=!!reason;
   const color=reason?"#ffbe82":"#aefaca";
   if(mode()==="evade"){
-    help.textContent=[reason||tr("Evasión posible"),cm(longest),a.brigade?tr("Se separará de la brigada"):null,
+    help.textContent=[reason||tr("Evasión posible"),result.through.length?tr("Confusión")+" · "+result.through.map(p=>pieceLabel(p)).join(", "):null,cm(longest),a.brigade?tr("Se separará de la brigada"):null,
       tr("Ajusta los cm para alejarte de ")+pieceLabel(enemy)+tr(" en línea recta.")].filter(Boolean).join(" · ");
     return svg+outline(enemy,"#ffcc7e")+line(a,result.pose,color,.45)+outline({...a,...result.pose},color);
   }
@@ -283,13 +362,21 @@ function chargeOverlay(help) {
     svg+=line(pt,geometry.world({...pt,rot:b.rot},sx*320,sy*320),"#fce5ac",.23);
   }
   svg+=polygon(geometry.corners(b),"#ffcc7e");
-  for(const path of paths)svg+=polygon(geometry.corners(path.to),color);
+  for(const path of paths)svg+=polygon(geometry.corners(path.to),color)+line(path.from,path.to,color,.14);
+  if(result.support)svg+=outline(result.support.dest,"#afcfff")+line(result.support.unit,result.support.dest,"#afcfff");
+  const shooters=result.contacts.filter(p=>(profileOf(p).unit?.ataques||p.stats?.ataques||"").includes("/"));
+  const extra=result.contacts.filter(t=>t!==enemy);
   svg+=`<g stroke-dasharray="1 .6">${line(result.a,dest,color,.45)}</g>`;
   if(los)svg+=line(los.from,los.to,"#bcf7ff",.2);
   help.textContent=[reason||tr("Carga en alcance"),`${cm(longest)} / ${pace()} cm`,
     !reason&&mode()==="order"&&!board.turn.orders.some(o=>o.units.includes(a.id))?tr("Confirma la orden en mesa"):null,
     !reason&&a.brigade?tr("Se separará de la brigada"):null,pieceLabel(a)+" → "+pieceLabel(enemy),`${english?"stand":"peana"} ${result.a.i+1} → ${b.i+1}`,
     tr(zone.name)+(zone.tie?" / "+tr(zone.tie):""),`${english?"angle":"ángulo"} ${Math.round(angle)}°`,`${english?"gap":"separación"} ${cm(gap)}`,
+    extra.length?tr("Contactos adicionales")+": "+extra.map(p=>pieceLabel(p)).join(", "):null,
+    shooters.length?tr("Revisar disparo defensivo")+": "+shooters.map(p=>pieceLabel(p)).join(", "):null,
+    zone.i%4?tr("Revisar envolvente tras los disparos"):null,
+    result.offset?tr("Desplazamiento")+" "+cm(result.offset):null,
+    result.support?tr("Apoyo de infantería")+" "+cm(result.support.length):null,
     reason?tr("Usa Mover para resolverlo a mano."):tr("Verifica la visión y el paso de las peanas.")].filter(Boolean).join(" · ");
   return svg;
 }
@@ -298,13 +385,14 @@ function overlay() {
   $("charge-go").hidden=true;
   let svg="";
   if(tool==="route")svg=tracePreview(help);
+  else if(tool==="shoot")svg=shotOverlay(help);
   else if(tool==="spell")svg=spellOverlay(help);
   else if(tool==="charge")svg=chargeOverlay(help);
   else if(tool==="move"){
     const p=selPiece();
     const info=p?.kind==="unit"?battle.paces(p,board.turn):null;
     help.textContent=info?[pieceLabel(p),p.maneuver?(p.maneuver==="evade"?tr("Ha evadido"):tr("Ha cargado")):
-      tr("Paso ordinario ")+cm(info.move),p.character?tr("Mueve al final del mando"):null].filter(Boolean).join(" · "):
+      tr("Paso ordinario ")+cm(info.move)+(p.spent!==undefined?" · "+tr("Disponible")+" "+cm(Math.max(0,info.move-p.spent)):""),p.character?tr("Mueve al final del mando"):null].filter(Boolean).join(" · "):
       p?pieceLabel(p)+tr(" · Abre Pieza para editar."):
       (zoom>1?tr("Arrastra el fondo para desplazarte. Pulsa el porcentaje para encajar."):
         board.showGrid===false?tr("Arrastra para mover. Usa Medir para ver distancias."):tr("Arrastra para mover. Cada cuadro mide 10 cm."));
@@ -351,3 +439,68 @@ function renderPieceIndex() {
   };
 }
 resetSelection();renderBoard(false);
+
+// El modo ampliado es local. Incluir el documento mantiene accesibles los diálogos.
+function screenLabel(){
+  const wide=document.body.classList.contains("wide-table");
+  const button=$("fullscreen");
+  button.title=tr(wide?"Salir de pantalla completa":"Pantalla completa");
+  button.setAttribute("aria-label",button.title);
+  button.setAttribute("aria-pressed",wide);
+  button.textContent=wide?"↙":"⛶";
+}
+function wideTable(on){
+  const wrap=$("board-wrap"),svg=$("board");
+  const x=(wrap.scrollLeft+wrap.clientWidth/2)/svg.clientWidth;
+  const y=(wrap.scrollTop+wrap.clientHeight/2)/svg.clientHeight;
+  document.body.classList.toggle("wide-table",on);
+  screenLabel();
+  layoutZoom();
+  if(Number.isFinite(x+y))wrap.scrollTo(x*svg.clientWidth-wrap.clientWidth/2,y*svg.clientHeight-wrap.clientHeight/2);
+}
+function leaveWideTable(){
+  if(document.fullscreenElement)document.exitFullscreen().catch(()=>wideTable(false));
+  wideTable(false);
+}
+$("fullscreen").onclick=async()=>{
+  if(document.body.classList.contains("wide-table"))return leaveWideTable();
+  wideTable(true);
+  try{await document.documentElement.requestFullscreen?.()}catch{/* La vista ampliada sigue disponible. */}
+};
+document.addEventListener("fullscreenchange",()=>wideTable(!!document.fullscreenElement));
+document.addEventListener("keydown",ev=>{
+  if(ev.key==="Escape"&&document.body.classList.contains("wide-table")&&!document.querySelector("dialog[open]"))leaveWideTable();
+});
+
+function possibleSupports(){
+  if(attacker?.tipo!=="Infantería")return [];
+  return battle.troops(board,attacker.side).filter(p=>p!==attacker&&p.tipo==="Infantería"&&
+    (!p.brigade||p.brigade===attacker.brigade)&&!battle.maneuverIssue(board,p,mode())&&
+    geometry.local(attacker,p).y>0&&geometry.separation(attacker,p)<1e-6&&!geometry.overlap(attacker,p));
+}
+$("charge-detail").onclick=()=>{
+  const supports=possibleSupports(),field=$("support-charge"),old=field.value;
+  field.replaceChildren(new Option(supports.length?"—":tr("Sin unidades disponibles"),""),
+    ...supports.map((p,i)=>new Option((i+1)+". "+pieceLabel(p),p.id)));
+  if(supports.some(p=>p.id===old))field.value=old;
+  field.disabled=!supports.length;
+  $("attack-settings").hidden=mode()==="evade";
+  $("burst").parentElement.hidden=mode()!=="evade";
+  $("ignore-barrier").parentElement.hidden=mode()==="order";
+  $("maneuver-dialog").showModal();
+  maneuverAdvice();
+};
+function maneuverAdvice(){
+  const plan=currentCharge();
+  $("zone-roll").hidden=!plan?.zone?.tie;
+  $("maneuver-advice").textContent=[$("tool-help").textContent,
+    plan?.paths.map(p=>(p.from.i+1)+" → "+cm(p.cm)).join(" / "),
+    zoneDie?tr("Desempate de zonas")+" · "+zoneDie:null].filter(Boolean).join(" · ");
+}
+$("maneuver-dialog").onchange=()=>{renderBoard(false);maneuverAdvice()};
+$("zone-roll").onclick=()=>{
+  if(!currentCharge()?.zone?.tie)return;
+  $("maneuver-dialog").close();
+  if(online?.active)return online.send({type:"dice",count:1,target:4,topic:"zone"});
+  recordRoll({dados:dice(1),objetivo:4,topic:"zone"});
+};

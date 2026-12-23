@@ -112,11 +112,16 @@
         <button id="pass-turn" data-icon="arrow" aria-label="Pasar turno">Pasar turno</button>
       </div>
       <div class="row right" id="moves">
+        <button id="fullscreen" title="Pantalla completa" aria-label="Pantalla completa" aria-pressed="false">⛶</button>
         <button id="capture" data-icon="camera" aria-label="Descargar captura de la pizarra" title="Descargar captura PNG"></button>
         <button id="terrain-lock" aria-label="Bloquear escenografía" aria-pressed="false" title="Bloquear escenografía"></button>
         <button id="undo" aria-label="Deshacer movimiento" title="Deshacer movimiento">↶</button>
         <button id="redo" aria-label="Rehacer movimiento" title="Rehacer movimiento">↷</button>
       </div>
+    </div>
+    <div class="row wrap" id="secret-bar" hidden>
+      <strong id="secret-status"></strong>
+      <button id="secret-ready" class="primary">Confirmar plan</button>
     </div>
     <div class="row wrap tools modes">
       <button data-tool="move" class="tool active" data-icon="move">Mover</button>
@@ -132,13 +137,37 @@
         <button id="zoom-in" aria-label="Acercar">+</button>
       </div>
     </div>
+    <div id="unit-strip" hidden>
+      <button id="profile-open" aria-label="Perfil"><strong id="strip-name"></strong><small id="strip-stats"></small></button>
+      <div class="row">
+        <button id="shoot-open" data-icon="bow">Disparar</button>
+        <button id="magic-open" data-icon="star">Magia</button>
+        <button id="order-open" data-icon="dice" hidden>Mando</button>
+      </div>
+    </div>
+    <div id="shot-options" hidden>
+      <div class="row wrap">
+        <label>Objetivo<select id="shot-target"></select></label>
+        <label>Alcance (cm)<input id="shot-range" required type="number" min="1" max="360" value="30"></label>
+        <label class="inline"><input id="shot-omni" type="checkbox">360°</label>
+        <button class="primary" id="shot-review">Disparar</button>
+        <button id="shot-again" hidden>Otro disparo</button>
+        <button id="shot-close" aria-label="Cancelar">✕</button>
+      </div>
+      <p id="shot-summary" role="status"></p>
+    </div>
     <div id="spell-options" hidden>
       <div class="row wrap">
         <label>Ejército<select id="spell-army"></select></label>
         <label>Hechizo o habilidad<select id="spell-name"></select></label>
         <a id="spell-link" target="_blank" rel="noopener">Ver regla ↗</a>
       </div>
-      <div id="spell-info"></div>
+      <div class="row wrap cast-bar">
+        <span id="spell-info"></span>
+        <button id="spell-back">Volver</button>
+        <button class="primary" id="spell-cast"></button>
+        <button id="spell-cancel" aria-label="Cancelar">✕</button>
+      </div>
     </div>
     <div id="charge-options" hidden>
       <div class="row">
@@ -147,6 +176,7 @@
           <option value="initiative">Carga por iniciativa</option>
           <option value="evade">Evasión por iniciativa</option>
         </select>
+        <button id="charge-detail">Opciones</button>
         <a id="charge-rule" href="https://warmaster.info/en/revolution/rules/movement#the-charge" target="_blank" rel="noopener">Regla ↗</a>
       </div>
       <div class="row wrap">
@@ -161,10 +191,10 @@
       <button id="setup-badge" hidden>Despliegue</button>
       <button class="primary" id="ready-unit" hidden>Lista</button>
       <button id="charge-go" class="primary" hidden>Cargar</button>
-      <button id="profile-open" hidden>Perfil</button>
-      <button id="order-open" data-icon="dice" hidden>Mando</button>
+
       <span id="measure-readout" class="badge" hidden></span>
       <div id="route-bar" class="row" hidden>
+        <button id="route-snap" aria-pressed="false" title="Ajustar a otro trazado">Ajustar</button>
         <button id="route-back" aria-label="Quitar último punto">↶</button>
         <button id="route-save" class="primary">Terminar</button>
         <button id="route-cancel" aria-label="Cancelar trazado">✕</button>
@@ -175,6 +205,7 @@
       <div class="row wrap">
         <strong id="brigade-title" aria-live="polite"></strong>
         <button id="form-brigade" class="primary">Agrupar</button>
+        <button id="ranks-open">Formación</button>
         <button id="line-up">En línea</button>
         <button id="group-order" class="primary" data-icon="dice">Dar orden</button>
         <button id="detach">Separar unidad</button>
@@ -245,6 +276,7 @@
     <button id="setup-open" data-icon="flag">Guía de despliegue</button>
     <label class="inline"><input id="lock-check" type="checkbox"> Bloquear escenografía</label>
     <h3>Añadir piezas</h3>
+    <div id="reserve-list" hidden></div>
     <div class="row wrap tools">
       <button id="add-unit">＋ Unidad</button>
       <select aria-label="Tipo para añadir" id="new-terrain"></select>
@@ -269,6 +301,10 @@
     <div id="piece-panel" hidden>
     <h2>Pieza seleccionada</h2><p id="piece-coords" class="hint"></p>
     <section class="stat-card" id="unit-profile" hidden></section>
+    <div id="piece-actions" class="row wrap" hidden>
+      <button id="piece-shot" data-icon="bow">Disparar</button>
+      <button id="piece-cast" data-icon="star">Magia</button>
+    </div>
     <details id="manual-profile" hidden>
       <summary>Completar perfil manual</summary>
       <div class="row">
@@ -304,6 +340,7 @@
       </label>
     </div>
     <div id="unit-record" hidden>
+      <button id="reserve-unit">Dejar en reserva</button>
       <label class="inline"><input id="fortified" type="checkbox"> En posición fortificada</label>
       <button id="reform-open" data-icon="brigade">Reformar por peanas</button>
       <div class="row wrap">
@@ -373,6 +410,43 @@
   </div>
   <div class="card" id="panel-dice" hidden>
     <h2 data-icon="dice">Dados</h2>
+    <details id="event-helper">
+      <summary>Regreso, pifia y salida de mesa</summary>
+      <label>Unidad<select id="event-unit"></select></label>
+      <label>Maniobra<select id="event-kind">
+        <option value="home">Regreso de voladores</option>
+        <option value="blunder">Pifia de héroe o hechicero</option>
+        <option value="exit">Salida de mesa</option>
+      </select></label>
+      <p id="event-advice" class="hint"></p>
+      <button id="event-roll">Tirar 1D6</button>
+    </details>
+    <details id="combat-helper">
+      <summary>Combate asistido</summary>
+      <label>Atacante<select id="fight-unit"></select></label>
+      <label>Defensor<select id="fight-target"></select></label>
+      <div class="row wrap">
+        <label>Peanas que atacan<input id="fight-count" type="number" min="1" max="4" value="1"></label>
+        <label>Ataques por peana<input id="fight-attacks" type="number" min="0" max="20" value="3"></label>
+        <label>Ajuste por peana<input id="fight-bonus" type="number" min="-12" max="12" value="0"></label>
+        <label>Impactar con ≥<input id="fight-threshold" type="number" min="2" max="6" value="4"></label>
+      </div>
+      <button id="fight-roll" class="primary">Tirar ataques</button>
+      <div class="row wrap">
+        <label>Impactos<input id="fight-hits" type="number" min="0" max="100" value="0"></label>
+        <label>Armadura<select id="fight-save"><option value="0">—</option><option value="2">2+</option><option value="3">3+</option><option value="4">4+</option><option value="5">5+</option><option value="6">6+</option></select></label>
+        <button id="save-roll">Tirar armadura</button>
+        <label>Salvados<input id="fight-stopped" type="number" min="0" max="100" value="0"></label>
+        <label>Impactos por peana<input id="fight-health" type="number" min="1" max="99" value="3"></label>
+      </div>
+      <p class="hint" id="fight-loss"></p>
+      <div class="row wrap">
+        <label>Diferencia con apoyos<input id="fight-diff" type="number" value="0" min="0" max="999"></label>
+        <label>Unidades derrotadas<input id="fight-losers" type="number" min="1" max="100" value="1"></label>
+      </div>
+      <p id="fight-retreat"></p>
+      <p class="hint">Revisa modificadores y contactos. Aplica las bajas en Pieza y mueve la retirada a mano.</p>
+    </details>
     <div class="row wrap">
       <label>Dados <input id="dice-count" type="number" value="6" min="1" max="100"></label>
       <label>Éxito con ≥ <input id="dice-target" type="number" value="4" min="2" max="6"></label>
@@ -526,6 +600,7 @@
     <p id="setup-area" class="hint"></p>
     <div id="setup-scouts" hidden>
       <p>Asigna los puntos de las piezas comprometidas según la <a href="https://warmaster.info/en/revolution/rules/battlefields#scouting" target="_blank" rel="noopener">tabla de exploración ↗</a>. Las elecciones de ambos jugadores se hacen aquí de común acuerdo.</p>
+      <button id="scout-suggest">Sugerir puntos por perfil</button>
       <div id="scout-roster"></div>
       <strong id="scout-totals"></strong>
     </div>
@@ -565,6 +640,8 @@
     <label>Servidor de salas<input id="room-url" placeholder="wss://tu-servidor/rooms" spellcheck="false"></label>
     <div id="room-host">
       <label>Tu bando<select id="room-side"><option value="a">Azul</option><option value="b">Rojo</option></select></label>
+      <label class="inline"><input id="room-secret" type="checkbox"> Despliegue secreto</label>
+      <p class="hint" id="secret-description" hidden>Se usarán solo el terreno y tus tropas. Despliega tu lista y confirma tu plan. Las tropas se revelan al confirmar ambos jugadores.</p>
       <label class="inline"><input id="room-empty" type="checkbox"> Crear con mesa vacía</label>
       <p>Se comparte una copia de la partida con el servidor elegido, incluidos dados y notas. Tus listas privadas permanecen en el dispositivo.</p>
     </div>
@@ -654,6 +731,54 @@
     <button id="finish-roll">Omitir animación</button>
   </div>
 </div>
+<dialog id="shot-dialog">
+  <div class="heading"><h2>Disparo</h2><button data-close aria-label="Cerrar">✕</button></div>
+  <h3 id="shot-names"></h3>
+  <p id="shot-stands" class="hint"></p>
+  <p id="shot-advice" class="warn"></p>
+  <div class="row wrap">
+    <label>Dados<input id="shot-dice" type="number" min="1" max="100" required></label>
+    <label>Impactar con ≥<input id="shot-hit" type="number" min="2" max="6" required value="4"></label>
+    <label>Armadura<select id="shot-armour"><option value="0">—</option><option value="2">2+</option><option value="3">3+</option><option value="4">4+</option><option value="5">5+</option><option value="6">6+</option></select></label>
+  </div>
+  <p class="hint">Ajusta los dados y la cobertura si hay reglas especiales. Las bajas y el retroceso se aplican a mano.</p>
+  <button class="primary" id="shot-fire">Tirar</button>
+</dialog>
+<dialog id="maneuver-dialog">
+  <div class="heading"><h2>Maniobra</h2><button data-close aria-label="Cerrar">✕</button></div>
+  <div id="attack-settings">
+    <label>Primera peana atacante<select id="first-stand"></select></label>
+    <label class="inline"><input id="slide-edge" type="checkbox">Buscar contacto desplazado de al menos 1 cm</label>
+    <label class="inline"><input id="blocked-edge" type="checkbox">Confirmo que los bordes más próximos están bloqueados</label>
+    <label class="inline"><input id="pinned-edge" type="checkbox">Objetivo fijado, admitir contacto por la esquina</label>
+    <label class="inline"><input id="stagger" type="checkbox">Probar filas escalonadas si falta espacio</label>
+    <label>Apoyo de infantería<select id="support-charge"></select></label>
+    <button id="zone-roll" hidden>Desempatar zonas · 1D6</button>
+  </div>
+  <label class="inline"><input id="ignore-barrier" type="checkbox">Ignorar barreras que ningún bando puede rodear en un movimiento</label>
+  <label class="inline"><input id="burst" type="checkbox">Atravesar aliados y marcar confusión</label>
+  <p id="maneuver-advice" class="hint"></p>
+  <button class="primary" data-close>Volver a la pizarra</button>
+</dialog>
+<dialog id="ranks-dialog">
+  <div class="heading"><h2>Formación de brigada</h2><button data-close aria-label="Cerrar">✕</button></div>
+  <div class="row wrap">
+    <label>Formación<select id="ranks-kind"><option value="4">Línea</option><option value="2">Filas</option><option value="1">Columna</option></select></label>
+    <label>Primera unidad<select id="ranks-first"></select></label>
+    <label>Fijar posición y frente<select id="ranks-anchor"></select></label>
+  </div>
+  <label class="inline"><input id="ranks-fit" type="checkbox">Ajustar al borde si hace falta</label>
+  <svg id="ranks-map" role="img" aria-label="Posiciones anteriores y nuevas a escala"></svg>
+  <p id="ranks-paths"></p><p id="ranks-warning" class="warn" role="status"></p>
+  <div class="row"><button id="ranks-apply" class="primary">Aplicar formación</button><button data-close>Cancelar</button></div>
+</dialog>
+<dialog id="cast-dialog">
+  <div class="heading"><h2 id="cast-title"></h2><button data-close aria-label="Cerrar">✕</button></div>
+  <p id="cast-route"></p><p id="cast-check" class="hint"></p>
+  <label>Ajuste manual<input id="cast-mod" required type="number" min="-12" max="12" value="0" step="1"></label>
+  <p class="hint">Un 1 natural falla y un 6 natural tiene éxito. Resuelve la dispersión y el efecto por separado.</p>
+  <button id="cast-confirm" class="primary">Tirar</button>
+</dialog>
 <div id="toast" role="status" hidden></div>
 <script src="js/data.js"></script>
 <script src="js/rules.js"></script>
@@ -662,6 +787,7 @@
 <script src="js/miniatures.js"></script>
 <script src="js/deployment.js"></script>
 <script src="js/battle.js"></script>
+<script src="js/assist.js"></script>
 <script src="js/archive.js"></script>
 <script src="js/actions.js"></script>
 <script src="js/i18n.js"></script>
@@ -676,6 +802,7 @@
 <script src="js/session.js"></script>
 <script src="js/report.js"></script>
 <script src="js/scenarios.js"></script>
+<script src="js/shooting.js"></script>
 <script src="js/tools.js"></script>
 <script src="js/scenes.js"></script>
 <script src="js/online.js"></script>

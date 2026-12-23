@@ -47,6 +47,7 @@ const geometry = (()=>{
     return p.formation==="column"?[w,h*n]:[w*n,h];
   }
   function stands(p) {
+    if(p.character)return [{x:p.x,y:p.y,rot:p.rot,w:2.5,h:2.5,i:0}];
     const n=number(p),w=p.front||4,h=8/w;
     if(custom(p)){
       const {xs,ys,left,top,cols,rows}=grid(p.layout);
@@ -141,6 +142,23 @@ const geometry = (()=>{
       ...world(center,p.x-center.x,p.y-center.y),rot:(p.rot+delta)%360
     })));
   }
+  // Distribución por filas con el frente de cada fila alineado. El ancla
+  // conserva su centro, salvo si el jugador pide ajustar al borde.
+  function ranks(units,anchor,columns){
+    let top=0;
+    const offsets=[];
+    for(let i=0;i<units.length;i+=columns){
+      const row=units.slice(i,i+columns).map(dims);
+      let left=-row.reduce((sum,[w])=>sum+w,0)/2;
+      for(const [w,h] of row){
+        offsets.push({x:left+w/2,y:top+h/2});
+        left+=w;
+      }
+      top+=Math.max(...row.map(([,h])=>h));
+    }
+    const pin=offsets[units.indexOf(anchor)];
+    return units.map((p,i)=>({...p,...world(anchor,offsets[i].x-pin.x,offsets[i].y-pin.y),rot:anchor.rot}));
+  }
   function lineUp(board,units) {
     const anchor=units[0];
     const widths=units.map(p=>dims(p)[0]);
@@ -230,6 +248,18 @@ const geometry = (()=>{
     if(A.some((pt,i)=>crosses(pt,A[(i+1)%4],b)))return 0;
     return Math.min(...A.map(pt=>pointDistance(pt,B)),...B.map(pt=>pointDistance(pt,A)));
   }
+  // Las zonas densas permiten ver hasta 2 cm dentro de su contorno.
+  function blocksSight(from,to,p){
+    if(!["Bosque","Casa","Granja","Edificio"].includes(p.terrain))return crosses(from,to,p,p.kind==="unit"?epsilon:-epsilon);
+    const inside=v=>edgeDistance(v,p)<epsilon;
+    const start=inside(from),end=inside(to);
+    if(start&&end)return distance(from,to)>2+epsilon;
+    if(start||end){
+      const a=start?from:to,b=start?to:from,len=distance(a,b);
+      return len>2+epsilon&&inside(mix(a,b,(2+epsilon)/len));
+    }
+    return crosses(from,to,p);
+  }
   function sight(a,b,omni,obstacles) {
     const A=corners(a),B=corners(b);
     const origins=omni?A:[A[0],A[1]];
@@ -242,13 +272,13 @@ const geometry = (()=>{
           if(!omni && local(a,to).y>-a.h/2+epsilon)continue;
           if(crosses(from,to,a))continue;
           // Una visual tangente a otra unidad se deja para revisión manual.
-          if(!obstacles.some(o=>crosses(from,to,o,o.kind==="unit"?epsilon:-epsilon)))return {from,to};
+          if(!obstacles.some(o=>blocksSight(from,to,o)))return {from,to};
         }
       }
     }
     return null;
   }
-  function charge(attacker,enemy,pieces,omni=false,manual=-1) {
+  function charge(attacker,enemy,pieces,omni=false,manual=-1,opt={}) {
     const A=stands(attacker),B=stands(enemy);
     const others=pieces.filter(p=>p!==attacker&&p!==enemy&&p.kind==="unit"&&!p.character);
     const cover=pieces.filter(p=>p.kind==="terrain"&&["Bosque","Edificio","Colina","Casa","Granja"].includes(p.terrain));
@@ -259,6 +289,10 @@ const geometry = (()=>{
     candidates.sort((a,b)=>Number(b.visible)-Number(a.visible)||a.gap-b.gap||distance(a.b,attacker)-distance(b.b,attacker));
     const {b,choices,gap,visible}=candidates.find(c=>c.b.i===manual)||candidates[0];
     const zone=sector(attacker,b);
+    if(zone.tie&&opt.die>=1&&opt.die<=6){
+      if(opt.die>3){zone.name=zone.tie;zone.i=zones.indexOf(zone.name)}
+      zone.tie=null;
+    }
     const edge={...b,rot:b.rot+zone.i*90};
     const depth=zone.i%2?b.w:b.h;
     const dest={...world(edge,0,-(depth+A[0].h)/2),rot:edge.rot+180,w:A[0].w,h:A[0].h};
@@ -267,12 +301,13 @@ const geometry = (()=>{
       const travel=Math.max(...corners(a).map((pt,i)=>distance(pt,finish[i])));
       return {a,line,travel};
     }).sort((a,b)=>Number(!!b.line)-Number(!!a.line)||a.travel-b.travel);
-    const best=moves[0];
+    const best=moves.find(m=>m.a.i===opt.first)||moves[0];
     const delta=local(best.a,b);
     const angle=Math.atan2(delta.x,-delta.y)*180/Math.PI;
     const blocked=others.some(p=>crosses(best.a,dest,p)||separation(dest,p)<epsilon);
     const terrain=pieces.some(p=>p.kind==="terrain"&&!["Río","Muro","Carretera","Puente"].includes(p.terrain)&&crosses(best.a,b,p));
-    return {b,gap,visible,zone,dest,angle,blocked,terrain,nearest:candidates[0].gap,...best};
+    return {b,gap,visible:visible&&!!best.line,zone,dest,angle,blocked,terrain:terrain&&!best.line,
+      nearest:candidates[0].gap,nearestZone:sector(attacker,candidates[0].b).i,...best};
   }
   // Proyecciones del área barrida en una traslación. En giros se estima con
   // las dos orientaciones y el eje perpendicular al desplazamiento.
@@ -294,7 +329,8 @@ const geometry = (()=>{
   function routeIssue(board,end,paths,others,flying=false){
     if(!fits(end,board,true))return "La formación saldría de la mesa";
     for(const p of others){
-      if(p.kind==="terrain"&&!p.impassable&&["Carretera","Puente"].includes(p.terrain))continue;
+      if(p.kind==="terrain"&&!p.impassable&&(["Carretera","Puente","Colina","Trigal","Casa","Granja","Edificio"].includes(p.terrain)||
+        end.tipo==="Infantería"&&["Bosque","Huerto"].includes(p.terrain)))continue;
       if(flying&&p.kind==="terrain"&&!p.impassable&&p.terrain!=="Bosque")continue;
       if(overlap(end,p)||!flying&&paths.some(path=>sweeps(path,p)))
         return p.kind==="terrain"?"Revisa el terreno en la trayectoria":"Otra unidad interfiere con la formación";
@@ -314,16 +350,16 @@ const geometry = (()=>{
     }
     return total;
   }
-  function chargePlan(board,attacker,enemy,pace,manual=-1){
+  function chargePlan(board,attacker,enemy,pace,manual=-1,opt={}){
     // Para cargar hace falta visión frontal incluso si la unidad ve en 360°.
-    const result=charge(attacker,enemy,board.pieces,false,manual);
+    const result=charge(attacker,enemy,board.pieces,false,manual,opt);
     const {a,dest,zone,visible,gap,terrain}=result;
     const others=obstacles(board,attacker,enemy);
     const flying=attacker.pace===100;
     let reason="";
     if(gap>pace+epsilon)reason="Fuera de alcance";
     else if(!visible)reason=terrain?"Revisa la visión y el terreno":"Sin visión frontal detectada";
-    else if(gap>result.nearest+epsilon)reason="Elige la peana visible más cercana";
+    else if(gap>result.nearest+epsilon&&!(opt.blocked&&zone.i===result.nearestZone))reason="Elige la peana visible más cercana";
     else if(zone.tie)reason="Empate de zonas · decide con 1D6";
     else if(separation(attacker,enemy)<epsilon)reason="Las unidades ya están en contacto";
     else if(terrain)reason="Revisa el terreno en la visual";
@@ -331,8 +367,28 @@ const geometry = (()=>{
     // Repartir el resto en el mismo orden lateral para evitar cruces.
     const start=stands(attacker);
     const rest=start.filter(p=>p.i!==a.i).sort((p,q)=>local(dest,p).x-local(dest,q).x);
-    const options=start.map((_,slot)=>{
-      const pose={...world(dest,((start.length-1)/2-slot)*dest.w,0),rot:dest.rot%360,formation:"line"};
+    const offsets=[0];
+    if(opt.slide){
+      const length=zone.i%2?result.b.h:result.b.w;
+      // Buscar el menor desplazamiento en pasos de 1 mm, conservando al menos 1 cm.
+      for(let i=1;i<=10*((dest.w+length)/2-1);i++)offsets.push(i/10,-i/10);
+    }
+    if(opt.pinned){
+      const corner=(dest.w+(zone.i%2?result.b.h:result.b.w))/2;
+      offsets.push(corner,-corner);
+    }
+    const rows=[{formation:"line"}];
+    if(opt.stagger&&start.length>=2){
+      const n=start.length;
+      for(let width=1;width<n;width++){
+        const cells=start.map((_,i)=>i%width+4*Math.floor(i/width));
+        rows.push({formation:"custom",layout:cells});
+        if(n%width)rows.push({formation:"custom",layout:cells.map(i=>i+width-1-2*(i%4))});
+      }
+    }
+    const options=offsets.flatMap(offset=>rows.flatMap(row=>start.map((_,slot)=>{
+      const relative=stands({...attacker,...row,x:0,y:0,rot:0})[slot];
+      const pose={...world(dest,offset-relative.x,-relative.y),rot:dest.rot%360,...row};
       const end={...attacker,...pose};
       const order=[...rest];order.splice(slot,0,a);
       const paths=stands(end).map((to,i)=>{
@@ -342,18 +398,22 @@ const geometry = (()=>{
       const longest=Math.max(...paths.map(p=>p.cm));
       const issue=reason||(longest>pace+epsilon?"Formación fuera de alcance":
         overlap(end,enemy)?"Revisa el espacio de contacto":routeIssue(board,end,paths,others,flying));
-      const target=frontage(end,enemy);
-      const extra=others.reduce((sum,p)=>sum+(p.kind==="unit"&&p.side===enemy.side?frontage(end,p):0),0);
-      return {pose,paths,longest,reason:issue,target,extra};
-    });
-    options.sort((a,b)=>Number(!!a.reason)-Number(!!b.reason)||b.target-a.target||b.extra-a.extra||a.longest-b.longest);
-    return {...result,...options[0]};
+      const contact=p=>stands(end).reduce((sum,s)=>sum+frontage({...s,kind:"terrain",shape:"rect"},p),0);
+      const target=contact(enemy);
+      const extra=others.reduce((sum,p)=>sum+(p.kind==="unit"&&p.side===enemy.side?contact(p):0),0);
+      return {pose,paths,longest,reason:issue,target,extra,offset};
+    })));
+    options.sort((a,b)=>Number(!!a.reason)-Number(!!b.reason)||Math.abs(a.offset)-Math.abs(b.offset)||b.target-a.target||b.extra-a.extra||Number(a.pose.formation==="custom")-Number(b.pose.formation==="custom")||a.longest-b.longest);
+    const chosen=options[0],end={...attacker,...chosen.pose};
+    const contacts=board.pieces.filter(t=>t.kind==="unit"&&!t.character&&t.side===enemy.side&&separation(end,t)<epsilon);
+    return {...result,...chosen,contacts,dest:{...dest,...world(dest,chosen.offset,0)}};
   }
-  function initiativeTargets(board,unit,omni=false,ignoreFortified=false){
+  function initiativeTargets(board,unit,omni=false,ignoreFortified=false,barrier=false){
     let closest=Infinity,targets=[];
     for(const p of board.pieces){
       if(p.kind!=="unit"||p.character||p.side==="n"||p.side===unit.side)continue;
       if(ignoreFortified&&p.fortified&&["Infantería","Artillería"].includes(p.tipo))continue;
+      if(barrier&&unit.pace!==100&&p.pace!==100&&board.pieces.some(t=>t.kind==="terrain"&&t.impassable&&crosses(unit,p,t)))continue;
       const gap=separation(unit,p);
       if(gap>20+epsilon||gap>closest+epsilon||!charge(unit,p,board.pieces,omni).visible)continue;
       if(gap<closest-epsilon)targets=[];
@@ -378,19 +438,22 @@ const geometry = (()=>{
     for(const a of stands(unit))for(const b of stands(enemy)){project(a,b,1);project(b,a,-1)}
     return vector;
   }
-  function evadePlan(board,unit,enemy,cm){
+  function evadePlan(board,unit,enemy,cm,burst=false){
     const v=away(unit,enemy);
     const pose={x:unit.x+v.x*cm,y:unit.y+v.y*cm,rot:unit.rot};
     const end={...unit,...pose},paths=travel(unit,end);
     const others=obstacles(board,unit,enemy);
-    let reason=routeIssue(board,end,paths,others);
+    const through=burst?others.filter(p=>p.kind==="unit"&&p.side===unit.side&&p.status!=="En combate"&&
+      !board.pieces.some(q=>q.kind==="unit"&&!q.character&&q.side===enemy.side&&separation(q,p)<epsilon)&&
+      !overlap(end,p)&&paths.some(path=>sweeps(path,p))):[];
+    let reason=routeIssue(board,end,paths,others.filter(p=>!through.includes(p)));
     const troops=[enemy,...others].filter(p=>p.kind==="unit");
     if(!reason&&troops.some(p=>separation(end,p)<5-epsilon&&
       (p.side===enemy.side||p.status==="En combate"||troops.some(q=>q.side===enemy.side&&separation(p,q)<epsilon))))
       reason="La evasión debe acabar a 5 cm o más del enemigo y de los combates";
-    return {pose,paths,reason,longest:cm};
+    return {pose,paths,reason,longest:cm,through};
   }
-  return {trace,fits,fitGroup,rotateGroup,lineUp,resize,dims,world,local,stands,corners,contour,constrain,pointDistance,distance,sector,separation,overlap,crosses,charge,chargePlan,initiativeTargets,evadePlan,sweeps,
+  return {sight,routeIssue,blocksSight,ranks,trace,fits,fitGroup,rotateGroup,lineUp,resize,dims,world,local,stands,corners,contour,constrain,pointDistance,distance,sector,separation,overlap,crosses,charge,chargePlan,initiativeTargets,evadePlan,sweeps,
     validLayout,parts,edgeDistance,travel,baseFormat};
 })();
 if(typeof module!=="undefined")module.exports=geometry;

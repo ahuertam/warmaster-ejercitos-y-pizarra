@@ -139,3 +139,44 @@ function renderSetup(){
   const starter=g.mode==="scouts"?deployment.other(g.first):g.turnRoll?deployment.scores(g,g.turnRoll).winner:null;
   for(const s of battle.sides)$("setup-start-"+s).classList.toggle("primary",starter===s);
 }
+
+$("scout-suggest").onclick=()=>{
+  for(const field of $("scout-roster").querySelectorAll("select")){
+    const p=board.pieces.find(t=>t.id===field.dataset.unit);
+    if(!p)continue;
+    const {unit,army}=profileOf(p);
+    field.value=assists.scouting(p,unit,army);
+  }
+  scoutTotals();
+};
+$("reserve-unit").onclick=()=>{
+  const p=selPiece();
+  if(!scoringUnit(p))return;
+  moves.forget([p]);
+  battle.detach(board,p);
+  (board.reserves??=[]).push(p);
+  board.pieces=board.pieces.filter(q=>q!==p);
+  resetSelection();openPanel("table");renderBoard();
+};
+function renderReserves(){
+  const list=$("reserve-list"),units=board.reserves||[];
+  list.hidden=!units.length;
+  list.replaceChildren();
+  if(!units.length)return;
+  const title=document.createElement("h3");
+  title.textContent=tr("Reservas");
+  list.append(title);
+  for(const p of units){
+    const button=document.createElement("button");
+    button.textContent=tr("Desplegar")+" · "+sideName(p.side)+" · "+pieceLabel(p);
+    button.disabled=online?.active&&online.side!==p.side;
+    button.onclick=()=>{
+      if(board.pieces.length>=1000)return notify("La mesa admite hasta 1000 piezas.");
+      board.reserves=units.filter(q=>q!==p);
+      geometry.constrain(p,board);
+      board.pieces.push(p);
+      resetSelection();selected=p.id;openPanel("piece",false);renderBoard();centerPiece(p);
+    };
+    list.append(button);
+  }
+}

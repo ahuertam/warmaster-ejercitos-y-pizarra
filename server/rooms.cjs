@@ -6,7 +6,12 @@ const crypto=require("node:crypto");
 const {WebSocketServer}=require("ws");
 const {clean,play}=require("./game.cjs");
 const token=()=>crypto.randomBytes(24).toString("base64url");
-const send=(s,data)=>{if(s?.readyState===1)s.send(JSON.stringify(data))};
+const {codes}=require("../js/assist");
+function send(s,data){
+  if(s?.readyState!==1)return;
+  const code=codes.get(data.message||data.reason);
+  s.send(JSON.stringify(code?{...data,code}:data));
+}
 function serve(req,res){
   const file=req.url.split("?")[0].slice(1)||"index.html";
   const mime={html:"text/html",js:"text/javascript",css:"text/css",webmanifest:"application/manifest+json",svg:"image/svg+xml",jpg:"image/jpeg",png:"image/png",mp3:"audio/mpeg"};
@@ -51,9 +56,19 @@ function createServer({origins=[],dir=null,now=Date.now,maxRooms=100}={}){
   function status(r){
     broadcast(r,{kind:"status",online:Object.keys(r.seats),names:r.data.names});
   }
+  // Antes de la revelación la mesa pública solo contiene terreno.
+  // El plan privado se reconstruye únicamente para el dueño de la plaza.
+  function privateView(data,side){
+    const plan=data.plans[side];
+    return {...data.board,pieces:[...data.board.pieces,...plan.units],reserves:plan.reserves};
+  }
   function state(r,s,extra={}){
     const {board,rev,last}=r.data;
-    send(s,{kind:"state",board,rev,last,...extra});
+    const plans=r.data.plans;
+    if(!plans)return send(s,{kind:"state",board,rev,last,action:r.data.action,...extra});
+    const own=plans[s.side];
+    send(s,{kind:"state",board:privateView(r.data,s.side),rev,last,...extra,
+      secret:{version:own.version,ready:own.ready,peer:plans[s.side==="a"?"b":"a"].ready}});
   }
   function seat(r,s,side){
     const old=r.seats[side];
@@ -84,11 +99,21 @@ function createServer({origins=[],dir=null,now=Date.now,maxRooms=100}={}){
   }
   function enter(s,d){
     const alias=String(d.name||"").trim().slice(0,32)||"Jugador";
-    if(d.type==="create"){
+    if(d.type==="create"||d.type==="createPrivate"){
       if(rooms.size>=maxRooms)return reject(s,"Servidor lleno");
       const side=d.side==="b"?"b":"a";
       const r=load({id:token(),host:side,keys:{[side]:token()},names:{[side]:alias},invite:token(),expires:now()+900000,
         board:clean(d.board),updated:now(),rev:0,barrier:0,changed:{},seen:[],last:"Mesa creada"});
+      if(d.type==="createPrivate"){
+        const b=r.data.board;
+        const plan=()=>({units:[],reserves:[],version:0,ready:false});
+        r.data.plans={a:plan(),b:plan()};
+        r.data.plans[side].units=b.pieces.filter(p=>p.kind==="unit"&&p.side===side);
+        r.data.plans[side].reserves=(b.reserves||[]).filter(p=>p.side===side);
+        r.data.board=clean({w:b.w,h:b.h,nombre:b.nombre,landscape:b.landscape,groundColor:b.groundColor,
+          sceneRef:b.sceneRef,sceneName:b.sceneName,sceneNotes:b.sceneNotes,terrainLocked:b.terrainLocked,showGrid:b.showGrid,
+          pieces:b.pieces.filter(p=>p.kind==="terrain"),fallen:[],rolls:[],turn:require("../js/battle").firstTurn()});
+      }
       save(r);seat(r,s,side);return;
     }
     const r=rooms.get(d.room);
@@ -108,16 +133,43 @@ function createServer({origins=[],dir=null,now=Date.now,maxRooms=100}={}){
     const prev=r.data;
     if(Buffer.byteLength(JSON.stringify(result.board))>1999900)throw new Error("Mesa demasiado grande");
     const rev=prev.rev+1;
-    const labels={move:"movimiento",patch:"edición",dice:"dados",order:"mando",phase:"fase",pass:"paso de turno",replace:"mesa",setup:"despliegue"};
+    const labels={move:"movimiento",patch:"edición",dice:"dados",spell:"hechizo",order:"mando",phase:"fase",pass:"paso de turno",replace:"mesa",setup:"despliegue"};
     const next={...prev,rev,updated:now(),board:result.board,last:prev.names[s.side]+" · "+labels[d.type],
       seen:[...prev.seen,d.op].slice(-256),changed:{...prev.changed}};
+    next.action={player:prev.names[s.side],verb:labels[d.type]};
+    if(result.reveal){delete next.action;delete next.plans;next.last="Despliegue revelado"}
     if(d.type==="move"){
       const p=next.board.pieces.find(p=>p.id===d.id);
       for(const q of next.board.pieces)if(p===q||p.brigade&&p.brigade===q.brigade)next.changed[q.id]=rev;
     }else{next.barrier=rev;next.changed={}}
     r.data=next;
     try{save(r)}catch{r.data=prev;throw new Error("Fallo al guardar la sala")}
-    for(const peer of all(r))state(r,peer,{op:d.op,actor:s.side,roll:["dice","order"].includes(d.type)});
+    for(const peer of all(r))state(r,peer,{op:d.op,actor:s.side,roll:["dice","order","spell"].includes(d.type)});
+  }
+  function updatePlan(r,s,d,peer){
+    const m=r.data,side=s.side,other=side==="a"?"b":"a",old=m.plans[side];
+    if(d.type!=="plan"||d.rev!==m.rev||d.version!==old.version||typeof d.ready!=="boolean")throw new Error("Plan no válido");
+    const plan={...old,ready:d.ready,version:old.version+1};
+    if(old.ready){
+      if(d.ready)throw new Error("Plan no válido");
+    }else{
+      if(!Array.isArray(d.units)||!Array.isArray(d.reserves)||
+        ![...d.units,...d.reserves].every(p=>p.kind==="unit"&&p.side===side)||
+        d.ready&&!d.units.length)throw new Error("Plan no válido");
+      const b=clean({...m.board,pieces:[...m.board.pieces,...d.units],reserves:d.reserves});
+      plan.units=b.pieces.filter(p=>p.kind==="unit");plan.reserves=b.reserves||[];
+      if(Buffer.byteLength(JSON.stringify(b))>1999900)throw new Error("Mesa demasiado grande");
+    }
+    const next={...m,updated:now(),plans:{...m.plans,[side]:plan},seen:[...m.seen,d.op].slice(-256)};
+    if(plan.ready&&next.plans[other].ready){
+      const {a,b}=next.plans;
+      const board=clean({...m.board,pieces:[...m.board.pieces,...a.units,...b.units],reserves:[...a.reserves,...b.reserves]});
+      return commit(r,s,d,{board,reveal:true});
+    }
+    r.data=next;
+    try{save(r)}catch{r.data=m;throw new Error("Fallo al guardar la sala")}
+    state(r,s,{op:d.op});
+    if(plan.ready!==old.ready)send(peer,{kind:"prepared",ready:plan.ready});
   }
   function processMessage(s,d){
     if(!s.room){if(!s.wait)enter(s,d);return}
@@ -128,6 +180,10 @@ function createServer({origins=[],dir=null,now=Date.now,maxRooms=100}={}){
     if(d.type==="remove"&&host&&Object.keys(m.keys).length===2){
       if(r.proposal)cancel(r);
       const side=s.side==="a"?"b":"a";
+      if(m.plans){
+        m.plans[side]={units:[],reserves:[],ready:false,version:0};
+        send(s,{kind:"prepared",ready:false});
+      }
       delete m.keys[side];delete m.names[side];
       if(peer){
         delete r.seats[side];
@@ -146,6 +202,12 @@ function createServer({origins=[],dir=null,now=Date.now,maxRooms=100}={}){
       const side=s.side==="a"?"b":"a";
       guest.wait=null;m.invite=null;m.names[side]=guest.alias;m.keys[side]=token();save(r);
       seat(r,guest,side);send(s,{kind:"invite",invite:null});return;
+    }
+    if(m.plans){
+      if(["release","drag","signal"].includes(d.type))return;
+      if(typeof d.op!=="string"||!/^[a-zA-Z0-9_-]{8,80}$/.test(d.op))throw new Error("Operación inválida");
+      if(m.seen.includes(d.op))return state(r,s,{op:d.op});
+      return updatePlan(r,s,d,peer);
     }
     if(d.type==="decide"){
       const p=r.proposal;

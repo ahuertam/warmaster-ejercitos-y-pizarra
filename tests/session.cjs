@@ -39,7 +39,7 @@ module.exports=async function testSession(browser,url){
   const audio=async name=>page.waitForFunction(name=>{
     const a=document.getElementById("music");
     return a.currentSrc.endsWith(name+".mp3")&&!a.paused&&a.currentTime>0;
-  },name);
+  },name,{timeout:20000});
   await audio("fortis");await page.selectOption("#music-track","fortis-v2");await audio("fortis-v2");
   await click("#music-toggle");assert.ok(await page.locator("#music").evaluate(m=>m.paused));
   await click("#dice-roll");await page.waitForFunction(()=>diceContext?.state==="running");

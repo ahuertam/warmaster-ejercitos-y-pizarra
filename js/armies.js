@@ -330,6 +330,7 @@ function deploy(side) {
   if((board.turn.passed||board.turn.orders.length||board.fallen.length)&&
     !confirm(tr("Al desplegar se reiniciarán los turnos y las bajas del bando elegido. ¿Continuar?")))return;
   board.fallen=board.fallen.filter(p=>p.side!==side);
+  if(board.reserves)board.reserves=board.reserves.filter(p=>p.side!==side);
   if($("deploy-style").value)setArmyStyle(side,$("deploy-style").value);
   board.pieces=board.pieces.filter(p=>p.kind!=="unit"||p.side!==side).concat(pieces);
   resetMatch();

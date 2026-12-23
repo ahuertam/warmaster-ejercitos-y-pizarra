@@ -22,7 +22,7 @@ function initMatch() {
 }
 function resetMatch(starter="a") {
   moves.clear();
-  for(const p of [...board.pieces,...board.fallen])delete p.maneuver;
+  for(const p of [...board.pieces,...board.fallen,...(board.reserves||[])]){delete p.maneuver;delete p.spent}
   for(const n of board.notes||[])if(n.due!==null)n.due=Math.max(1,n.due-board.turn.passed*battle.phases.length);
   board.turn=battle.firstTurn(starter);
   delete board.checkpoint;
@@ -85,7 +85,7 @@ $("restore-turn").onclick=()=>{
     copy.pieces=copy.pieces.filter(p=>p.kind!=="terrain").concat(board.pieces.filter(p=>p.kind==="terrain"));
     copy.sceneRef=board.sceneRef;copy.sceneName=board.sceneName;copy.sceneNotes=board.sceneNotes;copy.showGrid=board.showGrid;copy.landscape=board.landscape;copy.groundColor=board.groundColor;
   }
-  delete board.sceneRef;delete board.sceneName;delete board.sceneNotes;delete board.showGrid;delete board.landscape;delete board.groundColor;delete board.bonus;
+  delete board.reserves;delete board.sceneRef;delete board.sceneName;delete board.sceneNotes;delete board.showGrid;delete board.landscape;delete board.groundColor;delete board.bonus;
   Object.assign(board,copy);
   syncSize();
   moves.clear();resetSelection();renderBoard();setZoom(1);
@@ -247,18 +247,46 @@ $("finish-roll").onclick=()=>{
   if($("roll-overlay").classList.contains("rolling"))settleRoll();
   else hideRoll();
 };
+function orderNote(d,inEnglish=english){
+  const c=d.command;
+  if(!c||!inEnglish)return d.note||"";
+  return [c.targets.join(", "),"Command "+c.base,"Order "+c.ordinal,cm(c.distance)+" (−"+c.penalty+")",
+    c.casualties?"Casualties −"+c.casualties:"",c.nearby?"Enemy nearby −1":"",c.dense?"Terrain −1":"",
+    c.adjustment?"Modifier "+c.adjustment:"",...c.warnings.map(w=>translate(w,true))].filter(Boolean).join(" · ");
+}
 function describeRoll(d,inEnglish=english) {
+  if(d.incident)return [d.incident.actor,"D6 · "+d.dados[0],...assists.incidentResult(d.incident,d.dados[0])]
+    .map((text,i)=>i>1?translate(text,inEnglish):text).join(" · ");
+  if(d.shot){
+    const {from,to,save,distance}=d.shot;
+    return translate(save?"Armadura":"Disparo",inEnglish)+" · "+from+" → "+to+" · "+cm(distance)+
+      " · "+d.exitos+"/"+d.dados.length+" (≥"+d.objetivo+")";
+  }
+  if(d.topic==="zone")return translate("Desempate de zonas",inEnglish)+" · "+d.dados[0];
+  if(d.spell){
+    const {army,id,modifier}=d.spell;
+    const name=DATA.ejercitos.find(a=>a.slug===army)?.hechizos.find(h=>h.id===id)?.nombre||id;
+    const result=d.success?(inEnglish?"Cast · check dispel":"Lanzado · revisar dispersión"):(inEnglish?"Failed":"Fallido");
+    return name+" · "+d.dados[0]+(modifier>=0?" + ":" − ")+Math.abs(modifier)+" / "+d.objetivo+"+ · "+result;
+  }
+  if(["attack","save"].includes(d.topic))return translate(d.topic==="attack"?"Ataques":"Armadura",inEnglish)+" · "+
+    d.exitos+"/"+d.dados.length+" (≥"+d.objetivo+")";
   if(inEnglish)return d.order?`${d.actor} · ${d.sum} vs ${d.objetivo} · ${translate(d.result,true)}`:
     `${d.exitos}/${d.dados.length} successes (≥${d.objetivo})`;
   if(d.order)return `${d.actor} · ${d.sum} frente a ${d.objetivo} · ${d.result}`;
   return `${d.exitos}/${d.dados.length} éxitos (≥${d.objetivo})`;
 }
-function displayRoll(d) {
+function displayRoll(d,mine=true) {
+  if(d.shot&&mine&&tool==="shoot")renderBoard(false);
+  if(mine&&["attack","save"].includes(d.topic))combatResult(d);
+  if(mine&&d.topic==="zone"&&tool==="charge"&&currentCharge()?.zone?.tie){
+    zoneDie=d.dados[0];renderBoard(false);
+  }
   hideRoll();soundDice(d.dados.length);
   const layer=$("roll-overlay");
   $("dock").classList.remove("open");
   const animate=$("animate-roll").checked&&!matchMedia("(prefers-reduced-motion: reduce)").matches;
-  $("roll-faces").innerHTML=d.dados.map((value,i)=>die(value,d.order?d.success:value>=d.objetivo,i)).join("");
+  $("roll-faces").innerHTML=d.dados.map((value,i)=>die(value,d.order||d.spell?d.success:value>=d.objetivo,i)).join("");
   $("roll-faces").classList.toggle("many",d.dados.length>12);
   $("roll-summary").textContent=describeRoll(d);
   layer.classList.toggle("rolling",animate);
@@ -272,7 +300,7 @@ function renderDice() {
   $("dice-result").textContent=latest?describeRoll(latest):"";
   $("dice-history").innerHTML=board.rolls.slice(0,20).map(d=>`<li><span>${esc(d.cuando)}
     ${d.context?esc(" · "+d.context.split(" · ").map(tr).join(" · ")):""} · ${esc(d.dados.join(" "))}
-    <strong>${esc(describeRoll(d))}</strong>${d.note?`<small>${esc(d.note)}</small>`:""}</span></li>`).join("")
+    <strong>${esc(describeRoll(d))}</strong>${d.spell?`<small>${esc(d.spell.from)} → ${esc(d.spell.to)}</small>`:d.note?`<small>${esc(orderNote(d))}</small>`:""}</span></li>`).join("")
     ||"<li>"+tr("Sin tiradas todavía.")+"</li>";
 }
 function recordRoll(roll) {
@@ -284,12 +312,12 @@ function recordRoll(roll) {
   store.set("wm-board-current",board);
   renderDice();displayRoll(d);
 }
-function roll(n) {
+function roll(n,topic) {
   const objetivo=numeric("dice-target",2,6);
   $("dice-count").value=n;$("dice-target").value=objetivo;
-  if(online?.active)return online.send({type:"dice",count:n,target:objetivo});
+  if(online?.active)return online.send({type:"dice",count:n,target:objetivo,topic});
   const dados=dice(n);
-  recordRoll({dados,objetivo,exitos:dados.filter(v=>v>=objetivo).length});
+  recordRoll({dados,objetivo,...(topic?{topic}:{}),exitos:dados.filter(v=>v>=objetivo).length});
 }
 $("dice-clear").onclick=()=>{
   if(!board.rolls.length||!confirm(tr("¿Limpiar el historial de esta mesa? Las órdenes seguirán contando.")))return;
@@ -377,6 +405,7 @@ $("command-roll").onclick=()=>{
   if(targets.length===1)battle.detach(board,targets[0]);
   board.turn.orders.push({leader:leader.id,units:targets.map(t=>t.id),side:leader.side,
     general:leader.tipo==="General",success:outcome.success,doubleSix:outcome.sum===12});
+  for(const p of targets)p.spent=0;
   leader.mando=String(spec.base);
   const note=[targets.map(t=>t.label+" ("+Math.round(t.x)+", "+Math.round(t.y)+")").join(", "),"Mando "+spec.base,breakdown,
     spec.warnings.length?"Excepción · "+spec.warnings.join(" "):""].filter(Boolean).join(" · ");
@@ -386,7 +415,7 @@ $("command-roll").onclick=()=>{
     selected=targets[0].id;
   }
   renderBoard(false);
-  recordRoll({order:true,actor:leader.label,note,dados,objetivo:spec.total,...outcome});
+  recordRoll({order:true,actor:leader.label,command:assists.command(targets,spec),note,dados,objetivo:spec.total,...outcome});
 };
 initMatch();
 
@@ -431,4 +460,91 @@ $("archive-accept").onclick=()=>{
   loadBoard(preview);
   $("archive-dialog").close();
   notify("Partida abierta como copia. Usa Guardar para añadirla al archivo.");
+};
+
+// El calculador solo propone valores. Nunca retira peanas ni mueve al vencido.
+function combatOptions(){
+  if($("event-helper").open)eventOptions();
+  if(!$("combat-helper").open)return;
+  const troops=board.pieces.filter(battle.eligible);
+  for(const id of ["fight-unit","fight-target"]){
+    const select=$(id),before=select.value;
+    const pool=troops.filter(p=>id==="fight-unit"||p.side!==troops.find(q=>q.id===$("fight-unit").value)?.side);
+    select.replaceChildren(...pool.map((p,i)=>new Option((i+1)+". "+pieceLabel(p)+" · "+sideName(p.side),p.id)));
+    if(pool.some(p=>p.id===before))select.value=before;
+    if(before!==select.value)loadFighter(id);
+  }
+  combatSummary();
+}
+function loadFighter(id){
+  const p=board.pieces.find(p=>p.id===$(id).value);
+  if(!p)return;
+  const profile=profileOf(p).unit||p.stats;
+  if(id==="fight-unit"){
+    $("fight-attacks").value=parseInt(profile?.ataques,10)||3;
+    $("fight-count").value=p.stands||3;
+  }else{
+    $("fight-health").value=parseInt(profile?.impactos,10)||3;
+    $("fight-save").value=parseInt(profile?.armadura,10)||0;
+  }
+}
+function combatSummary(){
+  const calc=assists.combat({stands:numeric("fight-count",1,4),attacks:numeric("fight-attacks",0,20),
+    bonus:numeric("fight-bonus",-12,12),hits:numeric("fight-hits",0,100),saves:numeric("fight-stopped",0,100),
+    health:numeric("fight-health",1,99),difference:numeric("fight-diff",0,999),losers:numeric("fight-losers",1,100)});
+  $("fight-roll").textContent=tr("Tirar ataques")+" · "+calc.dice+"D6";
+  $("save-roll").disabled=!+$("fight-save").value||!+$("fight-hits").value;
+  $("fight-loss").textContent=calc.unblocked+" "+tr("impactos")+" · "+calc.lost+" "+tr("Peanas")+" · "+tr("Restantes")+" "+calc.left;
+  $("fight-retreat").textContent=tr("Retirada")+" · "+calc.retreat+" cm";
+  return calc;
+}
+$("combat-helper").ontoggle=combatOptions;
+$("combat-helper").oninput=e=>{
+  if(["fight-unit","fight-target"].includes(e.target.id)){
+    loadFighter(e.target.id);combatOptions();
+  }
+  if(["fight-save","fight-hits"].includes(e.target.id))$("fight-stopped").value=0;
+  combatSummary();
+};
+function combatResult(d){
+  if(d.topic==="attack"){
+    $("fight-hits").value=d.exitos;
+    $("fight-stopped").value=0;
+  }else $("fight-stopped").value=d.exitos;
+  combatSummary();
+}
+$("fight-roll").onclick=()=>{
+  $("dice-target").value=numeric("fight-threshold",2,6);
+  roll(combatSummary().dice,"attack");
+};
+$("save-roll").onclick=()=>{
+  $("dice-target").value=$("fight-save").value;
+  roll(numeric("fight-hits",1,100),"save");
+};
+
+function eventOptions(){
+  const field=$("event-unit"),before=field.value;
+  const pool=board.pieces.filter(p=>p.kind==="unit"&&(!online?.active||online.side===p.side));
+  field.replaceChildren(...pool.map((p,i)=>new Option((i+1)+". "+pieceLabel(p),p.id)));
+  if(pool.some(p=>p.id===before))field.value=before;
+  $("event-roll").disabled=!field.value;
+  const p=pool.find(p=>p.id===field.value),kind=$("event-kind").value;
+  const leaders=p?battle.troops(board,p.side).filter(t=>t.character).map(t=>pieceLabel(t)+" · "+cm(battle.commandDistance(geometry,t,p))):[];
+  $("event-advice").textContent=kind==="exit"?tr("Si se retira de un combate es baja directa. En otro caso resta las peanas perdidas."):
+    kind==="blunder"?tr("Tras doble seis de héroe o hechicero. El general detiene el movimiento sin tirar aquí."):
+    tr("Antes de las órdenes, sin combate y a más de 20 cm de todo personaje aliado.")+" "+leaders.join(" / ");
+}
+$("event-helper").ontoggle=()=>{
+  if(!$("event-helper").open)return;
+  eventOptions();
+  if(selPiece()?.kind==="unit"){$("event-unit").value=selected;eventOptions()}
+};
+$("event-kind").onchange=$("event-unit").onchange=eventOptions;
+$("event-roll").onclick=()=>{
+  const p=board.pieces.find(p=>p.id===$("event-unit").value);
+  if(!p)return;
+  const incident=assists.incident(p,$("event-kind").value);
+  if(online?.active)return online.send({type:"dice",count:1,target:4,incident});
+  const dados=dice(1);
+  recordRoll({dados,objetivo:4,exitos:Number(dados[0]>=4),incident});
 };

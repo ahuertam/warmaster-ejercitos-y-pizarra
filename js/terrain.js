@@ -58,11 +58,40 @@ $("route-cancel").onclick=()=>{resetSelection();renderBoard(false)};
 document.addEventListener("keydown",ev=>{
   if(ev.key==="Escape"&&tool==="route"&&!document.querySelector("dialog[open]"))$("route-cancel").click();
 });
+$("route-snap").onclick=()=>{
+  const btn=$("route-snap"),enabled=btn.getAttribute("aria-pressed")!=="true";
+  btn.setAttribute("aria-pressed",enabled);btn.classList.toggle("active",enabled);
+};
+function routePosition(pt,endpoint){
+  const half=tracing.breadth/2;
+  const clamp=(a,b)=>Math.max(half,Math.min(b-half,Math.round(a*10)/10));
+  let next={x:clamp(pt.x,board.w),y:clamp(pt.y,board.h)};
+  if(!endpoint||$("route-snap").getAttribute("aria-pressed")!=="true")return next;
+  let best=3;
+  for(const p of board.pieces){
+    if(p.shape!=="route"||p.id===tracing.id)continue;
+    const points=p.path.map(v=>geometry.world(p,v.x,v.y));
+    for(let i=1;i<points.length;i++){
+      const a=points[i-1],dx=points[i].x-a.x,dy=points[i].y-a.y;
+      const t=Math.max(0,Math.min(1,((pt.x-a.x)*dx+(pt.y-a.y)*dy)/(dx*dx+dy*dy||1)));
+      const candidate={x:a.x+dx*t,y:a.y+dy*t},d=geometry.distance(candidate,pt);
+      if(d<best&&candidate.x>=half&&candidate.x<=board.w-half&&candidate.y>=half&&candidate.y<=board.h-half){
+        best=d;next=candidate;
+      }
+    }
+  }
+  return next;
+}
+function dragNode(i,pt){
+  const points=tracing.points,next=routePosition(pt,i===0||i===points.length-1);
+  if([points[i-1],points[i+1]].some(p=>p&&geometry.distance(p,next)<.5))return;
+  points[i]=next;
+  $("overlay").innerHTML=tracePreview($("tool-help"));
+}
 function tracePoint(pt){
   const {points,breadth}=tracing;
   if(points.length>=120)return notify("Máximo de 120 puntos por trazado.");
-  const clamp=(a,b)=>Math.max(breadth/2,Math.min(b-breadth/2,Math.round(a*10)/10));
-  const next={x:clamp(pt.x,board.w),y:clamp(pt.y,board.h)};
+  const next=routePosition(pt,true);
   if(points.length&&geometry.distance(points.at(-1),next)<.5)return notify("Separa los puntos al menos medio centímetro.");
   points.push(next);
   renderBoard(false);
@@ -75,7 +104,7 @@ function tracePreview(help){
     (english?(points.length?"Tap another point":"Tap the start"):"Toca "+(points.length?"otro punto":"el inicio")):
     points.length+tr(" puntos · Toca para seguir"));
   return '<g id="path-preview">'+(points.length>1?pathArt({path:points,terrain:type,breadth},terrainColor(type)):"")+
-    points.map(a=>`<circle cx="${a.x}" cy="${a.y}" r=".95" fill="#ffda91" stroke="#382616" stroke-width=".28"/>`).join("")+'</g>';
+    points.map((a,i)=>`<circle cx="${a.x}" cy="${a.y}" r=".95" fill="#ffda91" stroke="#382616" stroke-width=".28"/><circle data-node="${i}" cx="${a.x}" cy="${a.y}" r="${Math.max(1.15,10*board.w/($("board").clientWidth||900))}" fill="transparent" pointer-events="all" style="cursor:grab"/>`).join("")+'</g>';
 }
 $("route-save").onclick=()=>{
   const {points,type,breadth,id,original}=tracing;

@@ -42,7 +42,7 @@ const battle = (() => {
     return {counted,threshold:Math.ceil(counted/2)+bonus};
   }
   function score(board,side) {
-    const alive=troops(board,side);
+    const alive=[...troops(board,side),...(board.reserves||[]).filter(p=>p.side===side)];
     const dead=(board.fallen||[]).filter(p=>p.side===side);
     const counts=p=>!p.character&&!excluded(p);
     const value=p=>p.noVP?0:cost(p);
@@ -191,14 +191,15 @@ const battle = (() => {
   // Las maniobras incluyen formación y brigada. Rehacer nunca repite tiradas.
   function movements() {
     const past=[],future=[];
-    function pose(p){return {x:p.x,y:p.y,rot:p.rot}}
+    function pose(p){return {x:p.x,y:p.y,rot:p.rot,...(p.spent!==undefined?{spent:p.spent}:{})}}
     function record(p,before) {
       recordGroup([{p,before}]);
     }
     function recordGroup(entries,brigade) {
-      const changes=entries.map(({p,before})=>({id:p.id,before,after:{...pose(p),
+      const changes=entries.map(({p,before,extra})=>({id:p.id,before,after:{...pose(p),
+        ...("status" in before?{status:p.status}:{}),
         ...("maneuver" in before?{maneuver:p.maneuver,formation:p.formation,layout:p.layout}:{})},
-        ...(brigade?{brigade,remaining:p.brigade}:{})}));
+        ...(brigade&&!extra?{brigade,remaining:p.brigade}:{})}));
       if(!changes.some(({before,after})=>before.maneuver!==after.maneuver||
         ["x","y","rot"].some(k=>Math.abs(before[k]-after[k])>=1e-8)))return;
       past.push(changes);
@@ -214,10 +215,11 @@ const battle = (() => {
         // Una carga separa al atacante. No sobrescribir una reagrupación posterior.
         const brigade=changes[0].brigade;
         if(brigade){
-          if(pieces.some((p,i)=>!eligible(p)||p.side!==pieces[0].side||
-              p.brigade!==(redo?brigade:changes[i].remaining))||
+          if(pieces.some((p,i)=>changes[i].brigade&&(!eligible(p)||p.side!==pieces[0].side||
+              p.brigade!==(redo?brigade:changes[i].remaining)))||
               board.pieces.some(p=>p.brigade===brigade&&!pieces.includes(p)))continue;
           pieces.forEach((p,i)=>{
+            if(!changes[i].brigade)return;
             if(redo&&!changes[i].remaining)delete p.brigade;
             else p.brigade=brigade;
           });

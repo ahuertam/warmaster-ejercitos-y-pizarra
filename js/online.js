@@ -18,6 +18,11 @@ online=(()=>{
     if(!dialog.open&&!document.querySelector("dialog[open]"))notify(text);
   }
   function send(d){
+    if(state.secret&&d.type!=="plan"){
+      warn("Durante el despliegue secreto solo puedes preparar tus tropas.");
+      queueMicrotask(()=>install(base));
+      return false;
+    }
     if(!connected||pending){
       warn(connected?"Espera la confirmación de la jugada.":"Sin conexión. Mesa en pausa.");
       queueMicrotask(()=>{if(state.active)install(base)});
@@ -34,15 +39,25 @@ online=(()=>{
   function save(raw){
     const intent=state.intent,reason=state.reason;
     state.intent=state.reason=null;
-    if(intent)return send(intent);
+    if(intent&&!state.secret)return send(intent);
     try{
       const b=clean(raw);
+      if(state.secret){
+        const own=b.pieces.filter(p=>p.kind==="unit"&&p.side===state.side);
+        const fixed=b.pieces.filter(p=>!own.includes(p));
+        if(state.secret.ready||!equal(fixed,base.pieces.filter(p=>p.kind!=="unit"))||
+          ["fallen","landscape","w","h","terrainLocked","showGrid","groundColor","turn","notes","bonus"].some(k=>!equal(b[k],base[k]))){
+          warn("Durante el despliegue secreto solo puedes preparar tus tropas.");
+          queueMicrotask(()=>install(base));return false;
+        }
+        return send({type:"plan",version:state.secret.version,units:own,reserves:b.reserves||[],ready:false});
+      }
       const old=new Map(base.pieces.map(p=>[p.id,p]));
       const put=b.pieces.filter(p=>!equal(p,old.get(p.id)));
       const ids=new Set(b.pieces.map(p=>p.id));
       const remove=base.pieces.filter(p=>!ids.has(p.id)).map(p=>p.id);
       const meta={};
-      for(const field of ["nombre","terrainLocked","showGrid","landscape","groundColor","fallen","bonus","notes"]){
+      for(const field of ["nombre","terrainLocked","showGrid","landscape","groundColor","fallen","reserves","bonus","notes"]){
         if(!equal(base[field],b[field]))meta[field]=b[field]??(field==="bonus"?{a:0,b:0}:field==="groundColor"?null:field==="landscape"?"pradera":[]);
       }
       if(["w","h","turn","sceneRef","sceneName","sceneNotes","checkpoint","rolls","setup"].some(k=>!equal(b[k],base[k]))||
@@ -85,7 +100,20 @@ online=(()=>{
     if($("score-dialog").open)renderScore();
     if(prev.passed!==board.turn.passed||prev.phase!==board.turn.phase)reviewEffects();
   }
+  $("room-secret").onchange=e=>$("secret-description").hidden=!e.target.checked;
+  $("secret-ready").onclick=()=>{
+    if(!state.secret)return;
+    send({type:"plan",version:state.secret.version,units:base.pieces.filter(p=>p.kind==="unit"),
+      reserves:base.reserves||[],ready:!state.secret.ready});
+  };
   function translate(){
+    const secret=state.secret;
+    $("secret-bar").hidden=!secret;
+    if(secret){
+      $("secret-status").textContent=tr(secret.ready?"Plan confirmado":"Plan privado")+" · "+tr(secret.peer?"Rival listo":"Rival preparando");
+      $("secret-ready").textContent=tr(secret.ready?"Reabrir plan":"Confirmar plan");
+      $("secret-ready").disabled=!secret.ready&&!base.pieces.some(p=>p.kind==="unit");
+    }
     $("room-open").textContent=tr(state.active?"Gestionar sala":"Jugar en línea");
     $("room-start").textContent=tr(external?"Solicitar plaza":"Crear sesión");
     if(state.active)$("room-status").textContent=connected?sideName(state.side)+" · "+rev:tr("Reconectando");
@@ -112,7 +140,7 @@ online=(()=>{
     const old=socket;socket=null;old?.close();
     try{sessionStorage.removeItem(key)}catch{}
     const copy=local||original;
-    state.active=false;state.side=null;connected=false;pending=credentials=invite=base=original=null;
+    state.active=false;state.secret=null;state.side=null;connected=false;pending=credentials=invite=base=original=null;
     $("board").classList.remove("flipped");
     controls();dialog.close();
     if(copy)loadBoard(copy);
@@ -139,10 +167,12 @@ online=(()=>{
       show("board");resetSelection();moves.clear();
     }
     if(opening||m.op===pending||m.message)pending=null;
+    if(state.secret&&!m.secret){moves.clear();resetSelection()}
+    state.secret=m.secret||null;
     rev=m.rev;base=next;
     if(m.message){moves.clear();state.intent=null}
     if(m.actor&&m.actor!==state.side){
-      for(const id of ["order-dialog","reform-dialog","size-dialog","scenes-dialog"])$(id).close();
+      for(const id of ["order-dialog","ranks-dialog","shot-dialog","cast-dialog","reform-dialog","size-dialog","scenes-dialog"])$(id).close();
     }
     if(m.actor===state.side&&m.roll&&base.rolls[0]?.order){
       const last=base.turn.orders.at(-1);
@@ -151,13 +181,16 @@ online=(()=>{
     journal?.observe(base);
     install(base);controls();
     if(opening)setZoom(1);
-    message(tr("Acción ")+rev+" · "+m.last);
-    $("room-status").title=m.last;
+    const last=m.action?m.action.player+" · "+tr(m.action.verb):tr(m.last);
+    message(tr("Acción ")+rev+" · "+last);
+    $("room-status").title=last;
     if(m.message)warn(m.message);
-    if(m.roll)displayRoll(board.rolls[0]);
+    if(m.roll)displayRoll(board.rolls[0],m.actor===state.side);
   }
   function onMessage(m){
+    if(Object.hasOwn(assists.messages,m.code))m[m.kind==="proposal"?"reason":"message"]=tr(assists.messages[m.code]);
     if(m.kind==="state")return showState(m);
+    if(m.kind==="prepared"&&state.secret){state.secret.peer=m.ready;translate();return}
     if(m.kind==="end"){
       end();notify(m.message);return;
     }
@@ -197,7 +230,7 @@ online=(()=>{
     if(credentials)connect(credentials.url,{type:"resume",room:credentials.id,key:credentials.key});
   }
   function ghost(intent){
-    if(!connected||Date.now()-lastDrag<80)return;
+    if(state.secret||!connected||Date.now()-lastDrag<80)return;
     lastDrag=Date.now();transmit({type:"drag",...intent});
   }
   function release(){if(connected)transmit({type:"release"})}
@@ -261,7 +294,7 @@ online=(()=>{
         !(url.protocol==="wss:"||url.protocol==="ws:"&&location.protocol==="http:"))throw new Error();
       const name=$("room-name").value;
       if(external)connect(url.href,{type:"join",...external,name});
-      else connect(url.href,{type:"create",name,side:$("room-side").value,board:clean($("room-empty").checked?
+      else connect(url.href,{type:$("room-secret").checked?"createPrivate":"create",name,side:$("room-side").value,board:clean($("room-empty").checked?
         {w:board.w,h:board.h,pieces:[],fallen:[],rolls:[],turn:battle.firstTurn(),nombre:"Batalla"}:board)});
     }catch{message("Abre la app mediante HTTP local o HTTPS e indica una dirección de salas válida.")}
   };

@@ -47,6 +47,15 @@ docker run --name warmaster-rooms -p 127.0.0.1:8787:8787 \
 
 Configura el proxy para enviar la ruta `/rooms` al puerto local y preservar las cabeceras de actualización de WebSocket y el origen. En Pages escribe la dirección pública completa del servicio en **Servidor de salas**, por ejemplo `wss://salas.example.org/rooms`. El enlace de invitación incluye esa dirección y conserva la ruta de Pages. La conexión remota requiere un servicio real con certificado válido. No hay un dominio de producción preconfigurado.
 
+## Despliegue secreto
+
+1. Actualiza el cliente y el servidor. La opción usa la operación `createPrivate` para evitar que un servidor anterior cree una partida visible por error.
+2. Prepara la escenografía y elige tu bando. Marca **Despliegue secreto** antes de crear la sesión. De la mesa actual se conservan el escenario, tus unidades y tus reservas. La sala comienza sin historial, bajas ni tropas del rival. Si eliges mesa vacía, ambos debéis desplegar.
+3. Invita al otro jugador. Cada persona coloca las tropas de su bando desde **Ejércitos**. Se pueden mover en privado. Durante esta preparación se mantienen fijos el escenario y el turno. Cada jugador recibe su propio plan y el estado de preparación del rival.
+4. Pulsa **Confirmar plan** con al menos una unidad desplegada. Puedes **Reabrir plan** mientras el rival siga preparando el suyo. En cuanto ambos confirman, se revela la mesa conjunta. Revisa posibles solapamientos con **Mover**.
+
+La privacidad se aplica entre jugadores. El servidor guarda ambos planes. Usa un servidor de confianza. Si se corta la red, mantén la pestaña para recuperar tu plaza. La guía de mapas de una sala ordinaria sigue siendo visible.
+
 ## Durante la partida
 
 - El anfitrión elige el paisaje y el color con la escenografía desbloqueada. El otro jugador confirma el cambio. Los puntos de un trazado son privados hasta pulsar **Terminar**. Cada dispositivo decide si muestra miniaturas y escenografía cenital. La rejilla es común.

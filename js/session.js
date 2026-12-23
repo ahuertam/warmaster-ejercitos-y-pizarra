@@ -50,7 +50,16 @@ $("profile-open").onclick=()=>openProfile(selPiece());
 function renderProfile(){
   const p=selPiece();
   $("unit-profile").hidden=p?.kind!=="unit";
-  $("profile-open").hidden=tool!=="move"||p?.kind!=="unit";
+  const show=p?.kind==="unit"&&tool==="move";
+  $("unit-strip").hidden=$("piece-actions").hidden=$("profile-open").hidden=!show;
+  if(show){
+    const u=profileOf(p).unit||p.stats;
+    $("strip-name").textContent=tr("Perfil")+" › "+pieceLabel(p)+" · "+battle.cost(p)+" pts";
+    $("strip-stats").textContent=[tr("At.")+" "+(u?.ataques||"–"),tr("Imp.")+" "+(u?.impactos||"–"),
+      tr("Arm.")+" "+(u?.armadura||"–"),p.character?tr("Mdo.")+" "+(p.mando||"–"):tr("Pean.")+" "+(p.stands||3)].join("  ·  ");
+    $("shoot-open").classList.toggle("active",!!shootingProfile(p).attacks);
+    $("magic-open").classList.toggle("active",p.tipo==="Hechicero");
+  }
   $("manual-profile").hidden=p?.kind!=="unit"||!!profileOf(p).unit;
   if(!$("manual-profile").hidden)for(const key of manualStats)$("manual-"+key).value=p.stats?.[key]||"";
   if(p?.kind==="unit")$("unit-profile").innerHTML=unitCard(p);
@@ -106,7 +115,7 @@ function readyAudio(){
     if(diceContext.state==="suspended")diceContext.resume().catch(()=>{});
   }catch{diceContext=null}
 }
-for(const id of ["room-start","command-roll","dice-roll"])$(id).addEventListener("click",readyAudio,true);
+for(const id of ["room-start","command-roll","dice-roll","cast-confirm","fight-roll","save-roll","shot-fire","shot-review","zone-roll","event-roll"])$(id).addEventListener("click",readyAudio,true);
 function soundDice(count){
   if(!sound.checked)return;
   readyAudio();

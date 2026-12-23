@@ -26,6 +26,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 
 /* ---------- pestañas ---------- */
 function show(view){
+  if(view!=="board"&&document.body.classList.contains("wide-table"))leaveWideTable();
   const enter=view==="board"&&$("view-board").hidden;
   document.body.classList.toggle("playing",view==="board");
   for(const tab of document.querySelectorAll(".tab"))tab.setAttribute("aria-pressed",tab.id==="tab-"+view);
@@ -258,6 +259,8 @@ function renderBoard(persist=true){
   renderArtControls();
   renderBrigades();
   renderSetup();
+  renderReserves();
+  combatOptions();
   if(followBottom)wrap.scrollTop=wrap.scrollHeight;
 }
 function svgPoint(ev){
@@ -267,11 +270,11 @@ function svgPoint(ev){
 let drag=null,pan=null;
 function pieceAt(ev,pt){
   const exact=ev.target.closest(".piece:not(.locked)");
-  if(exact||ev.pointerType!=="touch"||!["move","brigade","charge"].includes(tool))return exact;
+  if(exact||ev.pointerType!=="touch"||!["move","brigade","charge","spell","shoot"].includes(tool))return exact;
   // Ampliar la zona táctil en pantalla, sin cambiar las peanas ni las mediciones.
   let best=10*board.w/$("board").getBoundingClientRect().width,match;
   for(const p of board.pieces){
-    if(p.kind!=="unit"||(tool!=="move"&&p.character))continue;
+    if(p.kind!=="unit"||(!["move","spell"].includes(tool)&&p.character))continue;
     const gap=p.character?geometry.distance(p,pt)-1.25:geometry.edgeDistance(pt,p);
     if(gap<best){best=gap;match=p}
   }
@@ -279,7 +282,7 @@ function pieceAt(ev,pt){
 }
 function tapBoard(pt,id){
   if(tool==="route")return tracePoint(pt);
-  if(tool==="spell"||tool==="charge"||tool==="brigade"){
+  if(tool==="shoot"||tool==="spell"||tool==="charge"||tool==="brigade"){
     useTool(pt,board.pieces.find(p=>p.id===id));return;
   }
   measurePts.push(pt);if(measurePts.length>2)measurePts=[pt];
@@ -302,6 +305,12 @@ $("board").addEventListener("pointerdown",ev=>{
     const p=selPiece();
     resetSelection("brigade");
     if(battle.eligible(p))draft=battle.members(board,p);
+  }
+  if(tool==="route"&&ev.target.hasAttribute("data-node")){
+    const node=+ev.target.dataset.node;
+    pan={node,original:tracing.points[node]};
+    $("board").setPointerCapture(ev.pointerId);
+    return;
   }
   if(tool!=="move"){
     pan={x:wrap.scrollLeft+ev.clientX,y:wrap.scrollTop+ev.clientY,
@@ -330,6 +339,7 @@ $("board").addEventListener("pointerdown",ev=>{
 });
 $("board").addEventListener("pointermove",ev=>{
   if(pan&&ev.isPrimary){
+    if(pan.node!==undefined&&tracing)return dragNode(pan.node,svgPoint(ev));
     if(pan.start&&geometry.distance(pan.start,{x:ev.clientX,y:ev.clientY})>5)pan.moved=true;
     if(!pan.start||pan.moved)$("board-wrap").scrollTo(pan.x-ev.clientX,pan.y-ev.clientY);
     return;
@@ -348,7 +358,7 @@ $("board").addEventListener("pointermove",ev=>{
   }
   if(drag.p.kind==="unit"){
     const d=geometry.distance(drag.p,preview.find(p=>p.id===drag.p.id));
-    const limit=Math.min(...entries.map(({p})=>battle.paces(p,board.turn).move));
+    const limit=Math.min(...entries.map(({p})=>Math.max(0,battle.paces(p,board.turn).move-(p.spent||0))));
     const out=$(entries.length>1?"brigade-hint":"tool-help");
     const over=d>limit+1e-7;
     out.textContent=cm(d)+" / "+cm(limit)+(english?(over?" · Beyond normal move":" · Normal move"):(over?" · Supera el paso ordinario":" · Movimiento ordinario"));
@@ -371,6 +381,7 @@ $("board").addEventListener("pointerup",ev=>{
 });
 function cancelDrag(ev){
   if(ev?.isPrimary===false)return;
+  if(pan?.node!==undefined&&tracing){tracing.points[pan.node]=pan.original;renderBoard(false)}
   pan=null;
   if(!drag)return;
   online?.release();
@@ -405,7 +416,7 @@ $("board-clear").onclick=()=>{
   journal?.pause();
   board.pieces=board.pieces.filter(p=>board.terrainLocked&&p.kind==="terrain");
   if(!board.terrainLocked){delete board.sceneRef;delete board.sceneName;delete board.sceneNotes}
-  board.fallen=[];delete board.bonus;delete board.notes;delete board.setup;resetMatch();resetSelection();renderBoard();
+  board.fallen=[];delete board.reserves;delete board.bonus;delete board.notes;delete board.setup;resetMatch();resetSelection();renderBoard();
 };
 $("board-save").onclick=()=>{
   board.nombre=$("board-name").value.trim()||"Batalla";board.id=board.id||uid();

@@ -1,6 +1,6 @@
 # Tu primera partida en Warmaster
 
-[Preparar la mesa](#preparar-la-mesa) · [Dibujar un río](#dibujar-un-río-o-un-camino) · [Conectar a dos jugadores](#conectar-a-dos-jugadores) · [Jugar un turno](#jugar-un-turno) · [Guardar y volver](#guardar-y-volver)
+[English](TUTORIAL.en.md) · [Disparo y magia](#disparar-y-lanzar-magia) · [Preparar la mesa](#preparar-la-mesa) · [Dibujar un río](#dibujar-un-río-o-un-camino) · [Conectar a dos jugadores](#conectar-a-dos-jugadores) · [Jugar un turno](#jugar-un-turno) · [Guardar y volver](#guardar-y-volver)
 
 Puedes jugar en una sola pantalla desde [GitHub Pages](https://ahuertam.github.io/warmaster-ejercitos-y-pizarra/) o abriendo `index.html` en el PC. Si vais a jugar desde **dos dispositivos por wifi**, arrancad primero [el servidor local](#conectar-a-dos-jugadores) y preparad la partida en la dirección que aparece en el terminal. Cada dirección web tiene su propio almacenamiento.
 
@@ -85,7 +85,7 @@ Coloca un puente sobre el río y gíralo hasta alinearlo con el camino. El puent
 1. Desbloquea el candado de la pizarra. En **Mesa → Añadir piezas** elige **Río**, **Carretera** o **Muro**. Para una sola pieza rectangular basta **＋ Tramo recto**.
 2. Pulsa **Trazar en la mesa** y toca el inicio y cada cambio de dirección. Dos puntos bastan para un tramo. Los segmentos se unen en una sola pieza. Para ver mejor una curva, acerca el zoom y añade puntos más juntos.
 3. La flecha **↶** retira el último punto. **✕** cancela la edición completa y deja intacto el trazado anterior. Pulsa **Terminar** para guardarlo.
-4. Selecciona la línea y abre **Pieza**. Puedes cambiar el grosor entre 2 y 12 cm o pulsar **Continuar o corregir trazado** para prolongar el último extremo. Para corregir una curva anterior, deshaz los puntos posteriores y vuelve a marcarlos. Para una bifurcación, inicia un segundo trazado sobre el primero.
+4. Selecciona la línea y abre **Pieza**. Puedes cambiar el grosor entre 2 y 12 cm o pulsar **Continuar o corregir trazado** para prolongar el último extremo. Arrastra un punto para corregir una curva. Activa **Ajustar** para unir un extremo a un trazado próximo.
 5. Con **Mover** arrastra la línea completa. Para retirarla usa **Pieza → Eliminar**. Cuando esté lista, activa **Bloquear escenografía**. Así podrás mover tropas encima sin desplazar el terreno.
 
 | Seleccionar el tipo | Marcar puntos y terminar |
@@ -141,6 +141,10 @@ El bando activo controla el turno. Algunas ediciones, como mover escenografía, 
 
 Si se corta la conexión, conserva la pestaña y espera la reconexión. Comprueba el historial de tiradas y la última acción antes de repetirlas. Si un invitado pierde su plaza al cerrar la pestaña, el anfitrión puede retirar al invitado y generar otro enlace.
 
+### Ocultar el despliegue
+
+Al crear la sala marca **Despliegue secreto**. Prepara el terreno antes de entrar. Cada jugador despliega su propio ejército y pulsa **Confirmar plan**. Al confirmar los dos se revelan las tropas. Consulta [qué se conserva y cómo reabrir el plan](SALAS.md#despliegue-secreto).
+
 ## Perfiles y ruptura
 
 El editor calcula el punto de ruptura de tu lista. Por ejemplo, con ocho unidades que cuentan para el cálculo, la retirada ordinaria se revisa al acumular cuatro bajas. En **Partida** verás las bajas actuales frente al umbral de cada bando. Usa **− Peana** para las pérdidas parciales y **Dar de baja** cuando desaparezca la unidad. Si la retiras por error, pulsa **Recuperar** en **Partida**. El [resumen de reglas y excepciones](../README.md#perfil-y-punto-de-ruptura) explica los casos de Bretonia y Nippon.
@@ -151,6 +155,19 @@ Toca una unidad y abre **Pieza** o pulsa **Perfil**. En una sala, tocar la unida
 
 Al arrastrar, sigue la distancia de la guía y las líneas. **Verde** indica que sigues dentro del paso ordinario. **Rojo** indica que lo has superado. Vuelve hacia el origen y verás el cambio en directo. Puedes soltar la unidad en cualquiera de los dos casos.
 
+## Disparar y lanzar magia
+
+En el móvil pulsa **Mover** y toca una peana. La franja junto al tablero resume ataques, impactos, armadura, peanas y puntos. Pulsa el nombre para ampliar el perfil. Si cuesta seleccionar la unidad, usa **Tropas** y **+**. El botón ⛶ conserva las herramientas al ampliar la mesa.
+
+| Selección | Objetivo a 26 cm |
+| --- | --- |
+| ![Perfil de los ballesteros con los dos accesos](capturas/profile-phone.png) | ![Tres peanas con alcance y visión](capturas/shot-phone.png) |
+
+1. Pulsa **Disparar**. Toca al enemigo o búscalo en **Objetivo**. Si la lista está vacía, verifica que hay tropas desplegadas en el otro bando.
+2. Revisa alcance y arco. Las líneas verdes indican peanas con alcance y visión estimada. Las rojas señalan las que requieren revisión. Aquí las tres peanas de ballesteros proponen 3D6.
+3. Pulsa **Disparar** otra vez. Ajusta dados, dificultad y armadura según el arma y la cobertura. Pulsa **Tirar**. Si procede, pulsa **Armadura** antes de otra tirada. Aplica las bajas y el retroceso en la mesa.
+4. Cierra con **✕** para recuperar la selección. Pulsa **Magia**, elige ejército y hechizo y sigue la indicación para dirigir el rayo o señalar el objetivo. **Volver** permite corregir la elección. **Lanzar** muestra la dificultad. Ajusta el modificador y pulsa **Tirar**. Comprobad que el origen elegido puede lanzar ese hechizo. Resolved la dispersión y los efectos por separado.
+
 ## Jugar un turno
 
 | Quiero… | Acción |
@@ -160,9 +177,11 @@ Al arrastrar, sigue la distancia de la guía y las líneas. **Verde** indica que
 | Mover varias unidades | Pulsa **Brigada**, toca de dos a cuatro tropas aliadas y pulsa **Agrupar**. Usa **Separar unidad** o **Desagrupar** cuando corresponda. |
 | Dar una orden | Selecciona un personaje de peana redonda, pulsa **Mando**, selecciona las tropas y revisa los modificadores antes de **Tirar 2D6**. |
 | Revisar una carga | En **Cargas** elige el modo, toca atacante y objetivo y revisa el ángulo, distancia y avisos. Si la ayuda encuentra un destino válido, pulsa **Cargar**. Para resolver una excepción vuelve a **Mover**. |
-| Ver el alcance de un hechizo | En **Hechizos** elige ejército y perfil. Sigue la indicación para marcar origen y dirección u objetivo. Usa **Dados** para resolver la tirada con la dificultad indicada. |
+| Ver el alcance de un hechizo | En **Hechizos** elige ejército y perfil. Sigue la indicación para marcar origen y dirección u objetivo. Pulsa **Lanzar** y después **Tirar**. |
 | Anotar el resultado | En **Dados** elige cantidad y objetivo y pulsa **Tirar**. En **Pieza** ajusta impactos y estado. Usa **Mesa → Fichas sueltas** para marcas independientes. |
 | Terminar el turno | Revisa bajas y puntos en **Partida**. Con ambos bandos desplegados pulsa **Pasar turno** y confirma. |
+
+En **Brigada → Formación**, elige línea, filas o columna y revisa la vista previa. En **Cargas → Opciones**, selecciona la primera peana, el apoyo o los ajustes de contacto. Para una evasión puedes permitir atravesar aliados con confusión. **Dados → Combate asistido** calcula ataques, pérdidas y retirada a partir de los datos que introduces. En el mismo panel hay una ayuda para el regreso de voladores, las pifias y las salidas.
 
 Las ayudas no resuelven todas las excepciones del reglamento. Conservad el movimiento manual para los casos acordados entre jugadores.
 

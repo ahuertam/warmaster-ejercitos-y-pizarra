@@ -81,6 +81,7 @@ function createArchive(data) {
         out.supportLost=bool(p.supportLost);
         check(!p.supportLost||(out.initial>out.stands&&out.gear?.some(g=>g.support)));
       }
+      if(p.spent!==undefined)out.spent=number(p.spent,0,1000000);
       out.pace=integer(p.pace??20,1,200);
       if(p.fortified!==undefined)out.fortified=bool(p.fortified);
       if(p.maneuver!==undefined)out.maneuver=one(p.maneuver,["order","initiative","evade"]);
@@ -120,7 +121,9 @@ function createArchive(data) {
     check(fallen.every(p=>p.kind==="unit"&&p.side!=="n"));
     check(pieces.every(p=>p.x<=w&&p.y<=h));
     check(pieces.every(p=>p.kind!=="terrain"||geo.fits(p,{w,h},true)));
-    const ids=[...pieces,...fallen].map(p=>p.id);
+    const reserves=list(raw.reserves??[],1000,piece);
+    check(reserves.every(p=>p.kind==="unit"&&p.side!=="n"&&!p.brigade));
+    const ids=[...pieces,...fallen,...reserves].map(p=>p.id);
     check(ids.length===new Set(ids).size);
     const groups=new Map();
     for(const p of pieces){
@@ -132,7 +135,7 @@ function createArchive(data) {
       check(group.length>=2&&group.length<=4&&group.every(p=>p.side===group[0].side));
     }
     check(!fallen.some(p=>p.brigade));
-    const result={w,h,pieces,fallen};
+    const result={w,h,pieces,fallen,...(reserves.length?{reserves}:{})};
     if(raw.landscape!==undefined)result.landscape=one(raw.landscape,["pradera","nieve","tierra","caverna","volcan","desierto","pantano"]);
     if(raw.groundColor!=null){
       check(/^#[a-f0-9]{6}$/i.test(text(raw.groundColor)));
@@ -177,11 +180,34 @@ function createArchive(data) {
     const dados=list(d.dados,100,n=>integer(n,1,6));
     check(dados.length);
     const info={dados,cuando:text(d.cuando),context:text(d.context??"")};
+    if(d.spell){
+      check(!d.order&&dados.length===1);
+      const helper=typeof module==="undefined"?assists:require("./assist");
+      return {...info,...helper.cast(data,d.spell,dados[0])};
+    }
     if(d.order===true){
       check(dados.length===2 && d.sum===dados[0]+dados[1]);
+      if(d.command){
+        const c=d.command;
+        info.command={targets:list(c.targets,4,v=>text(v)),base:integer(c.base,1,12),ordinal:integer(c.ordinal,1,1001),
+          distance:number(c.distance,0,500),penalty:integer(c.penalty),adjustment:integer(c.adjustment,-12,12),
+          casualties:integer(c.casualties),nearby:bool(c.nearby),dense:bool(c.dense),warnings:list(c.warnings,25,v=>text(v))};
+      }
       return {...info,order:true,actor:text(d.actor),note:text(d.note,1800),sum:d.sum,
         result:text(d.result),objetivo:integer(d.objetivo,-2000,24),success:bool(d.success)};
     }
+    if(d.incident){
+      const {kind,unit,actor,lost}=d.incident;
+      check(dados.length===1&&!d.shot&&!d.topic);
+      info.incident={kind:one(kind,["home","blunder","exit"]),unit:id(unit),actor:text(actor),lost:integer(lost,0,3)};
+    }
+    if(d.shot){
+      const {source,target,from,to,range,distance,armour,save}=d.shot;
+      info.shot={source:id(source),target:id(target),from:text(from),to:text(to),range:integer(range,1,360),
+        distance:number(distance,0,500),armour:one(armour,[0,2,3,4,5,6]),save:bool(save)};
+    }
+    if(["attack","save"].includes(d.topic))info.topic=d.topic;
+    if(d.topic==="zone"&&dados.length===1)info.topic="zone";
     const objetivo=integer(d.objetivo,2,6);
     return {...info,objetivo,exitos:dados.filter(n=>n>=objetivo).length};
   }

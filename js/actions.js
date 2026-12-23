@@ -23,7 +23,11 @@ function createActions(battle,geo){
       case "move":{
         const copies=preview(board,d);
         if(!copies)return false;
-        for(const {id,x,y} of copies)Object.assign(board.pieces.find(p=>p.id===id),{x,y});
+        for(const {id,x,y} of copies){
+          const p=board.pieces.find(p=>p.id===id);
+          if(p.spent!==undefined)p.spent+=geo.distance(p,{x,y});
+          Object.assign(p,{x,y});
+        }
         break;
       }
       case "phase":
@@ -32,9 +36,9 @@ function createActions(battle,geo){
         break;
       case "pass":{
         if(board.turn.passed>=99999)return false;
-        for(const p of [...board.pieces,...board.fallen])delete p.maneuver;
-        const {w,h,pieces,fallen,sceneRef,sceneName,sceneNotes,showGrid,landscape,groundColor,bonus}=board;
-        board.checkpoint=structuredClone({w,h,pieces,fallen,sceneRef,sceneName,sceneNotes,showGrid,landscape,groundColor,bonus});
+        for(const p of [...board.pieces,...board.fallen,...(board.reserves||[])]){delete p.maneuver;delete p.spent}
+        const {w,h,pieces,fallen,reserves,sceneRef,sceneName,sceneNotes,showGrid,landscape,groundColor,bonus}=board;
+        board.checkpoint=structuredClone({w,h,pieces,fallen,reserves,sceneRef,sceneName,sceneNotes,showGrid,landscape,groundColor,bonus});
         board.turn=battle.nextTurn(board.turn);
         break;
       }
