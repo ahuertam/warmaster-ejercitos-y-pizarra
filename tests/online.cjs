@@ -17,7 +17,9 @@ module.exports=async function testOnline(browser,url){
   const data=p=>p.evaluate(()=>JSON.parse(archive.write(board)).board);
   try{
     await a.goto(url);
-    for(const sel of ["#fill","#list-to-board","#blue","#tab-armies","#list-to-board","#red","[data-panel=archive]","#room-open"])await click(a,sel);
+    await click(a,"#fill");await click(a,"#list-to-board");
+    await a.selectOption("#deploy-style","art");
+    for(const sel of ["#blue","#tab-armies","#list-to-board","#red","[data-panel=archive]","#room-open"])await click(a,sel);
     await a.evaluate(()=>board.pieces.push(
       mkPiece({id:"blueCharge",side:"a",x:145,y:70}),
       mkPiece({id:"redTarget",side:"b",x:145,y:48,rot:180})
@@ -30,6 +32,9 @@ module.exports=async function testOnline(browser,url){
     assert.equal(new URL(b.url()).hash,"");
     await click(a,"#room-dialog [data-close]");
     assert.deepEqual(await data(a),await data(b));
+    assert.ok(await a.locator("#board .piece").first().locator(".miniatures").count()>0);
+    assert.equal(await a.inputValue("#army-style-b"),"");
+    assert.equal(await b.locator("#board .miniatures").count(),0);
     const box=await a.locator(".piece .body").first().boundingBox();
     const x=box.x+box.width/2,y=box.y+box.height/2;
     await a.mouse.move(x,y);await a.mouse.down();await a.mouse.move(x+55,y-40,{steps:5});
@@ -67,6 +72,7 @@ module.exports=async function testOnline(browser,url){
     await click(a,"#room-dialog [data-close]");
     await click(b,"[data-panel=table]");await click(b,"#show-grid");await sync(10);
     assert.equal(await a.locator("#board .grid-lines").count(),0);
+    assert.equal(await a.getAttribute("#grid-toggle","aria-pressed"),"false");
     assert.deepEqual(await data(a),await data(b));
     await click(a,"[data-tool=charge]");await a.selectOption("#charge-mode","initiative");
     await click(a,'#board [data-id="blueCharge"]');await click(a,'#board [data-id="redTarget"]');

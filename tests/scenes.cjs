@@ -88,6 +88,10 @@ module.exports=async function testScenes(browser,url){
   for(const [width,height] of [[320,568],[390,844],[812,375],[667,375],[568,320],[768,1024]]){
     await page.setViewportSize({width,height});
     await tap("#fit");
+    await tap("#grid-toggle");
+    assert.equal(await page.locator("#board .grid-lines").count(),0);
+    await tap("#grid-toggle");
+    assert.ok(await page.isChecked("#show-grid"));
     await shot("battle-"+width);
     const layout=await page.evaluate(()=>{
       const view=id=>document.getElementById(id).getBoundingClientRect();

@@ -110,6 +110,7 @@
       <button data-tool="spell" class="tool" data-icon="star">Hechizos</button>
       <button data-tool="charge" class="tool" data-icon="swords">Cargas</button>
       <div class="row zoomer">
+        <button id="grid-toggle" data-icon="grid" aria-pressed="true" title="Ocultar rejilla">Rejilla</button>
         <button id="focus-side" data-icon="flag" title="Centrar las tropas y alternar entre bandos">Tropas</button>
         <button id="zoom-out" aria-label="Alejar">−</button>
         <button id="fit" title="Encajar mesa" aria-label="Encajar mesa">100 %</button>
@@ -181,6 +182,19 @@
   <button id="close-drawer" aria-label="Cerrar panel" data-icon="close"></button>
   <div class="card" id="panel-table">
     <h2>Mesa de batalla</h2>
+    <label class="inline grid-setting"><input id="show-grid" type="checkbox" checked> Mostrar rejilla (10 cm)</label>
+    <section class="view-settings" aria-label="Aspecto de los ejércitos">
+      <div class="row"><strong>Aspecto de las fichas</strong><button id="art-open">Galería</button></div>
+      <label>General<select id="unit-style">
+        <option value="classic">Clásicas</option>
+        <option value="art">Miniaturas</option>
+        <option value="named">Miniaturas con nombre</option>
+      </select></label>
+      <label data-side="a">Azul<select id="army-style-a" aria-label="Aspecto del ejército azul"></select></label>
+      <label data-side="b">Rojo<select id="army-style-b" aria-label="Aspecto del ejército rojo"></select></label>
+      <button id="style-unify" hidden>Usar el estilo general para todos</button>
+      <p>Solo cambia tu vista. Para una unidad, abre Pieza.</p>
+    </section>
     <div class="row wrap">
       <label>Mesa
         <select id="board-size">
@@ -198,15 +212,6 @@
       <button id="size-open" data-icon="ruler">Tamaño</button>
     </div>
     <button id="setup-open" data-icon="flag">Guía de despliegue</button>
-    <div class="row art-controls">
-      <label>Fichas de unidad<select id="unit-style">
-        <option value="classic">Clásicas</option>
-        <option value="art">Miniaturas</option>
-        <option value="named">Miniaturas con nombre</option>
-      </select></label>
-      <button id="art-open">Galería</button>
-    </div>
-    <label class="inline"><input id="show-grid" type="checkbox" checked> Mostrar rejilla (10 cm)</label>
     <label class="inline"><input id="lock-check" type="checkbox"> Bloquear escenografía</label>
     <h3>Añadir piezas</h3>
     <div class="row wrap tools">
@@ -231,6 +236,14 @@
     <p class="hint" id="no-piece">Selecciona una pieza en la mesa para editarla.</p>
     <div id="piece-panel" hidden>
     <h2>Pieza seleccionada</h2><p id="piece-coords" class="hint"></p>
+    <section id="piece-appearance" class="view-settings" hidden>
+      <label>Aspecto<select id="piece-style" aria-label="Aspecto de esta unidad"></select></label>
+      <div class="row">
+        <button id="piece-art">Elegir miniatura</button>
+        <button id="piece-art-reset" hidden>Original</button>
+      </div>
+      <p id="style-hint"></p>
+    </section>
     <label>Nombre <input id="piece-label" maxlength="160"></label>
     <div class="row wrap">
       <label>Bando
@@ -418,16 +431,17 @@
   <div class="heading"><h2>Miniaturas</h2><button data-close aria-label="Cerrar" data-icon="close"></button></div>
   <div class="row wrap">
     <label>Ejército<select id="art-army"></select></label>
-    <button id="art-apply" class="primary">Usar en mi vista</button>
+    <button id="art-apply" class="primary">Usar como estilo general</button>
   </div>
   <p class="hint" id="art-count"></p>
   <div id="art-cards"></div>
-  <p class="hint">Toca una miniatura para guardar su SVG. La elección de vista solo se aplica en este dispositivo.</p>
+  <p id="art-hint" class="hint">Toca una miniatura para guardar su SVG. La elección de vista solo se aplica en este dispositivo.</p>
 </dialog>
 <dialog id="deploy-dialog">
   <div class="heading"><h2>Desplegar en pizarra</h2><button data-close aria-label="Cerrar" data-icon="close"></button></div>
   <p>Elige tu bando. Se sustituirán sus unidades y se conservarán el otro bando y la escenografía.</p>
   <p id="deploy-warning" class="warn" hidden></p>
+  <label>Aspecto de este ejército en mi pantalla<select id="deploy-style"></select></label>
   <label class="inline"><input type="checkbox" id="setup-auto"> Abrir la guía cuando estén ambos bandos</label>
   <p class="hint">Puedes jugar directamente o activar la guía después en Mesa. Siempre podrás mover a mano.</p>
   <div class="row"><button id="blue">Azul · abajo</button><button id="red">Rojo · arriba</button></div>

@@ -6,6 +6,74 @@ const artIndex=new Map(artProfiles.map(art=>[art.id,art]));
 const legacyArt=new Map(artProfiles.map(art=>[art.army+"/"+art.name,art]));
 const artMode=$("unit-style");
 const artCache=new Map();
+const looks=Object.assign(Object.create(null),store.get("wm-art-choices",{}));
+const styleNames=new Map([...artMode.options].map(o=>[o.value,o.textContent]));
+const shortStyle=mode=>mode==="named"?"Con nombre":styleNames.get(mode);
+function addStyles(id,inherit){
+  const field=$(id);
+  field.add(new Option(inherit,""));
+  for(const [key,name] of styleNames)field.add(new Option(name,key));
+}
+addStyles("deploy-style","Mantener mi vista");
+addStyles("piece-style","Según el ejército");
+for(const side of battle.sides){
+  addStyles("army-style-"+side,"General");
+  $("army-style-"+side).onchange=e=>{
+    setArmyStyle(side,e.target.value);
+    renderBoard(false);
+  };
+}
+function setLook(key,value){
+  if(value)looks[key]=value;
+  else delete looks[key];
+}
+function saveLooks(){store.set("wm-art-choices",looks)}
+function setArmyStyle(side,value){
+  setLook("army:"+side,value);
+  saveLooks();
+}
+function armyStyle(side){return looks["army:"+side]||artMode.value}
+function pieceStyle(p){return looks["unit:"+p.id]||armyStyle(p.side)}
+function modelOf(p){
+  const picked=artIndex.get(looks["model:"+p.id]);
+  const profile=artIndex.get(p.artId)||legacyArt.get(p.army+"/"+p.label)||legacyArt.get("renown/"+p.label);
+  return [picked,profile].find(model=>model&&!!p.character===(model.shape==="round"));
+}
+function renderArtControls(){
+  const p=selPiece();
+  for(const side of battle.sides){
+    const field=$("army-style-"+side);
+    field.value=looks["army:"+side]||"";
+    field.options[0].textContent="General · "+shortStyle(artMode.value);
+  }
+  $("style-unify").hidden=!battle.sides.some(side=>looks["army:"+side])&&
+    !board.pieces.some(u=>looks["unit:"+u.id]);
+  $("piece-appearance").hidden=p?.kind!=="unit";
+  if(p?.kind!=="unit")return;
+  const model=modelOf(p),choice=$("piece-style");
+  choice.options[0].textContent=(p.side==="n"?"General":sideName(p.side))+" · "+shortStyle(armyStyle(p.side));
+  choice.value=looks["unit:"+p.id]||"";
+  $("piece-art-reset").hidden=!looks["model:"+p.id];
+  $("style-hint").textContent=model?"Modelo · "+model.name+" · Solo en tu vista.":
+    "Sin dibujo asignado. Elige una miniatura para verla en esta peana.";
+}
+$("piece-style").onchange=e=>{
+  const p=selPiece();
+  if(p?.kind!=="unit")return;
+  setLook("unit:"+p.id,e.target.value);
+  saveLooks();renderBoard(false);
+  if(pieceStyle(p)!=="classic"&&!modelOf(p))openArt(p);
+};
+$("piece-art-reset").onclick=()=>{
+  if(!selPiece())return;
+  setLook("model:"+selected,"");
+  saveLooks();renderBoard(false);
+};
+$("style-unify").onclick=()=>{
+  for(const side of battle.sides)setLook("army:"+side,"");
+  for(const p of board.pieces)setLook("unit:"+p.id,"");
+  saveLooks();renderBoard(false);
+};
 artMode.value=store.get("wm-unit-style","classic");
 if(!artMode.value)artMode.value="classic";
 artMode.onchange=()=>{
@@ -24,10 +92,9 @@ function unitIllustrations(){
     return used.get(art.id).id;
   }
   function draw(p){
-    if(artMode.value==="classic"||p.kind!=="unit")return "";
-    const art=p.artId?artIndex.get(p.artId):p.army&&
-      (legacyArt.get(p.army+"/"+p.label)||legacyArt.get("renown/"+p.label));
-    if(!art||!!p.character!==(art.shape==="round"))return "";
+    if(p.kind!=="unit"||pieceStyle(p)==="classic")return "";
+    const art=modelOf(p);
+    if(!art)return "";
     const support=p.gear?.find(item=>item.support);
     const extra=support&&!p.supportLost&&legacyArt.get(p.army+"/"+support.name);
     const cells=p.character?[{x:0,y:0,w:2.5,h:2.5}]:geometry.stands({...p,x:0,y:0,rot:0});
@@ -39,7 +106,7 @@ function unitIllustrations(){
     }).join("")+'</g>';
   }
   function label(p,h){
-    if(artMode.value!=="named"&&p.id!==selected)return "";
+    if(pieceStyle(p)!=="named"&&p.id!==selected)return "";
     const flip=Math.cos(p.rot*Math.PI/180)<0;
     const spaced=flip?(p.status||p.hits):p.brigade;
     const dy=(flip?-1:1)*(h/2+(spaced?3.5:1.55));
@@ -51,15 +118,31 @@ function unitIllustrations(){
   return {draw,label,defs};
 }
 for(const [id,name] of new Map(artProfiles.map(a=>[a.army,a.faction])))$("art-army").add(new Option(name,id));
+let artTarget=null;
 function artGallery(){
-  const cards=artProfiles.filter(art=>art.army===$("art-army").value);
-  $("art-count").textContent=cards.length+" perfiles · Vista cenital · Frente hacia arriba";
+  const target=artTarget&&board.pieces.find(p=>p.id===artTarget);
+  if(artTarget&&!target)return $("art-gallery").close();
+  const cards=artProfiles.filter(art=>art.army===$("art-army").value&&
+    (!target||!!target.character===(art.shape==="round")));
+  $("art-apply").hidden=!!target;
+  $("art-count").textContent=target?"Elige el dibujo para "+target.label+". Se conservarán sus medidas y sus reglas.":
+    cards.length+" perfiles · Vista cenital · Frente hacia arriba";
+  $("art-hint").hidden=!!target;
   $("art-cards").replaceChildren(...cards.map(art=>{
     const button=document.createElement("button");
-    button.title="Descargar "+art.name+" en SVG";
+    button.title=target?"Usar "+art.name:"Descargar "+art.name+" en SVG";
+    if(target)button.setAttribute("aria-pressed",modelOf(target)===art);
     button.innerHTML='<span class="art-sample '+art.shape+'">'+miniatures.file(art)+'</span><strong>'+
       esc(art.name)+'</strong><small>'+(art.shape==="round"?"Ø 2,5":art.shape==="wide"?"4 × 2":"2 × 4")+' cm</small>';
     button.onclick=()=>{
+      if(target){
+        const unit=board.pieces.find(p=>p.id===target.id);
+        $("art-gallery").close();
+        if(unit?.kind!=="unit"||!!unit.character!==(art.shape==="round"))return notify("La pieza ha cambiado.");
+        setLook("model:"+unit.id,art.id);
+        if(pieceStyle(unit)==="classic")setLook("unit:"+unit.id,"art");
+        saveLooks();renderBoard(false);return;
+      }
       const link=document.createElement("a");
       link.download=art.id.replace("/","-")+".svg";
       link.href=URL.createObjectURL(new Blob([miniatures.file(art)],{type:"image/svg+xml"}));
@@ -69,10 +152,14 @@ function artGallery(){
   }));
 }
 $("art-army").onchange=artGallery;
-$("art-open").onclick=()=>{
-  $("art-army").value=selPiece()?.army||rules.army(current)?.slug||"empire";
+function openArt(target=null){
+  artTarget=target?.id||null;
+  const faction=(target&&modelOf(target)?.army)||selPiece()?.army||rules.army(current)?.slug;
+  $("art-army").value=artProfiles.some(a=>a.army===faction)?faction:"empire";
   artGallery();$("art-gallery").showModal();$("art-gallery").scrollTop=0;
-};
+}
+$("art-open").onclick=()=>openArt();
+$("piece-art").onclick=()=>openArt(selPiece());
 $("art-apply").onclick=()=>{
   artMode.value="art";artMode.onchange();$("art-gallery").close();
 };

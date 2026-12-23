@@ -14,7 +14,15 @@ La [biblioteca por ejército](../assets/unidades/) contiene **335 ilustraciones 
 | 2 × 4 cm | 122 | 100 × 200 | [Esfinge](../assets/unidades/tomb-kings/sphinx.svg) |
 | Ø 2,5 cm | 84 | 100 × 100, dibujo dentro del círculo | [General](../assets/unidades/bretonnia/general.svg) |
 
-Se incluyen 311 perfiles con peana de los 25 ejércitos y 24 de Renombre. El inventario incluye los cuatro apoyos y la Bestia del Pantano, aunque tengan reglas especiales de colocación. Los objetos y las monturas sin peana propia siguen formando parte de la ficha del portador. Los apoyos se representan en la última peana mientras sigan presentes. Las unidades personalizadas sin perfil conocido mantienen el dibujo clásico.
+Se incluyen 311 perfiles con peana de los 25 ejércitos y 24 de Renombre. El inventario incluye los cuatro apoyos y la Bestia del Pantano, aunque tengan reglas especiales de colocación. Los objetos y las monturas sin peana propia siguen formando parte de la ficha del portador. Los apoyos se representan en la última peana mientras sigan presentes. Las unidades personalizadas sin perfil conocido mantienen el dibujo clásico hasta que se les asigna uno en **Pieza → Elegir miniatura**.
+
+## Estilos y dibujos
+
+El estilo se resuelve en este orden de prioridad. Primero se usa el de la pieza, después el del bando y finalmente el general. **Mesa** permite mezclar estilos o volver al general para todos. El ajuste por bando se conserva al sustituir el ejército si se elige **Mantener mi vista** en el despliegue.
+
+El dibujo se puede cambiar de forma independiente. La galería de **Pieza** ofrece figuras redondas para personajes y rectangulares para tropas. Al elegir un dibujo sobre una ficha clásica se activa la vista de miniaturas para esa pieza. El dibujo se centra en la peana existente, aunque el perfil de origen use otra orientación. **Original** retira el dibujo personalizado.
+
+El navegador guarda el estilo general en `wm-unit-style` y las preferencias por bando e identificador de pieza en `wm-art-choices`. El rival conserva sus preferencias. La partida JSON conserva el perfil original y las exportaciones SVG y PNG reflejan la vista local.
 
 ## Cómo generar y guardar la colección
 

@@ -252,6 +252,7 @@ $("equip-list").onclick=e=>{
   dirty=true;renderEditor();renderEquipment();
 };
 $("list-to-board").onclick=()=>{
+  $("deploy-style").value="";
   const {pending}=rules.roster(current);
   $("deploy-warning").hidden=!pending;
   $("deploy-warning").textContent=pending+" mejoras sin portador. No se incluirán en mesa. Puedes asignarlas en Mejoras y objetos.";
@@ -292,6 +293,7 @@ function deploy(side) {
   if((board.turn.passed||board.turn.orders.length||board.fallen.length)&&
     !confirm("Al desplegar se reiniciarán los turnos y las bajas del bando elegido. ¿Continuar?"))return;
   board.fallen=board.fallen.filter(p=>p.side!==side);
+  if($("deploy-style").value)setArmyStyle(side,$("deploy-style").value);
   board.pieces=board.pieces.filter(p=>p.kind!=="unit"||p.side!==side).concat(pieces);
   resetMatch();
   resetSelection();show("board");renderBoard();

@@ -144,10 +144,12 @@ function gridSvg({w,h,showGrid}){
   for(let y=0;y<=h;y+=10)g+=`<line x1="0" y1="${y}" x2="${w}" y2="${y}"/>`;
   return g+"</g>";
 }
-$("show-grid").onchange=()=>{
-  board.showGrid=$("show-grid").checked;
+function setGrid(visible){
+  board.showGrid=visible;
   renderBoard();
-};
+}
+$("show-grid").onchange=()=>setGrid($("show-grid").checked);
+$("grid-toggle").onclick=()=>setGrid(board.showGrid===false);
 
 function renderBoard(persist=true){
   const wrap=$("board-wrap");
@@ -156,6 +158,8 @@ function renderBoard(persist=true){
   const highlighted=tool==="brigade"?draft:battle.members(board,selPiece());
   const groupIds=new Map();
   $("show-grid").checked=board.showGrid!==false;
+  $("grid-toggle").setAttribute("aria-pressed",board.showGrid!==false);
+  $("grid-toggle").title=board.showGrid===false?"Mostrar rejilla":"Ocultar rejilla";
   let g=terrainPatterns("table")+gridSvg(board);
   const depth=deployment.depth(board),bottom=board.setup?.bottom||"a";
   g+=`<g class="deployment-zones" pointer-events="none">
@@ -202,6 +206,7 @@ function renderBoard(persist=true){
   if(persist)store.set("wm-board-current",board);
   renderPieceIndex();
   renderPiecePanel();
+  renderArtControls();
   renderBrigades();
   renderSetup();
   if(followBottom)wrap.scrollTop=wrap.scrollHeight;

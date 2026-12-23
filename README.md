@@ -40,7 +40,14 @@ La partida conserva el nombre y coste del equipo. Las peanas de apoyo compatible
 
 ## Miniaturas cenitales
 
-En **Pizarra → Mesa → Fichas de unidad** elige **Clásicas**, **Miniaturas** o **Miniaturas con nombre**. Las fichas clásicas son la opción inicial. Cada dispositivo recuerda su preferencia. En **Galería** puedes ver los 25 ejércitos y Renombre, tocar una peana para descargar su SVG o activar las ilustraciones. El triángulo indica el frente y la base conserva el color del bando.
+En **Pizarra → Mesa → Aspecto de las fichas** elige **Clásicas** (opción inicial), **Miniaturas** o **Miniaturas con nombre**.
+
+- **General** fija la vista predeterminada. **Azul** y **Rojo** permiten elegir un estilo distinto para cada bando. También puedes elegirlo al desplegar el ejército.
+- Para una unidad, tócala y abre **Pieza → Aspecto**. La elección de la pieza tiene prioridad sobre la del bando. La primera opción del selector recupera el estilo heredado.
+- En **Pieza → Elegir miniatura** toca un dibujo para asignarlo, incluso en una ficha creada a mano. **Original** recupera su dibujo inicial. En **Mesa → Galería**, tocar un dibujo descarga su SVG.
+- **Usar el estilo general para todos** elimina las excepciones de estilo de los dos bandos y de las piezas de la mesa. Conserva los dibujos elegidos.
+
+Cada dispositivo recuerda su vista. Puedes jugar con miniaturas mientras tu rival usa fichas clásicas. El triángulo indica el frente y la base conserva el color del bando. Las medidas y reglas de la unidad se mantienen.
 
 ![Muestra de ocho peanas del catálogo](assets/unidades/muestra.svg)
 
@@ -76,7 +83,7 @@ Pulsa **Mover** durante una consulta de carga para conservar al atacante selecci
 
 ## Preparar y compartir escenarios
 
-En **Mesa → Mostrar rejilla (10 cm)** puedes quitar o recuperar las líneas con un toque, incluso con el terreno bloqueado. Se mantienen las dimensiones y las franjas de despliegue. El ajuste se comparte en sala y se conserva en la partida, el escenario y la imagen PNG. Los archivos antiguos se abren con rejilla.
+Pulsa **Rejilla** junto al zoom o marca y desmarca **Mesa → Mostrar rejilla (10 cm)** para cambiar la visibilidad de las líneas, incluso con el terreno bloqueado. Se mantienen las dimensiones y las franjas de despliegue. El ajuste se comparte en sala y se conserva en la partida, el escenario y la imagen PNG. Los archivos antiguos se abren con rejilla.
 
 En **Mesa → Tamaño** puedes elegir de 90 a 360 cm de ancho y de 75 a 240 cm de fondo, en centímetros enteros. Al cambiar las dimensiones se recolocan los centros de las piezas y las brigadas. Las peanas y las reglas mantienen su tamaño. Conviene hacerlo antes de desplegar para evitar solapamientos.
 
