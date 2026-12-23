@@ -1,0 +1,278 @@
+"use strict";
+
+// La sala mantiene una copia independiente del autoguardado local.
+online=(()=>{
+  const dialog=$("room-dialog"),key="wm-room:"+location.pathname;
+  const state={active:false,side:null,save,send,ghost,release};
+  let socket,credentials,invite,base,rev=0,connected=false,pending,timeout,retry,original,lastDrag=0;
+  let external=null;
+  const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  const clean=b=>archive.read({format:"warmaster-battle",version:1,board:b});
+  const message=text=>{$("room-message").textContent=text};
+  function transmit(d){
+    if(socket?.readyState!==1)return false;
+    socket.send(JSON.stringify(d));return true;
+  }
+  function warn(text){
+    message(text);
+    if(!dialog.open&&!document.querySelector("dialog[open]"))notify(text);
+  }
+  function send(d){
+    if(!connected||pending){
+      warn(connected?"Espera la confirmación de la jugada.":"Sin conexión. Mesa en pausa.");
+      queueMicrotask(()=>{if(state.active)install(base)});
+      return false;
+    }
+    const op=uid();
+    if(!transmit({...d,op,rev})){
+      queueMicrotask(()=>{if(state.active)install(base)});
+      return false;
+    }
+    pending=op;
+    return true;
+  }
+  function save(raw){
+    const intent=state.intent,reason=state.reason;
+    state.intent=state.reason=null;
+    if(intent)return send(intent);
+    try{
+      const b=clean(raw);
+      const old=new Map(base.pieces.map(p=>[p.id,p]));
+      const put=b.pieces.filter(p=>!equal(p,old.get(p.id)));
+      const ids=new Set(b.pieces.map(p=>p.id));
+      const remove=base.pieces.filter(p=>!ids.has(p.id)).map(p=>p.id);
+      const meta={};
+      for(const field of ["nombre","terrainLocked","fallen","bonus","notes"]){
+        if(!equal(base[field],b[field]))meta[field]=b[field]??(field==="bonus"?{a:0,b:0}:[]);
+      }
+      if(["w","h","turn","sceneName","sceneNotes","checkpoint","rolls"].some(k=>!equal(b[k],base[k]))||
+        remove.some(id=>old.get(id).kind==="unit"&&old.get(id).side!==state.side)){
+        return send({type:"replace",board:b});
+      }
+      if(!put.length&&!remove.length&&!Object.keys(meta).length)return true;
+      return send({type:"patch",put,remove,meta,reason});
+    }catch{
+      warn("Cambio no válido para la sesión.");
+      queueMicrotask(()=>install(base));return false;
+    }
+  }
+  function install(snapshot){
+    if(!snapshot)return;
+    const prev=board.turn,resize=board.w!==snapshot.w||board.h!==snapshot.h;
+    const moved=drag;
+    board=structuredClone(snapshot);
+    const lookup=p=>p?.id?board.pieces.find(x=>x.id===p.id):p;
+    origin=lookup(origin);aim=lookup(aim);attacker=lookup(attacker);enemy=lookup(enemy);
+    draft=draft.map(lookup).filter(Boolean);
+    if(moved){
+      const changed=moved.entries.some(e=>!equal(e.p,lookup(e.p)));
+      if(changed||resize||prev.passed!==board.turn.passed)cancelDrag();
+      else{
+        moved.p=lookup(moved.p);
+        for(const e of moved.entries)e.p=lookup(e.p);
+      }
+    }
+    if(!selPiece()||board.terrainLocked&&selPiece()?.kind==="terrain")selected=null;
+    const editing=document.activeElement;
+    const preserve=editing?.id==="piece-label"||editing?.id==="board-name";
+    const text=preserve?editing.value:null;
+    if(prev.passed!==board.turn.passed||resize)moves.clear();
+    syncSize();$("board-name").value=board.nombre;
+    renderBoard(false);renderDice();
+    if(preserve)editing.value=text;
+    if(resize)setZoom(1);
+    if($("score-dialog").open)renderScore();
+    if(prev.passed!==board.turn.passed||prev.phase!==board.turn.phase)reviewEffects();
+  }
+  function controls(){
+    const active=state.active;
+    $("room-entry").hidden=active;$("room-live").hidden=!active;
+    $("room-status").hidden=!active;$("room-close").hidden=!credentials?.host;
+    $("room-open").textContent=active?"Gestionar sala":"Jugar en línea";
+    for(const id of ["board-import-btn","saved-boards","dice-clear","starter","restart"])$(id).hidden=active;
+    $("blue").disabled=active&&state.side==="b";
+    $("red").disabled=active&&state.side==="a";
+    $("room-start").disabled=false;
+    $("room-invite").hidden=!invite;
+    $("room-remove").hidden=!credentials?.host||!!invite;
+    if(active){
+      $("room-status").textContent=connected?sideName(state.side)+" · "+rev:"Reconectando";
+      $("room-link").value=invite?location.href.split("#")[0]+"#"+new URLSearchParams({
+        mesa:credentials.id,invite,server:credentials.url
+      }):"";
+    }
+  }
+  function end(local=null){
+    clearTimeout(timeout);clearTimeout(retry);
+    const old=socket;socket=null;old?.close();
+    try{sessionStorage.removeItem(key)}catch{}
+    const copy=local||original;
+    state.active=false;state.side=null;connected=false;pending=credentials=invite=base=original=null;
+    $("board").classList.remove("flipped");
+    controls();dialog.close();
+    if(copy)loadBoard(copy);
+    if(external){
+      external=null;history.replaceState(null,"",location.href.split("#")[0]);
+      $("room-host").hidden=false;$("room-url").readOnly=false;$("room-start").textContent="Crear sesión";
+      $("room-url").value="";
+    }
+  }
+  function showState(m){
+    const opening=!!m.welcome;
+    if(m.rev<rev&&!opening)return;
+    const next=clean(m.board);
+    if(opening){
+      if(!state.active)original=structuredClone(board);
+      state.active=true;connected=true;state.side=m.welcome.side;
+      credentials={...m.welcome,url:socket.url};
+      invite=credentials.invite;
+      try{sessionStorage.setItem(key,JSON.stringify(credentials))}catch{}
+      external=null;
+      history.replaceState(null,"",location.href.split("#")[0]);
+      $("room-host").hidden=false;$("room-url").readOnly=false;$("room-start").textContent="Crear sesión";
+      if(!credentials.host)dialog.close();
+      show("board");resetSelection();moves.clear();
+    }
+    if(opening||m.op===pending||m.message)pending=null;
+    rev=m.rev;base=next;
+    if(m.message){moves.clear();state.intent=null}
+    if(m.actor&&m.actor!==state.side){
+      for(const id of ["order-dialog","reform-dialog","size-dialog","scenes-dialog"])$(id).close();
+    }
+    if(m.actor===state.side&&m.roll&&base.rolls[0]?.order){
+      const last=base.turn.orders.at(-1);
+      if(last?.units.length>1){resetSelection();selected=last.units[0]}
+    }
+    install(base);controls();
+    if(opening)setZoom(1);
+    message("Acción "+rev+" · "+m.last);
+    $("room-status").title=m.last;
+    if(m.message)warn(m.message);
+    if(m.roll)displayRoll(board.rolls[0]);
+  }
+  function onMessage(m){
+    if(m.kind==="state")return showState(m);
+    if(m.kind==="end"){
+      end();notify(m.message);return;
+    }
+    if(m.kind==="waiting")return warn("Esperando la aprobación del otro jugador…");
+    if(m.kind==="request")return transmit({type:"admit",request:m.request,yes:confirm("¿Admitir a "+m.name+" en tu mesa?")});
+    if(m.kind==="proposal")return transmit({type:"decide",op:m.op,yes:confirm(m.reason+". ¿Aceptar el cambio propuesto por el rival?")});
+    if(m.kind==="invite"){invite=m.invite;controls()}
+    if(m.kind==="status"){
+      $("room-players").textContent=Object.entries(m.names).map(([k,name])=>sideName(k)+" · "+name+(m.online.includes(k)?" en línea":" sin conexión")).join(" / ");
+      $("room-status").classList.toggle("paired",m.online.length===2);
+    }
+    if(m.kind==="ghost"||m.kind==="signal")paint(m);
+  }
+  function connect(url,request){
+    clearTimeout(retry);
+    const ws=new WebSocket(url);
+    socket=ws;
+    $("room-start").disabled=true;
+    message("Conectando…");
+    timeout=setTimeout(()=>{if(ws===socket&&!connected)ws.close()},request.type==="join"?120000:12000);
+    ws.onopen=()=>{if(ws===socket)transmit(request)};
+    ws.onmessage=e=>{
+      if(ws!==socket)return;
+      try{onMessage(JSON.parse(e.data))}catch{warn("Respuesta incompatible. Conexión interrumpida.");ws.close()}
+    };
+    ws.onclose=()=>{
+      if(ws!==socket)return;
+      clearTimeout(timeout);connected=false;pending=null;controls();
+      if(credentials){
+        if(state.active){cancelDrag();install(base)}
+        message("Sin conexión. Reconectando…");
+        retry=setTimeout(resume,1500);
+      }else message("No se pudo conectar. Comprueba el servidor y la invitación.");
+    };
+  }
+  function resume(){
+    if(credentials)connect(credentials.url,{type:"resume",room:credentials.id,key:credentials.key});
+  }
+  function ghost(intent){
+    if(!connected||Date.now()-lastDrag<80)return;
+    lastDrag=Date.now();transmit({type:"drag",...intent});
+  }
+  function release(){if(connected)transmit({type:"release"})}
+  function paint(m){
+    const svg=$("board");
+    svg.querySelector(".peer-"+m.kind)?.remove();
+    const path=document.createElementNS(svg.namespaceURI,"path");
+    let d="";
+    if(m.kind==="ghost"){
+      if(!m.ids)return;
+      for(const p of board.pieces.filter(p=>m.ids.includes(p.id))){
+        d+="M"+geometry.corners({...p,x:p.x+m.dx,y:p.y+m.dy}).map(point).join("L")+"Z";
+      }
+    }else d=m.path;
+    path.setAttribute("class","peer-"+m.kind);
+    path.setAttribute("d",d);svg.append(path);
+    setTimeout(()=>path.remove(),m.kind==="ghost"?3100:8000);
+  }
+  $("room-share").onclick=()=>{
+    let path="";
+    if(measurePts.length===2)path="M"+measurePts.map(point).join("L");
+    for(const el of $("overlay").children){
+      if(el.tagName==="polygon")path+="M"+el.getAttribute("points").replaceAll(" ","L")+"Z";
+      if(el.tagName==="path")path+=el.getAttribute("d");
+      if(el.tagName==="circle"){
+        const x=+el.getAttribute("cx"),y=+el.getAttribute("cy"),r=+el.getAttribute("r");
+        path+="M"+Array.from({length:48},(_,i)=>point({x:x+r*Math.cos(i*Math.PI/24),y:y+r*Math.sin(i*Math.PI/24)})).join("L")+"Z";
+      }
+    }
+    if(!path||path.length>20000)return message("Selecciona una medida o una plantilla más sencilla.");
+    transmit({type:"signal",path});dialog.close();
+  };
+  $("room-flip").onclick=()=>{$("board").classList.toggle("flipped");dialog.close();setZoom(1)};
+  $("room-copy").onclick=async()=>{
+    try{await navigator.clipboard.writeText($("room-link").value);message("Enlace copiado.")}
+    catch{$("room-link").select();message("Copia el enlace seleccionado.")}
+  };
+  $("room-renew").onclick=()=>transmit({type:"renew"});
+  $("room-remove").onclick=()=>{
+    if(confirm("¿Retirar la otra plaza e invalidar su acceso anterior?"))transmit({type:"remove"});
+  };
+  $("room-close").onclick=()=>{if(confirm("¿Cerrar y borrar esta sala para ambos jugadores?"))transmit({type:"close"})};
+  $("room-leave").onclick=()=>{if(confirm("¿Dejar la plaza y volver a tu mesa local? Guarda una copia si quieres conservarla."))end()};
+  $("room-local").onclick=()=>{
+    if(!confirm("¿Abrir en local la última jugada confirmada? Se guardará una copia independiente y se conservará la mesa anterior en Archivo."))return;
+    const saved=store.get("wm-boards",[]);
+    const prior=saved.find(game=>game.id===original.id);
+    if(!equal(prior,original)&&(original.pieces.length||original.fallen.length||original.rolls.length||original.notes?.length||original.nombre)){
+      saved.push({...original,id:uid(),nombre:original.nombre||"Antes de la sala"});
+    }
+    const copy={...structuredClone(base),id:uid(),nombre:base.nombre||"Copia de sala"};
+    if(!store.set("wm-boards",[...saved,copy]))return;
+    renderSavedBoards();end(copy);
+  };
+  $("room-start").onclick=()=>{
+    try{
+      const url=new URL($("room-url").value);
+      if(!["https:","http:"].includes(location.protocol)||url.username||url.password||url.hash||url.search||
+        !(url.protocol==="wss:"||url.protocol==="ws:"&&location.protocol==="http:"))throw new Error();
+      const name=$("room-name").value;
+      if(external)connect(url.href,{type:"join",...external,name});
+      else connect(url.href,{type:"create",name,side:$("room-side").value,board:clean($("room-empty").checked?
+        {w:board.w,h:board.h,pieces:[],fallen:[],rolls:[],turn:battle.firstTurn(),nombre:"Batalla"}:board)});
+    }catch{message("Abre la app mediante HTTP local o HTTPS e indica una dirección de salas válida.")}
+  };
+  $("room-open").onclick=$("room-status").onclick=()=>dialog.showModal();
+  dialog.addEventListener("close",()=>{if(!state.active&&!credentials){socket?.close();socket=null;controls()}});
+  $("room-url").value=location.protocol==="http:"?"ws://"+location.host+"/rooms":"";
+  function invitation(){
+    const params=new URLSearchParams(location.hash.slice(1));
+    if(state.active||!params.get("mesa")||!params.get("invite"))return false;
+    external={room:params.get("mesa"),invite:params.get("invite")};
+    $("room-url").value=params.get("server")||"";$("room-url").readOnly=true;
+    $("room-host").hidden=true;$("room-start").textContent="Solicitar plaza";
+    message("Confirma que conoces al anfitrión y confías en el servidor antes de unirte.");
+    dialog.showModal();
+    return true;
+  }
+  window.addEventListener("hashchange",invitation);
+  if(!invitation()){
+    try{credentials=JSON.parse(sessionStorage.getItem(key));if(credentials)resume()}catch{credentials=null}
+  }
+  return state;
+})();

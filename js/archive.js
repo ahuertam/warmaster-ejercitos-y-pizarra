@@ -2,6 +2,7 @@
 
 // Esquema portable de partida. Tanto la exportación como la importación pasan por el mismo lector.
 function createArchive(data) {
+  const geo=typeof module==="undefined"?geometry:require("./geometry");
   const format="warmaster-battle",version=1,maxBytes=2000000;
   const armies=new Set(data.ejercitos.map(a=>a.slug));
   function check(condition) {
@@ -40,11 +41,15 @@ function createArchive(data) {
       hits:integer(p.hits??0),status:text(p.status??""),formation:"line"
     };
     if(out.kind==="unit"){
-      out.formation=one(p.formation,["line","column","single"]);
+      out.formation=one(p.formation,["line","column","single","custom"]);
       out.front=one(p.front??4,[2,4]);
       out.stands=integer(p.stands??3,1,4);
       out.initial=integer(p.initial??out.stands,out.stands,4);
       out.character=bool(p.character??false);
+      if(out.formation==="custom"){
+        check(!out.character&&geo.validLayout(p.layout,out.stands));
+        out.layout=[...p.layout];
+      }
       if(p.brigade!==undefined){
         check(!out.character&&out.side!=="n");
         out.brigade=id(p.brigade);
@@ -55,11 +60,22 @@ function createArchive(data) {
       check(/^(–|[1-9]|1[012])$/.test(out.mando));
       out.points=integer(p.points??0);
       out.extras=integer(p.extras??0);
+      if(p.copy!==undefined)out.copy=integer(p.copy,1,500);
+      if(p.gear!==undefined)out.gear=list(p.gear,500,g=>({
+        name:text(g.name,100),points:integer(g.points),support:bool(g.support??false),mount:bool(g.mount??false)
+      }));
+      if(p.noBreak!==undefined)out.noBreak=bool(p.noBreak);
+      if(p.noVP!==undefined)out.noVP=bool(p.noVP);
+      if(p.supportLost!==undefined){
+        out.supportLost=bool(p.supportLost);
+        check(!p.supportLost||(out.initial>out.stands&&out.gear?.some(g=>g.support)));
+      }
       out.pace=integer(p.pace??20,1,200);
       if(p.army){check(armies.has(p.army));out.army=p.army}
     }
     if(out.kind==="terrain"){
       out.terrain=text(p.terrain);
+      if(p.impassable!==undefined)out.impassable=bool(p.impassable);
       out.w=number(p.w,4,80);out.h=number(p.h,3,60);
       out.shape=one(p.shape,["blob","ellipse","rect"]);
       out.color=p.color==null?null:text(p.color);
@@ -69,6 +85,7 @@ function createArchive(data) {
     }
     if(out.kind==="ruler")out.length=one(p.length,[1,5,10,15,20,30]);
     if(out.kind==="marker")out.token=one(p.token,["Carga","Herida","Confusión","Desorden","Huida","Combate","Objetivo"]);
+    if(out.token==="Objetivo"&&p.reward!==undefined)out.reward=integer(p.reward);
     return out;
   }
 
@@ -77,6 +94,7 @@ function createArchive(data) {
     const pieces=list(raw.pieces,1000,piece),fallen=list(raw.fallen,1000,piece);
     check(fallen.every(p=>p.kind==="unit"&&p.side!=="n"));
     check(pieces.every(p=>p.x<=w&&p.y<=h));
+    check(pieces.every(p=>p.kind!=="terrain"||geo.fits(p,{w,h},true)));
     const ids=[...pieces,...fallen].map(p=>p.id);
     check(ids.length===new Set(ids).size);
     const groups=new Map();
@@ -90,6 +108,7 @@ function createArchive(data) {
     }
     check(!fallen.some(p=>p.brigade));
     const result={w,h,pieces,fallen};
+    if(raw.bonus!==undefined)result.bonus={a:integer(raw.bonus.a,-99999),b:integer(raw.bonus.b,-99999)};
     if(raw.sceneName!==undefined)result.sceneName=text(raw.sceneName);
     if(raw.sceneNotes!==undefined)result.sceneNotes=text(raw.sceneNotes,400);
     return result;
@@ -108,10 +127,12 @@ function createArchive(data) {
     if(t.start!==undefined){
       state.start=list(t.start,1000,p=>({
         kind:"unit",id:id(p.id),x:number(p.x,0,360),y:number(p.y,0,240),rot:number(p.rot,-360,360),
-        side:side(p.side),formation:one(p.formation,["line","column","single"]),
+        side:side(p.side),formation:one(p.formation,["line","column","single","custom"]),
+        ...(p.formation==="custom"?{layout:list(p.layout,4,v=>integer(v,0,15))}:{}),
         front:one(p.front??4,[2,4]),stands:integer(p.stands??3,1,4)
       }));
       check(new Set(state.start.map(p=>p.id)).size===state.start.length);
+      check(state.start.every(p=>p.formation!=="custom"||geo.validLayout(p.layout,p.stands)));
     }
     return state;
   }
@@ -132,7 +153,11 @@ function createArchive(data) {
     const raw=file.board;
     const board={...table(raw),nombre:text(raw.nombre),id:null,
       turn:turn(raw.turn),rolls:list(raw.rolls,50,roll)};
+    if(raw.sequence!==undefined)board.sequence=integer(raw.sequence,0,Number.MAX_SAFE_INTEGER-1);
     board.terrainLocked=bool(raw.terrainLocked??false);
+    if(raw.notes!==undefined)board.notes=list(raw.notes,200,n=>({
+      text:text(n.text,240),round:integer(n.round,1),side:side(n.side),due:n.due===null?null:integer(n.due,1,300003)
+    }));
     if(raw.checkpoint)board.checkpoint=table(raw.checkpoint);
     return board;
   }
@@ -147,8 +172,8 @@ function createArchive(data) {
   }
   function scenario(board,nombre,notes="") {
     const pieces=board.pieces.filter(p=>p.kind==="terrain").map((p,i)=>({
-      id:"t"+i,kind:"terrain",side:"n",label:p.terrain,terrain:p.terrain,
-      x:p.x,y:p.y,w:p.w,h:p.h,rot:p.rot,shape:p.shape,color:p.color,blob:p.blob
+      id:"t"+i,kind:"terrain",side:"n",label:p.label||p.terrain,terrain:p.terrain,
+      x:p.x,y:p.y,w:p.w,h:p.h,rot:p.rot,shape:p.shape,color:p.color,blob:p.blob,impassable:p.impassable
     }));
     return readScene({format:"warmaster-scenario",version:1,nombre,notes,w:board.w,h:board.h,pieces});
   }

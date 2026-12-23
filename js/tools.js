@@ -31,8 +31,8 @@ function layoutZoom(){
 new ResizeObserver(layoutZoom).observe($("board-wrap"));
 function setZoom(next,focus=selPiece()) {
   const wrap=$("board-wrap"),svg=$("board");
-  const x=focus?focus.x/board.w:wrap.scrollWidth<=wrap.clientWidth ? .5 : (wrap.scrollLeft+wrap.clientWidth/2)/svg.clientWidth;
-  const y=focus?focus.y/board.h:wrap.scrollHeight<=wrap.clientHeight ? .5 : (wrap.scrollTop+wrap.clientHeight/2)/svg.clientHeight;
+  const x=focus?viewRatio(focus.x/board.w):wrap.scrollWidth<=wrap.clientWidth ? .5 : (wrap.scrollLeft+wrap.clientWidth/2)/svg.clientWidth;
+  const y=focus?viewRatio(focus.y/board.h):wrap.scrollHeight<=wrap.clientHeight ? .5 : (wrap.scrollTop+wrap.clientHeight/2)/svg.clientHeight;
   zoom=Math.min(6,Math.max(1,next));
   layoutZoom();
   $("zoom-out").disabled=zoom===1;
@@ -55,7 +55,7 @@ function focusTroops(side) {
 }
 function centerPiece(p) {
   const wrap=$("board-wrap"),svg=$("board");
-  wrap.scrollTo(svg.clientWidth*p.x/board.w-wrap.clientWidth/2,svg.clientHeight*p.y/board.h-wrap.clientHeight/2);
+  wrap.scrollTo(svg.clientWidth*viewRatio(p.x/board.w)-wrap.clientWidth/2,svg.clientHeight*viewRatio(p.y/board.h)-wrap.clientHeight/2);
 }
 $("focus-side").onclick=()=>focusTroops(focusedSide?opponent(focusedSide):board.turn.active);
 $("zoom-out").disabled=true;
@@ -67,7 +67,7 @@ function addAccessory(options) {
   const x=wrap.scrollWidth<=wrap.clientWidth?board.w/2:(wrap.scrollLeft+wrap.clientWidth/2)*board.w/svg.clientWidth;
   const y=wrap.scrollHeight<=wrap.clientHeight?board.h/2:(wrap.scrollTop+wrap.clientHeight/2)*board.h/svg.clientHeight;
   resetSelection();
-  const p=mkPiece({x,y,side:"n",...options});
+  const p=mkPiece({x:viewRatio(x/board.w)*board.w,y:viewRatio(y/board.h)*board.h,side:"n",...options});
   while(board.pieces.some(old=>accessory(old)&&geometry.distance(old,p)<3)&&p.y<board.h-6)p.y+=5;
   board.pieces.push(p);selected=p.id;renderBoard();
 }
@@ -137,6 +137,7 @@ function useTool(pt,p) {
   }
   renderBoard(false);
 }
+const outline=(p,color)=>geometry.parts(p).map(part=>polygon(geometry.contour(part),color)).join("");
 function spellOverlay(help) {
   const s=activeSpell(),r=s.alcance;
   $("spell-link").href=source(spellArmy().slug)+"#"+s.id;
@@ -149,7 +150,7 @@ function spellOverlay(help) {
   const prefix=origin.label?origin.label+" · ":"";
   if(s.forma==="Contacto"){
     help.textContent=prefix+"Sin alcance a distancia. Comprueba la unión a la unidad y el contacto según la regla.";
-    return svg+(origin.kind?polygon(geometry.contour(origin),"#dfbcff"):"");
+    return svg+(origin.kind?outline(origin,"#dfbcff"):"");
   }
   if(r)svg+=ring(origin,r,s.forma==="Área");
   if(s.forma==="Rayo"){
@@ -159,14 +160,14 @@ function spellOverlay(help) {
     const end={x:origin.x+(dir.x-origin.x)*r/d,y:origin.y+(dir.y-origin.y)*r/d};
     svg+=line(origin,end,"#fcdda2",.7)+dot(end);
     const crossed=board.pieces.filter(p=>p.kind==="unit"&&p!==origin&&geometry.crosses(origin,end,p,1e-6));
-    for(const p of crossed)svg+=polygon(geometry.contour(p),"#ffda88");
+    for(const p of crossed)svg+=outline(p,"#ffda88");
     help.textContent=prefix+`Toca para apuntar el rayo de ${r} cm. Cruza ${countText(crossed.length)}. Comprueba dónde lo detiene el terreno.`;
     return svg;
   }
   if(s.forma==="Área"){
     for(const p of board.pieces){
-      if(p.kind==="unit"&&p!==origin&&geometry.pointDistance(origin,geometry.contour(p))<=r)
-        svg+=polygon(geometry.contour(p),"#e2cbff");
+      if(p.kind==="unit"&&p!==origin&&geometry.edgeDistance(origin,p)<=r)
+        svg+=outline(p,"#e2cbff");
     }
   }
   if(!aim||s.forma==="Bosque"&&(aim.kind!=="terrain"||aim.terrain!=="Bosque")){
@@ -174,7 +175,7 @@ function spellOverlay(help) {
     return svg;
   }
   const contour=aim.kind?geometry.contour(aim):[aim];
-  const d=geometry.pointDistance(origin,contour);
+  const d=aim.kind?geometry.edgeDistance(origin,aim):geometry.distance(origin,aim);
   const ok=!r||d<=r;
   if(s.forma==="Bosque")svg+=`<polygon points="${contour.map(point).join(" ")}" stroke="#e0b0ff" stroke-linejoin="round" stroke-width="20" fill="#e0b0ff" opacity=".34"/>`;
   svg+=line(origin,aim,ok?"#caf2cf":"#ff8b79")+dot(aim);
@@ -184,7 +185,7 @@ function spellOverlay(help) {
 function chargeOverlay(help) {
   if(!attacker){help.textContent="Toca primero la unidad que carga y después la unidad enemiga. El triángulo indica el frente.";return ""}
   const a=attacker;
-  let svg=polygon(geometry.corners(a),"#abf7ff");
+  let svg=outline(a,"#abf7ff");
   if(!enemy){
     help.textContent=a.label+" · Selecciona una unidad enemiga. Ajusta el movimiento y la visión según su ficha.";
     return svg;
@@ -219,7 +220,7 @@ function overlay() {
   else if(tool==="charge")svg=chargeOverlay(help);
   else if(tool==="move"){
     const p=selPiece();
-    help.textContent=p?(p.kind==="terrain"?p.terrain:p.label)+" · Abre Pieza para editar.":
+    help.textContent=p?p.label+" · Abre Pieza para editar.":
       (zoom>1?"Arrastra el fondo para desplazarte. Pulsa el porcentaje para encajar.":"Arrastra para mover. Cada cuadro mide 10 cm.");
   }else help.textContent="Toca dos puntos para medir la distancia.";
   return `<g pointer-events="none" id="overlay">${svg}</g>`;
@@ -247,7 +248,7 @@ function renderPieceIndex() {
   const selectedPiece=selPiece();
   $("panels").querySelector('[data-panel="piece"]').title=selectedPiece?.label||"Editar pieza";
   const index=$("piece-index");
-  const names=board.pieces.map(p=>(p.kind==="terrain"?p.terrain:p.label)+" · "+({a:"Azul",b:"Rojo",n:"Neutral"})[p.side]);
+  const names=board.pieces.map(p=>p.label+" · "+({a:"Azul",b:"Rojo",n:"Neutral"})[p.side]);
   const key=JSON.stringify(names);
   if(index.dataset.key===key)return;
   index.dataset.key=key;

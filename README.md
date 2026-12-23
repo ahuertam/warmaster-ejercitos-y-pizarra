@@ -1,6 +1,6 @@
 # Warmaster · Ejércitos y pizarra
 
-Herramienta independiente para construir listas y jugar con dos bandos en una mesa a escala. Funciona con HTML, CSS y JavaScript, sin compilación. El estado se guarda en el navegador. La conexión entre dos dispositivos está en [el plan de mejora](docs/PLAN.md).
+Herramienta independiente para construir listas y jugar con dos bandos en una mesa a escala. Funciona con HTML, CSS y JavaScript, sin compilación. La partida local se guarda en el navegador. Para conectar dos dispositivos existe un [servidor opcional de salas](docs/SALAS.md).
 
 ## Abrir e instalar
 
@@ -8,6 +8,12 @@ Herramienta independiente para construir listas y jugar con dos bandos en una me
 - **Web local**. Desde la raíz, ejecuta `python3 -m http.server 8000` y abre [localhost](http://localhost:8000/).
 - **GitHub Pages**. El proyecto admite la publicación de la raíz de la rama `main` en [la ruta del repositorio](https://ahuertam.github.io/warmaster-ejercitos-y-pizarra/). Los recursos, el manifiesto y el alcance del servicio de caché usan rutas relativas. No se necesita un servidor de aplicación.
 - **Instalación en PC**. Abre la versión HTTPS o localhost con Chrome o Edge. Pulsa el icono del monitor o usa la opción de instalación del navegador. La primera carga completa guarda los archivos para el modo sin conexión. Para publicar cambios en estos archivos, actualiza el identificador de versión en `sw.js` y su lista de recursos. Cierra las ventanas de la versión anterior para activar la actualización.
+
+## Dos jugadores en tiempo real
+
+Desde la raíz, ejecuta `npm ci --prefix server` una vez. Para probar en un equipo usa `npm start --prefix server` y abre [localhost](http://127.0.0.1:8787/). Para dos dispositivos en la misma red privada usa `npm run lan --prefix server` y abre la dirección que aparece en la consola.
+
+En **Pizarra → Archivo → Jugar en línea**, elige el bando, crea una sesión y comparte el enlace en privado. Acepta al invitado cuando solicite la plaza. Cada jugador puede desplegar su lista, mover sus tropas y compartir tiradas. En GitHub Pages se necesita la dirección WSS de un servidor de salas accesible desde ambos equipos. El modo local sigue siendo independiente. Consulta la [puesta en marcha y límites](docs/SALAS.md).
 
 ## Preparar los ejércitos
 
@@ -17,9 +23,15 @@ Los 25 ejércitos, 369 perfiles, 24 regimientos de renombre y los datos de magia
 
 **Guardar lista** crea o actualiza la lista abierta. **Nueva lista** permite empezar otra. El JSON conserva las unidades propias. La importación admite archivos de hasta 1 MB, 100 perfiles propios y 500 unidades en total. Las listas antiguas conservan los costes y señalan las diferencias. Los datos se guardan por navegador y origen. Exporta las listas antes de cambiar de dispositivo, de dirección o de borrar los datos del navegador.
 
+### Monturas, apoyos y objetos
+
+Añade la mejora desde el catálogo y pulsa **Mejoras y objetos**. Elige el portador por nombre y número de copia. Los objetos personalizados se añaden con nombre y coste desde ese mismo panel. Los puntos de una mejora ya incluida en la lista se cuentan una sola vez. Al desplegar se avisa de las mejoras sin portador. Las restricciones particulares de cada ejército requieren revisión del jugador.
+
+La partida conserva el nombre y coste del equipo. Las peanas de apoyo compatibles se incorporan a la formación del portador. Si la baja de un apoyo está exenta de penalización de mando, marca la excepción en **Pieza** después de restar la peana. Consulta como ejemplo los [hostigadores del Imperio](https://warmaster.info/en/revolution/armies/empire).
+
 ## Jugar en la pizarra
 
-1. Pulsa **Desplegar**, elige azul o rojo y repite con la segunda lista. Se sustituye únicamente la tropa del bando elegido. Los personajes se muestran sobre peanas de 25 mm de diámetro. Los apoyos, las monturas y las mejoras se gestionan manualmente.
+1. Pulsa **Desplegar**, elige azul o rojo y repite con la segunda lista. Se sustituye únicamente la tropa del bando elegido. Los personajes se muestran sobre peanas de 25 mm de diámetro. El equipo asignado aparece en la ficha de su portador.
 2. En **Mesa** cambia el tamaño, añade terreno, fichas independientes o reglas de 1, 5, 10, 15, 20 y 30 cm. La cuadrícula representa 10 cm. Usa **Mover** para arrastrar. En **Pieza** puedes ajustar los grados, la formación, las peanas, los impactos y los marcadores. Para retirar una ficha o regla selecciónala y pulsa **Quitar**, Supr o Retroceso.
 3. En móvil, al desplegar, se amplía la zona de tus unidades. Pulsa **Tropas** para centrar la vista y alternar entre bandos. Acerca o aleja con **+** y **−**. Pulsa el porcentaje para volver al 100 %. Arrastra el fondo para recorrer la mesa ampliada. Usa **Medir** con dos toques para leer una distancia en centímetros.
 4. En **Hechizos** selecciona el ejército y el hechizo. Toca al lanzador o el origen y luego el objetivo o dirección. Si seleccionas primero un personaje desplegado, se usa su ejército. Un círculo discontinuo delimita el alcance y uno relleno representa un área. Los rayos se prolongan hasta su alcance. Para Furia del bosque toca el bosque. Enanos y Nippon tienen antimagia y una habilidad de su mejora. Consulta [Magia](https://warmaster.info/en/revolution/rules/magic) y el enlace específico de cada plantilla.
@@ -52,13 +64,26 @@ El candado de la pizarra o **Mesa → Bloquear escenografía** fija el terreno. 
 
 El bloqueo y las brigadas se guardan en la partida y en su JSON. La selección sin confirmar es temporal.
 
+## Reformar unidades
+
+En **Pieza → Reformar por peanas** puedes partir de una línea o una columna, elegir una peana numerada y tocar otra casilla. Las posiciones deben quedar conectadas por los lados. La vista previa muestra el cambio y el recorrido recto de cada peana en centímetros. **Cancelar** deja la mesa intacta. **Aplicar formación** mantiene una sola unidad con sus puntos, impactos, órdenes y pertenencia a la brigada. Al cambiar el número de peanas en una formación personalizada se vuelve a línea. Para representar una unidad de una sola peana, elige 1 en el selector de cantidad.
+
+Durante un arrastre se dibuja la posición inicial. Soltar confirma el cambio. Escape o una cancelación del gesto lo descartan.
+
 ## Llevar una partida local
 
 - **Partida** permite elegir el primer bando antes de emitir órdenes. Con unidades de ambos colores aparece el turno junto al selector de fase. El paso de turno pide confirmación, reinicia las órdenes y vuelve a la fase de mando. La ronda avanza cuando vuelve a jugar el primer bando. Reiniciar turnos conserva la mesa, los dados y las bajas.
 - **Dados** muestra las caras sobre la mesa y destaca en dorado los éxitos. La tirada se calcula una sola vez. Puedes omitir la animación o desactivarla. También se respeta la preferencia del sistema para reducir el movimiento. Se guardan 50 tiradas por pizarra y se muestran las últimas 20. Borrar el historial mantiene las órdenes del turno.
 - **Mando** se activa al seleccionar un personaje de un bando. Elige de una a cuatro unidades aliadas por su posición. La app calcula la distancia entre bordes, la cercanía enemiga, las bajas y las órdenes sucesivas. En brigada usa el objetivo más alejado y la mayor penalización de bajas. Marca terreno denso si corresponde, introduce los ajustes y tira 2D6. Para excepciones, revisa los avisos y confirma que se deben ignorar. Un personaje sin valor de mando numérico requiere introducirlo manualmente. Ver [Mando e iniciativa](https://warmaster.info/en/revolution/rules/command) y [Personajes y pifias](https://warmaster.info/en/revolution/rules/characters).
 - **Deshacer y rehacer** actúan sobre hasta 100 arrastres o giros del turno. También puedes usar Ctrl o Cmd + Z y añadir Mayús para rehacer. El historial de gestos se vacía al recargar, cambiar de turno, redimensionar o cargar otra mesa. Después de pasar turno, Partida permite restaurar las piezas y las bajas del inicio de ese turno sin borrar tiradas ni órdenes.
-- **Peanas y bajas**. Al preparar la mesa, el selector de peanas fija el número inicial y actual. Durante la partida usa − Peana y + Peana. Ajusta manualmente los puntos adicionales de monturas u objetos en cada unidad. **Dar de baja** retira la pieza y la cuenta en el marcador. **Eliminar** solo corrige el montaje. Partida muestra las bajas, la ruptura, los puntos de victoria obtenidos del contrario y la opción de recuperar una pieza. Ver [Final de la batalla](https://warmaster.info/en/revolution/rules/end-of-the-battle).
+- **Peanas y bajas**. Al preparar la mesa, el selector de peanas fija el número inicial y actual. Durante la partida usa − Peana y + Peana. En **Otros puntos** añade solo costes que no estuvieran asignados en la lista. **Dar de baja** retira la pieza y la cuenta en el marcador. **Eliminar** solo corrige el montaje. Partida muestra las bajas, la ruptura, los puntos de victoria obtenidos del contrario y la opción de recuperar una pieza. Ver [Final de la batalla](https://warmaster.info/en/revolution/rules/end-of-the-battle).
+
+### Escenario, excepciones y recordatorios
+
+- **Pieza** permite excluir una tropa de la ruptura o de los PV por separado. Por ejemplo, las [tropas levantadas por los Reyes Funerarios](https://warmaster.info/en/revolution/armies/tomb-kings) pueden necesitar ambas exclusiones.
+- Añade una ficha **Objetivo**, abre **Pieza** y asigna bando y valor. Al cambiar el control, los puntos pasan al nuevo bando. **Neutral** retira el premio. **Partida** desglosa bajas, objetivos y ajustes de escenario. Evita anotar el mismo objetivo también como ajuste manual.
+- Marca **Terreno infranqueable** para recibir avisos al cruzar el elemento con una tropa. El aviso es orientativo. El jugador decide si deshace el movimiento. Los objetivos puntuables, sus propietarios y los ajustes de PV se guardan en la partida completa. El JSON de escenario solo lleva el terreno, incluidas las marcas de infranqueable.
+- **Partida → Notas y efectos** permite anotar algo de la ronda o fijar un recordatorio al final de la fase, del turno o del turno siguiente. El aviso permanece hasta pulsar **Resolver**. La aplicación no quita estados de las tropas automáticamente.
 
 ## Pasar una batalla de PC a móvil
 
@@ -72,7 +97,8 @@ El archivo `.warmaster.json` admite hasta 2 MB. Incluye la mesa, la escenografí
 
 - `python3 -B scripts/catalogo.py` requiere Python 3.10 o posterior. Lee las tablas de la fuente y regenera `data/armies.json` y `js/data.js`. Admite como argumento una carpeta con las páginas descargadas en archivos como `empire.html`. Si cambia el orden de los perfiles, revisa `scripts/nombres.txt`. Al cambiar de edición revisa también las formas en `scripts/hechizos.py`, las excepciones y la versión.
 - `node --test tests/*.test.js` ejecuta las pruebas de catálogo, listas, geometría, órdenes, bajas y archivos de partida sin dependencias externas.
-- `node tests/browser.cjs` ejecuta la prueba opcional con Playwright y Chromium instalados. Admite `CHROMIUM_PATH` para indicar otro ejecutable de Chromium. Usa un servidor temporal en la interfaz local y un perfil efímero. Para guardar capturas, define `WM_PREVIEW` con una carpeta existente y su separador final.
+- `npm test --prefix server` prueba el servicio con WebSocket tras instalar sus dependencias. Usa `WM_SOAK=1 npm test --prefix server` para ejecutar la prueba de 30 minutos con reloj real.
+- `node tests/browser.cjs` ejecuta la prueba opcional con Playwright, Chromium y las dependencias de servidor instaladas. Admite `CHROMIUM_PATH` para indicar otro ejecutable de Chromium. Usa un servidor temporal en la interfaz local y un perfil efímero. Para guardar capturas, define `WM_PREVIEW` con una carpeta existente y su separador final.
 - [Revisión funcional y límites](docs/REVISION.md) · [Plan de partida y colaboración en tiempo real](docs/PLAN.md) · [Ilustración de cabecera](docs/arte.md).
 
 Proyecto personal sin afiliación con los titulares del juego. La app incluye estadísticas, nombres y referencias. El reglamento completo se consulta en la fuente.

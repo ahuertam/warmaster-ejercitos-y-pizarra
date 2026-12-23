@@ -102,6 +102,14 @@ function change(u,delta) {
   const row=current.unidades.find(x=>x.nombre===u.nombre);
   if(row && delta>0 && (u.tipo!==row.tipo||u.puntos!==row.puntos))
     return notify("Quita primero el perfil anterior de la misma unidad.");
+  if(row&&delta<0&&current.equipment?.length){
+    const remaining=row.cantidad+delta;
+    let quota=remaining;
+    const keep=current.equipment.filter(e=>(e.unit!==row.nombre||e.copy<=remaining)&&
+      (e.upgrade!==row.nombre||quota-- > 0));
+    if(keep.length<current.equipment.length&&!confirm("Se quitarán las asignaciones de las copias retiradas y sus objetos. ¿Continuar?"))return;
+    current.equipment=keep;
+  }
   if(row)row.cantidad+=delta;
   else if(delta>0) current.unidades.push({nombre:u.nombre,tipo:u.tipo,puntos:u.puntos,cantidad:delta});
   current.unidades=current.unidades.filter(x=>x.cantidad>0);
@@ -133,6 +141,11 @@ function renderEditor() {
     for(const m of missing)change(m.unit,m.amount);
   };
   $("list-to-board").disabled=!current.unidades.length;
+  const {pending,units}=rules.roster(current);
+  $("equip-open").disabled=!units.length;
+  $("equip-summary").textContent=[current.equipment?.length?current.equipment.length+" asignaciones":"",
+    pending?pending+" mejoras sin asignar":""].filter(Boolean).join(" · ");
+  $("equip-summary").hidden=!$("equip-summary").textContent;
   if(key)document.querySelector(`[data-${key}="${focus.dataset[key]}"]`)?.focus({preventScroll:true});
 }
 $("list-units").onclick=e=>{
@@ -195,7 +208,55 @@ $("list-import").onchange=async e=>{
     openList(list);dirty=true;notify("Lista importada. Guárdala para conservarla.");
   }catch{notify("Archivo no válido. Comprueba el ejército, el formato y las cantidades.")}
 };
-$("list-to-board").onclick=()=>$("deploy-dialog").showModal();
+function renderEquipment(){
+  const {units,upgrades,accepts}=rules.roster(current);
+  const source=$("equip-source"),target=$("equip-target");
+  source.replaceChildren();
+  upgrades.forEach(({row,left},i)=>{
+    if(left)source.add(new Option(row.nombre+" · "+row.puntos+" pts · ×"+left,i));
+  });
+  source.add(new Option("Objeto personalizado","item"));
+  source.onchange=()=>{
+    const custom=source.value==="item";
+    $("equip-custom").hidden=$("item-name").disabled=$("item-cost").disabled=!custom;
+    target.replaceChildren();
+    units.forEach((unit,i)=>{
+      if(accepts(unit,upgrades[source.value]))target.add(new Option(unit.row.nombre+" · "+unit.copy,i));
+    });
+    $("equip-form").querySelector("button").disabled=!target.length;
+    if(!target.length)target.add(new Option("Sin portadores disponibles",""));
+  };
+  source.onchange();
+  $("equip-list").innerHTML=(current.equipment||[]).map((e,i)=>
+    `<li><span>${esc(e.unit)} · ${e.copy}<small>${esc(e.upgrade||e.item)} · ${e.points??upgrades.find(u=>u.row.nombre===e.upgrade).row.puntos} pts</small></span><button data-unequip="${i}">Quitar</button></li>`).join("");
+}
+$("equip-open").onclick=()=>{renderEquipment();$("equip-dialog").showModal()};
+$("equip-form").onsubmit=e=>{
+  e.preventDefault();
+  const {units,upgrades}=rules.roster(current);
+  const target=units[+$("equip-target").value],source=upgrades[$("equip-source").value];
+  if(!target)return;
+  const entry={unit:target.row.nombre,copy:target.copy};
+  if(source)entry.upgrade=source.row.nombre;
+  else Object.assign(entry,{item:$("item-name").value.trim(),points:+$("item-cost").value});
+  try{
+    current.equipment=rules.read({...current,equipment:[...(current.equipment||[]),entry]}).equipment;
+  }catch{return notify("Comprueba el objeto, el portador y el límite de 500 asignaciones.")}
+  $("item-name").value=$("item-cost").value="";
+  dirty=true;renderEditor();renderEquipment();
+};
+$("equip-list").onclick=e=>{
+  const i=e.target.dataset.unequip;
+  if(i===undefined)return;
+  current.equipment.splice(+i,1);
+  dirty=true;renderEditor();renderEquipment();
+};
+$("list-to-board").onclick=()=>{
+  const {pending}=rules.roster(current);
+  $("deploy-warning").hidden=!pending;
+  $("deploy-warning").textContent=pending+" mejoras sin portador. No se incluirán en mesa. Puedes asignarlas en Mejoras y objetos.";
+  $("deploy-dialog").showModal();
+};
 function boardProfile(profile) {
   if(!profile)return {stands:3,front:4,pace:20};
   const {en,tipo,peanas}=profile;
@@ -209,14 +270,14 @@ function boardProfile(profile) {
 }
 function deploy(side) {
   $("deploy-dialog").close();
-  const profiles=rules.catalog(current,true);
-  const units=current.unidades.flatMap(u=>{
-    const profile=profiles.find(p=>p.nombre===u.nombre&&p.tipo===u.tipo&&p.puntos===u.puntos);
-    if(profile&&(rules.group(profile)==="Mejoras"||profile.en==="Fenbeast"))return [];
-    return Array(u.cantidad).fill({label:u.nombre,points:u.puntos,initial:profile?.peanas||3,...boardProfile(profile),army:rules.army(current)?.slug});
+  const units=rules.roster(current).units.map(({row,profile,copy,gear})=>{
+    const stats=boardProfile(profile);
+    if(gear.some(e=>e.support))stats.stands=Math.min(4,stats.stands+1);
+    return {label:row.nombre,points:row.puntos,initial:stats.stands,...stats,copy,gear,army:rules.army(current)?.slug};
   });
   if(!units.length)return notify("Añade alguna unidad que se pueda desplegar.");
-  const columns=Math.floor(board.w/14),rows=Math.ceil(units.length/columns);
+  const spacing=Math.max(14,...units.map(u=>u.stands*u.front+1));
+  const columns=Math.floor(board.w/spacing),rows=Math.ceil(units.length/columns);
   if(rows*4>board.h/2)return notify("No hay espacio en esa mitad de la mesa. Amplía la mesa o reduce la lista.");
   const step=Math.min(7,Math.max(4,30/rows));
   const pieces=units.map((u,i)=>{

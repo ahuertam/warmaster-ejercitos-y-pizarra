@@ -17,7 +17,8 @@ function createRules(data) {
     Wardancers: ["Glade Guard", "Eternal Guard"]
   };
   const army = list => data.ejercitos.find(a => a.nombre === list.ejercito);
-  const total = list => list.unidades.reduce((s,u) => s + u.puntos * u.cantidad, 0);
+  const total = list => list.unidades.reduce((s,u) => s + u.puntos * u.cantidad, 0)
+    +(list.equipment||[]).reduce((s,e)=>s+(e.item?e.points:0),0);
   const count = list => list.unidades.reduce((s,u) => s + u.cantidad, 0);
   function group(u) {
     if (u.personal) return "Propias";
@@ -34,6 +35,41 @@ function createRules(data) {
     const blocks = Math.floor(target / 1000);
     if (u.fijo || u.personal) return [u.min,u.max];
     return [u.min * blocks, u.max * Math.max(1,blocks)];
+  }
+  // La copia se identifica por perfil y ordinal, incluso si se reordena la lista.
+  function roster(list) {
+    const profiles=catalog(list,true);
+    const units=[],upgrades=[];
+    for(const row of list.unidades){
+      const profile=profiles.find(p=>p.nombre===row.nombre&&p.tipo===row.tipo&&p.puntos===row.puntos);
+      if(profile?.en==="Fenbeast")continue;
+      if(profile&&group(profile)==="Mejoras"){
+        upgrades.push({row,profile,left:row.cantidad});continue;
+      }
+      for(let copy=1;copy<=row.cantidad;copy++)units.push({row,profile,copy,gear:[]});
+    }
+    function accepts(u,upgrade){
+      if(!upgrade)return true;
+      const {tipo,en}=upgrade.profile;
+      const mount=tipo.startsWith("Montura")||tipo==="Carro de mando";
+      if(mount)return ["General","Héroe","Hechicero"].includes(u.row.tipo)&&!u.gear.some(e=>e.mount);
+      if(Object.hasOwn(supports,en))return supports[en].includes(u.profile?.en)&&!u.gear.some(e=>e.support);
+      return true;
+    }
+    for(const entry of list.equipment||[]){
+      const u=units.find(x=>x.row.nombre===entry.unit&&x.copy===entry.copy);
+      if(!u)throw new Error("Falta el portador de una mejora.");
+      if(entry.item){
+        u.gear.push({name:entry.item,points:entry.points});continue;
+      }
+      const upgrade=upgrades.find(x=>x.row.nombre===entry.upgrade);
+      if(!upgrade||upgrade.left<1||!accepts(u,upgrade))throw new Error("Asignación de mejora no válida.");
+      upgrade.left--;
+      const {nombre,tipo,en,puntos}=upgrade.profile;
+      u.gear.push({name:nombre,points:puntos,mount:tipo.startsWith("Montura")||tipo==="Carro de mando",
+        support:Object.hasOwn(supports,en)});
+    }
+    return {units,upgrades,accepts,pending:upgrades.reduce((n,u)=>n+u.left,0)};
   }
   function review(list) {
     const a = army(list);
@@ -96,8 +132,22 @@ function createRules(data) {
       list.unidades.push(p);
     }
     check(count(list)<=500);
+    if(raw.equipment!==undefined){
+      check(Array.isArray(raw.equipment)&&raw.equipment.length<=500);
+      list.equipment=raw.equipment.map(e=>{
+        const target={unit:string(e.unit),copy:number(e.copy,500)};
+        if(e.upgrade!==undefined){
+          check(e.item===undefined&&e.points===undefined);
+          return {...target,upgrade:string(e.upgrade)};
+        }
+        const item=string(e.item);
+        check(item.length>0);
+        return {...target,item,points:number(e.points)};
+      });
+      roster(list);
+    }
     return list;
   }
-  return {army, total, count, catalog, group, limits, review, read};
+  return {army, total, count, catalog, group, limits, review, read, roster};
 }
 if (typeof module !== "undefined") module.exports = createRules;

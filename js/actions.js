@@ -1,0 +1,68 @@
+"use strict";
+
+// Secuencia de las operaciones ya extraídas. El resto de la partida aún requiere una instantánea completa.
+function createActions(battle,geo){
+  function event(board,type,data={}){
+    return {version:1,sequence:(board.sequence||0)+1,type,data};
+  }
+  function preview(board,{id,dx,dy}){
+    if(!Number.isFinite(dx)||!Number.isFinite(dy))return null;
+    const piece=board.pieces.find(p=>p.id===id);
+    if(!piece||(piece.kind==="terrain"&&board.terrainLocked))return null;
+    const group=battle.members(board,piece);
+    const copies=group.map(p=>({...p,x:p.x+dx,y:p.y+dy}));
+    if(copies.length===1)geo.constrain(copies[0],board);
+    else if(!geo.fitGroup(board,copies,copies))return null;
+    return copies;
+  }
+  function apply(board,op){
+    if(op?.version!==1||!Number.isSafeInteger(op.sequence)||op.sequence!==(board.sequence||0)+1||!op.data)return false;
+    const d=op.data;
+    const valid=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max;
+    switch(op.type){
+      case "move":{
+        const copies=preview(board,d);
+        if(!copies)return false;
+        for(const {id,x,y} of copies)Object.assign(board.pieces.find(p=>p.id===id),{x,y});
+        break;
+      }
+      case "phase":
+        if(!valid(d.phase,0,battle.phases.length-1))return false;
+        board.turn.phase=d.phase;
+        break;
+      case "pass":{
+        if(board.turn.passed>=99999)return false;
+        const {w,h,pieces,fallen,sceneName,sceneNotes,bonus}=board;
+        board.checkpoint=structuredClone({w,h,pieces,fallen,sceneName,sceneNotes,bonus});
+        board.turn=battle.nextTurn(board.turn);
+        break;
+      }
+      case "bonus":
+        if(!battle.sides.includes(d.side)||!valid(d.value,-99999,99999))return false;
+        board.bonus??={a:0,b:0};
+        board.bonus[d.side]=d.value;
+        break;
+      case "objective":{
+        const p=board.pieces.find(p=>p.id===d.id&&p.kind==="marker"&&p.token==="Objetivo");
+        if(!p||!["a","b","n"].includes(d.side)||!valid(d.reward,0,99999))return false;
+        Object.assign(p,{side:d.side,reward:d.reward});
+        break;
+      }
+      case "note":
+        if(typeof d.text!=="string"||!d.text.trim()||d.text.length>240||board.notes?.length>=200||
+          !["note","phase","turn","next"].includes(d.until))return false;
+        board.notes??=[];
+        board.notes.push(battle.note(board.turn,d.text.trim(),d.until));
+        break;
+      case "removeNote":
+        if(!board.notes||!valid(d.index,0,board.notes.length-1))return false;
+        board.notes.splice(d.index,1);
+        break;
+      default:return false;
+    }
+    board.sequence=op.sequence;
+    return true;
+  }
+  return {event,apply,preview};
+}
+if(typeof module!=="undefined")module.exports=createActions;

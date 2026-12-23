@@ -12,19 +12,51 @@ const geometry = (()=>{
   }
   const local=(p,pt)=>world({x:0,y:0,rot:-p.rot},pt.x-p.x,pt.y-p.y);
   const number=p=>p.formation==="single"?1:p.stands||3;
+  const custom=p=>p.formation==="custom"&&!p.character;
+  function grid(layout){
+    const xs=layout.map(i=>i%4),ys=layout.map(i=>Math.floor(i/4));
+    const left=Math.min(...xs),top=Math.min(...ys);
+    return {xs,ys,left,top,cols:Math.max(...xs)-left+1,rows:Math.max(...ys)-top+1};
+  }
+  function validLayout(layout,n){
+    if(!Array.isArray(layout)||layout.length!==n||new Set(layout).size!==n||
+      !layout.every(i=>Number.isInteger(i)&&i>=0&&i<16))return false;
+    const found=new Set([layout[0]]);
+    for(const a of found)for(const b of layout){
+      if(Math.abs(a%4-b%4)+Math.abs(Math.floor(a/4)-Math.floor(b/4))===1)found.add(b);
+    }
+    return found.size===n;
+  }
   function dims(p) {
     if(p.kind==="terrain")return [p.w,p.h];
     if(p.kind==="marker")return [4,4];
     if(p.kind==="ruler")return [p.length,1.6];
     if(p.character)return [2.5,2.5];
     const w=p.front||4,h=8/w,n=number(p);
+    if(custom(p)){
+      const {cols,rows}=grid(p.layout);
+      return [cols*w,rows*h];
+    }
     return p.formation==="column"?[w,h*n]:[w*n,h];
   }
   function stands(p) {
     const n=number(p),w=p.front||4,h=8/w;
+    if(custom(p)){
+      const {xs,ys,left,top,cols,rows}=grid(p.layout);
+      return p.layout.map((_,i)=>({...world(p,w*(xs[i]-left-(cols-1)/2),h*(ys[i]-top-(rows-1)/2)),rot:p.rot,w,h,i}));
+    }
     return Array.from({length:n},(_,i)=>{
       const offset=i-(n-1)/2;
       return {...(p.formation==="column"?world(p,0,h*offset):world(p,w*offset,0)),rot:p.rot,w,h,i};
+    });
+  }
+  const parts=p=>custom(p)?stands(p):[p];
+  const edgeDistance=(pt,p)=>Math.min(...parts(p).map(part=>pointDistance(pt,contour(part))));
+  function travel(before,after){
+    const start=stands(before);
+    return stands(after).map((end,i)=>{
+      const finish=corners(end);
+      return {from:start[i],to:end,cm:Math.max(...corners(start[i]).map((pt,j)=>distance(pt,finish[j])))};
     });
   }
   function corners(p) {
@@ -40,6 +72,10 @@ const geometry = (()=>{
       const a=i*2*Math.PI/radii.length;
       return world(p,p.w/2*r*Math.cos(a),p.h/2*r*Math.sin(a));
     });
+  }
+  function fits(p,board,position=false) {
+    const points=corners(position?p:{...p,x:board.w/2,y:board.h/2});
+    return points.every(pt=>pt.x>=-epsilon&&pt.y>=-epsilon&&pt.x<=board.w+epsilon&&pt.y<=board.h+epsilon);
   }
   function constrain(p,board) {
     const [w,h]=dims(p),c=Math.abs(Math.cos(rad(p.rot))),s=Math.abs(Math.sin(rad(p.rot)));
@@ -118,10 +154,14 @@ const geometry = (()=>{
     const scores=zones.map((name,i)=>{
       const axis={...target,rot:target.rot+90*i};
       const w=i%2?target.h:target.w,h=i%2?target.w:target.h;
-      let poly=corners(attacker).map(pt=>local(axis,pt));
-      poly=clip(poly,p=>-p.y-h/2);
-      for(const sign of [-1,1])poly=clip(poly,p=>w/2-h/2-p.y+sign*p.x);
-      return {i,name,area:area(poly)};
+      let total=0;
+      for(const part of parts(attacker)){
+        let poly=corners(part).map(pt=>local(axis,pt));
+        poly=clip(poly,p=>-p.y-h/2);
+        for(const sign of [-1,1])poly=clip(poly,p=>w/2-h/2-p.y+sign*p.x);
+        total+=area(poly);
+      }
+      return {i,name,area:total};
     }).sort((a,b)=>Math.abs(a.area-b.area)<epsilon?a.i-b.i:b.area-a.area);
     return {...scores[0],tie:Math.abs(scores[0].area-scores[1].area)<epsilon? scores[1].name:null};
   }
@@ -137,6 +177,7 @@ const geometry = (()=>{
   }
   // Intersección de un segmento con una caja orientada. Tocar el borde no corta la visión.
   function crosses(from,to,p,margin=-epsilon) {
+    if(custom(p))return stands(p).some(s=>crosses(from,to,s,margin));
     if(p.character)return pointDistance(p,[from,to])<=1.25+margin;
     const a=local(p,from),b=local(p,to),[w,h]=p.kind?dims(p):[p.w,p.h];
     let start=0,end=1;
@@ -151,15 +192,17 @@ const geometry = (()=>{
   }
   // Las cuatro normales de los rectángulos distinguen un borde común de un solapamiento.
   function overlap(a,b) {
+    if(custom(a)||custom(b))return parts(a).some(p=>parts(b).some(q=>overlap(p,q)));
     function separated(p,q) {
       const points=corners(q).map(pt=>local(p,pt));
-      const [w,h]=dims(p);
+      const [w,h]=p.kind?dims(p):[p.w,p.h];
       return [-1,1].some(sign=>points.every(pt=>sign*pt.x>=w/2-epsilon)||
         points.every(pt=>sign*pt.y>=h/2-epsilon));
     }
     return !separated(a,b)&&!separated(b,a);
   }
   function separation(a,b) {
+    if(custom(a)||custom(b))return Math.min(...parts(a).flatMap(p=>parts(b).map(q=>separation(p,q))));
     const A=corners(a),B=corners(b);
     if(A.some((pt,i)=>crosses(pt,A[(i+1)%4],b)))return 0;
     return Math.min(...A.map(pt=>pointDistance(pt,B)),...B.map(pt=>pointDistance(pt,A)));
@@ -207,6 +250,7 @@ const geometry = (()=>{
     const terrain=pieces.some(p=>p.kind==="terrain"&&crosses(best.a,b,p));
     return {b,gap,visible,zone,dest,angle,blocked,terrain,...best};
   }
-  return {fitGroup,rotateGroup,lineUp,resize,dims,world,local,stands,corners,contour,constrain,pointDistance,distance,sector,separation,overlap,crosses,charge};
+  return {fits,fitGroup,rotateGroup,lineUp,resize,dims,world,local,stands,corners,contour,constrain,pointDistance,distance,sector,separation,overlap,crosses,charge,
+    validLayout,parts,edgeDistance,travel};
 })();
 if(typeof module!=="undefined")module.exports=geometry;

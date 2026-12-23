@@ -1,7 +1,9 @@
 "use strict";
 /* Warmaster: ejércitos + pizarra. Sin dependencias. Estado en localStorage. */
 const $=id=>document.getElementById(id);
-let toastTimer;
+let toastTimer,online=null;
+const flipped=()=>$("board").classList.contains("flipped");
+const viewRatio=n=>flipped()?1-n:n;
 document.addEventListener("pointerdown",()=>{$("toast").hidden=true});
 function notify(msg) {
   const toast=$("toast");
@@ -11,7 +13,8 @@ function notify(msg) {
 }
 const store={
   get(k,d){try{const v=JSON.parse(localStorage.getItem(k))??d;return Array.isArray(d)&&!Array.isArray(v)?d:v}catch{return d}},
-  set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}
+  set(k,v){if(online?.active&&k==="wm-board-current")return online.save(v);
+    try{localStorage.setItem(k,JSON.stringify(v));return true}
     catch{notify("No se pudo guardar. Comprueba el espacio o los permisos de almacenamiento.");return false}}
 };
 for(const btn of document.querySelectorAll("[data-close]"))btn.onclick=()=>btn.closest("dialog").close();
@@ -34,6 +37,13 @@ $("tab-armies").onclick=()=>show("armies");$("tab-board").onclick=()=>show("boar
 
 /* ---------- pizarra (SVG, unidades = cm) ---------- */
 let board=store.get("wm-board-current",null)||{id:null,nombre:"",w:180,h:120,pieces:[]};
+const actions=createActions(battle,geometry);
+function dispatch(type,data){
+  const ok=actions.apply(board,actions.event(board,type,data));
+  if(ok&&online?.active&&["phase","pass","move"].includes(type))online.intent={type,...data};
+  if(!ok)notify("No se pudo aplicar la acción. Revisa la mesa.");
+  return ok;
+}
 let selected=null,tool="move",measurePts=[];
 function mkPiece(o={}){
   return Object.assign({id:uid(),kind:"unit",label:"Unidad",side:"a",x:20,y:20,rot:0,
@@ -60,14 +70,16 @@ const terrainDefaults={
 function newBlob(){const n=9;return Array.from({length:n},()=>0.68+Math.random()*0.32)}
 /* compatibilidad con pizarras guardadas antes de forma/tamaño/color */
 function normalizePiece(p){
+  if(p.kind==="unit"&&p.formation==="single")p.formation="line";
   if(p.kind!=="terrain")return p;
+  if(p.label==null)p.label=p.terrain;
   if(!["ellipse","rect","blob"].includes(p.shape))p.shape=(terrainDefaults[p.terrain]||{}).shape||"ellipse";
   if(!(p.w>0))p.w=18;if(!(p.h>0))p.h=10;
   if(p.color!==null&&!/^#[0-9a-f]{6}$/i.test(p.color||""))p.color=null;
   if(p.shape==="blob"&&!(Array.isArray(p.blob)&&p.blob.length>=5))p.blob=newBlob();
   return p;
 }
-const terrainFill=p=>p.color||terrainColor(p.terrain);
+const terrainFill=p=>p.color||terrainColor(Object.hasOwn(terrainDefaults,p.terrain)?p.terrain:"Otro");
 function blobPoints(p,w,h){
   const radii=(Array.isArray(p.blob)&&p.blob.length>=5)?p.blob:newBlob();
   return radii.map((r,i)=>{const a=i/radii.length*Math.PI*2;
@@ -82,9 +94,11 @@ const tokenTypes={
 };
 function accessorySvg(p) {
   if(p.kind==="marker"){
-    const [sign,color]=tokenTypes[p.token];
+    const [sign,base]=tokenTypes[p.token];
+    const color=p.token==="Objetivo"&&p.side!=="n"?sideColor(p.side):base;
     return `<circle class="body" r="2" fill="${color}" stroke="#ffe0a2" stroke-width=".28"/>
-      <text fill="white" text-anchor="middle" font-size="3.1" font-weight="bold" y="1">${sign}</text>`;
+      <text fill="white" text-anchor="middle" font-size="3.1" font-weight="bold" y="1">${sign}</text>
+      ${p.reward?`<text fill="#fff1bc" text-anchor="middle" font-size="2" y="4">${p.reward} PV</text>`:""}`;
   }
   const half=p.length/2;
   let ticks="";
@@ -138,21 +152,21 @@ function renderBoard(persist=true){
     normalizePiece(p);geometry.constrain(p,board);
     const[w,h]=dims(p);
     const fill=p.kind==="terrain"?terrainFill(p):sideColor(p.side);
-    const label=p.kind==="terrain"?p.terrain:p.label;
+    const label=p.label;
     const short=p.character?({General:"G",Héroe:"H",Hechicero:"M"}[p.tipo]||label[0]||"P"):
       label.length>Math.max(4,w)?label.slice(0,Math.max(3,w-1))+"…":label;
-    const marker=[p.status,p.hits?`💥${p.hits}`:""].filter(Boolean).join(" ");
+    const marker=[p.impassable?"⛔":null,p.status,p.hits?`💥${p.hits}`:""].filter(Boolean).join(" ");
     if(p.brigade&&!groupIds.has(p.brigade))groupIds.set(p.brigade,groupIds.size+1);
     const focus=highlighted.includes(p);
     const locked=board.terrainLocked&&p.kind==="terrain"&&tool==="move";
     g+=`<g class="piece ${p.id===selected?"selected":""}${focus?" highlighted":""}${locked?" locked":""}" data-id="${esc(p.id)}"
         transform="translate(${p.x} ${p.y}) rotate(${p.rot})">
-      ${accessory(p)?accessorySvg(p):shapeSvg(p,w,h,fill)}
-      ${p.kind==="unit"&&!p.character?standMarks(p,w,h):""}
+      ${accessory(p)?accessorySvg(p):p.formation==="custom"?formationSvg(p,fill):shapeSvg(p,w,h,fill)}
+      ${p.kind==="unit"&&!p.character&&p.formation!=="custom"?standMarks(p,w,h):""}
       <title>${esc(label)}${p.brigade?" · Brigada "+groupIds.get(p.brigade):""}</title>
       ${p.brigade?`<text class="group-id" x="${-w/2}" y="${h/2+1.9}" fill="#ffdd94" stroke="#181710" stroke-width=".34" paint-order="stroke" font-size="1.85">B${groupIds.get(p.brigade)}</text>`:""}
       <text text-anchor="middle" transform="rotate(${Math.cos(p.rot*Math.PI/180)<0?180:0})" dy=".66" font-size="2" font-weight="600" stroke="#151b21" stroke-width=".28" paint-order="stroke" fill="#fff" style="pointer-events:none"
-        ${!p.character&&short.length*1.14>w-.7?`textLength="${w-.7}" lengthAdjust="spacingAndGlyphs"`:""}>${accessory(p)?"":esc(short)}</text>
+        ${!p.character&&short.length*1.14>w-.7?`textLength="${w-.7}" lengthAdjust="spacingAndGlyphs"`:""}>${accessory(p)||p.formation==="custom"?"":esc(short)}</text>
       ${marker?`<text text-anchor="middle" y="${-h/2-1}" font-size="2.4" fill="#ffe27a" stroke="#000" stroke-width=".12" style="pointer-events:none">${esc(marker)}</text>`:""}
     </g>`;
   }
@@ -174,7 +188,7 @@ function renderBoard(persist=true){
 }
 function svgPoint(ev){
   const r=$("board").getBoundingClientRect();
-  return{x:(ev.clientX-r.left)/r.width*board.w,y:(ev.clientY-r.top)/r.height*board.h};
+  return{x:viewRatio((ev.clientX-r.left)/r.width)*board.w,y:viewRatio((ev.clientY-r.top)/r.height)*board.h};
 }
 let drag=null,pan=null;
 function pieceAt(ev,pt){
@@ -184,7 +198,7 @@ function pieceAt(ev,pt){
   let best=10*board.w/$("board").getBoundingClientRect().width,match;
   for(const p of board.pieces){
     if(p.kind!=="unit"||(tool!=="move"&&p.character))continue;
-    const gap=p.character?geometry.distance(p,pt)-1.25:geometry.pointDistance(pt,geometry.corners(p));
+    const gap=p.character?geometry.distance(p,pt)-1.25:geometry.edgeDistance(pt,p);
     if(gap<best){best=gap;match=p}
   }
   if(match)return Array.from($("board").querySelectorAll(".piece")).find(el=>el.dataset.id===match.id);
@@ -205,6 +219,10 @@ $("board").addEventListener("pointerdown",ev=>{
   ev.preventDefault();const pt=svgPoint(ev);
   const wrap=$("board-wrap");
   const g=pieceAt(ev,pt);
+  if(tool==="move"&&g&&online?.active){
+    const p=board.pieces.find(x=>x.id===g.dataset.id);
+    if(p?.kind==="unit"&&p.side!==online.side)return notify("Esa unidad pertenece al rival.");
+  }
   if(tool==="move"&&ev.shiftKey&&g){
     const p=selPiece();
     resetSelection("brigade");
@@ -227,7 +245,7 @@ $("board").addEventListener("pointerdown",ev=>{
   if(g){
     openPanel("piece",false);
     const p=selPiece();
-    drag={p,entries:captureGroup(p),dx:p.x-pt.x,dy:p.y-pt.y};
+    drag={p,entries:captureGroup(p),dx:p.x-pt.x,dy:p.y-pt.y,pointer:ev.pointerId};
     $("board").setPointerCapture(ev.pointerId);}
   renderBoard(false);
   if(drag){
@@ -245,26 +263,39 @@ $("board").addEventListener("pointermove",ev=>{
   const {entries,dx,dy}=drag;
   const deltaX=pt.x+dx-entries[0].before.x;
   const deltaY=pt.y+dy-entries[0].before.y;
-  if(entries.length===1){
-    const p=drag.p;
-    p.x=pt.x+dx;p.y=pt.y+dy;
-    geometry.constrain(p,board);
-  }else{
-    geometry.fitGroup(board,entries.map(e=>e.p),entries.map(({before})=>({
-      x:before.x+deltaX,y:before.y+deltaY,rot:before.rot
-    })));
-  }
+  drag.intent={id:drag.p.id,dx:deltaX,dy:deltaY};
+  const preview=actions.preview(board,drag.intent);
+  if(!preview)return;
+  online?.ghost(drag.intent);
   for(const el of $("board").querySelectorAll(".highlighted")){
-    const piece=entries.find(e=>e.p.id===el.dataset.id)?.p;
+    const piece=preview.find(p=>p.id===el.dataset.id);
     if(piece)el.setAttribute("transform",`translate(${piece.x} ${piece.y}) rotate(${piece.rot})`);
   }
+  if(battle.eligible(drag.p))$("overlay").innerHTML=preview.map(p=>movementSvg(entries.find(e=>e.p.id===p.id).p,p)).join("");
 });
 $("board").addEventListener("pointerup",ev=>{
+  if(!ev.isPrimary)return;
   if(ev.isPrimary&&pan?.start&&!pan.moved)tapBoard(pan.pt,pan.id);
-});
-$("board").addEventListener("lostpointercapture",()=>{
   pan=null;
-  if(drag){moves.recordGroup(drag.entries);drag=null;renderBoard()}
+  if(drag&&ev.pointerId===drag.pointer){
+    online?.release();
+    if(!drag.intent||!dispatch("move",drag.intent)){cancelDrag();return}
+    const hazard=board.pieces.find(t=>t.kind==="terrain"&&t.impassable&&drag.entries.some(({p,before})=>
+      battle.eligible(p)&&geometry.travel({...p,...before},p).some(({from,to})=>geometry.crosses(from,to,t)||geometry.overlap(to,t))));
+    if(hazard)notify("Revisa el paso por "+hazard.label+" · infranqueable. Puedes deshacer el movimiento.");
+    moves.recordGroup(drag.entries);drag=null;renderBoard();
+  }
+});
+function cancelDrag(ev){
+  if(ev?.isPrimary===false)return;
+  pan=null;
+  if(!drag)return;
+  online?.release();
+  drag=null;renderBoard(false);
+}
+for(const name of ["pointercancel","lostpointercapture"])$("board").addEventListener(name,cancelDrag);
+document.addEventListener("keydown",ev=>{
+  if(ev.key==="Escape")cancelDrag();
 });
 function syncSize() {
   const size=board.w+"x"+board.h;
@@ -276,13 +307,13 @@ function syncSize() {
   }
   select.value=size;
 }
-$("board-name").oninput=e=>{board.nombre=e.target.value;store.set("wm-board-current",board)};
-$("add-unit").onclick=()=>{resetSelection();const p=mkPiece({x:20+Math.random()*30,y:board.h-15});board.pieces.push(p);selected=p.id;openPanel("piece");renderBoard();centerPiece(p)};
+$("board-name").onchange=e=>{board.nombre=e.target.value;store.set("wm-board-current",board)};
+$("add-unit").onclick=()=>{resetSelection();const p=mkPiece({side:online?.side||"a",x:20+Math.random()*30,y:online?.side==="b"?15:board.h-15});board.pieces.push(p);selected=p.id;openPanel("piece");renderBoard();centerPiece(p)};
 $("add-terrain").onclick=()=>{
   resetSelection();
   const tipo=$("new-terrain").value;
   const d=terrainDefaults[tipo]||terrainDefaults.Otro;
-  const p=mkPiece({kind:"terrain",terrain:tipo,side:"n",x:board.w/2,y:board.h/2,
+  const p=mkPiece({kind:"terrain",terrain:tipo,label:tipo,side:"n",x:board.w/2,y:board.h/2,
     shape:d.shape,w:d.w,h:d.h,color:null,blob:d.shape==="blob"?newBlob():null});
   board.pieces.push(p);selected=p.id;openPanel("piece");renderBoard();centerPiece(p);
 };
@@ -290,7 +321,7 @@ $("board-clear").onclick=()=>{
   if(!confirm(board.terrainLocked?"¿Vaciar la mesa conservando la escenografía bloqueada?":"¿Vaciar la pizarra?"))return;
   board.pieces=board.pieces.filter(p=>board.terrainLocked&&p.kind==="terrain");
   if(!board.terrainLocked){delete board.sceneName;delete board.sceneNotes}
-  board.fallen=[];resetMatch();resetSelection();renderBoard();
+  board.fallen=[];delete board.bonus;delete board.notes;resetMatch();resetSelection();renderBoard();
 };
 $("board-save").onclick=()=>{
   board.nombre=$("board-name").value.trim()||"Batalla";board.id=board.id||uid();
@@ -329,10 +360,14 @@ function renderPiecePanel(){
   $("guide").hidden=accessory(p);
   $("piece-panel").hidden=!p;$("no-piece").hidden=!!p;if(!p)return;
   normalizePiece(p);
-  $("piece-label").value=p.kind==="terrain"?p.terrain:p.label;
+  $("piece-label").value=p.label;
   $("piece-side").value=p.side;$("piece-formation").value=p.formation;$("piece-status").value=p.status;
   $("hits-value").textContent=`${p.hits} impactos`;
   const isTerrain=p.kind==="terrain";
+  $("objective-fields").hidden=p.kind!=="marker"||p.token!=="Objetivo";
+  $("objective-side").value=p.side;
+  $("objective-points").value=p.reward||0;
+  $("impassable").checked=!!p.impassable;
   $("terrain-controls").hidden=!isTerrain;
   $("quick-label").textContent=p.label;
   $("piece-kind").parentElement.hidden=p.kind!=="unit";
@@ -343,11 +378,11 @@ function renderPiecePanel(){
   for(const id of ["piece-front","piece-count","piece-formation"])$(id).parentElement.hidden=p.kind!=="unit"||!!p.character;
   $("piece-front").value=p.front||4;
   $("piece-count").value=p.stands||3;
-  $("piece-count").disabled=p.formation==="single";
+  $("reform-open").hidden=p.character||(p.stands||3)<2;
   $("rotation").value=p.rot;
   $("piece-coords").textContent=`X ${p.x.toFixed(1)} · Y ${p.y.toFixed(1)} cm · ${p.character?"Ø 2,5 cm · Mando "+(p.mando||"–"):dims(p).join(" × ")+" cm"}`;
   if(isTerrain){
-    $("terrain-type").value=terrainDefaults[p.terrain]?p.terrain:"Otro";
+    $("terrain-type").value=Object.hasOwn(terrainDefaults,p.terrain)?p.terrain:"Otro";
     $("terrain-shape").value=p.shape;
     $("terrain-blob-new").hidden=p.shape!=="blob";
     $("terrain-w").value=p.w;$("terrain-h").value=p.h;
@@ -358,32 +393,53 @@ function renderPiecePanel(){
   }
 }
 /* controles de escenografía: forma, tamaño en cm y color */
+$("objective-side").onchange=$("objective-points").onchange=()=>{
+  dispatch("objective",{id:selected,side:$("objective-side").value,reward:numeric("objective-points",0,99999)});
+  renderBoard();
+};
+$("impassable").onchange=e=>{selPiece().impassable=e.target.checked;renderBoard()};
 $("terrain-type").onchange=e=>{const p=selPiece();if(!p||p.kind!=="terrain")return;
+  if(p.terrain===p.label)p.label=e.target.value;
   p.terrain=e.target.value;p.color=null;renderBoard()};
 $("terrain-shape").onchange=e=>{const p=selPiece();if(!p||p.kind!=="terrain")return;
   p.shape=e.target.value;if(p.shape==="blob"&&!p.blob)p.blob=newBlob();renderBoard()};
 $("terrain-blob-new").onclick=()=>{const p=selPiece();if(p&&p.kind==="terrain"){p.blob=newBlob();renderBoard()}};
 const setTerrainSize=(key,v)=>{const p=selPiece();if(!p||p.kind!=="terrain")return;
-  p[key]=Math.max(key==="w"?4:3,Math.min(key==="w"?80:60,Math.round(v)||p[key]));renderBoard()};
-$("terrain-w").oninput=e=>setTerrainSize("w",+e.target.value);
-$("terrain-h").oninput=e=>setTerrainSize("h",+e.target.value);
+  const size=Math.max(key==="w"?4:3,Math.min(key==="w"?80:60,Math.round(v)||p[key]));
+  if(!geometry.fits({...p,[key]:size},board)){
+    renderPiecePanel();return notify("El terreno no cabe con esas medidas.");
+  }
+  p[key]=size;moves.forget([p]);renderBoard()};
+for(const key of ["w","h"]){
+  const field=$("terrain-"+key);
+  field.oninput=e=>{
+    if(!online?.active)setTerrainSize(key,+e.target.value);
+    else $("terrain-"+key+"-value").textContent=e.target.value+" cm";
+  };
+  field.onchange=e=>{if(online?.active)setTerrainSize(key,+e.target.value)};
+}
 $("terrain-w-minus").onclick=()=>{const p=selPiece();if(p)setTerrainSize("w",p.w-1)};
 $("terrain-w-plus").onclick=()=>{const p=selPiece();if(p)setTerrainSize("w",p.w+1)};
 $("terrain-h-minus").onclick=()=>{const p=selPiece();if(p)setTerrainSize("h",p.h-1)};
 $("terrain-h-plus").onclick=()=>{const p=selPiece();if(p)setTerrainSize("h",p.h+1)};
 document.querySelectorAll(".swatch").forEach(b=>b.onclick=()=>{
   const p=selPiece();if(p&&p.kind==="terrain"){p.color=b.dataset.color;renderBoard()}});
-$("terrain-color-custom").oninput=e=>{const p=selPiece();
+$("terrain-color-custom").onchange=e=>{const p=selPiece();
   if(p&&p.kind==="terrain"){p.color=e.target.value;renderBoard()}};
-$("piece-label").oninput=e=>{const p=selPiece();if(!p)return;
-  if(p.kind==="terrain")p.terrain=e.target.value;else p.label=e.target.value;renderBoard()};
-$("piece-kind").onchange=e=>{const p=selPiece();if(p){battle.detach(board,p);p.character=e.target.value==="character";if(p.character&&!["General","Héroe","Hechicero"].includes(p.tipo))p.tipo="Héroe";renderBoard()}};
+$("piece-label").oninput=e=>{if(online?.active)return;const p=selPiece();if(!p)return;
+  p.label=e.target.value;renderBoard()};
+$("piece-label").onchange=e=>{const p=selPiece();if(p&&online?.active){p.label=e.target.value;renderBoard()}};
+$("piece-kind").onchange=e=>{const p=selPiece();if(p){battle.detach(board,p);regularize(p);p.character=e.target.value==="character";if(p.character&&!["General","Héroe","Hechicero"].includes(p.tipo))p.tipo="Héroe";renderBoard()}};
 $("piece-side").onchange=e=>{const p=selPiece();if(p){battle.detach(board,p);p.side=e.target.value;renderBoard()}};
-$("piece-formation").onchange=e=>{const p=selPiece();if(p){p.formation=e.target.value;renderBoard()}};
+$("piece-formation").onchange=e=>{
+  const p=selPiece();
+  if(e.target.value==="custom"){e.target.value=p.formation;openReform();return}
+  regularize(p);p.formation=e.target.value;renderBoard();
+};
 $("piece-status").onchange=e=>{const p=selPiece();if(p){p.status=e.target.value;renderBoard()}};
 $("rotation").onchange=e=>{const p=selPiece();if(p){turnPiece(p,+e.target.value||0)}};
 $("piece-front").onchange=e=>{const p=selPiece();if(p){p.front=+e.target.value;renderBoard()}};
-$("piece-count").onchange=e=>{const p=selPiece();if(p){p.stands=p.initial=+e.target.value;renderBoard()}};
+$("piece-count").onchange=e=>{const p=selPiece();if(p){regularize(p);delete p.supportLost;p.stands=p.initial=+e.target.value;renderBoard()}};
 const rotate=d=>{const p=selPiece();if(p){turnPiece(p,p.rot+d)}};
 $("piece-rot-l").onclick=()=>rotate(-15);$("piece-rot-r").onclick=()=>rotate(15);$("piece-rot-45").onclick=()=>rotate(45);
 $("hits-plus").onclick=()=>{const p=selPiece();if(p){p.hits++;renderBoard()}};

@@ -1,48 +1,72 @@
 # Dos jugadores en una mesa
 
-La versión actual permite llevar los bandos azul y rojo en el mismo dispositivo. Las listas, los dados y las pizarras se guardan en el navegador. El trabajo siguiente se organiza por entregas que se pueden probar por separado.
+## 1. Partida local
 
-## 1. Completar la partida local
+Entregado en el cliente estático con almacenamiento local y modo sin conexión.
 
-### Entregado en la versión local
-
-- Bloqueo de escenografía y selección de dos a cuatro tropas aliadas. Las brigadas comparten movimiento, giro y tirada. Cada unidad conserva su historial de mando después de separarse.
-- Cuatro escenarios con vista previa, dimensiones personalizables e intercambio de terreno por JSON. Encuadre táctil de las tropas y barra de paneles fija en móvil.
-
-- Dados animados sobre la mesa, opción para omitir la animación y registro por partida.
-- Primer jugador, rondas, fases y paso de turno persistentes. Se activan los turnos con dos bandos.
-- Tiradas de mando de 2D6 para una unidad o brigada, con distancias, modificadores y avisos. Las excepciones se resuelven manualmente.
-- Deshacer y rehacer arrastres y rotaciones. Al cambiar de turno se conserva una copia de la mesa para recuperarla.
-- Bajas por peana o unidad, retorno de bajas, retirada del general, umbral de ruptura y cálculo básico de puntos de victoria. Las mejoras se anotan por coste.
-- Archivo de batalla JSON con versión de formato, vista previa e importación como copia independiente. Se conserva el estado de juego, incluido el punto de recuperación del turno cuando está disponible.
-
-### Próximas entregas
-
-| Prioridad | Pendiente | Prueba de aceptación |
-| --- | --- | --- |
-| Alta | **Excepciones y puntuación**. Asignar mejoras y objetos a la unidad concreta desde la lista, identificar tropas que no computan y registrar puntos de escenario. | Retirar una montura junto a su personaje contabiliza el coste solo una vez. Ajustar el escenario permite recalcular los puntos sin alterar el registro de bajas. |
-| Media | **Peanas sueltas**. Separar apoyos y ofrecer una silueta de la posición anterior al arrastre. | Poder reformar una columna en línea sin perder la unidad, ver el recorrido de cada peana y cancelar. |
-| Media | **Escenario y arbitraje**. Añadir objetivos puntuables, zonas infranqueables, efectos con caducidad y notas por ronda. | Al cambiar de fase se pueden revisar los efectos que terminan. |
+- Dados animados y registro de tiradas. Primer jugador, rondas, fases y paso de turno. Mando individual o de brigada con distancias y modificadores.
+- Selección de dos a cuatro tropas, desplazamiento y giro de la brigada, separación y continuidad de las órdenes. Deshacer y rehacer movimientos, restaurar la mesa de inicio del turno y exportar o abrir la partida completa.
+- Cuatro escenarios, dimensiones personalizables, protección de terreno e intercambio de escenarios. Encuadre táctil y barra fija de paneles.
+- **Excepciones y puntuación**. Asignación por copia de monturas, mejoras, apoyos y objetos. Bajas y recuperación, excepciones de ruptura y PV, puntos de objetivo y de escenario.
+- **Peanas**. Formación por casillas, recorridos, posición anterior y cancelación del arrastre. La unidad sigue siendo una sola ficha a efectos de órdenes, costes y bajas.
+- **Escenario y arbitraje**. Objetivos con control y valor, aviso de terreno infranqueable, notas por ronda y revisión de efectos al terminar fases o turnos.
 
 ## 2. Sesión por invitación
 
-**Punto de partida técnico.** El esquema `warmaster-battle` versión 1 de `js/archive.js` permite intercambiar una instantánea completa sin identificadores locales de guardado. La lógica de mando, puntuación y rondas está en `js/battle.js`. El siguiente paso para la conexión es separar de la interfaz las acciones de partida y probar que, al aplicar la misma secuencia a dos copias, ambas llegan al mismo estado. El formato de archivo por sí solo no resuelve la concurrencia.
+La implementación para pruebas privadas usa un servicio Node y WebSocket de una sola instancia. No requiere contratar una plataforma concreta. El cliente de Pages y la instalación local pueden arrancar sin el servidor. Consulta [cómo conectarse](SALAS.md).
 
-**Experiencia propuesta.** En Archivo, el anfitrión elige «Crear sesión» con una copia de la mesa o una mesa vacía. Se asigna un bando y copia el enlace. El invitado lo abre en el navegador, escribe un alias, solicita la plaza restante y el anfitrión acepta. Ambos ven quién está conectado y la última acción confirmada. El anfitrión puede revocar una invitación, cerrar la mesa o conservar una copia local.
+| Componente | Alcance actual |
+| --- | --- |
+| Modelo | Archivo versionado y operaciones reproducibles en `js/actions.js`. Las ediciones que aún no son operaciones específicas viajan como cambios por pieza y metadatos o como sustitución propuesta de la mesa. |
+| Acceso | Dos plazas con alias, solicitud, aceptación explícita, credencial de reconexión por pestaña, invitación revocable de un uso y caducidad de 15 minutos. |
+| Concurrencia | Identificador de operación, revisión de sala y control de cambios por pieza para movimientos. Reservas temporales para arrastrar. Acuerdo para cambios globales. Confirmación mediante instantánea completa. |
+| Partida | Mando y dados en el servidor. Previsualizaciones de movimiento, medidas y plantillas voluntarias. Cámara, giro de vista, selección y listas privadas locales. |
+| Recuperación | Reconexión con instantánea, copia independiente para jugar en local, cierre de sala y caducidad tras siete días sin acciones. Persistencia en disco. |
 
-**Arquitectura propuesta.** Mantener el cliente estático en GitHub Pages y la PWA. Añadir un servicio opcional HTTPS y WebSocket seguro, con una instancia lógica por partida y almacenamiento persistente. Una implementación posible usa un Worker y un Durable Object por sala. La partida local debe arrancar aunque el servicio no esté configurado. Evitar cualquier clave privada en el repositorio o en el navegador. Antes de contratar infraestructura, medir coste con dos jugadores durante una partida completa.
+## 3. Próximas mejoras de la pizarra
 
-1. Extraer de los manejadores de la pizarra las operaciones que modifican el estado. Crear un modelo con versión de esquema, revisión, mesa en centímetros, piezas por identificador estable, bando, turno, tiradas y registro de eventos. Mantener la selección, el zoom, la orientación de la cámara y los borradores fuera del estado compartido.
-2. Crear y aceptar invitaciones de un solo uso, con caducidad y máximo de dos plazas. Usar un enlace con fragmento en la misma ruta de Pages para evitar un error 404 al recargar. Retirar el fragmento tras el canje y volver a entrar con la identidad de la plaza. No transmitir las listas privadas del navegador.
-3. Enviar acciones pequeñas con identificador de operación, revisión de la pieza y parámetros. El servicio comprueba identidad, turno, permisos, límites de mesa y formato. Asigna un número de secuencia y difunde cada confirmación. Permitir mover las tropas propias y pedir acuerdo para vaciar la mesa, modificar terreno bloqueado o deshacer movimientos compartidos.
-4. Mientras se arrastra una pieza, reservarla de forma temporal y transmitir solo una previsualización limitada a 10–15 actualizaciones por segundo. Confirmar una posición al soltar. Una reserva caduca al desconectar. Dos movimientos de piezas distintas pueden confirmarse sin sobrescribir el resto del tablero.
-5. Mostrar las reglas y plantillas en privado hasta pulsar «Mostrar al rival». Diferenciar un puntero temporal de una ficha persistente. Cada jugador puede girar su vista 180° sin girar las peanas del otro. Al solicitar dados, el servidor publica una única tirada identificada que ambos animan.
-6. Si se pierde la red, conservar la última instantánea confirmada y mostrar el estado de reconexión. Suspender cambios compartidos. Al volver, recuperar los eventos posteriores o una copia completa si hay un salto. Ofrecer «Continuar en local» como partida separada. Una propuesta inicial es borrar las salas tras siete días de inactividad, avisando antes del cierre.
+Pendientes de implementación. El orden propuesto da prioridad a poder completar un lanzamiento de principio a fin sin abandonar la pizarra.
 
-## 3. Prueba para abrir la beta
+### 3.1. Hechizos guiados
 
-- Abrir una mesa en PC y entrar desde móvil en otra red. Verificar invitación usada, caducada y revocada, una tercera persona y el retorno del invitado.
-- Desplegar dos ejércitos distintos y comprobar que el segundo conserva el primero. Mover piezas diferentes al mismo tiempo y después intentar mover la misma. Comparar identificadores, orientación, posiciones y revisión final.
-- Cortar la conexión durante el arrastre, el lanzamiento de dados y el cambio de turno. Simular respuestas repetidas y fuera de orden. Exigir una sola tirada y una sola transición por acción.
-- Probar una mesa con 100 piezas durante 30 minutos. Medir latencia de confirmación, uso de datos y reconexión. Objetivos iniciales de menos de 300 ms para el percentil 95 en la misma región y recuperación en menos de cinco segundos tras restablecer la conexión.
-- Cerrar la sesión compartida, retirar el servicio y comprobar que siguen funcionando el modo local, la instalación y la carga sin conexión desde la subruta de Pages.
+- [ ] Mostrar un paso activo cada vez. **Elige al lanzador → Elige el hechizo → Señala el objetivo o dirección → Revisa la plantilla**. Al tocar un hechicero desplegado, filtrar por su ejército. Permitir consultar plantillas sin lanzar.
+- [ ] Mantener visibles el nombre del hechizo, la dificultad, el alcance en cm y el radio o longitud del efecto. Distinguir visualmente el límite de alcance del área afectada. Explicar qué falta, ofrecer **Volver** y **Cancelar** y permitir cambiar el objetivo sin perder al lanzador.
+
+**Prueba de aceptación.** En móvil vertical y en PC, una persona que abre **Hechizos** por primera vez puede orientar un rayo, colocar un área y elegir un bosque, corregir el objetivo y reconocer si está fuera de alcance sin acudir al manual de la aplicación.
+
+### 3.2. Tirar desde el hechizo elegido
+
+- [ ] Añadir **Lanzar · 1D6 · 5+** junto a la plantilla. La dificultad se lee del campo `tirada` del hechizo seleccionado y se actualiza al cambiarlo. El catálogo actual tiene 96 entradas con tiradas comprendidas entre 2+ y 6+. Permitir revisar los modificadores antes de tirar y mostrar la cara del dado, el resultado y si queda pendiente la dispersión. Distinguir lanzamiento, antimagia y tiradas posteriores de efecto.
+- [ ] Registrar lanzador, hechizo, objetivo o dirección, dificultad, ajustes y resultado. En sala el servidor genera una única tirada y ambos jugadores ven la misma animación.
+
+**Prueba de aceptación.** Cambiar de un hechizo de 5+ a otro de 4+ actualiza el botón. Un 4 sin ajustes falla en el primero y supera el segundo. Probar también el fallo con 1 natural, el éxito con 6 natural y la reconexión sin repetir la tirada. Véanse las [reglas de magia](https://warmaster.info/en/revolution/rules/magic).
+
+### 3.3. Pantalla completa con las herramientas disponibles
+
+- [ ] Añadir un botón visible para entrar y salir de pantalla completa. El área ampliada incluye la mesa, los menús de opciones, el turno, el zoom, los dados, los diálogos y los controles de sala. En navegadores sin pantalla completa nativa, ofrecer una vista ampliada dentro de la ventana.
+
+**Prueba de aceptación.** Poder abrir **Mesa**, **Pieza**, **Dados** y **Archivo**, medir una carga y lanzar un hechizo sin salir de la vista ampliada. Girar el móvil y salir mediante el botón o Escape conserva la selección, el encuadre, las distancias y la sesión. La cámara del rival permanece igual.
+
+### 3.4. Formaciones de brigada
+
+- [ ] Permitir reorganizar las dos a cuatro unidades completas conservando la formación interna de cada una. Ofrecer **Línea** (unidades en paralelo), **Filas** (por ejemplo, dos delante y dos detrás) y **Columna** (una detrás de otra). Permitir elegir qué unidad va delante y cuál fija la posición y el frente.
+- [ ] Previsualizar el destino y el recorrido en cm. Revisar contacto, espacio, solapamientos, límites y terreno. Confirmar o deshacer como un único cambio. Conservar el historial de órdenes, las bajas y las mejoras.
+
+**Prueba de aceptación.** Pasar cuatro unidades de línea a dos filas de dos y después a columna. Probar también una brigada de tres unidades con frentes distintos junto al borde. Cancelar o rechazar una formación imposible deja intacta la mesa. El rival ve la formación confirmada.
+
+### 3.5. Color de fondo de la mesa
+
+- [ ] En **Mesa → Apariencia**, permitir al creador elegir un color de fondo con paleta y selector personalizado. Ofrecer **Restaurar verde original**. Mantener el contraste de la cuadrícula, las zonas de despliegue, las unidades y las plantillas.
+- [ ] Guardar el color en el escenario, la partida y el PNG. Compartirlo al crear una sesión y reservar al anfitrión el cambio en sala. Las partidas antiguas conservan el fondo actual.
+
+**Prueba de aceptación.** Crear una mesa de arena clara y otra de piedra oscura. Exportar, volver a importar y abrir con un segundo jugador. Coinciden los fondos y una regla de 10 cm sigue midiendo 10 cm en ambas.
+
+## 4. Criterios para abrir la beta pública
+
+La [revisión adversarial](REVISION.md) recoge los casos comprobados. Las siguientes pruebas requieren un entorno remoto que no forma parte del repositorio.
+
+1. Configurar HTTPS y WSS con almacenamiento persistente, orígenes permitidos, gestión de acceso y límites operativos. Verificar los costes y la limpieza tras siete días. Revisar la interfaz de aprobación de cambios globales y el registro de eventos antes de admitir partidas entre desconocidos.
+2. Abrir la ruta publicada en Pages desde un PC y un móvil físico en redes distintas. Probar también Safari, instalación en Windows y regreso a la aplicación tras suspender el móvil. Confirmar que no se transmiten listas privadas ni vistas previas sin solicitarlo.
+3. Interrumpir la red durante el arrastre, la tirada, la aprobación y el cambio de turno. Exigir una sola confirmación y recuperación en menos de cinco segundos tras restablecer la red. Una operación que quedó sin confirmar debe poder revisarse en la mesa recuperada.
+4. Repetir la prueba de 100 piezas durante 30 minutos entre redes reales. Medir bytes, latencia y reconexiones. Objetivo de latencia de confirmación por debajo de 300 ms en el percentil 95 dentro de una región. La prueba local es una referencia de funcionamiento.
+5. Cerrar la sala, retirar el servicio y comprobar la carga sin conexión de la versión publicada. Antes de escalar a varias instancias, sustituir el almacenamiento de proceso único y definir la coordinación de revisiones entre servidores.

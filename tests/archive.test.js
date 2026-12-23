@@ -89,3 +89,43 @@ test("los cuatro escenarios incluidos se pueden importar y caben en la mesa",()=
     }
   }
 });
+
+test("una vista previa inválida no puede recolocar ni recortar una torre",()=>{
+  const scene=structuredClone(require("../escenarios/ciudadela.json"));
+  const tower=scene.pieces[0];
+  tower.x=0;
+  assert.throws(()=>archive.readScene(scene));
+  Object.assign(tower,{x:45,y:37.5,w:80,h:60,rot:45});
+  assert.throws(()=>archive.readScene({...scene,w:90,h:75,pieces:[tower]}));
+  const game=file();
+  game.board.pieces[1].y=0;
+  assert.throws(()=>archive.read(game));
+});
+
+test("las posiciones de peanas se validan en mesa y al inicio de las órdenes",()=>{
+  const f=file();
+  Object.assign(f.board.pieces[0],{formation:"custom",stands:3,layout:[0,1,4]});
+  f.board.turn.start=battle.orderStart(f.board);
+  assert.deepEqual(archive.read(f).turn.start[0].layout,[0,1,4]);
+  f.board.turn.start[0].layout=[0,5,6];
+  assert.throws(()=>archive.read(f));
+  f.board.turn.start=[];
+  f.board.pieces[0].layout=[0,1,1];
+  assert.throws(()=>archive.read(f));
+});
+
+test("los efectos, objetivos y el terreno infranqueable sobreviven al intercambio",()=>{
+  const f=file();
+  f.board.notes=[battle.note(f.board.turn,"Niebla","next")];
+  f.board.pieces[1].impassable=true;
+  Object.assign(f.board.pieces[2],{token:"Objetivo",reward:20,side:"a"});
+  const copy=archive.read(JSON.parse(archive.write(f.board)));
+  assert.equal(battle.objectives(copy,"a"),20);
+  assert.deepEqual(copy.notes,f.board.notes);
+  assert.equal(archive.scenario(copy,"Río").pieces[0].impassable,true);
+  f.board.notes[0].due=-1;
+  assert.throws(()=>archive.read(f));
+  f.board.notes=[];
+  f.board.pieces[2].reward=0.25;
+  assert.throws(()=>archive.read(f));
+});

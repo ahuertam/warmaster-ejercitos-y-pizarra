@@ -504,3 +504,48 @@ input[type=color]{height:44px}
   #view-board #guide,#view-board #quick,#view-board #brigade-bar{grid-column:2;grid-row:3}
   #view-board #spell-options,#view-board #charge-options{grid-column:1/-1;grid-row:4;max-height:28dvh}
 }
+
+/* Asignación por copia y procedencia de los puntos */
+#equip-open{width:100%;margin-top:12px;color:var(--gold)}
+#equip-summary,#unit-gear{color:var(--gold);overflow-wrap:anywhere}
+#equip-form{display:grid;gap:12px}
+#equip-custom label:first-child{flex:2}
+#equip-custom label:last-child{flex:1}
+#equip-list{max-height:28dvh;overflow:auto}
+#equip-list li{justify-content:space-between}
+#scenario-points{margin-top:14px}
+#scenario-points label{flex:1}
+#score-results div{min-width:0;overflow-wrap:anywhere}
+@media(max-width:680px){
+  dialog input,dialog select{font-size:16px}
+}
+
+#reform-editor{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:center;margin:15px 0}
+#reform-editor small{display:block;color:var(--gold);text-align:center;margin-bottom:5px}
+#stand-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+#stand-grid button{padding:0;min-height:42px}
+#stand-grid button:not(:empty){background:#355f84}
+#stand-grid button.active{background:var(--gold);color:var(--deep)}
+#stand-preview{width:100%;height:192px;border-radius:8px;background:#232f26}
+@media(max-width:440px){
+  #reform-editor{grid-template-columns:1fr}
+  #stand-preview{height:130px}
+}
+#note-form{margin:12px 0;display:grid;gap:8px}
+#note-form .row{align-items:flex-end}
+#note-form .row label{flex:1}
+#notes{max-height:30dvh;overflow:auto}
+#notes li{justify-content:space-between;overflow-wrap:anywhere}
+#notes button{flex:none}
+#score-dialog h3{margin-top:20px}
+#view-board #score-open.pending{box-shadow:inset 0 0 0 2px var(--gold)}
+#room-dialog label{margin:10px 0}
+#room-dialog .row{margin-top:10px}
+#room-dialog p{overflow-wrap:anywhere}
+#room-dialog #room-players{color:var(--gold)}
+#room-open{width:100%}
+#view-board #matchbar #room-status{font-size:12px;padding:4px 7px}
+#room-status.paired{color:#b4edaf}
+#board.flipped{transform:rotate(180deg)}
+#board .peer-ghost,#board .peer-signal{stroke:#f6cb76;stroke-width:.4;fill:none;stroke-dasharray:1 .5;pointer-events:none}
+#board .peer-signal{stroke:#95faff}

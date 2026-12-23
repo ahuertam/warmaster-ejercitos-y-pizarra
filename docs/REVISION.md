@@ -26,11 +26,11 @@ En **Escenarios** se probó aplicar la ciudadela con dos ejércitos, exportar su
 
 ## Límites que requieren criterio del jugador
 
-- El editor cuenta puntos y revisa cupos básicos. No certifica la legalidad completa. Quedan por automatizar la asignación de mejoras y objetos, los cupos compartidos e incompatibilidades de mercenarios y otras excepciones por ejército.
+- El editor cuenta puntos y revisa cupos básicos. No certifica la legalidad completa. Quedan por automatizar todas las restricciones de portador, los cupos compartidos e incompatibilidades de mercenarios y otras excepciones por ejército.
 - Los perfiles y costes proceden de tablas. Las traducciones españolas y los valores iniciales de frente o movimiento son ayudas de la app. Comprobar las unidades excepcionales y las máquinas. La Bestia del Pantano cuesta cero y se incorpora en mesa al invocarla.
 - La visibilidad usa muestras en los bordes. Un hueco muy estrecho puede requerir la selección manual. El aviso de terreno usa su rectángulo envolvente. Faltan rutas alternativas, cargas de apoyo, maximización de contacto y comprobación del resto de peanas.
 - Los hechizos usan el punto elegido o el centro del lanzador. Las plantillas muestran geometría y candidatos. Hay que resolver manualmente línea de visión, elegibilidad, obstáculos, tirada, duración y efecto. El alcance de un bosque elíptico se aproxima con 96 segmentos.
-- Pruebas locales en Chromium y emulación táctil. Quedan por comprobar dispositivos físicos, instalación en Windows, Safari y el despliegue remoto. La sincronización entre dispositivos está en [el plan](PLAN.md).
+- Pruebas locales en Chromium y emulación táctil. Quedan por comprobar dispositivos físicos, instalación en Windows, Safari y el despliegue remoto. El servicio opcional y sus límites se describen en [Salas](SALAS.md).
 
 ## Comprobaciones de la partida local
 
@@ -44,4 +44,54 @@ En **Escenarios** se probó aplicar la ciudadela con dos ejércitos, exportar su
 
 ## Intercambio de archivos
 
-Se han probado la exportación, la cancelación en la vista previa, el rechazo de un JSON ajeno y la restauración completa antes de recargar sin conexión. El lector comprueba la versión, el tamaño de la mesa, los identificadores únicos, las coordenadas, las formas, los límites de las peanas, el turno y las caras de los dados. La copia recibe un identificador de guardado nuevo al pulsar Guardar. Un archivo importado puede haber sido editado por su autor. En una futura partida en red el servicio deberá validar cada operación.
+Se han probado la exportación, la cancelación en la vista previa, el rechazo de un JSON ajeno y la restauración completa antes de recargar sin conexión. El lector comprueba la versión, el tamaño de la mesa, los identificadores únicos, las coordenadas, las formas, los límites de las peanas, el turno y las caras de los dados. La copia recibe un identificador de guardado nuevo al pulsar Guardar. Un archivo importado puede haber sido editado por su autor. En sala se validan las acciones recibidas y las instantáneas resultantes.
+
+## Auditoría de los cambios 1ef4437 y aff33cd
+
+Resultados anteriores a la corrección, reproducidos en Chromium o con los módulos de geometría y archivo.
+
+| Prioridad | Reproducción | Resultado observado | Criterio para cerrar |
+| --- | --- | --- | --- |
+| Alta | Arrastrar una pieza 50 px y cancelar el puntero antes de soltar. | Se guardó un desplazamiento de 9,67 cm. La pérdida de captura se interpretaba como confirmación. | Confirmar solo al soltar. Cancelar el gesto, incluso con Escape, debe restituir todas las posiciones de una brigada sin crear movimientos. |
+| Alta | Nombrar «Pinar» a un bosque. | El tipo pasó a ser «Pinar». Se perdió el patrón de bosque y el hechizo que lo requiere dejó de identificarlo. | Separar nombre y tipo, conservar ambos al exportar y probar el hechizo. |
+| Alta | Importar la ciudadela con una torre de 9 cm centrada en X = 0. | El lector aceptó la torre y al aplicarla su centro pasó a X = 4,5. | Rechazar la posición inválida antes de sustituir la mesa. |
+| Alta | En una mesa de 90 × 75 cm colocar un rectángulo de 80 × 60 cm girado 45°. | Pese al ajuste de los centros, dos esquinas sobresalen casi 12 cm en vertical. | Evitar el giro, cambio de dimensiones o importación que deje terreno fuera. Comprobar que la mesa anterior sigue intacta. |
+| Media | Elegir «Peana suelta» en una unidad de tres peanas. | Se dibuja una peana, pero la ficha y el marcador siguen contando tres. | Distinguir la formación de las bajas, poder separar y reunir peanas sin multiplicar unidades ni puntos. |
+
+El plan de partida local también deja un hueco de puntuación. El Grifo del Imperio cuesta 80 puntos en la lista, pero el despliegue descarta la montura y el jugador debe volver a escribir su coste en mesa. La prueba de aceptación incluye dos personajes iguales, un único portador, la baja, su recuperación y la exportación de la partida.
+
+### Resultado de las correcciones
+
+- El arrastre ahora trabaja sobre copias de las coordenadas. La posición confirmada solo cambia al soltar. Tras cancelar el mismo gesto el desplazamiento medido es cero. El ensayo cubre la ruta de cancelación del navegador y el historial de movimientos de grupo se prueba aparte.
+- «Pinar» conserva el tipo Bosque y sigue siendo un blanco de Furia del bosque. Se guardan el nombre y el tipo de manera independiente. La validación rechaza una torre desplazada fuera de la mesa y el rectángulo de 80 × 60 cm que no cabe tras girarlo. Se usa el rectángulo envolvente también en terreno irregular.
+- El editor de peanas conserva una sola identidad de unidad. Se verifican una L con un hueco libre, casillas repetidas o desconectadas, cancelación, línea, columna, recarga y archivo de posiciones iniciales de la fase de mando. La cuadrícula admite cuatro peanas con un frente común. No modela una cadena de peanas con giros independientes.
+- Dos héroes de 80 puntos, un Grifo de 80 y un objeto de 15 suman 255. Solo el segundo héroe lleva el equipo. Al retirarlo se conceden 175 PV. Añadir 20 PV de escenario y recuperar el héroe deja 20. La copia JSON conserva el portador, el equipo y los puntos.
+- Se comprueban por separado ruptura, concesión de PV, objetivos, plazo de efectos y notas. La señal de terreno infranqueable usa las trayectorias rectas de los centros y el solapamiento final de las peanas. No certifica que una maniobra completa sea legal.
+
+### Pruebas adversariales de colaboración
+
+El servidor arranca en un puerto temporal de la interfaz local. Las pruebas usan directorios efímeros para simular persistencia. Los perfiles de navegador no utilizan las listas personales del usuario.
+
+| Caso | Comprobación |
+| --- | --- |
+| Mismo evento dos veces o con salto de secuencia | El módulo de acciones rechaza repeticiones y huecos. Dos copias serializadas coinciden después de mover, puntuar, anotar, cambiar de fase y pasar turno. |
+| Invitación caducada, revocada, reutilizada o tercera plaza | Rechazo antes de entregar la mesa. El anfitrión puede retirar al invitado y generar otro enlace. |
+| Movimiento rival, turno ajeno y edición simultánea | No se admite mover la tropa enemiga ni pasar el turno del rival. Dos desplazamientos de piezas distintas con la misma revisión de origen se conservan. Se rechazan el segundo movimiento obsoleto de la misma pieza y el movimiento de una ficha reservada. |
+| Repetición de una petición de dados o de turno | La operación conserva una tirada y una transición. Tras reiniciar el servidor, la credencial recupera la revisión persistida y se conserva la composición de la mesa. |
+| PC y móvil simulado | Se comprueban invitación y aceptación, previsualización, tirada idéntica, reconexión por recarga, señal voluntaria, rotación privada, objetivo, bloqueo, relevo del invitado y cierre. |
+| Dos despliegues independientes | El Imperio y Enanos se despliegan desde dos perfiles en una sala vacía. La segunda lista conserva los identificadores de la primera. Una orden deja una sola tirada compartida. La copia local se recupera tras recargar y en Archivo permanecen dos copias con identificadores distintos, la sala y la mesa anterior. |
+| Interrupciones reales en localhost | Se detuvo y reinició el proceso de salas durante un arrastre, tras una tirada confirmada con la animación en curso y después del paso de turno. Ambos perfiles recuperaron las revisiones 0, 1 y 2 respectivamente en unos 1,5 s desde que el servicio volvió a estar disponible. Se descartó el arrastre y se mantuvieron una tirada y un cambio de turno. |
+| Pérdida del servicio | El cliente estático se recarga sin red en una subruta como la de Pages. La sala necesita conexión. Sigue pendiente la validación en dispositivos físicos y redes externas. |
+
+### Estabilidad durante 30 minutos reales
+
+Ejecución del 23 de diciembre de 2026 con `WM_SOAK=1 npm test --prefix server`. Dos clientes WebSocket en localhost compartieron una mesa de 100 piezas con persistencia en disco. Se solicitó un movimiento cada diez segundos y se compararon los mensajes completos de ambos receptores tras cada confirmación.
+
+| Medida | Resultado |
+| --- | --- |
+| Duración de la prueba de estabilidad | 1.802,7 segundos |
+| Revisiones consecutivas e idénticas | 180 de 180 |
+| Latencia de confirmación de ambos clientes, percentil 95 | 20,35 ms |
+| Datos de estado recibidos por cliente | 4.071.694 bytes |
+
+El volumen corresponde al JSON de las confirmaciones, sin cabeceras, establecimiento de la conexión ni previsualizaciones. La prueba mide el servidor en el equipo local. No incluye renderizado en el móvil ni latencia de Internet. Las pruebas de navegador y de recuperación se ejecutaron aparte.

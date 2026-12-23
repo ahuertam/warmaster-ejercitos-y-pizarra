@@ -178,6 +178,11 @@ const assert=require("node:assert/strict"),fs=require("fs"),http=require("http")
  assert.deepEqual(copy.rolls,previous.rolls);
  assert.deepEqual(copy.pieces.map(p=>p.id),previous.pieces.map(p=>p.id));
  console.log("Partida JSON OK");
+ await require("./online.cjs")(browser,url);
+ await require("./lan.cjs")(browser);
+ await require("./reconnect.cjs")(browser,url);
+ await require("./revision.cjs")(browser,url);
+ await require("./equipment.cjs")(browser,url);
  await require("./brigades.cjs")(browser,url);
  await require("./scenes.cjs")(browser,url);
  await page.context().setOffline(true);await page.reload();await click("#tab-board");

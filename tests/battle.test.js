@@ -186,3 +186,40 @@ test("aproximarse durante las órdenes no habilita una brigada en ese turno",()=
   board.turn=battle.nextTurn(battle.nextTurn(board.turn));
   assert.deepEqual(battle.order(geo,board,leader,[a,b],settings).warnings,[]);
 });
+
+test("ruptura y PV son independientes, con equipo también en unidades reducidas",()=>{
+  const a=unit("a"),b={...unit("b"),noBreak:true},c={...unit("c"),noVP:true};
+  const board={pieces:[a],fallen:[b,c]};
+  assert.equal(battle.score(board,"a").lost,1);
+  assert.equal(battle.score(board,"a").threshold,1);
+  assert.equal(battle.score(board,"a").conceded,45);
+  a.gear=[{name:"Objeto",points:20}];a.stands=1;
+  assert.equal(battle.score(board,"a").conceded,80);
+  a.noBreak=true;
+  assert.equal(battle.score(board,"a").lost,1);
+  assert.equal(battle.score(board,"a").conceded,80);
+});
+
+test("plazos de revisión y objetivos independientes del historial de bajas",()=>{
+  const t=battle.firstTurn("b");
+  t.phase=1;
+  const [note,phase,turn,next]=["note","phase","turn","next"].map(x=>battle.note(t,"Niebla",x));
+  assert.equal(battle.due(t,phase),false);
+  t.phase=2;
+  assert.equal(battle.due(t,phase),true);
+  assert.equal(battle.due(t,turn),false);
+  const a=battle.nextTurn(t),b=battle.nextTurn(a);
+  assert.equal(battle.due(a,turn),true);
+  assert.equal(battle.due(a,next),false);
+  assert.equal(battle.due(b,next),true);
+  assert.equal(battle.due(b,note),false);
+  const objective={kind:"marker",side:"n",token:"Objetivo",reward:25};
+  const board={pieces:[objective,unit("a")]};
+  assert.equal(battle.objectives(board,"a"),0);
+  objective.side="a";
+  assert.equal(battle.objectives(board,"a"),25);
+  objective.side="b";
+  assert.equal(battle.objectives(board,"a"),0);
+  assert.equal(battle.objectives(board,"b"),25);
+  assert.equal(battle.score(board,"a").conceded,0);
+});

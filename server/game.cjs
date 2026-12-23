@@ -1,0 +1,99 @@
+"use strict";
+const crypto=require("node:crypto");
+const archive=require("../js/archive")(require("../data/armies.json"));
+const battle=require("../js/battle");
+const geo=require("../js/geometry");
+const actions=require("../js/actions")(battle,geo);
+const clean=board=>archive.read({format:"warmaster-battle",version:1,board});
+const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+function check(ok,msg="Acción no válida"){if(!ok)throw new Error(msg)}
+const integer=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max;
+const random=()=>crypto.randomInt(1,7);
+function roll(board,side,d){
+  const t=board.turn;
+  let result;
+  if(d.type==="dice"){
+    check(integer(d.count,1,100)&&integer(d.target,2,6));
+    const dados=Array.from({length:d.count},random);
+    result={dados,objetivo:d.target};
+  }else{
+    const leader=board.pieces.find(p=>p.id===d.leader);
+    check(t.active===side&&leader?.character&&leader.side===side&&integer(d.base,1,12)&&integer(d.adjustment,-12,12));
+    check(Array.isArray(d.ids)&&integer(d.ids.length,1,4));
+    const targets=board.pieces.filter(p=>d.ids.includes(p.id)&&battle.eligible(p)&&p.side===side);
+    check(targets.length===d.ids.length&&t.orders.length<1000);
+    const spec=battle.order(geo,board,leader,targets,{base:d.base,dense:!!d.dense,adjustment:d.adjustment});
+    check(!spec.warnings.length||d.override===true,"Revisa los avisos de mando");
+    const dados=[random(),random()];
+    const outcome=battle.resolve(dados,spec.total,leader.tipo,spec.repeats);
+    t.start??=battle.orderStart(board);
+    if(targets.length>1)battle.group(board,targets,crypto.randomUUID());
+    else battle.detach(board,targets[0]);
+    leader.mando=String(spec.base);
+    t.orders.push({leader:leader.id,units:d.ids,side,general:leader.tipo==="General",success:outcome.success});
+    result={order:true,actor:leader.label,note:[targets.map(p=>p.label).join(", "),"Mando "+spec.base,
+      "Orden "+(spec.repeats+1),spec.distance.toFixed(1)+" cm",...spec.warnings].join(" · "),dados,objetivo:spec.total,...outcome};
+  }
+  board.rolls.unshift({...result,cuando:new Date().toISOString().slice(11,19)+" UTC",context:"R"+t.round+" · "+battle.names[side]+" · "+battle.phases[t.phase]});
+  board.rolls.length=Math.min(50,board.rolls.length);
+}
+// Cambios de edición y despliegue. Una operación especial requiere acuerdo de ambos jugadores.
+function patch(board,side,d){
+  check(Array.isArray(d.put)&&Array.isArray(d.remove)&&d.put.length+d.remove.length<=2000);
+  const old=new Map(board.pieces.map(p=>[p.id,p]));
+  const ids=new Set([...d.remove,...d.put.map(p=>p.id)]);
+  check(ids.size===d.put.length+d.remove.length&&d.remove.every(id=>old.has(id)));
+  let agreement=d.reason==="undo"?"Deshacer o rehacer un movimiento":"";
+  const enemy=side==="a"?"b":"a";
+  const foreign=p=>p?.kind==="unit"&&p.side===enemy;
+  for(const p of d.put){
+    const was=old.get(p.id);
+    check(!foreign(was)&&!foreign(p),"Solo puedes editar tus tropas");
+    if(was?.kind==="terrain"||p.kind==="terrain")agreement="Cambiar la escenografía";
+    if(was?.kind==="unit"&&board.turn.active!==side&&(was.x!==p.x||was.y!==p.y||was.rot!==p.rot))
+      agreement="Mover tropas fuera de turno";
+  }
+  for(const id of d.remove){
+    check(!foreign(old.get(id)),"Solo puedes retirar tus tropas");
+    if(old.get(id).kind==="terrain")agreement="Retirar terreno";
+  }
+  const meta=d.meta||{};
+  for(const k of Object.keys(meta)){
+    check(["fallen","notes","bonus","terrainLocked","nombre"].includes(k));
+    if(k==="fallen")check(eq(board.fallen.filter(foreign),meta.fallen.filter(foreign)),"Bajas del otro bando");
+    if(k==="terrainLocked"&&!meta[k])agreement="Desbloquear el terreno";
+    if(k==="bonus")check((meta[k]?.[enemy]||0)===(board.bonus?.[enemy]||0),"Puntos del otro bando");
+    board[k]=meta[k];
+  }
+  for(const id of d.remove)old.delete(id);
+  for(const p of d.put)old.set(p.id,p);
+  board.pieces=Array.from(old.values());
+  return agreement;
+}
+function play(room,side,d){
+  const b=structuredClone(room.board);
+  let agreement="";
+  check(integer(d.rev,0,room.rev),"Revisión no válida");
+  if(d.type==="move"){
+    const p=b.pieces.find(p=>p.id===d.id);
+    check(p&&(!battle.eligible(p)&&!p.character||p.side===side),"Solo puedes mover tus tropas");
+    check(d.rev>=room.barrier&&battle.members(b,p).every(q=>(room.changed[q.id]||0)<=d.rev),"La pieza ha cambiado");
+    if(p.kind==="terrain")agreement="Mover escenografía";
+    else if(p.kind==="unit"&&side!==b.turn.active&&battle.started(b))agreement="Mover tropas fuera de turno";
+    check(actions.apply(b,actions.event(b,"move",d)),"Movimiento no permitido");
+  }else{
+    check(d.rev===room.rev,"Mesa actualizada. Repite la acción");
+    if(d.type==="dice"||d.type==="order")roll(b,side,d);
+    else if(d.type==="patch")agreement=patch(b,side,d);
+    else if(d.type==="phase"||d.type==="pass"){
+      check(side===b.turn.active,"Es el turno del rival");
+      check(actions.apply(b,actions.event(b,d.type,d)));
+    }else if(d.type==="replace"){
+      const next=clean(d.board);
+      check(eq(next.rolls,b.rolls),"Conserva las tiradas de la sala");
+      return {board:next,agreement:"Sustituir la mesa, incluidas las piezas y el turno"};
+    }else check(false);
+  }
+  return {board:clean(b),agreement};
+}
+module.exports={play,clean};

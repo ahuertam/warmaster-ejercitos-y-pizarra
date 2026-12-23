@@ -15,6 +15,10 @@ function applySize(w,h,scene=null) {
     next.sceneName=scene.nombre;
     next.sceneNotes=scene.notes;
   }
+  if(next.pieces.some(p=>p.kind==="terrain"&&!geometry.fits(p,next))){
+    notify("Hay escenografía demasiado grande para esa mesa. Reduce su tamaño o cambia el giro.");
+    return false;
+  }
   for(const p of next.pieces)geometry.constrain(p,next);
   if(!store.set("wm-board-current",next))return false;
   board=next;

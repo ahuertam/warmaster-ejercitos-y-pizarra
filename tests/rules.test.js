@@ -109,3 +109,36 @@ test("las reglas mantienen su longitud y las fichas no tapan la visión",()=>{
     assert.equal(g.charge(unit(20,40),unit(20,18,180),[p,{kind:"marker",x:20,y:27}]).visible,true);
   }
 });
+
+test("una montura incluida y un objeto personalizado siguen a una copia concreta",()=>{
+  const l=list(2000);
+  add(l,"Hero",2);add(l,"Griffon",1);add(l,"Halberdiers",1);
+  const target={unit:"Héroe",copy:2};
+  l.equipment=[{...target,upgrade:"Grifo"},{...target,item:"Anillo",points:15}];
+  const roster=rules.roster(rules.read(l));
+  assert.equal(roster.pending,0);
+  assert.equal(rules.total(l),160+80+45+15);
+  assert.equal(roster.units[0].gear.length,0);
+  assert.equal(roster.units[1].gear.length,2);
+  for(const entry of [{...target,upgrade:"Grifo"},{...target,copy:3,item:"X",points:10},
+    {...target,item:"X",points:-1},{...target,unit:"Alabarderos",copy:1,upgrade:"Grifo"}]){
+    assert.throws(()=>rules.read({...l,equipment:[...l.equipment,entry]}));
+  }
+  assert.throws(()=>rules.read({...l,equipment:[{unit:"Alabarderos",copy:1,upgrade:"Grifo"}]}));
+});
+
+test("una formación en L mantiene libre el hueco para medir, atravesar y contactar",()=>{
+  const p={...unit(20,20),stands:3,formation:"custom",layout:[0,1,4]};
+  assert.ok(g.validLayout(p.layout,3));
+  assert.equal(g.validLayout([0,5,6],3),false);
+  assert.equal(g.validLayout([0,1,1],3),false);
+  assert.equal(g.validLayout([3,4],2),false);
+  const gap={...unit(22,21),stands:1};
+  assert.equal(g.edgeDistance(gap,p),1);
+  assert.equal(g.overlap(gap,p),false);
+  assert.equal(g.separation(p,gap),0);
+  assert.equal(g.crosses(gap,{x:25,y:21},p),false);
+  assert.equal(g.crosses(gap,{x:17,y:21},p),true);
+  assert.deepEqual(g.travel(p,{...p,y:30}).map(t=>t.cm),[10,10,10]);
+  assert.equal(g.parts({...p,rot:45}).length,3);
+});

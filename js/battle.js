@@ -18,13 +18,26 @@ const battle = (() => {
       passed:turn.passed+1};
   }
 
+  const cost=p=>(p.points||0)+(p.extras||0)+(p.gear||[]).reduce((sum,g)=>sum+g.points,0);
+  function objectives(board,side){
+    return board.pieces.filter(p=>p.kind==="marker"&&p.token==="Objetivo"&&p.side===side)
+      .reduce((sum,p)=>sum+(p.reward||0),0);
+  }
+  const phaseIndex=t=>t.passed*phases.length+t.phase;
+  function note(t,text,until){
+    const end=(t.passed+1)*phases.length;
+    const due={note:null,phase:phaseIndex(t)+1,turn:end,next:end+phases.length}[until];
+    return {text,round:t.round,side:t.active,due};
+  }
+  const due=(turn,n)=>n.due!=null&&phaseIndex(turn)>=n.due;
   function score(board,side) {
     const alive=troops(board,side);
     const dead=(board.fallen||[]).filter(p=>p.side===side);
-    const units=[...alive,...dead].filter(p=>!p.character);
-    const value=p=>(p.points||0)+(p.extras||0);
+    const counts=p=>!p.character&&!p.noBreak;
+    const units=[...alive,...dead].filter(counts);
+    const value=p=>p.noVP?0:cost(p);
     const reduced=alive.filter(p=>!p.character && p.initial>=3 && p.stands===1);
-    const lost=dead.filter(p=>!p.character).length+reduced.length/2;
+    const lost=dead.filter(counts).length+reduced.filter(counts).length/2;
     const threshold=Math.ceil(units.length/2);
     const conceded=dead.reduce((sum,p)=>sum+value(p),0)
       +reduced.reduce((sum,p)=>sum+5*Math.ceil(value(p)/10),0);
@@ -39,7 +52,7 @@ const battle = (() => {
     return {General:Infinity,"Héroe":60,Hechicero:20}[role] ?? 20;
   }
   function commandDistance(geo,leader,target) {
-    return Math.max(0,geo.pointDistance(leader,geo.corners(target))-1.25);
+    return Math.max(0,geo.edgeDistance(leader,target)-1.25);
   }
 
   function eligible(p) {
@@ -73,8 +86,8 @@ const battle = (() => {
   }
   // Tomar la posición inicial al emitir la primera orden permite preparar la mesa antes.
   function orderStart(board) {
-    return board.pieces.filter(eligible).map(({id,x,y,rot,formation,stands,front,side})=>
-      ({kind:"unit",id,x,y,rot,formation,stands:stands||3,front:front||4,side}));
+    return board.pieces.filter(eligible).map(({id,x,y,rot,formation,stands,front,side,layout})=>
+      ({kind:"unit",id,x,y,rot,formation,stands:stands||3,front:front||4,side,...(layout?{layout:[...layout]}:{})}));
   }
   // Tras dividir ABCD, se puede terminar A y pasar a BCD, pero no volver a A.
   function followsSequence(previous,leader,targets) {
@@ -99,7 +112,7 @@ const battle = (() => {
     const distance=Math.max(...targets.map(t=>commandDistance(geo,leader,t)));
     const opponents=troops(board,side==="a"?"b":"a").filter(p=>!p.character);
     const nearby=targets.some(t=>opponents.some(p=>geo.separation(t,p)<=20+1e-8));
-    const casualties=Math.max(0,...targets.map(t=>(t.initial||t.stands||3)-(t.stands||3)));
+    const casualties=Math.max(0,...targets.map(t=>(t.initial||t.stands||3)-(t.stands||3)-Number(!!t.supportLost)));
     const attempts=targets.map(t=>previous.filter(o=>o.units.includes(t.id)));
     const repeats=Math.max(...attempts.map(list=>list.length));
     const penalty=distancePenalty(distance);
@@ -171,7 +184,7 @@ const battle = (() => {
       get canUndo(){return past.length>0},get canRedo(){return future.length>0}};
   }
 
-  return {sides,names,phases,started,firstTurn,nextTurn,score,order,resolve,
+  return {sides,names,phases,started,firstTurn,nextTurn,score,cost,objectives,note,due,order,resolve,
     distancePenalty,commandDistance,range,movements,troops,eligible,members,group,detach,inContact,orderStart};
 })();
 if(typeof module!=="undefined")module.exports=battle;

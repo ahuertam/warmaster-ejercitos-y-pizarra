@@ -12,6 +12,7 @@ function initMatch() {
   board.fallen??=[];
   board.rolls??=store.get("wm-dice",[]).slice(0,50);
   for(const p of board.pieces){
+    if(p.kind==="terrain"&&p.label==="Unidad")p.label=p.terrain;
     if(p.kind!=="unit")continue;
     p.initial??=p.stands||3;
     if(p.character && !["General","Héroe","Hechicero"].includes(p.tipo))p.tipo="Héroe";
@@ -21,6 +22,7 @@ function initMatch() {
 }
 function resetMatch(starter="a") {
   moves.clear();
+  for(const n of board.notes||[])if(n.due!==null)n.due=Math.max(1,n.due-board.turn.passed*battle.phases.length);
   board.turn=battle.firstTurn(starter);
   delete board.checkpoint;
 }
@@ -32,6 +34,9 @@ function turnPiece(p,angle) {
       renderPiecePanel();return;
     }
   }else{
+    if(p.kind==="terrain"&&!geometry.fits({...p,rot:angle},board)){
+      renderPiecePanel();return notify("El terreno no cabe con ese giro.");
+    }
     p.rot=angle%360;
     geometry.constrain(p,board);
   }
@@ -41,6 +46,7 @@ function turnPiece(p,angle) {
 function undo(redo=false) {
   if(drag)return;
   const piece=moves.apply(board,redo);
+  if(piece&&online?.active)online.reason="undo";
   if(piece){
     resetSelection();
     selected=piece.id;
@@ -59,18 +65,16 @@ document.addEventListener("keydown",ev=>{
 
 $("phase").innerHTML=battle.phases.map((name,i)=>`<option value="${i}">${name}</option>`).join("");
 $("phase").onchange=()=>{
-  board.turn.phase=+$("phase").value;
-  renderBoard();
+  dispatch("phase",{phase:+$("phase").value});
+  renderBoard();reviewEffects();
 };
 $("pass-turn").onclick=()=>{
   const next=battle.nextTurn(board.turn);
   if(!confirm(`¿Pasar el turno al bando ${sideName(next.active)} en la ronda ${next.round}?`))return;
-  const {w,h,pieces,fallen,sceneName,sceneNotes}=board;
-  board.checkpoint=structuredClone({w,h,pieces,fallen,sceneName,sceneNotes});
-  board.turn=next;
+  if(!dispatch("pass"))return;
   moves.clear();
   resetSelection();
-  renderBoard();
+  renderBoard();reviewEffects();
 };
 $("restore-turn").onclick=()=>{
   if(!confirm("¿Restaurar las piezas y las bajas del inicio de este turno? Se conservarán las tiradas y órdenes."))return;
@@ -80,7 +84,7 @@ $("restore-turn").onclick=()=>{
     copy.pieces=copy.pieces.filter(p=>p.kind!=="terrain").concat(board.pieces.filter(p=>p.kind==="terrain"));
     copy.sceneName=board.sceneName;copy.sceneNotes=board.sceneNotes;
   }
-  delete board.sceneName;delete board.sceneNotes;
+  delete board.sceneName;delete board.sceneNotes;delete board.bonus;
   Object.assign(board,copy);
   syncSize();
   moves.clear();resetSelection();renderBoard();setZoom(1);
@@ -92,6 +96,7 @@ function renderMatch() {
   $("focus-side").hidden=!board.pieces.some(p=>p.kind==="unit"&&battle.sides.includes(p.side));
   $("turn-controls").hidden=!battle.started(board);
   $("score-open").classList.toggle("withdraw",battle.sides.some(side=>battle.score(board,side).withdraw));
+  $("score-open").classList.toggle("pending",board.notes?.some(n=>battle.due(turn,n))||false);
   $("active-side").textContent=`R${turn.round} · ${sideName(turn.active)}`;
   $("active-side").dataset.side=turn.active;
   $("phase").value=turn.phase;
@@ -104,6 +109,13 @@ function renderMatch() {
   p.initial??=p.stands||3;
   $("unit-points").value=p.points||0;
   $("unit-extras").value=p.extras||0;
+  $("unit-gear").textContent=[p.copy?"Copia "+p.copy:"",...(p.gear||[]).map(g=>g.name+" (+"+g.points+")"),
+    "Total "+battle.cost(p)+" pts"].filter(Boolean).join(" · ");
+  $("break-field").hidden=!!p.character;
+  $("no-break").checked=!!p.noBreak;
+  $("no-vp").checked=!!p.noVP;
+  $("support-field").hidden=!p.gear?.some(g=>g.support)||p.initial<=(p.stands||3)||!!p.character;
+  $("support-lost").checked=!!p.supportLost;
   $("role-field").hidden=$("order-piece").hidden=!p.character;
   $("role").value=p.tipo;
   $("lose-stand").hidden=$("restore-stand").hidden=!!p.character;
@@ -113,6 +125,9 @@ function renderMatch() {
   $("restore-stand").disabled=(p.stands||3)>=p.initial;
 }
 $("role").onchange=e=>{selPiece().tipo=e.target.value;renderBoard()};
+$("no-break").onchange=e=>{selPiece().noBreak=e.target.checked;renderBoard()};
+$("no-vp").onchange=e=>{selPiece().noVP=e.target.checked;renderBoard()};
+$("support-lost").onchange=e=>{selPiece().supportLost=e.target.checked;renderBoard()};
 for(const key of ["points","extras"]){
   $("unit-"+key).onchange=()=>{
     selPiece()[key]=numeric("unit-"+key,0,99999);
@@ -122,7 +137,8 @@ for(const key of ["points","extras"]){
 function changeStands(delta) {
   const p=selPiece();
   p.stands=Math.min(p.initial,Math.max(1,(p.stands||3)+delta));
-  if(p.formation==="single")p.formation="line";
+  if(p.stands===p.initial)delete p.supportLost;
+  regularize(p);
   renderBoard();
   warnLoss(p.side);
 }
@@ -149,13 +165,45 @@ function renderScore() {
   const scores=Object.fromEntries(battle.sides.map(s=>[s,battle.score(board,s)]));
   $("score-results").innerHTML=battle.sides.map(side=>{
     const s=scores[side];
+    const bonus=board.bonus?.[side]||0,base=scores[opponent(side)].conceded,goals=battle.objectives(board,side);
+    $("bonus-"+side).value=bonus;
     return `<div data-side="${side}"><strong>${sideName(side)}</strong>
       <span>${s.lost} / ${s.threshold||"–"} bajas</span>
-      <b>${scores[opponent(side)].conceded} PV</b>
+      <b>${base+bonus+goals} PV</b>
+      <span>${base} por bajas · ${goals} por objetivos · ${bonus} de escenario</span>
       ${s.withdraw?`<small>${s.general?"General caído":"Ruptura"} · revisar retirada</small>`:""}</div>`;
   }).join("");
   $("fallen").innerHTML=board.fallen.map((p,i)=>`<li><span>${esc(p.label)} · ${sideName(p.side)}</span>
     <button data-restore="${i}">Recuperar</button></li>`).join("")||"<li>Sin bajas completas.</li>";
+  $("notes").innerHTML=(board.notes||[]).map((n,i)=>{
+    const due=battle.due(turn,n);
+    const when=n.due===null?"Nota":due?"Revisar ahora":"Hasta el fin de "+battle.phases[(n.due-1)%3]+" · turno "+Math.ceil(n.due/3);
+    return `<li><span class="${due?"warn":""}">R${n.round} · ${sideName(n.side)} · ${esc(n.text)}<small>${when}</small></span>
+      <button data-note="${i}">${due?"Resolver":"Quitar"}</button></li>`;
+  }).reverse().join("");
+}
+function reviewEffects(){
+  const pending=(board.notes||[]).filter(n=>battle.due(board.turn,n));
+  if(pending.length)notify("Revisa en Partida · "+pending.map(n=>n.text).join(" · ").slice(0,120));
+}
+$("note-form").onsubmit=e=>{
+  e.preventDefault();
+  const text=$("note-text").value.trim();
+  if(!text)return;
+  if(board.notes?.length>=200)return notify("Hay 200 notas. Retira alguna para añadir otra.");
+  dispatch("note",{text,until:$("note-until").value});
+  e.target.reset();renderBoard();renderScore();
+};
+$("notes").onclick=e=>{
+  const i=e.target.dataset.note;
+  if(i===undefined)return;
+  dispatch("removeNote",{index:+i});renderBoard();renderScore();
+};
+for(const side of battle.sides){
+  $("bonus-"+side).onchange=()=>{
+    dispatch("bonus",{side,value:numeric("bonus-"+side,-99999,99999)});
+    renderBoard();renderScore();
+  };
 }
 $("score-open").onclick=()=>{renderScore();$("score-dialog").showModal()};
 $("starter").onchange=e=>{
@@ -235,6 +283,7 @@ function recordRoll(roll) {
 function roll(n) {
   const objetivo=numeric("dice-target",2,6);
   $("dice-count").value=n;$("dice-target").value=objetivo;
+  if(online?.active)return online.send({type:"dice",count:n,target:objetivo});
   const dados=dice(n);
   recordRoll({dados,objetivo,exitos:dados.filter(v=>v>=objetivo).length});
 }
@@ -308,6 +357,11 @@ $("command-roll").onclick=()=>{
   const request=updateOrder();
   if(!request||$("command-roll").disabled)return;
   const {leader,targets,spec,breakdown}=request;
+  if(online?.active){
+    $("order-dialog").close();
+    return online.send({type:"order",leader:leader.id,ids:targets.map(p=>p.id),base:spec.base,
+      adjustment:spec.adjustment,dense:spec.dense,override:$("override").checked});
+  }
   const dados=dice(2);
   const outcome=battle.resolve(dados,spec.total,leader.tipo,spec.repeats);
   board.turn.start??=battle.orderStart(board);

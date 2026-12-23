@@ -1,0 +1,6 @@
+{
+  "name": "warmaster-rooms",
+  "private": true,
+  "scripts": {"start": "node rooms.cjs", "lan": "node lan.cjs", "test": "node --test test.cjs"},
+  "dependencies": {"ws": "8.22.1"}
+}
