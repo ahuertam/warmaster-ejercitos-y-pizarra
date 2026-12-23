@@ -937,7 +937,6 @@ const englishUI={
   "Registro reanudado": "Recording resumed",
   "Registro reanudado tras recargar": "Recording resumed after reload",
   "Conexión a la sala": "Joined the room",
-  "Vuelta a la mesa local": "Back to the local table",
   "Propuesta del rival": "Opponent’s proposal",
   "Rechazar": "Reject",
   "Aceptar": "Accept",

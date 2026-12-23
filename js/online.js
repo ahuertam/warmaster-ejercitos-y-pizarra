@@ -144,7 +144,7 @@ online=(()=>{
     $("board").classList.remove("flipped");
     controls();dialog.close();
     hideProposal();
-    if(copy){journal?.restart("Vuelta a la mesa local");loadBoard(copy)}
+    if(copy)loadBoard(copy);
     if(external){
       external=null;history.replaceState(null,"",location.href.split("#")[0]);
       $("room-host").hidden=false;$("room-url").readOnly=false;$("room-start").textContent=tr("Crear sesión");
@@ -157,6 +157,13 @@ online=(()=>{
   function hideProposal(){
     clearInterval(proposalTimer);proposal=null;
     $("proposal").hidden=true;
+    document.body.append($("proposal"));
+  }
+  // Fuera de un diálogo modal abierto todo queda inerte. El aviso se aloja en el diálogo superior.
+  function placeProposal(){
+    const open=[...document.querySelectorAll("dialog[open]")].filter(d=>d.matches(":modal")).at(-1);
+    const host=open||document.body;
+    if($("proposal").parentNode!==host)host.append($("proposal"));
   }
   function showProposal(m){
     hideProposal();
@@ -165,7 +172,8 @@ online=(()=>{
     const tick=()=>{
       const left=Math.max(0,Math.ceil((proposal.until-Date.now())/1000));
       $("proposal-time").textContent=left+" s";
-      if(!left)hideProposal();
+      if(!left)return hideProposal();
+      placeProposal();
     };
     tick();proposalTimer=setInterval(tick,1000);
     $("proposal").hidden=false;

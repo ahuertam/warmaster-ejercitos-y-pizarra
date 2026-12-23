@@ -11,12 +11,25 @@ Se buscaron fallos que cambien el resultado de una jugada o desincronicen a los 
 | Con los ballesteros seleccionados, abrir Cargas y tocar otra unidad propia | **Corregido.** La herramienta se bloqueaba con «Elige una unidad del bando contrario». Ahora cambia el atacante. |
 | Tocar dos veces **Armadura** antes de la confirmación | Sin fallo. El cliente rechaza la segunda acción mientras espera la anterior. |
 | Carga con apoyo de infantería y deshacer en sala | Sin fallo. Ambas mesas vuelven a la posición inicial. Deshacer requiere la aprobación del rival. |
-| El rival **dispara** entre los impactos y la armadura | **Abierto.** Cualquier disparo posterior cierra la secuencia y se pierde la armadura pendiente. |
+| El rival **dispara** entre los impactos y la armadura | **Corregido.** Solo un nuevo disparo de la misma unidad cierra la secuencia. |
 | El jugador del blanco quiere tirar su armadura | **Abierto.** La tira el tirador. El servidor rechaza un disparo enviado por el bando del blanco. Warmaster deja la salvación en manos del dueño de la unidad. |
-| Recargar la página con el informe activo | **Abierto.** El informe queda en pausa sin aviso destacado. Las jugadas siguientes no se anotan hasta reactivarlo. |
-| Recibir una propuesta del rival durante un arrastre | **Abierto.** La propuesta usa un `confirm` nativo. Detiene la pantalla y caduca a los 30 s. |
+| Recargar la página con el informe activo | **Corregido.** El informe recuerda la grabación y la reanuda al abrir. Al entrar en una sala toma la mesa de la sala como punto de partida. |
+| Recibir una propuesta del rival durante un arrastre | **Corregido.** La propuesta aparece en un aviso con **Aceptar**, **Rechazar** y cuenta atrás que no detiene la mesa. |
 | Consultar un hechizo en español | **Abierto.** Los 96 hechizos del catálogo solo tienen nombre en inglés, también en la interfaz y el informe en español. |
 | Vaciar el historial o superar 50 tiradas en mitad de un disparo | **Riesgo bajo.** Se pierde la marca de inicio. Puede retomarse un disparo anterior entre las mismas unidades. |
+
+### Segunda pasada sobre las correcciones
+
+| Caso adverso | Resultado |
+| --- | --- |
+| Llega una propuesta con un diálogo modal abierto | **Corregido.** Todo lo que queda fuera de un modal es inerte y el aviso no se podía pulsar. Ahora se aloja en el diálogo superior. La prueba acepta una propuesta con **Tamaño de mesa** abierto. |
+| Aviso dentro de un diálogo | **Corregido.** El estilo de los párrafos del diálogo dejaba el texto gris sobre fondo claro. **Rechazar** tenía poco contraste. |
+| Dos pestañas con el mismo informe | **Corregido.** Con la reanudación automática, cada pestaña sobrescribía las entradas de la otra. Ahora se unen antes de guardar. |
+| Volver a la mesa local desde una sala | Sin cambio. Cargar otra mesa pausa el informe, como antes. Se retiró una nota que nunca llegaba a escribirse. |
+| Rechazar una propuesta de deshacer | Sin fallo nuevo. La mesa no cambia y se vacía el historial de deshacer de quien la propuso. Para repetirla hay que mover a mano. |
+| Cerrar la herramienta de disparo con la armadura pendiente | **Abierto, previo.** Al reabrirla no se recupera el paso de armadura. Puede tirarse desde **Dados**. |
+| Cambiar de idioma con un aviso visible | **Abierto, menor.** El motivo de la propuesta conserva el idioma en que llegó. |
+| Solicitud de plaza del invitado | **Abierto, menor.** Sigue usando un `confirm` nativo. Ocurre antes de empezar la partida. |
 
 **Alcance.** La reconexión se simula cerrando el socket con el modo sin red. No mide latencia ni redes distintas. Playwright no figura como dependencia del proyecto. Las pruebas de navegador necesitan `NODE_PATH` y `CHROMIUM_PATH` en este equipo. La versión de `sw.js` se actualiza a mano. Hoy incluye todos los scripts de `index.html`.
 

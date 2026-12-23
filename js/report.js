@@ -43,6 +43,12 @@ journal=(()=>{
     controls();
   }
   function append(b,events){
+    // Otra pestaña puede haber añadido entradas al mismo informe. Se conservan.
+    const saved=store.get(key,null);
+    if(log.started&&saved?.started===log.started&&Array.isArray(saved.entries)){
+      const known=new Set(saved.entries.map(e=>JSON.stringify(e)));
+      log.entries=[...saved.entries,...log.entries.filter(e=>!known.has(JSON.stringify(e)))];
+    }
     log.name=b.nombre||scenarioText(b.sceneName,"nombre",inEnglish())||word("Batalla");
     log.scores=scores(b);
     log.roster=roster(b);

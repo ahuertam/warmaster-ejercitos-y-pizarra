@@ -96,14 +96,15 @@ module.exports=async function testDuel(browser,url){
     // El apoyo queda pegado detrás del atacante, que ha avanzado 20 cm.
     assert.equal(at(charged,"a2").y,52);assert.equal(at(charged,"a2").x,120);
     // El móvil responde a la propuesta desde el aviso: acepta deshacer y rechaza rehacer.
-    await b.evaluate(()=>{window.manualProposals=true});
+    await b.evaluate(()=>{window.manualProposals=true;document.getElementById("size-dialog").showModal()});
     await click(a,"#undo");
     await b.waitForSelector("#proposal",{state:"visible"});
     assert.match(await b.textContent("#proposal-text"),/Deshacer|Undo/);
     assert.match(await b.textContent("#proposal-time"),/^(30|29) s$/);
-    assert.equal(await b.evaluate(()=>!!document.querySelector("dialog[open]")),false);
+    // Con un diálogo modal abierto, el aviso se aloja en él y sigue siendo pulsable.
     await step(()=>click(b,"#proposal-yes"));
     assert.ok(await b.isHidden("#proposal"));
+    await b.evaluate(()=>document.getElementById("size-dialog").close());
     for(const id of ["a1","a2","b1"])assert.deepEqual(at((await data(b)).pieces,id),at(start.pieces,id));
     await click(a,"#redo");await b.waitForSelector("#proposal",{state:"visible"});
     await click(b,"#proposal-no");

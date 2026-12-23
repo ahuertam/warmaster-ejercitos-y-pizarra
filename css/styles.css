@@ -132,9 +132,10 @@ dialog p,dialog ul{margin:14px 0;color:#c9cdd3}
 #toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#f0d7b1;color:#251f17;padding:12px 17px;border-radius:8px;box-shadow:0 5px 25px #0007;z-index:5;pointer-events:none;width:max-content;max-width:90%}
 #proposal{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:6;width:max-content;max-width:min(92vw,420px);
   background:#f0d7b1;color:#251f17;padding:11px 14px;border-radius:8px;box-shadow:0 5px 25px #0007}
-#proposal p{margin:4px 0 8px}
+#proposal p{margin:4px 0 8px;color:inherit}
 #proposal .row{justify-content:flex-end;align-items:center;gap:8px}
 #proposal-time{margin-right:auto}
+#proposal button:not(.primary){background:#fff8ec;color:#251f17;border-color:#a58a63}
 #view-board{margin-top:22px;grid-template-columns:minmax(0,1fr) 332px}
 #view-board .card{padding:17px}
 #view-board h2{margin-bottom:14px}

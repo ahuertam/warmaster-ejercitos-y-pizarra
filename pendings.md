@@ -27,10 +27,12 @@ Actualizado el 23 de diciembre de 2026. Seguir en este orden. Mantener **Mover**
 
 Detalle en la [revisión adversarial](docs/REVISION.md#partida-entre-dos-jugadores--23-de-diciembre-de-2026).
 
-- [ ] **Armadura tras otro disparo.** Mantener la armadura pendiente aunque el rival dispare con otra unidad. Cerrar la secuencia solo con un nuevo disparo de la misma unidad o al cambiar de blanco.
+- [x] **Armadura tras otro disparo.** Mantener la armadura pendiente aunque el rival dispare con otra unidad. Cerrar la secuencia solo con un nuevo disparo de la misma unidad o al cambiar de blanco.
 - [ ] **Armadura del defensor.** Permitir que el dueño del blanco tire su salvación desde su cliente. El servidor debe aceptar la tirada del bando del blanco y comprobar el número de impactos pendientes.
-- [ ] **Informe tras recargar.** Recordar si se estaba grabando y reanudar al abrir la página. Si no se reanuda, mostrar un aviso visible.
-- [ ] **Propuestas sin `confirm`.** Mostrar las propuestas del rival en un aviso no bloqueante con **Aceptar**, **Rechazar** y la cuenta atrás. No interrumpir un arrastre.
+- [x] **Informe tras recargar.** Recordar si se estaba grabando y reanudar al abrir la página. Si no se reanuda, mostrar un aviso visible.
+- [x] **Propuestas sin `confirm`.** Mostrar las propuestas del rival en un aviso no bloqueante con **Aceptar**, **Rechazar** y la cuenta atrás. No interrumpir un arrastre.
+- [ ] **Armadura al reabrir el disparo.** Recuperar la armadura pendiente de la unidad al volver a abrir **Disparar**.
+- [ ] **Solicitud de plaza sin `confirm`.** Usar el mismo aviso para admitir al invitado y traducir el motivo al cambiar de idioma.
 - [ ] **Deshacer sin aprobación.** Valorar que deshacer la última jugada propia, si el rival no ha actuado después, no requiera aprobación.
 - [ ] **Hechizos en español.** Añadir el nombre traducido de los 96 hechizos y usarlo en la plantilla, el historial y el informe.
 - [ ] **Marca de disparo.** Guardar el inicio del disparo con un identificador de tirada estable en lugar de comparar el contenido. Probar el vaciado del historial durante un disparo.
