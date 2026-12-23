@@ -113,7 +113,7 @@ function renderMatch() {
   $("unit-gear").textContent=[p.copy?"Copia "+p.copy:"",...(p.gear||[]).map(g=>g.name+" (+"+g.points+")"),
     "Total "+battle.cost(p)+" pts"].filter(Boolean).join(" · ");
   $("break-field").hidden=!!p.character;
-  $("no-break").checked=!!p.noBreak;
+  $("no-break").checked=battle.excluded(p);
   $("no-vp").checked=!!p.noVP;
   $("support-field").hidden=!p.gear?.some(g=>g.support)||p.initial<=(p.stands||3)||!!p.character;
   $("support-lost").checked=!!p.supportLost;
@@ -170,7 +170,7 @@ function renderScore() {
     const bonus=board.bonus?.[side]||0,base=scores[opponent(side)].conceded,goals=battle.objectives(board,side);
     $("bonus-"+side).value=bonus;
     return `<div data-side="${side}"><strong>${sideName(side)}</strong>
-      <span>${s.lost} / ${s.threshold||"–"} bajas</span>
+      <span>Ruptura · ${s.lost} / ${s.threshold||"–"} bajas</span>
       <b>${base+bonus+goals} PV</b>
       <span>${base} por bajas · ${goals} por objetivos · ${bonus} de escenario</span>
       ${s.withdraw?`<small>${s.general?"General caído":"Ruptura"} · revisar retirada</small>`:""}</div>`;
@@ -252,7 +252,7 @@ function describeRoll(d) {
   return `${d.exitos}/${d.dados.length} éxitos (≥${d.objetivo})`;
 }
 function displayRoll(d) {
-  hideRoll();
+  hideRoll();soundDice(d.dados.length);
   const layer=$("roll-overlay");
   $("dock").classList.remove("open");
   const animate=$("animate-roll").checked&&!matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -421,7 +421,9 @@ $("board-import").onchange=async e=>{
 };
 $("archive-dialog").onclose=()=>{preview=null};
 $("archive-accept").onclick=()=>{
-  if(!preview||!store.set("wm-board-current",preview))return;
+  if(!preview)return;
+  journal?.pause();
+  if(!store.set("wm-board-current",preview))return;
   loadBoard(preview);
   $("archive-dialog").close();
   notify("Partida abierta como copia. Usa Guardar para añadirla al archivo.");

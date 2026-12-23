@@ -142,6 +142,13 @@ function renderEditor() {
   };
   $("list-to-board").disabled=!current.unidades.length;
   const {pending,units}=rules.roster(current);
+  const army=rules.army(current)?.slug;
+  const {counted,threshold}=battle.breakInfo(units.map(({profile,row})=>({
+    army,label:row.nombre,character:!!profile&&geometry.baseFormat(profile)==="round",
+    artId:profile?.en?miniatures.key(army,profile):undefined
+  })));
+  $("list-break").textContent="Ruptura "+(threshold||"–")+" · "+countText(counted)+
+    (army==="bretonnia"?" · Solo caballeros":army==="nippon"&&counted?" · Nippon +1":"");
   $("equip-open").disabled=!units.length;
   $("equip-summary").textContent=[current.equipment?.length?current.equipment.length+" asignaciones":"",
     pending?pending+" mejoras sin asignar":""].filter(Boolean).join(" · ");

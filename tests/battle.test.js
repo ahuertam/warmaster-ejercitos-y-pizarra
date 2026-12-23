@@ -262,3 +262,20 @@ test("plazos de revisión y objetivos independientes del historial de bajas",()=
   assert.equal(battle.objectives(board,"b"),25);
   assert.equal(battle.score(board,"a").conceded,0);
 });
+
+test("ruptura del editor y la mesa con caballeros, apoyos y la excepción de Nippon",()=>{
+  const units=["knights","grail-knights","pegasus-knights","bowmen","peasants"].map(id=>
+    ({...unit(id),army:"bretonnia",artId:"bretonnia/"+id,gear:[{name:"Objeto",points:5}]}));
+  assert.deepEqual(battle.breakInfo([...units,leader]),{counted:3,threshold:2});
+  const board={pieces:units.slice(1),fallen:[units[0]]};
+  board.pieces[0].stands=1;
+  board.pieces[2].stands=1;
+  const score=battle.score(board,"a");
+  assert.equal(score.lost,1.5);assert.equal(score.withdraw,false);
+  board.pieces[1].stands=1;
+  assert.equal(battle.score(board,"a").withdraw,true);
+  board.pieces[2].noBreak=false;
+  assert.equal(battle.score(board,"a").lost,2.5);
+  assert.deepEqual(battle.breakInfo(Array.from({length:16},(_,i)=>({...unit(i),army:"nippon"}))),{counted:16,threshold:9});
+  assert.equal(battle.breakInfo([{...leader,army:"nippon"}]).threshold,0);
+});

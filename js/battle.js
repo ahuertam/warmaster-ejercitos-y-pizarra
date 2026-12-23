@@ -30,15 +30,25 @@ const battle = (() => {
     return {text,round:t.round,side:t.active,due};
   }
   const due=(turn,n)=>n.due!=null&&phaseIndex(turn)>=n.due;
+  function excluded(p){
+    if(p.noBreak!==undefined)return p.noBreak;
+    if(p.army!=="bretonnia")return false;
+    return p.artId?!["bretonnia/knights","bretonnia/grail-knights","bretonnia/pegasus-knights"].includes(p.artId):
+      !["Caballeros","Caballeros del Grial","Caballeros de pegaso"].includes(p.label);
+  }
+  function breakInfo(pieces){
+    const counted=pieces.filter(p=>!p.character&&!excluded(p)).length;
+    const bonus=counted&&pieces.some(p=>p.army==="nippon")?1:0;
+    return {counted,threshold:Math.ceil(counted/2)+bonus};
+  }
   function score(board,side) {
     const alive=troops(board,side);
     const dead=(board.fallen||[]).filter(p=>p.side===side);
-    const counts=p=>!p.character&&!p.noBreak;
-    const units=[...alive,...dead].filter(counts);
+    const counts=p=>!p.character&&!excluded(p);
     const value=p=>p.noVP?0:cost(p);
     const reduced=alive.filter(p=>!p.character && p.initial>=3 && p.stands===1);
     const lost=dead.filter(counts).length+reduced.filter(counts).length/2;
-    const threshold=Math.ceil(units.length/2);
+    const {threshold}=breakInfo([...alive,...dead]);
     const conceded=dead.reduce((sum,p)=>sum+value(p),0)
       +reduced.reduce((sum,p)=>sum+5*Math.ceil(value(p)/10),0);
     const general=dead.some(p=>p.character && p.tipo==="General");
@@ -232,7 +242,7 @@ const battle = (() => {
       get canUndo(){return past.length>0},get canRedo(){return future.length>0}};
   }
 
-  return {sides,names,phases,started,firstTurn,nextTurn,score,cost,objectives,note,due,order,resolve,
+  return {sides,names,phases,breakInfo,excluded,started,firstTurn,nextTurn,score,cost,objectives,note,due,order,resolve,
     distancePenalty,commandDistance,range,movements,troops,eligible,members,group,detach,inContact,orderStart,paces,maneuverIssue};
 })();
 if(typeof module!=="undefined")module.exports=battle;

@@ -340,6 +340,7 @@ function renderPieceIndex() {
     e.target.value="";
     if(tool==="brigade"){toggleDraft(p);return}
     if(board.terrainLocked&&p.kind==="terrain")return notify("Desbloquea la escenografía para editarla.");
+    if(online?.active&&p.kind==="unit"&&p.side!==online.side)return openProfile(p);
     resetSelection();selected=p.id;openPanel("piece");renderBoard(false);
     $("board").querySelector(".selected")?.scrollIntoView({block:"nearest",inline:"nearest"});
   };

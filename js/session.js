@@ -1,0 +1,119 @@
+"use strict";
+
+// Los valores de combate proceden de la lista, nunca del dibujo que elija el jugador.
+const profiles=new Map();
+for(const army of DATA.ejercitos){
+  for(const u of army.unidades)profiles.set(miniatures.key(army.slug,u),u);
+}
+for(const u of DATA.renombre)profiles.set(miniatures.key("renown",u),u);
+function profileOf(p){
+  const army=DATA.ejercitos.find(a=>a.slug===p.army);
+  const unit=profiles.get(p.artId)||army?.unidades.find(u=>u.nombre===p.label&&u.tipo===p.tipo)||
+    (army&&DATA.renombre.find(u=>u.nombre===p.label&&u.tipo===p.tipo));
+  return {army,unit};
+}
+function unitCard(p){
+  const {army,unit}=profileOf(p);
+  const normal=battle.paces(p,board.turn).move;
+  const stats=[["Ataques",unit?.ataques??p.stats?.ataques],["Impactos",unit?.impactos??p.stats?.impactos],["Armadura",unit?.armadura??p.stats?.armadura],
+    ["Mando",p.mando||unit?.mando],["Peanas",p.character?"1":(p.stands||3)+"/"+(p.initial||p.stands||3)],["Paso",normal+" cm"]];
+  const desc=[army?.nombre,p.tipo,p.copy?"Copia "+p.copy:null].filter(Boolean).join(" · ");
+  const gear=(p.gear||[]).map(g=>{
+    const support=army?.unidades.find(u=>u.nombre===g.name);
+    const bonus=support?.ataques&&support.ataques!=="–"?" · Ataques "+support.ataques:"";
+    return g.name+" (+"+g.points+" pts)"+(g.support&&p.supportLost?" · Retirado":bonus);
+  });
+  const points=battle.cost(p);
+  if(points!==(p.points||0))gear.unshift((p.points||0)+" pts base + "+(points-(p.points||0))+" pts de mejoras");
+  return `<div class="row"><strong>${esc(p.label)}</strong><b>${points} pts</b></div>
+    <small>${esc(desc||"Pieza manual")}</small>
+    <dl>${stats.map(([name,value])=>"<div><dt>"+name+"</dt><dd>"+esc(value??"–")+"</dd></div>").join("")}</dl>
+    <small>${unit?"Perfil base por peana":p.stats?"Perfil manual":"Sin perfil de catálogo"} · ${p.hits||0} impactos recibidos${p.status?" · "+esc(p.status):""}</small>
+    ${gear.map(line=>"<small>"+esc(line)+"</small>").join("")}`;
+}
+function openProfile(p){
+  if(p?.kind!=="unit")return;
+  $("profile-content").innerHTML=unitCard(p);
+  $("profile-dialog").showModal();
+}
+$("profile-open").onclick=()=>openProfile(selPiece());
+function renderProfile(){
+  const p=selPiece();
+  $("unit-profile").hidden=p?.kind!=="unit";
+  $("profile-open").hidden=tool!=="move"||p?.kind!=="unit";
+  $("manual-profile").hidden=p?.kind!=="unit"||!!profileOf(p).unit;
+  if(!$("manual-profile").hidden)for(const key of manualStats)$("manual-"+key).value=p.stats?.[key]||"";
+  if(p?.kind==="unit")$("unit-profile").innerHTML=unitCard(p);
+}
+const manualStats=["ataques","impactos","armadura"];
+for(const key of manualStats)$("manual-"+key).onchange=e=>{
+  const p=selPiece();
+  if(p?.kind!=="unit"||profileOf(p).unit)return;
+  p.stats={...p.stats,[key]:e.target.value.trim()||undefined};
+  renderBoard();
+};
+
+// Las dos pistas se cargan solo al solicitar reproducción.
+const music=$("music"),track=$("music-track"),volume=$("music-volume");
+const tracks=["fortis","fortis-v2"];
+const savedTrack=store.get("wm-track",tracks[0]);
+track.value=tracks.includes(savedTrack)?savedTrack:tracks[0];
+volume.value=store.get("wm-volume",28);
+music.volume=Number(volume.value)/100;
+volume.oninput=()=>{music.volume=Number(volume.value)/100;store.set("wm-volume",Number(volume.value))};
+function musicState(){
+  $("music-toggle").textContent=music.paused?"Activar música":"Pausar música";
+  $("music-toggle").setAttribute("aria-pressed",!music.paused);
+}
+music.onplay=music.onpause=musicState;
+async function playMusic(){
+  if(!music.getAttribute("src"))music.src="assets/"+track.value+".mp3";
+  try{await music.play()}
+  catch(error){
+    if(error.name!=="AbortError"){
+      musicState();notify("No se pudo reproducir la pista. Comprueba el audio y la conexión.");
+    }
+  }
+}
+function selectTrack(play){
+  store.set("wm-track",track.value);
+  music.pause();music.removeAttribute("src");music.load();
+  if(play)playMusic();
+}
+music.onended=()=>{track.selectedIndex=1-track.selectedIndex;selectTrack(true)};
+track.onchange=()=>selectTrack(!music.paused);
+$("music-toggle").onclick=()=>music.paused?playMusic():music.pause();
+
+// Ráfagas cortas de ruido filtrado y resonancia para simular los rebotes sobre madera.
+let diceContext;
+const sound=$("dice-sound");
+sound.checked=store.get("wm-dice-sound",true)===true;
+sound.onchange=()=>store.set("wm-dice-sound",sound.checked);
+function readyAudio(){
+  if(!sound.checked||!window.AudioContext)return;
+  try{
+    diceContext??=new AudioContext();
+    if(diceContext.state==="suspended")diceContext.resume().catch(()=>{});
+  }catch{diceContext=null}
+}
+for(const id of ["room-start","command-roll","dice-roll"])$(id).addEventListener("click",readyAudio,true);
+function soundDice(count){
+  if(!sound.checked)return;
+  readyAudio();
+  const context=diceContext;
+  if(!context||context.state==="closed")return;
+  const n=Math.min(count,7);
+  for(let i=0;i<n;i++)for(let j=0;j<3;j++){
+    const when=context.currentTime+.015+i*.032+j*.125+Math.random()*.05;
+    const length=Math.floor(context.sampleRate*.048);
+    const buffer=context.createBuffer(1,length,context.sampleRate),samples=buffer.getChannelData(0);
+    const hz=530+Math.random()*490;
+    for(let k=0;k<length;k++){
+      const t=k/context.sampleRate;
+      samples[k]=((Math.random()-.5)*Math.exp(-210*t)+.34*Math.sin(t*hz*6.283)*Math.exp(-110*t))*
+        (.75-j*.18)/Math.sqrt(n);
+    }
+    const source=context.createBufferSource();
+    source.buffer=buffer;source.connect(context.destination);source.start(when);
+  }
+}

@@ -55,7 +55,8 @@ module.exports=async function testBrigades(browser,url){
   assert.equal(result.turn.orders.length,1);
   assert.equal(result.turn.orders[0].units.length,4);
   assert.equal(result.rolls.length,1);
-  await click("#finish-roll");await click("#finish-roll");
+  await click("#finish-roll");
+  if(await page.isVisible("#finish-roll"))await click("#finish-roll");
   await click("#detach");await pick(2);
   assert.equal(await page.locator(".highlighted").count(),3);
   await click("#group-order");

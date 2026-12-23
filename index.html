@@ -68,6 +68,7 @@
       </div>
       <div class="points" aria-live="polite">
         <div class="row"><span id="list-total"></span><span id="list-left" class="right"></span></div>
+        <div id="list-break"></div>
         <progress id="progress" value="0" max="2000" aria-label="Puntos utilizados"></progress>
       </div>
       <ul id="list-units" class="units"></ul>
@@ -98,6 +99,7 @@
         <button id="pass-turn" data-icon="arrow" aria-label="Pasar turno">Pasar turno</button>
       </div>
       <div class="row right" id="moves">
+        <button id="capture" data-icon="camera" aria-label="Descargar captura de la pizarra" title="Descargar captura PNG"></button>
         <button id="terrain-lock" aria-label="Bloquear escenografía" aria-pressed="false" title="Bloquear escenografía"></button>
         <button id="undo" aria-label="Deshacer movimiento" title="Deshacer movimiento">↶</button>
         <button id="redo" aria-label="Rehacer movimiento" title="Rehacer movimiento">↷</button>
@@ -146,6 +148,7 @@
       <button id="setup-badge" hidden>Despliegue</button>
       <button class="primary" id="ready-unit" hidden>Lista</button>
       <button id="charge-go" class="primary" hidden>Cargar</button>
+      <button id="profile-open" hidden>Perfil</button>
       <button id="order-open" data-icon="dice" hidden>Mando</button>
       <span id="measure-readout" class="badge" hidden></span>
       <div id="route-bar" class="row" hidden>
@@ -252,6 +255,15 @@
     <p class="hint" id="no-piece">Selecciona una pieza en la mesa para editarla.</p>
     <div id="piece-panel" hidden>
     <h2>Pieza seleccionada</h2><p id="piece-coords" class="hint"></p>
+    <section class="stat-card" id="unit-profile" hidden></section>
+    <details id="manual-profile" hidden>
+      <summary>Completar perfil manual</summary>
+      <div class="row">
+        <label>Ataques<input id="manual-ataques" maxlength="16" placeholder="3/1"></label>
+        <label>Impactos<input id="manual-impactos" maxlength="16" placeholder="3"></label>
+        <label>Armadura<input id="manual-armadura" maxlength="16" placeholder="5+"></label>
+      </div>
+    </details>
     <section id="piece-appearance" class="view-settings" hidden>
       <label>Aspecto<select id="piece-style" aria-label="Aspecto de esta unidad"></select></label>
       <div class="row">
@@ -357,6 +369,17 @@
       <button data-dice="12">12 dados</button>
     </div>
     <label class="inline"><input id="animate-roll" type="checkbox" checked> Animar tiradas</label>
+    <label class="inline"><input id="dice-sound" type="checkbox" checked> Sonido de dados</label>
+    <h3>Música de batalla</h3>
+    <label>Pista<select id="music-track">
+      <option value="fortis">Fortis In Tenebris</option>
+      <option value="fortis-v2">Fortis In Tenebris v2</option>
+    </select></label>
+    <div class="row sound-controls">
+      <button id="music-toggle" aria-pressed="false">Activar música</button>
+      <input id="music-volume" type="range" min="0" max="100" value="28" aria-label="Volumen de música">
+    </div>
+    <audio id="music" preload="none"></audio>
     <div id="dice-result" class="dice"></div>
     <div class="row wrap"><h3>Historial</h3><button id="dice-clear">Limpiar historial</button></div>
     <ul id="dice-history" class="units"></ul>
@@ -370,6 +393,14 @@
       <button id="board-png">Exportar PNG</button>
       <button id="board-svg">Exportar SVG</button>
       <button id="board-clear">Vaciar</button>
+    </div>
+    <h3>Informe de batalla</h3>
+    <label class="inline"><input id="report-on" type="checkbox"> Registrar partida</label>
+    <p id="report-status" role="status" class="hint"></p>
+    <div class="row wrap">
+      <button id="report-view">Ver informe</button>
+      <button id="report-export">Descargar HTML</button>
+      <button id="report-new">Nuevo registro</button>
     </div>
     <h3>Partida completa</h3>
     <div class="row wrap">
@@ -547,6 +578,15 @@
     <button id="archive-accept" class="primary">Abrir copia</button>
   </div>
 </dialog>
+<dialog id="profile-dialog">
+  <div class="heading"><h2>Perfil de unidad</h2><button data-close aria-label="Cerrar" data-icon="close"></button></div>
+  <div id="profile-content" class="stat-card"></div>
+</dialog>
+<dialog id="report-dialog">
+  <div class="heading"><h2>Informe de batalla</h2><button data-close aria-label="Cerrar" data-icon="close"></button></div>
+  <button id="report-download" data-icon="download">Descargar HTML</button>
+  <div id="report-content"></div>
+</dialog>
 <dialog id="score-dialog">
   <div class="heading"><h2 data-icon="flag">Partida</h2><button data-close aria-label="Cerrar" data-icon="close"></button></div>
   <button id="setup-score" data-icon="flag">Guía de despliegue</button>
@@ -619,6 +659,8 @@
 <script src="js/formation.js"></script>
 <script src="js/setup.js"></script>
 <script src="js/art.js"></script>
+<script src="js/session.js"></script>
+<script src="js/report.js"></script>
 <script src="js/tools.js"></script>
 <script src="js/scenarios.js"></script>
 <script src="js/scenes.js"></script>

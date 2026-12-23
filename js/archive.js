@@ -46,6 +46,13 @@ function createArchive(data) {
       out.stands=integer(p.stands??3,1,4);
       out.initial=integer(p.initial??out.stands,out.stands,4);
       out.character=bool(p.character??false);
+      if(p.stats!==undefined){
+        check(p.stats&&typeof p.stats==="object"&&!Array.isArray(p.stats));
+        out.stats={};
+        for(const key of ["ataques","impactos","armadura"]){
+          if(p.stats[key]!==undefined)out.stats[key]=text(p.stats[key],16);
+        }
+      }
       if(p.artId!==undefined){
         check(/^[a-z0-9-]+\/[a-z0-9-]+$/.test(text(p.artId)));
         out.artId=p.artId;

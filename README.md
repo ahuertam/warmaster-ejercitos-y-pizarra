@@ -134,7 +134,23 @@ En **Pieza → Reformar por peanas** puedes partir de una línea o una columna, 
 
 Durante un arrastre se dibuja la posición inicial. Soltar confirma el cambio. Escape o una cancelación del gesto lo descartan.
 
+## Perfil y punto de ruptura
+
+Toca una unidad con **Mover** y pulsa **Perfil** o abre **Pieza**. El perfil muestra ataques, impactos por peana, armadura, mando, peanas restantes, paso ordinario y coste con equipo. Se mantienen los valores del catálogo al renombrar o cambiar de miniatura. Los impactos recibidos se muestran aparte. Para fichas propias sin perfil utiliza **Completar perfil manual**.
+
+El editor indica las unidades que cuentan y el umbral. **Partida** compara las bajas con ese umbral. Se excluyen los personajes y se redondea la mitad de las unidades hacia arriba. Una tropa reducida de tres peanas a una aporta media baja. La pérdida del general genera un aviso independiente. Consulta el [final de la batalla](https://warmaster.info/en/revolution/rules/end-of-the-battle).
+
+- [Bretonia](https://warmaster.info/en/revolution/armies/bretonnia) cuenta caballeros, caballeros del Grial y caballeros de pegaso.
+- [Nippon](https://warmaster.info/en/revolution/armies/nippon) añade una unidad al umbral de retirada.
+- Las mejoras asignadas no suman unidades independientes. Usa **Excluir de la ruptura** para excepciones y tropas invocadas. Las piezas manuales sin ejército requieren que revises su inclusión. Durante la batalla usa **Dar de baja** para conservar el recuento inicial. **Eliminar** corrige el montaje y cambia la base del cálculo.
+
 ## Llevar una partida local
+
+Durante el arrastre las líneas se muestran verdes dentro del paso ordinario y rojas al superarlo. Una brigada toma el paso de su miembro más lento. Puedes completar el movimiento en ambos casos.
+
+- **Cámara** descarga la mesa completa en PNG con fecha y hora y con las ayudas visibles. En pantallas horizontales estrechas puedes usar **Archivo → Exportar PNG**.
+- **Archivo → Registrar partida** genera un [informe de batalla](docs/TUTORIAL.md#registrar-y-descargar-la-batalla) en el navegador. Es independiente del archivo de partida y se puede descargar en HTML.
+- **Dados → Música de batalla** permite activar, pausar, cambiar de pista y ajustar el volumen. Las dos versiones de *Fortis In Tenebris* proceden de los archivos aportados por el usuario. En la web se solicitan al reproducirlas y se almacenan en caché si hay espacio. El sonido de los dados se crea localmente y se puede desactivar por separado.
 
 - **Partida** permite elegir el primer bando antes de emitir órdenes. Con unidades de ambos colores aparece el turno junto al selector de fase. El paso de turno pide confirmación, reinicia las órdenes y vuelve a la fase de mando. La ronda avanza cuando vuelve a jugar el primer bando. Reiniciar turnos conserva la mesa, los dados y las bajas.
 - **Dados** muestra las caras sobre la mesa y destaca en dorado los éxitos. La tirada se calcula una sola vez. Puedes omitir la animación o desactivarla. También se respeta la preferencia del sistema para reducir el movimiento. Se guardan 50 tiradas por pizarra y se muestran las últimas 20. Borrar el historial mantiene las órdenes del turno.

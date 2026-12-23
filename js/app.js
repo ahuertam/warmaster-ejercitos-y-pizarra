@@ -1,7 +1,7 @@
 "use strict";
 /* Warmaster: ejércitos + pizarra. Sin dependencias. Estado en localStorage. */
 const $=id=>document.getElementById(id);
-let toastTimer,online=null;
+let toastTimer,online=null,journal=null;
 const flipped=()=>$("board").classList.contains("flipped");
 const viewRatio=n=>flipped()?1-n:n;
 document.addEventListener("pointerdown",()=>{$("toast").hidden=true});
@@ -14,8 +14,10 @@ function notify(msg) {
 const store={
   get(k,d){try{const v=JSON.parse(localStorage.getItem(k))??d;return Array.isArray(d)&&!Array.isArray(v)?d:v}catch{return d}},
   set(k,v){if(online?.active&&k==="wm-board-current")return online.save(v);
-    try{localStorage.setItem(k,JSON.stringify(v));return true}
-    catch{notify("No se pudo guardar. Comprueba el espacio o los permisos de almacenamiento.");return false}}
+    try{localStorage.setItem(k,JSON.stringify(v))}
+    catch{notify("No se pudo guardar. Comprueba el espacio o los permisos de almacenamiento.");return false}
+    if(k==="wm-board-current")journal?.observe(v);
+    return true}
 };
 for(const btn of document.querySelectorAll("[data-close]"))btn.onclick=()=>btn.closest("dialog").close();
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -247,6 +249,7 @@ function renderBoard(persist=true){
   if(persist)store.set("wm-board-current",board);
   renderPieceIndex();
   renderPiecePanel();
+  renderProfile();
   renderArtControls();
   renderBrigades();
   renderSetup();
@@ -288,7 +291,7 @@ $("board").addEventListener("pointerdown",ev=>{
   const g=pieceAt(ev,pt);
   if(tool==="move"&&g&&online?.active){
     const p=board.pieces.find(x=>x.id===g.dataset.id);
-    if(p?.kind==="unit"&&p.side!==online.side)return notify("Esa unidad pertenece al rival.");
+    if(p?.kind==="unit"&&p.side!==online.side)return openProfile(p);
   }
   if(tool==="move"&&ev.shiftKey&&g){
     const p=selPiece();
@@ -342,8 +345,9 @@ $("board").addEventListener("pointermove",ev=>{
     const d=geometry.distance(drag.p,preview.find(p=>p.id===drag.p.id));
     const limit=Math.min(...entries.map(({p})=>battle.paces(p,board.turn).move));
     const out=$(entries.length>1?"brigade-hint":"tool-help");
-    out.textContent=cm(d)+" / "+cm(limit)+(d>limit+1e-7?" · Supera el paso ordinario":" · Movimiento ordinario");
-    if(battle.eligible(drag.p))$("overlay").innerHTML=preview.map(p=>movementSvg(entries.find(e=>e.p.id===p.id).p,p)).join("");
+    const over=d>limit+1e-7;
+    out.textContent=cm(d)+" / "+cm(limit)+(over?" · Supera el paso ordinario":" · Movimiento ordinario");
+    $("overlay").innerHTML=preview.map(p=>movementSvg(entries.find(e=>e.p.id===p.id).p,p,over)).join("");
   }
 });
 $("board").addEventListener("pointerup",ev=>{
@@ -393,6 +397,7 @@ $("add-terrain").onclick=()=>{
 };
 $("board-clear").onclick=()=>{
   if(!confirm(board.terrainLocked?"¿Vaciar la mesa conservando la escenografía bloqueada?":"¿Vaciar la pizarra?"))return;
+  journal?.pause();
   board.pieces=board.pieces.filter(p=>board.terrainLocked&&p.kind==="terrain");
   if(!board.terrainLocked){delete board.sceneRef;delete board.sceneName;delete board.sceneNotes}
   board.fallen=[];delete board.bonus;delete board.notes;delete board.setup;resetMatch();resetSelection();renderBoard();
@@ -404,6 +409,7 @@ $("board-save").onclick=()=>{
   notify("Pizarra guardada en este navegador.");
 };
 function loadBoard(next) {
+  journal?.pause();
   board=next;
   initMatch();
   $("board-name").value=board.nombre;
@@ -551,24 +557,30 @@ $("board-svg").onclick=()=>{
   link.href=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)],{type:"image/svg+xml"}));
   link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);
 };
-$("board-png").onclick=async()=>{
+async function captureBoard(instant=false){
   if(tool==="route")return notify("Termina o cancela el trazado antes de exportar la imagen.");
   const svg=boardImage();
   const c=document.createElement("canvas");
   for(const [key,value] of [["width",board.w],["height",board.h]]){
     c[key]=10*value;svg.setAttribute(key,c[key]);
   }
+  const reverse=instant&&flipped(),name=board.nombre||board.sceneName||"pizarra-warmaster";
   const img=new Image();
   const url=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)],{type:"image/svg+xml"}));
   try{
     img.src=url;await img.decode();
     const ctx=c.getContext("2d");
-    ctx.fillStyle="#46553e";ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0);
-    const a=document.createElement("a");a.download=(board.nombre||"pizarra-warmaster")+".png";
+    ctx.fillStyle="#46553e";ctx.fillRect(0,0,c.width,c.height);
+    if(reverse){ctx.translate(c.width,c.height);ctx.rotate(Math.PI)}
+    ctx.drawImage(img,0,0);
+    const a=document.createElement("a");a.download=name+(instant?"-"+new Date().toISOString().slice(0,19).replaceAll(":","-"):"")+".png";
     a.href=c.toDataURL("image/png");a.click();
   }catch{notify("No se pudo exportar la mesa.")}
   finally{URL.revokeObjectURL(url)}
 };
+
+$("board-png").onclick=()=>captureBoard();
+$("capture").onclick=()=>captureBoard(true);
 
 /* ---------- arranque ---------- */
 syncSize();$("board-name").value=board.nombre||"";

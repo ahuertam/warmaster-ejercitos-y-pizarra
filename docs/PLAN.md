@@ -4,6 +4,7 @@
 
 Entregado en el cliente estático con almacenamiento local y modo sin conexión.
 
+- Perfil de unidad, punto de ruptura en la lista y la batalla, captura PNG directa, registro local de la partida con descarga HTML, música opcional y líneas de arrastre según el paso disponible.
 - Dados animados y registro de tiradas. Primer jugador, rondas, fases y paso de turno. Mando individual o de brigada con distancias y modificadores.
 - Selección de dos a cuatro tropas, desplazamiento y giro de la brigada, separación y continuidad de las órdenes. Deshacer y rehacer movimientos, restaurar la mesa de inicio del turno y exportar o abrir la partida completa.
 - Diez escenarios en dos colecciones, dimensiones personalizables, protección de terreno e intercambio de escenarios. Encuadre táctil y barra fija de paneles.

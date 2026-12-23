@@ -130,6 +130,16 @@ El bando activo controla el turno. Algunas ediciones, como mover escenografía, 
 
 Si se corta la conexión, conserva la pestaña y espera la reconexión. Comprueba el historial de tiradas y la última acción antes de repetirlas. Si un invitado pierde su plaza al cerrar la pestaña, el anfitrión puede retirar al invitado y generar otro enlace.
 
+## Perfiles y ruptura
+
+El editor calcula el punto de ruptura de tu lista. Por ejemplo, con ocho unidades que cuentan para el cálculo, la retirada ordinaria se revisa al acumular cuatro bajas. En **Partida** verás las bajas actuales frente al umbral de cada bando. Usa **− Peana** para las pérdidas parciales y **Dar de baja** cuando desaparezca la unidad. Si la retiras por error, pulsa **Recuperar** en **Partida**. El [resumen de reglas y excepciones](../README.md#perfil-y-punto-de-ruptura) explica los casos de Bretonia y Nippon.
+
+Toca una unidad y abre **Pieza** o pulsa **Perfil**. En una sala, tocar la unidad del rival con **Mover** abre su ficha de consulta. Si la pieza carece de perfil de catálogo, en **Pieza → Completar perfil manual** puedes anotar ataques, impactos y armadura. Los modificadores especiales de equipo y escenario se comprueban a mano.
+
+![Perfil de una unidad del Imperio renombrada con atributos y coste](capturas/perfil.png)
+
+Al arrastrar, sigue la distancia de la guía y las líneas. **Verde** indica que sigues dentro del paso ordinario. **Rojo** indica que lo has superado. Vuelve hacia el origen y verás el cambio en directo. Puedes soltar la unidad en cualquiera de los dos casos.
+
 ## Jugar un turno
 
 | Quiero… | Acción |
@@ -144,6 +154,23 @@ Si se corta la conexión, conserva la pestaña y espera la reconexión. Comprueb
 | Terminar el turno | Revisa bajas y puntos en **Partida**. Con ambos bandos desplegados pulsa **Pasar turno** y confirma. |
 
 Las ayudas no resuelven todas las excepciones del reglamento. Conservad el movimiento manual para los casos acordados entre jugadores.
+
+### Sonido y música
+
+En **Dados** marca o desmarca **Sonido de dados**. La animación es independiente. En **Música de batalla**, elige una de las dos versiones de *Fortis In Tenebris*, pulsa **Activar música** y ajusta el volumen. Al acabar una pista comienza la otra. **Pausar música** silencia el fondo. Al recargar se mantienen la pista elegida y el volumen, y el reproductor espera a que lo inicies.
+
+![Controles de dados, sonido, pista y volumen en móvil](capturas/sonido.png)
+
+## Registrar y descargar la batalla
+
+1. Abre o crea la mesa. Si vais a jugar en sala, entra primero en la sesión.
+2. En **Archivo**, activa **Registrar partida**. Si ya hay otro informe, **Nuevo registro** inicia uno distinto tras confirmar. Descarga primero el anterior si lo quieres conservar.
+3. Juega con normalidad. Se anotan cambios de turno y fase, movimientos confirmados, cargas, giros, órdenes, tiradas, impactos, bajas y variaciones del marcador. Usa **Partida → Notas y efectos** para explicar decisiones o excepciones. En sala el rival también puede leer esas notas.
+4. Para guardar una imagen al terminar una maniobra, pulsa la **cámara** junto al candado. El PNG incluye toda la pizarra, aunque estés usando zoom. Las capturas son independientes del informe.
+5. Pulsa **Archivo → Ver informe** para revisar las entradas por ronda, bando y fase. **Descargar HTML** guarda un documento que puedes abrir en el navegador e imprimir.
+6. Desmarca la casilla para pausar. Se conserva un informe local. Al recargar, cambiar de partida o entrar en una sala, vuelve a marcarla para reanudar. Las jugadas realizadas durante una pausa no se reconstruyen. En una sala se registra lo que confirma el servidor desde que activas el registro en tu navegador.
+
+![Informe con el marcador y el registro de los movimientos y bajas](capturas/informe.png)
 
 ## Guardar y volver
 

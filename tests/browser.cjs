@@ -5,7 +5,7 @@ const assert=require("node:assert/strict"),fs=require("fs"),http=require("http")
  const server=http.createServer((req,res)=>{
   const file=req.url.slice(root.length)||"index.html";
   if(!req.url.startsWith(root)||file.includes('..')||!(/^(index\.html|sw\.js|manifest\.webmanifest|(css|js|assets)\/[\w.-]+)$/.test(file))||!fs.existsSync(file)){res.writeHead(404);res.end();return}
-  res.setHeader("Content-type",({js:"text/javascript",jpg:"image/jpeg",css:"text/css",svg:"image/svg+xml",webmanifest:"application/manifest+json",html:"text/html",png:"image/png"})[path.extname(file).slice(1)]||"text/plain");
+  res.setHeader("Content-type",({js:"text/javascript",jpg:"image/jpeg",css:"text/css",svg:"image/svg+xml",webmanifest:"application/manifest+json",html:"text/html",png:"image/png",mp3:"audio/mpeg"})[path.extname(file).slice(1)]||"text/plain");
   fs.createReadStream(file).pipe(res);
  });
  await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
@@ -19,6 +19,7 @@ const assert=require("node:assert/strict"),fs=require("fs"),http=require("http")
  const click=sel=>page.locator(sel).first().click(), select=(sel,v)=>page.selectOption(sel,v), txt=sel=>page.textContent(sel);
 
  const url="http://127.0.0.1:"+server.address().port+root;
+ await require("./session.cjs")(browser,url);
  await require("./terrain.cjs")(browser,url);
  await require("./art.cjs")(browser,url);
  await page.goto("file://"+process.cwd()+"/index.html");
@@ -59,7 +60,7 @@ const assert=require("node:assert/strict"),fs=require("fs"),http=require("http")
  assert.deepEqual(await faces(),first.dados);assert.equal(first.sum,first.dados[0]+first.dados[1]);
  await click("#finish-roll");
  assert.equal((await currentBoard()).rolls.length,1);
- await click("#finish-roll");
+ if(await page.isVisible("#finish-roll"))await click("#finish-roll");
  await page.locator(".piece").nth(10).click();
  await click("#lose-stand");await click("#lose-stand");await click("#score-open");
  assert.match(await txt("#score-results"),/0.5 \/ 4 bajas/);
@@ -105,7 +106,7 @@ const assert=require("node:assert/strict"),fs=require("fs"),http=require("http")
  assert.deepEqual(await faces(),(await currentBoard()).rolls[0].dados);
  await click("#finish-roll");
  if(process.env.WM_PREVIEW)await page.screenshot({path:process.env.WM_PREVIEW+"dice.png"});
- await click("#finish-roll");
+ if(await page.isVisible("#finish-roll"))await click("#finish-roll");
  await page.emulateMedia({reducedMotion:"reduce"});
  await click("#dice-roll");
  assert.equal(await txt("#finish-roll"),"Cerrar");

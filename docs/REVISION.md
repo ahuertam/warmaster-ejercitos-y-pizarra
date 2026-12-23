@@ -1,5 +1,13 @@
 # Revisión adversarial de uso
 
+## Seguimiento de una partida
+
+- Se probó un arrastre de 12 a 24 cm y vuelta a 18 cm sin soltar una unidad de paso 20. El color volvió al verde antes de confirmar. El límite se aplica como aviso.
+- El perfil de catálogo se conserva al renombrar la unidad. Se verifican el ataque, los impactos, la armadura y los puntos. La ficha de un rival se abre en modo consulta. Los atributos manuales viajan en la partida JSON.
+- El cálculo de ruptura se comparte entre lista, mesa e informe. Se comprueban los tres perfiles de caballeros de Bretonia, la media baja, las exclusiones manuales y Nippon con dieciséis unidades.
+- En dos clientes el informe local registra una tirada del otro jugador tras confirmarse. El HTML escapa las etiquetas escritas en nombres de piezas. La pausa y la recarga conservan la última versión. Un informe se guarda en el navegador, independiente de la partida. Debe descargarse antes de sustituirlo.
+- Chromium comprueba la descarga de la captura, la reproducción y pausa de las dos pistas, el audio de dados y la recuperación de una pista desde la caché sin red. La prueba comprueba el avance del reproductor y el estado del contexto de audio. El nivel sonoro percibido depende del equipo y del navegador.
+
 ## Colección de batallas WM
 
 Los cinco croquis se convierten en piezas y trazados del editor. La referencia de batalla se guarda aparte del nombre editable. Se valida en los archivos de escenario, de partida y en la copia de inicio del turno. Al volver a un mapa original se retiran las zonas de batalla específicas. La guía opcional conserva sus propias zonas.

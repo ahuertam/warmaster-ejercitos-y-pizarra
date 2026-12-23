@@ -9,7 +9,7 @@ const token=()=>crypto.randomBytes(24).toString("base64url");
 const send=(s,data)=>{if(s?.readyState===1)s.send(JSON.stringify(data))};
 function serve(req,res){
   const file=req.url.split("?")[0].slice(1)||"index.html";
-  const mime={html:"text/html",js:"text/javascript",css:"text/css",webmanifest:"application/manifest+json",svg:"image/svg+xml",jpg:"image/jpeg",png:"image/png"};
+  const mime={html:"text/html",js:"text/javascript",css:"text/css",webmanifest:"application/manifest+json",svg:"image/svg+xml",jpg:"image/jpeg",png:"image/png",mp3:"audio/mpeg"};
   if(!/^(index\.html|sw\.js|manifest\.webmanifest|(css|js|assets)\/[\w-]+\.\w+)$/.test(file)){
     res.writeHead(404);res.end();return;
   }

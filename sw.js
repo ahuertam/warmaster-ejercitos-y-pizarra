@@ -1,7 +1,7 @@
 const prefix="warmaster-"+self.registration.scope+"-";
-const version=prefix+"2.26-12";
+const version=prefix+"2.26-13";
 const assets=["index.html","css/styles.css","js/data.js","js/rules.js","js/icons.js","js/geometry.js","js/formation.js","js/deployment.js","js/setup.js","js/miniatures.js","js/art.js",
-  "js/app.js","js/terrain.js","js/actions.js","js/battle.js","js/archive.js","js/match.js","js/armies.js","js/tools.js","js/brigades.js","js/scenarios.js","js/scenes.js","js/online.js","js/install.js","assets/crest.svg","assets/campana.jpg",
+  "js/app.js","js/session.js","js/report.js","js/terrain.js","js/actions.js","js/battle.js","js/archive.js","js/match.js","js/armies.js","js/tools.js","js/brigades.js","js/scenarios.js","js/scenes.js","js/online.js","js/install.js","assets/crest.svg","assets/campana.jpg",
   "assets/icon-192.png","assets/icon-512.png","manifest.webmanifest"];
 self.addEventListener("install",event=>{
   event.waitUntil(caches.open(version).then(cache=>cache.addAll(assets.map(path=>new Request(path,{cache:"reload"})))));
@@ -16,6 +16,28 @@ self.addEventListener("fetch",event=>{
   const req=event.request;
   if(req.method!=="GET"||!req.url.startsWith(self.registration.scope))return;
   const path=req.url.slice(self.registration.scope.length).split("?")[0]||"index.html";
+  if(["assets/fortis.mp3","assets/fortis-v2.mp3"].includes(path))return event.respondWith(musicResponse(req));
   if(assets.includes(path))event.respondWith(caches.open(version).then(async cache=>
     (await cache.match(path))||fetch(req)));
 });
+
+// Guardar cada pista únicamente cuando el jugador la pide. Los reproductores
+// pueden solicitar solo una parte del MP3 al iniciar o reanudar la música.
+async function musicResponse(request){
+  const cache=await caches.open(version);
+  let response=await cache.match(request.url);
+  if(!response){
+    response=await fetch(request.url);
+    if(response.status!==200)return response;
+    try{await cache.put(request.url,response.clone())}catch{}
+  }
+  const range=request.headers.get("Range")?.match(/^bytes=(\d+)-(\d*)$/);
+  if(!range)return response;
+  const bytes=await response.blob();
+  const start=Number(range[1]),end=range[2]?Math.min(+range[2],bytes.size-1):bytes.size-1;
+  if(start>end)return new Response(null,{status:416,headers:{"Content-Range":"bytes */"+bytes.size}});
+  return new Response(bytes.slice(start,end+1),{status:206,headers:{
+    "Content-Type":"audio/mpeg","Accept-Ranges":"bytes","Content-Length":String(end-start+1),
+    "Content-Range":"bytes "+start+"-"+end+"/"+bytes.size
+  }});
+}

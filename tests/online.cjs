@@ -35,12 +35,18 @@ module.exports=async function testOnline(browser,url){
     assert.ok(await a.locator("#board .piece").first().locator(".miniatures").count()>0);
     assert.equal(await a.inputValue("#army-style-b"),"");
     assert.equal(await b.locator("#board .miniatures").count(),0);
+    await click(a,"[data-panel=archive]");await click(a,"#report-on");
+    await click(b,"#board .piece .body");await b.waitForSelector("#profile-dialog");
+    assert.match(await b.textContent("#profile-dialog"),/Alabarderos/);
+    await click(b,"#profile-dialog [data-close]");
     const box=await a.locator(".piece .body").first().boundingBox();
     const x=box.x+box.width/2,y=box.y+box.height/2;
     await a.mouse.move(x,y);await a.mouse.down();await a.mouse.move(x+55,y-40,{steps:5});
     await b.waitForSelector(".peer-ghost");await a.mouse.up();await sync(1);
     assert.deepEqual(await data(a),await data(b));
     await click(b,"[data-panel=dice]");await click(b,"#dice-roll");await sync(2);
+    await click(a,"[data-panel=archive]");await click(a,"#report-view");assert.match(await a.textContent("#report-content"),/Dados/);
+    await click(a,"#report-dialog [data-close]");
     const faces=p=>p.locator(".die").evaluateAll(ds=>ds.map(d=>+d.dataset.value));
     assert.deepEqual(await faces(a),await faces(b));assert.equal((await faces(a)).length,6);
     await click(a,"#pass-turn");await sync(3);

@@ -12,11 +12,12 @@ function formationSvg(p,fill,illustrated=false) {
     (illustrated?"":'<text text-anchor="middle" fill="white" font-size="1.45" y=".5">'+(i+1)+'</text>')+'</g>');
   return tiles.join("");
 }
-function movementSvg(before,after) {
-  const paths=geometry.travel(before,after);
+function movementSvg(before,after,over=null) {
+  const color=over===null?"#fff4c4":over?"#ff504b":"#50f498";
+  const paths=before.character?[{from:before,to:after}]:geometry.travel(before,after);
   return paths.map(({from,to})=>
-    '<polygon points="'+geometry.corners(from).map(point).join(" ")+'" fill="#ffefb5" fill-opacity=".08" stroke="#fff4c4" stroke-width=".2" stroke-dasharray=".5 .4"/>'+
-    line(from,to,"#fff4c4",.12)+'<circle cx="'+from.x+'" cy="'+from.y+'" r=".22" fill="#fff4c4"/>').join("");
+    '<polygon points="'+geometry.contour(from).map(point).join(" ")+'" fill="'+color+'" fill-opacity=".08" stroke="'+color+'" stroke-width=".23" stroke-dasharray=".5 .4"/>'+
+    line(from,to,color,.34)+'<circle cx="'+from.x+'" cy="'+from.y+'" r=".32" fill="'+color+'"/>').join("");
 }
 let reform;
 function cells(p) {

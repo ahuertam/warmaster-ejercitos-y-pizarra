@@ -123,7 +123,7 @@ online=(()=>{
     if(m.rev<rev&&!opening)return;
     const next=clean(m.board);
     if(opening){
-      if(!state.active)original=structuredClone(board);
+      if(!state.active){journal?.pause();original=structuredClone(board)}
       state.active=true;connected=true;state.side=m.welcome.side;
       credentials={...m.welcome,url:socket.url};
       invite=credentials.invite;
@@ -144,6 +144,7 @@ online=(()=>{
       const last=base.turn.orders.at(-1);
       if(last?.units.length>1){resetSelection();selected=last.units[0]}
     }
+    journal?.observe(base);
     install(base);controls();
     if(opening)setZoom(1);
     message("Acción "+rev+" · "+m.last);
