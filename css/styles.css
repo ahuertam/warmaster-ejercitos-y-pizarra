@@ -222,6 +222,8 @@ input[type=color]{height:44px}
 #guide{min-height:28px;line-height:1.55}
 #tool-help{flex:1}
 #guide button,.badge{flex-shrink:0}
+#charge-mode{width:auto;min-width:0;flex:1}
+#charge-rule{white-space:nowrap}
 #panel-table h3,#panel-archive h3{margin-top:22px;font-size:15px}
 #panel-table .tools{display:grid;grid-template-columns:1fr 1.4fr}
 #add-unit{grid-column:1/-1}
@@ -459,19 +461,27 @@ input[type=color]{height:44px}
   #view-board #fit{white-space:nowrap}
   #view-board #guide,#view-board #quick,#view-board #brigade-bar{order:2;margin:3px 0 0;max-height:20dvh;overflow:auto;flex:none}
   #view-board #guide{min-height:32px;line-height:1.4;padding-inline:4px}
+  #charge-options:not([hidden]) ~ #guide #tool-help{max-height:min(19dvh,6.99em);overflow:auto;min-width:0}
+  #charge-options:not([hidden]) ~ #guide button{padding-inline:9px}
   #view-board #brigade-bar{padding:5px 7px}
   #view-board #brigade-hint{margin:4px 0;font-size:12px}
   #view-board #brigade-bar button{min-height:40px}
   #view-board #spell-options,#view-board #charge-options{max-height:21dvh;overflow:auto;flex:none;margin:0 0 4px;padding:0 7px 5px}
+  #view-board #charge-options{max-height:128px}
   #view-board #spell-options .row,#view-board #charge-options .row{margin:4px 0;gap:6px}
   #view-board #spell-options label,#view-board #charge-options label{flex:1 1 36%}
-  #view-board #charge-options label{flex-basis:28%}
+  #view-board #charge-options label{flex-basis:26%}
+  #view-board #charge-options label:last-of-type{flex-basis:34%}
   #board-wrap{min-height:115px;max-height:none;flex:1;display:flex;align-items:flex-start;background:#101713;border-color:#646650;overflow-anchor:none}
   #board{margin:auto;flex:none}
   .playing #toast{bottom:calc(65px + env(safe-area-inset-bottom));padding:8px 13px;font-size:13px}
 }
 @media(max-width:365px){
   #view-board #fit:before{content:""}
+}
+@media(max-width:980px) and (max-height:650px){
+  #charge-options:not([hidden]) ~ #guide #tool-help{max-height:4.2em}
+  #charge-options:not([hidden]) ~ #board-wrap{min-height:0}
 }
 @media(max-height:510px) and (max-width:710px) and (orientation:landscape){
   #view-board #matchbar #score-open,#view-board #matchbar #pass-turn{font-size:0;gap:0;padding:5px;width:36px}
@@ -503,6 +513,9 @@ input[type=color]{height:44px}
   #board-wrap{grid-column:2;grid-row:2}
   #view-board #guide,#view-board #quick,#view-board #brigade-bar{grid-column:2;grid-row:3}
   #view-board #spell-options,#view-board #charge-options{grid-column:1/-1;grid-row:4;max-height:28dvh}
+  #view-board #charge-options{display:grid;grid-template-columns:37% 1fr;gap:8px;align-items:end}
+  #charge-options>.row:first-child{flex-direction:column-reverse;align-items:stretch}
+  #charge-options #charge-mode{width:100%;font-size:12px;padding-inline:4px}
 }
 
 /* Asignación por copia y procedencia de los puntos */

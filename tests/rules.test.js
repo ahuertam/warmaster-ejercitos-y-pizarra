@@ -90,6 +90,49 @@ test("carga frontal exacta, visibilidad, giro y obstáculos",()=>{
   assert.ok(rotated.gap<20);
   assert.equal(g.charge(a,b,[],false,2).b.i,2);
 });
+test("Cargar conserva el punto de contacto, la orientación y el alcance de toda la unidad",()=>{
+  const plan=(a,b,pace=20,manual=-1,extra=[])=>g.chargePlan({w:180,h:120,pieces:[a,b,...extra]},a,b,pace,manual);
+  const a=unit(20,40),b=unit(20,18,180);
+  for(const p of [a,{...a,formation:"column"},{...a,formation:"custom",layout:[0,1,4]}]){
+    const q=plan(p,b,25,2);
+    assert.equal(q.reason,"");
+    const end={...p,...q.pose};
+    assert.equal(end.formation,"line");
+    assert.ok(g.distance(q.paths.find(path=>path.from.i===q.a.i).to,q.dest)<1e-7);
+    assert.equal(q.b.i,2);
+    assert.ok(g.separation(end,b)<1e-7&&!g.overlap(end,b));
+    assert.match(plan(end,b).reason,/contacto/);
+  }
+  const turned=plan({...a,rot:20},b);
+  assert.ok(turned.travel<20&&turned.longest>22);
+  assert.match(turned.reason,/alcance/);
+  const edge=plan(unit(6,40),{...unit(5,18,180),stands:1},30);
+  assert.equal(edge.reason,"");assert.ok(edge.pose.x>=6);
+  assert.match(plan(a,b,20,-1,[{...unit(25,20),stands:1}]).reason,/interfiere/);
+  assert.match(plan(a,b,20,-1,[{kind:"terrain",x:20,y:30,w:4,h:3,rot:0}]).reason,/terreno/);
+  assert.match(plan(a,b,20,-1,[unit(20,30)]).reason,/visión/);
+  assert.equal(plan(a,b,20,-1,[{...unit(20,30),character:true}]).reason,"");
+});
+test("iniciativa a 20 cm, empate, nueva visual, giro de 360° y evasión a 5 cm",()=>{
+  const a={...unit(30,40),stands:1,side:"a"};
+  const b={...unit(28,18,180),stands:1,side:"b"},c={...b,x:32};
+  const board={w:180,h:120,pieces:[a,b,c]};
+  assert.deepEqual(g.initiativeTargets(board,a),[b,c]);
+  b.y-=.01;
+  assert.deepEqual(g.initiativeTargets(board,a),[c]);
+  const back={...c,x:30,y:49};
+  board.pieces.push(back);
+  assert.deepEqual(g.initiativeTargets(board,a),[c]);
+  assert.deepEqual(g.initiativeTargets(board,a,true),[back]);
+  back.fortified=true;back.tipo="Infantería";
+  assert.deepEqual(g.initiativeTargets(board,a,true,true),[c]);
+  assert.match(g.chargePlan(board,a,back,20).reason,/frontal/);
+  assert.match(g.evadePlan(board,a,c,4).reason,/5 cm/);
+  const ok=g.evadePlan(board,a,c,2);
+  assert.equal(ok.reason,"");assert.deepEqual(ok.pose,{x:30,y:42,rot:0});
+  board.pieces.push({...a,y:30,stands:3});
+  assert.deepEqual(g.initiativeTargets(board,a),[]);
+});
 test("rayos y distancias a contornos y personajes",()=>{
   const p=unit(10,10);
   assert.equal(g.pointDistance({x:10,y:15},g.contour(p)),4);

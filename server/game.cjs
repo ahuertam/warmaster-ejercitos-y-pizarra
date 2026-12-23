@@ -30,7 +30,7 @@ function roll(board,side,d){
     if(targets.length>1)battle.group(board,targets,crypto.randomUUID());
     else battle.detach(board,targets[0]);
     leader.mando=String(spec.base);
-    t.orders.push({leader:leader.id,units:d.ids,side,general:leader.tipo==="General",success:outcome.success});
+    t.orders.push({leader:leader.id,units:d.ids,side,general:leader.tipo==="General",success:outcome.success,doubleSix:outcome.sum===12});
     result={order:true,actor:leader.label,note:[targets.map(p=>p.label).join(", "),"Mando "+spec.base,
       "Orden "+(spec.repeats+1),spec.distance.toFixed(1)+" cm",...spec.warnings].join(" · "),dados,objetivo:spec.total,...outcome};
   }
@@ -59,7 +59,7 @@ function patch(board,side,d){
   }
   const meta=d.meta||{};
   for(const k of Object.keys(meta)){
-    check(["fallen","notes","bonus","terrainLocked","nombre"].includes(k));
+    check(["fallen","notes","bonus","terrainLocked","showGrid","nombre"].includes(k));
     if(k==="fallen")check(eq(board.fallen.filter(foreign),meta.fallen.filter(foreign)),"Bajas del otro bando");
     if(k==="terrainLocked"&&!meta[k])agreement="Desbloquear el terreno";
     if(k==="bonus")check((meta[k]?.[enemy]||0)===(board.bonus?.[enemy]||0),"Puntos del otro bando");

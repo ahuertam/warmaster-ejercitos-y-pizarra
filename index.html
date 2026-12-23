@@ -125,14 +125,28 @@
       <div id="spell-info"></div>
     </div>
     <div id="charge-options" hidden>
-      <div class="row wrap">
-        <label>Movimiento (cm)<input id="pace" type="number" min="1" max="200" value="20"></label>
-        <label>Visión<select id="sight"><option value="front">Frontal</option><option value="all">360°</option></select></label>
-        <label>Peana objetivo<select id="defender"><option value="-1">Automática</option></select></label>
-        <a href="https://warmaster.info/en/revolution/rules/movement#the-charge" target="_blank" rel="noopener">Regla de carga ↗</a>
+      <div class="row">
+        <select id="charge-mode" aria-label="Tipo de maniobra">
+          <option value="order">Carga por orden</option>
+          <option value="initiative">Carga por iniciativa</option>
+          <option value="evade">Evasión por iniciativa</option>
+        </select>
+        <a id="charge-rule" href="https://warmaster.info/en/revolution/rules/movement#the-charge" target="_blank" rel="noopener">Regla ↗</a>
       </div>
+      <div class="row wrap">
+        <label><span id="pace-label">Paso (cm)</span><input id="pace" type="number" min="1" max="200" value="20"></label>
+        <label hidden>Visión<select id="sight"><option value="front">Frontal</option><option value="all">360°</option></select></label>
+        <label>Peana objetivo<select id="defender"><option value="-1">Automática</option></select></label>
+      </div>
+      <label class="inline" hidden><input id="ignore-fort" type="checkbox"> Omitir infantería y artillería fortificadas</label>
     </div>
-    <div class="row" id="guide"><span id="tool-help" role="status"></span><button id="order-open" data-icon="dice" hidden>Mando</button><span id="measure-readout" class="badge" hidden></span><button id="reset-tool" hidden>Reiniciar</button></div>
+    <div class="row" id="guide">
+      <span id="tool-help" role="status"></span>
+      <button id="charge-go" class="primary" hidden>Cargar</button>
+      <button id="order-open" data-icon="dice" hidden>Mando</button>
+      <span id="measure-readout" class="badge" hidden></span>
+      <button id="reset-tool" hidden>Reiniciar</button>
+    </div>
     <div id="brigade-bar" hidden>
       <div class="row wrap">
         <strong id="brigade-title" aria-live="polite"></strong>
@@ -181,6 +195,7 @@
       <button id="scenes-open" data-icon="map">Escenarios</button>
       <button id="size-open" data-icon="ruler">Tamaño</button>
     </div>
+    <label class="inline"><input id="show-grid" type="checkbox" checked> Mostrar rejilla (10 cm)</label>
     <label class="inline"><input id="lock-check" type="checkbox"> Bloquear escenografía</label>
     <h3>Añadir piezas</h3>
     <div class="row wrap tools">
@@ -224,6 +239,7 @@
       </label>
     </div>
     <div id="unit-record" hidden>
+      <label class="inline"><input id="fortified" type="checkbox"> En posición fortificada</label>
       <button id="reform-open" data-icon="brigade">Reformar por peanas</button>
       <div class="row wrap">
         <label id="role-field">Personaje<select id="role"><option>General</option><option>Héroe</option><option>Hechicero</option></select></label>

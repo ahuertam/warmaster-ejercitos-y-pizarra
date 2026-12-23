@@ -17,9 +17,24 @@ function loadSpells(slug) {
 }
 $("spell-army").onchange=()=>{loadSpells($("spell-army").value);resetSelection("spell");renderBoard(false)};
 $("spell-name").onchange=()=>{aim=null;renderBoard(false)};
-for(const id of ["pace","sight","defender"])$(id).oninput=()=>renderBoard(false);
+for(const id of ["pace","sight","defender","ignore-fort"])$(id).oninput=()=>renderBoard(false);
 $("pace").onchange=()=>{$("pace").value=pace();renderBoard(false)};
 const pace=()=>Math.min(200,Math.max(1,+$("pace").value||1));
+const mode=()=>$("charge-mode").value;
+function maneuverOptions(){
+  const evade=mode()==="evade";
+  $("sight").parentElement.hidden=mode()==="order";
+  $("defender").parentElement.hidden=evade;
+  $("pace-label").textContent=evade?"Evadir (cm)":"Paso (cm)";
+  $("charge-go").textContent=evade?"Evadir":"Cargar";
+  $("charge-rule").href="https://warmaster.info/en/revolution/rules/"+(mode()==="order"?"movement#the-charge":
+    evade?"movement#the-evade":"command#initiative-movement");
+  if(attacker){
+    const limits=battle.paces(attacker,board.turn);
+    $("pace").value=evade?limits.full:limits.charge;
+  }
+}
+$("charge-mode").onchange=()=>{maneuverOptions();renderBoard(false)};
 const compactBoard=matchMedia("(max-width:980px)");
 let zoom=1,focusedSide;
 function layoutZoom(){
@@ -89,11 +104,13 @@ document.addEventListener("keydown",ev=>{
   if(ev.key==="Delete"||ev.key==="Backspace"){ev.preventDefault();$("quick-delete").click()}
 });
 function resetSelection(next="move") {
+  if(next==="charge"&&tool!=="charge")$("charge-mode").value="order";
   openPanel("table",false);
   draft=[];tool=next;selected=null;measurePts=[];origin=aim=attacker=enemy=null;
   $("measure-readout").hidden=true;
   $("spell-options").hidden=tool!=="spell";
   $("charge-options").hidden=tool!=="charge";
+  if(tool==="charge")maneuverOptions();
   $("reset-tool").hidden=tool==="move";
   $("defender").innerHTML='<option value="-1">Automática</option>';
   for(const btn of document.querySelectorAll(".tool")){
@@ -103,8 +120,9 @@ function resetSelection(next="move") {
 }
 function selectAttacker(p) {
   attacker=p;enemy=null;
-  $("pace").value=p.pace||20;
+  maneuverOptions();
   $("sight").value="front";
+  $("ignore-fort").checked=false;
   $("defender").innerHTML='<option value="-1">Automática</option>';
 }
 for(const btn of document.querySelectorAll(".tool"))btn.onclick=()=>{
@@ -182,46 +200,102 @@ function spellOverlay(help) {
   help.textContent=prefix+(aim.label&&aim.kind==="unit"?aim.label+" · ":"")+cm(d)+(ok?" · En alcance":" · Fuera de alcance")+" · Medido desde el origen al borde. Comprueba las condiciones del hechizo.";
   return svg;
 }
+function reactions(){
+  return geometry.initiativeTargets(board,attacker,$("sight").value==="all",$("ignore-fort").checked);
+}
+function currentCharge(){
+  if(tool!=="charge"||!battle.eligible(attacker)||!battle.eligible(enemy)||
+     attacker.side===enemy.side||!board.pieces.includes(attacker)||!board.pieces.includes(enemy))return null;
+  const manual=+$("defender").value,evade=mode()==="evade";
+  const plan=evade?geometry.evadePlan(board,attacker,enemy,pace()):
+    geometry.chargePlan(board,attacker,enemy,pace(),manual);
+  const limits=battle.paces(attacker,board.turn);
+  let issue=battle.maneuverIssue(board,attacker,mode());
+  if(online?.active&&attacker.side!==online.side)issue="Solo puedes mover tus tropas";
+  if(!issue&&!evade&&manual!==-1&&manual!==plan.b.i)issue="Elige otra peana objetivo";
+  if(!issue&&board.pieces.some(p=>battle.eligible(p)&&p.side!==attacker.side&&geometry.separation(attacker,p)<1e-7))
+    issue="La unidad ya está en contacto con el enemigo";
+  if(!issue&&mode()!=="order"){
+    const targets=reactions();
+    if(!targets.includes(enemy))issue=targets.length?"Reacciona al más cercano · "+targets.map(p=>p.label).join(" / "):
+      "Sin enemigos visibles a 20 cm o menos";
+  }
+  const max=evade?limits.full:limits.charge;
+  if(!issue&&(evade||limits.flying)&&pace()>max)issue="Máximo "+max+" cm";
+  if(!issue&&(!$("pace").validity.valid||!$("pace").value))issue="Indica un paso válido";
+  plan.reason=[issue,plan.reason].filter(Boolean).join(" · ");
+  return plan;
+}
+$("charge-go").onclick=()=>{
+  const plan=currentCharge();
+  if(!plan||plan.reason||drag)return renderBoard(false);
+  const entries=captureGroup(attacker),brigade=attacker.brigade,id=attacker.id;
+  Object.assign(entries[0].before,{maneuver:attacker.maneuver,formation:attacker.formation,layout:attacker.layout});
+  battle.detach(board,attacker);
+  if(mode()!=="evade")regularize(attacker);
+  Object.assign(attacker,plan.pose);
+  attacker.maneuver=mode();
+  moves.recordGroup(entries,brigade);
+  resetSelection();
+  selected=id;
+  openPanel("piece",false);
+  renderBoard();
+};
 function chargeOverlay(help) {
-  if(!attacker){help.textContent="Toca primero la unidad que carga y después la unidad enemiga. El triángulo indica el frente.";return ""}
+  $("ignore-fort").parentElement.hidden=mode()==="order"||!attacker||!board.pieces.some(p=>
+    p.side!==attacker.side&&p.fortified&&["Infantería","Artillería"].includes(p.tipo));
+  if(!attacker){help.textContent="Elige la maniobra y toca tu unidad. El triángulo indica el frente.";return ""}
   const a=attacker;
   let svg=outline(a,"#abf7ff");
   if(!enemy){
-    help.textContent=a.label+" · Selecciona una unidad enemiga. Ajusta el movimiento y la visión según su ficha.";
+    if(mode()!=="order"){
+      const targets=reactions();
+      for(const p of targets)svg+=outline(p,"#ffcc7e");
+      help.textContent=battle.maneuverIssue(board,a,mode())||(targets.length?
+        "Toca el enemigo resaltado · "+targets.map(p=>p.label+" a "+cm(geometry.separation(a,p))).join(" / "):
+        "Sin enemigos visibles a 20 cm o menos. Revisa la visión.");
+    }else help.textContent=a.label+" · Selecciona una unidad enemiga. Hace falta visión frontal.";
     return svg;
   }
-  const result=geometry.charge(a,enemy,board.pieces,$("sight").value==="all",+$("defender").value);
-  const {b,zone,dest,angle,line:los,travel,gap,terrain,blocked,visible}=result;
-  const color=travel<=pace()&&visible&&!blocked&&!terrain&&!zone.tie?"#aefaca":"#ffbe82";
+  const result=currentCharge();
+  if(!result){help.textContent="Reinicia y selecciona dos tropas de bandos opuestos.";return svg}
+  const {b,zone,dest,angle,line:los,longest,gap,reason,paths}=result;
+  $("charge-go").hidden=!!reason;
+  const color=reason?"#ffbe82":"#aefaca";
+  if(mode()==="evade"){
+    help.textContent=[reason||"Evasión posible",cm(longest),a.brigade?"Se separará de la brigada":null,
+      "Ajusta los cm para alejarte de "+enemy.label+" en línea recta."].filter(Boolean).join(" · ");
+    return svg+outline(enemy,"#ffcc7e")+line(a,result.pose,color,.45)+outline({...a,...result.pose},color);
+  }
   for(const sx of [-1,1])for(const sy of [-1,1]){
     const pt=geometry.world(b,sx*b.w/2,sy*b.h/2);
     svg+=line(pt,geometry.world({...pt,rot:b.rot},sx*320,sy*320),"#fce5ac",.23);
   }
-  svg+=polygon(geometry.corners(b),"#ffcc7e")+polygon(geometry.corners(dest),color);
+  svg+=polygon(geometry.corners(b),"#ffcc7e");
+  for(const path of paths)svg+=polygon(geometry.corners(path.to),color);
   svg+=`<g stroke-dasharray="1 .6">${line(result.a,dest,color,.45)}</g>`;
   if(los)svg+=line(los.from,los.to,"#bcf7ff",.2);
-  const outside=geometry.corners(dest).some(p=>p.x<0||p.y<0||p.x>board.w||p.y>board.h);
-  let verdict="Contacto central en alcance";
-  if(gap>pace())verdict="Fuera de alcance";
-  else if(!visible)verdict="Sin visión directa detectada";
-  else if(zone.tie)verdict="Empate de zonas · decide con 1D6";
-  else if(blocked||outside||terrain)verdict="Revisa el espacio de contacto";
-  else if(travel>pace())verdict="Contacto central fuera de alcance";
-  help.textContent=[verdict,a.label+" → "+enemy.label,`peana ${result.a.i+1} → ${b.i+1}`,
+  help.textContent=[reason||"Carga en alcance",`${cm(longest)} / ${pace()} cm`,
+    !reason&&mode()==="order"&&!board.turn.orders.some(o=>o.units.includes(a.id))?"Confirma la orden en mesa":null,
+    !reason&&a.brigade?"Se separará de la brigada":null,a.label+" → "+enemy.label,`peana ${result.a.i+1} → ${b.i+1}`,
     zone.name+(zone.tie?" / "+zone.tie:""),`ángulo ${Math.round(angle)}°`,`separación ${cm(gap)}`,
-    `esquina más alejada ${cm(travel)} / ${pace()} cm`,terrain?"Terreno en la trayectoria":null,
-    "Estimación de la primera peana. Verifica visión, paso y formación final."].filter(Boolean).join(" · ");
+    "Verifica la visión y el paso de las peanas."].filter(Boolean).join(" · ");
   return svg;
 }
 function overlay() {
   const help=$("tool-help");
+  $("charge-go").hidden=true;
   let svg="";
   if(tool==="spell")svg=spellOverlay(help);
   else if(tool==="charge")svg=chargeOverlay(help);
   else if(tool==="move"){
     const p=selPiece();
-    help.textContent=p?p.label+" · Abre Pieza para editar.":
-      (zoom>1?"Arrastra el fondo para desplazarte. Pulsa el porcentaje para encajar.":"Arrastra para mover. Cada cuadro mide 10 cm.");
+    const info=p?.kind==="unit"?battle.paces(p,board.turn):null;
+    help.textContent=info?[p.label,p.maneuver?(p.maneuver==="evade"?"Ha evadido":"Ha cargado"):
+      "Paso ordinario "+cm(info.move),p.character?"Mueve al final del mando":null].filter(Boolean).join(" · "):
+      p?p.label+" · Abre Pieza para editar.":
+      (zoom>1?"Arrastra el fondo para desplazarte. Pulsa el porcentaje para encajar.":
+        board.showGrid===false?"Arrastra para mover. Usa Medir para ver distancias.":"Arrastra para mover. Cada cuadro mide 10 cm.");
   }else help.textContent="Toca dos puntos para medir la distancia.";
   return `<g pointer-events="none" id="overlay">${svg}</g>`;
 }

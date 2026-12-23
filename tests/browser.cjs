@@ -184,6 +184,7 @@ const assert=require("node:assert/strict"),fs=require("fs"),http=require("http")
  await require("./revision.cjs")(browser,url);
  await require("./equipment.cjs")(browser,url);
  await require("./brigades.cjs")(browser,url);
+ await require("./charges.cjs")(browser,url);
  await require("./scenes.cjs")(browser,url);
  await page.context().setOffline(true);await page.reload();await click("#tab-board");
  assert.equal(await pieces.count(),22);

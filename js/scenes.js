@@ -14,6 +14,7 @@ function applySize(w,h,scene=null) {
     if(next.pieces.length>1000){notify("La mesa admite hasta 1000 piezas.");return false}
     next.sceneName=scene.nombre;
     next.sceneNotes=scene.notes;
+    next.showGrid=scene.showGrid??true;
   }
   if(next.pieces.some(p=>p.kind==="terrain"&&!geometry.fits(p,next))){
     notify("Hay escenografía demasiado grande para esa mesa. Reduce su tamaño o cambia el giro.");
@@ -56,7 +57,7 @@ function scenePreview(scene,index=-1) {
   const map=$("scene-map");
   map.setAttribute("viewBox","0 0 "+w+" "+h);
   map.innerHTML=terrainPatterns("sample")+
-    '<rect width="100%" height="100%" fill="#586849"/>'+
+    '<rect width="100%" height="100%" fill="#586849"/>'+gridSvg(scene)+
     '<rect width="100%" height="30" fill="#ab5946" opacity=".22"/>'+
     '<rect width="100%" height="30" y="'+(h-30)+'" fill="#3c74aa" opacity=".22"/>'+
     pieces.map(p=>'<g transform="translate('+p.x+' '+p.y+') rotate('+p.rot+')">'+

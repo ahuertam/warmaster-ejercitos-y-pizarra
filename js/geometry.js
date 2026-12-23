@@ -228,8 +228,9 @@ const geometry = (()=>{
   function charge(attacker,enemy,pieces,omni=false,manual=-1) {
     const A=stands(attacker),B=stands(enemy);
     const others=pieces.filter(p=>p!==attacker&&p!==enemy&&p.kind==="unit"&&!p.character);
+    const cover=pieces.filter(p=>p.kind==="terrain"&&["Bosque","Edificio","Colina"].includes(p.terrain));
     const candidates=B.map(b=>{
-      const choices=A.map(a=>({a,line:sight(a,b,omni,[...others,...A.filter(x=>x!==a),...B.filter(x=>x!==b)])}));
+      const choices=A.map(a=>({a,line:sight(a,b,omni,[...others,...cover,...A.filter(x=>x!==a),...B.filter(x=>x!==b)])}));
       return {b,choices,gap:separation(attacker,b),visible:choices.some(x=>x.line)};
     });
     candidates.sort((a,b)=>Number(b.visible)-Number(a.visible)||a.gap-b.gap||distance(a.b,attacker)-distance(b.b,attacker));
@@ -247,10 +248,125 @@ const geometry = (()=>{
     const delta=local(best.a,b);
     const angle=Math.atan2(delta.x,-delta.y)*180/Math.PI;
     const blocked=others.some(p=>crosses(best.a,dest,p)||separation(dest,p)<epsilon);
-    const terrain=pieces.some(p=>p.kind==="terrain"&&crosses(best.a,b,p));
-    return {b,gap,visible,zone,dest,angle,blocked,terrain,...best};
+    const terrain=pieces.some(p=>p.kind==="terrain"&&p.terrain!=="Río"&&p.terrain!=="Muro"&&crosses(best.a,b,p));
+    return {b,gap,visible,zone,dest,angle,blocked,terrain,nearest:candidates[0].gap,...best};
   }
-  return {fits,fitGroup,rotateGroup,lineUp,resize,dims,world,local,stands,corners,contour,constrain,pointDistance,distance,sector,separation,overlap,crosses,charge,
+  // Proyecciones del área barrida en una traslación. En giros se estima con
+  // las dos orientaciones y el eje perpendicular al desplazamiento.
+  function sweeps({from,to},obstacle){
+    if(custom(obstacle))return stands(obstacle).some(p=>sweeps({from,to},p));
+    const a=[...corners(from),...corners(to)],b=corners(obstacle);
+    const axes=[from,to,obstacle].flatMap(p=>[[Math.cos(rad(p.rot)),Math.sin(rad(p.rot))],[-Math.sin(rad(p.rot)),Math.cos(rad(p.rot))]]);
+    if(distance(from,to)>epsilon)axes.push([to.y-from.y,from.x-to.x]);
+    return axes.every(([x,y])=>{
+      const project=p=>p.x*x+p.y*y;
+      const A=a.map(project),B=b.map(project);
+      return Math.max(...A)>Math.min(...B)+epsilon&&Math.max(...B)>Math.min(...A)+epsilon;
+    });
+  }
+  function obstacles(board,attacker,enemy){
+    return board.pieces.filter(p=>p!==attacker&&p!==enemy&&
+      (p.kind==="terrain"||p.kind==="unit"&&!p.character));
+  }
+  function routeIssue(board,end,paths,others,flying=false){
+    if(!fits(end,board,true))return "La formación saldría de la mesa";
+    for(const p of others){
+      if(flying&&p.kind==="terrain"&&!p.impassable&&p.terrain!=="Bosque")continue;
+      if(overlap(end,p)||!flying&&paths.some(path=>sweeps(path,p)))
+        return p.kind==="terrain"?"Revisa el terreno en la trayectoria":"Otra unidad interfiere con la formación";
+    }
+    return "";
+  }
+  // Cuánto frente, incluidas las esquinas, toca realmente el borde rival.
+  function frontage(line,target){
+    const [w,h]=dims(line);
+    let total=0;
+    for(const part of parts(target)){
+      const edge=corners(part).map(p=>local(line,p)).filter(pt=>Math.abs(pt.y+h/2)<epsilon);
+      if(!edge.length)continue;
+      const xs=edge.map(p=>p.x);
+      const left=Math.max(-w/2,Math.min(...xs)),right=Math.min(w/2,Math.max(...xs));
+      if(right>=left-epsilon)total+=Math.max(0,right-left)+.0001;
+    }
+    return total;
+  }
+  function chargePlan(board,attacker,enemy,pace,manual=-1){
+    // Para cargar hace falta visión frontal incluso si la unidad ve en 360°.
+    const result=charge(attacker,enemy,board.pieces,false,manual);
+    const {a,dest,zone,visible,gap,terrain}=result;
+    const others=obstacles(board,attacker,enemy);
+    const flying=attacker.pace===100;
+    let reason="";
+    if(gap>pace+epsilon)reason="Fuera de alcance";
+    else if(!visible)reason=terrain?"Revisa la visión y el terreno":"Sin visión frontal detectada";
+    else if(gap>result.nearest+epsilon)reason="Elige la peana visible más cercana";
+    else if(zone.tie)reason="Empate de zonas · decide con 1D6";
+    else if(separation(attacker,enemy)<epsilon)reason="Las unidades ya están en contacto";
+    else if(terrain)reason="Revisa el terreno en la visual";
+    // Probar cada posición de la primera peana en la línea de batalla.
+    // Repartir el resto en el mismo orden lateral para evitar cruces.
+    const start=stands(attacker);
+    const rest=start.filter(p=>p.i!==a.i).sort((p,q)=>local(dest,p).x-local(dest,q).x);
+    const options=start.map((_,slot)=>{
+      const pose={...world(dest,((start.length-1)/2-slot)*dest.w,0),rot:dest.rot%360,formation:"line"};
+      const end={...attacker,...pose};
+      const order=[...rest];order.splice(slot,0,a);
+      const paths=stands(end).map((to,i)=>{
+        const from=order[i],finish=corners(to);
+        return {from,to,cm:Math.max(...corners(from).map((pt,j)=>distance(pt,finish[j])))};
+      });
+      const longest=Math.max(...paths.map(p=>p.cm));
+      const issue=reason||(longest>pace+epsilon?"Formación fuera de alcance":
+        overlap(end,enemy)?"Revisa el espacio de contacto":routeIssue(board,end,paths,others,flying));
+      const target=frontage(end,enemy);
+      const extra=others.reduce((sum,p)=>sum+(p.kind==="unit"&&p.side===enemy.side?frontage(end,p):0),0);
+      return {pose,paths,longest,reason:issue,target,extra};
+    });
+    options.sort((a,b)=>Number(!!a.reason)-Number(!!b.reason)||b.target-a.target||b.extra-a.extra||a.longest-b.longest);
+    return {...result,...options[0]};
+  }
+  function initiativeTargets(board,unit,omni=false,ignoreFortified=false){
+    let closest=Infinity,targets=[];
+    for(const p of board.pieces){
+      if(p.kind!=="unit"||p.character||p.side==="n"||p.side===unit.side)continue;
+      if(ignoreFortified&&p.fortified&&["Infantería","Artillería"].includes(p.tipo))continue;
+      const gap=separation(unit,p);
+      if(gap>20+epsilon||gap>closest+epsilon||!charge(unit,p,board.pieces,omni).visible)continue;
+      if(gap<closest-epsilon)targets=[];
+      closest=gap;targets.push(p);
+    }
+    return targets;
+  }
+  // Dirección desde los puntos más próximos de las peanas, sin usar sus centros.
+  function away(unit,enemy){
+    let best=Infinity,vector;
+    function project(a,b,sign){
+      const poly=corners(b);
+      for(const pt of corners(a))poly.forEach((start,i)=>{
+        const end=poly[(i+1)%4],x=end.x-start.x,y=end.y-start.y;
+        const t=Math.max(0,Math.min(1,((pt.x-start.x)*x+(pt.y-start.y)*y)/(x*x+y*y)));
+        const near=mix(start,end,t),d=distance(pt,near);
+        if(d<best-epsilon&&d>epsilon){
+          best=d;vector={x:sign*(pt.x-near.x)/d,y:sign*(pt.y-near.y)/d};
+        }
+      });
+    }
+    for(const a of stands(unit))for(const b of stands(enemy)){project(a,b,1);project(b,a,-1)}
+    return vector;
+  }
+  function evadePlan(board,unit,enemy,cm){
+    const v=away(unit,enemy);
+    const pose={x:unit.x+v.x*cm,y:unit.y+v.y*cm,rot:unit.rot};
+    const end={...unit,...pose},paths=travel(unit,end);
+    const others=obstacles(board,unit,enemy);
+    let reason=routeIssue(board,end,paths,others);
+    const troops=[enemy,...others].filter(p=>p.kind==="unit");
+    if(!reason&&troops.some(p=>separation(end,p)<5-epsilon&&
+      (p.side===enemy.side||p.status==="En combate"||troops.some(q=>q.side===enemy.side&&separation(p,q)<epsilon))))
+      reason="La evasión debe acabar a 5 cm o más del enemigo y de los combates";
+    return {pose,paths,reason,longest:cm};
+  }
+  return {fits,fitGroup,rotateGroup,lineUp,resize,dims,world,local,stands,corners,contour,constrain,pointDistance,distance,sector,separation,overlap,crosses,charge,chargePlan,initiativeTargets,evadePlan,sweeps,
     validLayout,parts,edgeDistance,travel};
 })();
 if(typeof module!=="undefined")module.exports=geometry;

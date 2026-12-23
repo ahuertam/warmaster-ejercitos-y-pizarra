@@ -8,6 +8,45 @@ function unit(id,x=30,y=20,side="a"){
 const leader={...unit("general",10,20),character:true,tipo:"General",points:125};
 const settings={base:9,dense:false,adjustment:0};
 
+test("iniciativa antes de las órdenes, sin doble movimiento ni carga tras un fallo",()=>{
+  const p=unit("a"),board={pieces:[p],turn:battle.firstTurn()};
+  const issue=(mode,patch)=>battle.maneuverIssue(board,{...p,...patch},mode);
+  assert.equal(issue("initiative"),"");
+  assert.match(issue("evade",{status:"Confundida"}),/confundida/);
+  assert.match(issue("initiative",{tipo:"Artillería"}),/artillería/);
+  assert.equal(issue("evade",{tipo:"Artillería"}),"");
+  assert.match(issue("evade",{pace:100}),/voladores/);
+  assert.match(issue("initiative",{reaction:"undead"}),/muertos/);
+  assert.match(issue("evade",{reaction:"frenzy"}),/flagelantes/);
+  assert.match(issue("initiative",{side:"b"}),/bando/);
+  assert.match(issue("order",{maneuver:"evade"}),/evadió/);
+  assert.match(battle.order(geo,board,leader,[{...p,maneuver:"initiative"}],settings).warnings.join(),/cargado/);
+  board.turn.orders.push({units:["a"],side:"a",success:false});
+  assert.match(issue("order"),/fallida/);
+  assert.match(issue("evade",{id:"otra"}),/órdenes/);
+  assert.equal(battle.paces(p,board.turn).move,10);
+  board.turn.orders[0].doubleSix=true;
+  assert.equal(battle.paces(p,board.turn).move,0);
+  board.turn.orders[0].doubleSix=false;
+  board.turn.orders.unshift({units:["a"],side:"a",success:true});
+  assert.equal(battle.paces(p,board.turn).move,0);
+});
+
+test("paso ordinario, fortificación y límites de vuelo",()=>{
+  const turn=battle.firstTurn(),p=unit("a",65);
+  const limits=patch=>battle.paces({...p,...patch},turn);
+  assert.equal(limits({character:true}).move,60);
+  assert.equal(limits({formation:"custom",layout:[1,5,9]}).move,20);
+  assert.equal(limits({pace:30,fortified:true}).move,15);
+  assert.equal(limits({pace:30,fortified:true}).charge,30);
+  assert.equal(limits({pace:100}).charge,60);
+  const irregular=limits({formation:"custom",layout:[0,1,4],pace:100});
+  assert.equal(irregular.charge,10);
+  assert.equal(irregular.move,10);
+  const flyer={...p,pace:100};
+  assert.match(battle.order(geo,{turn,pieces:[flyer]},leader,[flyer],settings).warnings.join(),/voladores/);
+});
+
 test("los dos bandos completan una sola ronda con independencia del primer jugador",()=>{
   for(const first of battle.sides){
     const t=battle.firstTurn(first);

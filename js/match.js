@@ -22,6 +22,7 @@ function initMatch() {
 }
 function resetMatch(starter="a") {
   moves.clear();
+  for(const p of [...board.pieces,...board.fallen])delete p.maneuver;
   for(const n of board.notes||[])if(n.due!==null)n.due=Math.max(1,n.due-board.turn.passed*battle.phases.length);
   board.turn=battle.firstTurn(starter);
   delete board.checkpoint;
@@ -82,9 +83,9 @@ $("restore-turn").onclick=()=>{
   if(board.terrainLocked){
     if(copy.w!==board.w||copy.h!==board.h)return notify("Desbloquea la escenografía para recuperar una mesa de otro tamaño.");
     copy.pieces=copy.pieces.filter(p=>p.kind!=="terrain").concat(board.pieces.filter(p=>p.kind==="terrain"));
-    copy.sceneName=board.sceneName;copy.sceneNotes=board.sceneNotes;
+    copy.sceneName=board.sceneName;copy.sceneNotes=board.sceneNotes;copy.showGrid=board.showGrid;
   }
-  delete board.sceneName;delete board.sceneNotes;delete board.bonus;
+  delete board.sceneName;delete board.sceneNotes;delete board.showGrid;delete board.bonus;
   Object.assign(board,copy);
   syncSize();
   moves.clear();resetSelection();renderBoard();setZoom(1);
@@ -136,6 +137,7 @@ for(const key of ["points","extras"]){
 }
 function changeStands(delta) {
   const p=selPiece();
+  moves.forget([p]);
   p.stands=Math.min(p.initial,Math.max(1,(p.stands||3)+delta));
   if(p.stands===p.initial)delete p.supportLost;
   regularize(p);
@@ -370,7 +372,7 @@ $("command-roll").onclick=()=>{
   if(targets.length>1&&!sameGroup)battle.group(board,targets,uid());
   if(targets.length===1)battle.detach(board,targets[0]);
   board.turn.orders.push({leader:leader.id,units:targets.map(t=>t.id),side:leader.side,
-    general:leader.tipo==="General",success:outcome.success});
+    general:leader.tipo==="General",success:outcome.success,doubleSix:outcome.sum===12});
   leader.mando=String(spec.base);
   const note=[targets.map(t=>t.label+" ("+Math.round(t.x)+", "+Math.round(t.y)+")").join(", "),"Mando "+spec.base,breakdown,
     spec.warnings.length?"Excepción · "+spec.warnings.join(" "):""].filter(Boolean).join(" · ");

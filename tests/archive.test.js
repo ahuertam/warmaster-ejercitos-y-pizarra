@@ -60,14 +60,29 @@ test("guarda bloqueo, brigada y referencia inicial sin admitir grupos inválidos
   assert.throws(()=>archive.read(f));
 });
 
+test("una maniobra y un doble seis se conservan al recuperar la partida",()=>{
+  const f=file();
+  Object.assign(f.board.pieces[0],{maneuver:"evade",fortified:true});
+  f.board.turn.orders.push({units:["a1"],leader:"general",side:"a",general:true,success:false,doubleSix:true});
+  const saved=archive.read(JSON.parse(archive.write(f.board)));
+  assert.equal(saved.pieces[0].maneuver,"evade");
+  assert.equal(saved.turn.orders[0].doubleSix,true);
+  f.board.turn.orders[0].success=true;
+  assert.throws(()=>archive.read(f));
+});
+
 test("los escenarios exportan solo terreno y permiten dimensiones personalizadas",()=>{
-  const game={...board,w:275,h:150,terrainLocked:true};
+  const game={...board,w:275,h:150,terrainLocked:true,showGrid:false};
   const scene=archive.scenario(game,"El bosque");
   assert.deepEqual(scene.pieces.map(p=>p.kind),["terrain"]);
   assert.equal(scene.pieces[0].id,"t0");
   assert.equal(scene.turn,undefined);
   assert.equal(scene.rolls,undefined);
   assert.equal(scene.terrainLocked,undefined);
+  assert.equal(scene.showGrid,false);
+  assert.equal(archive.read(JSON.parse(archive.write(game))).showGrid,false);
+  assert.equal(archive.readScene({...scene,showGrid:undefined}).showGrid,true);
+  assert.throws(()=>archive.readScene({...scene,showGrid:"false"}));
   assert.deepEqual(archive.readScene(JSON.parse(JSON.stringify(scene))),scene);
   assert.equal(archive.read(JSON.parse(archive.write(game))).w,275);
   for(const change of [{w:361},{h:0},{w:88},{h:90.2},{version:2},{pieces:[unit]},{pieces:[{...scene.pieces[0],x:276}]}]){

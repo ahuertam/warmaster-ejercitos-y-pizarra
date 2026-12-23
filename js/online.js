@@ -42,7 +42,7 @@ online=(()=>{
       const ids=new Set(b.pieces.map(p=>p.id));
       const remove=base.pieces.filter(p=>!ids.has(p.id)).map(p=>p.id);
       const meta={};
-      for(const field of ["nombre","terrainLocked","fallen","bonus","notes"]){
+      for(const field of ["nombre","terrainLocked","showGrid","fallen","bonus","notes"]){
         if(!equal(base[field],b[field]))meta[field]=b[field]??(field==="bonus"?{a:0,b:0}:[]);
       }
       if(["w","h","turn","sceneName","sceneNotes","checkpoint","rolls"].some(k=>!equal(b[k],base[k]))||

@@ -58,6 +58,32 @@ const battle = (() => {
   function eligible(p) {
     return p?.kind==="unit" && !p.character && sides.includes(p.side);
   }
+  function paces(p,turn){
+    const full=p.character&&p.pace!==100?60:p.pace||20,flying=full===100;
+    const half=p.character?60:flying?10:full/2;
+    const irregular=p.formation==="custom"&&p.layout.some(i=>i%4!==p.layout[0]%4)&&
+      p.layout.some(i=>Math.floor(i/4)!==Math.floor(p.layout[0]/4));
+    const orders=turn.orders.filter(o=>o.side===p.side&&o.units.includes(p.id));
+    const failed=orders.at(-1)?.success===false;
+    const normal=irregular||p.fortified||failed?half:full;
+    const halted=failed&&(orders.length>1||orders.at(-1).doubleSix);
+    return {full,half,flying,failed,irregular,charge:flying?(irregular?10:60):full,
+      move:p.maneuver||["En combate","Confundida"].includes(p.status)||halted?0:normal};
+  }
+  function maneuverIssue(board,p,mode){
+    const t=board.turn,init=mode!=="order";
+    if(t.phase!==0)return "Fuera de la fase de mando e iniciativa";
+    if(t.active!==p.side)return "Es el turno del otro bando";
+    if(p.maneuver)return "La unidad ya cargó o evadió este turno";
+    if(["En combate","Confundida"].includes(p.status))return "Unidad "+p.status.toLowerCase();
+    if(init&&(t.orders.length||board.pieces.some(u=>u.maneuver==="order")))return "Ya se han dado órdenes este turno";
+    if(init&&p.reaction==="undead")return "Los no muertos no usan iniciativa";
+    if(init&&p.tipo==="Artillería"&&mode!=="evade")return "La artillería solo puede evadir por iniciativa";
+    if(mode==="evade"&&p.pace===100)return "Los voladores regresan al mando en lugar de evadir";
+    if(mode==="evade"&&p.reaction==="frenzy")return "Los flagelantes no pueden evadir";
+    if(!init&&paces(p,t).failed)return "Una orden fallida no permite cargar";
+    return "";
+  }
   function members(board,p) {
     if(!p)return [];
     return p.brigade?board.pieces.filter(q=>q.brigade===p.brigade):[p];
@@ -111,7 +137,7 @@ const battle = (() => {
     const last=previous[previous.length-1];
     const distance=Math.max(...targets.map(t=>commandDistance(geo,leader,t)));
     const opponents=troops(board,side==="a"?"b":"a").filter(p=>!p.character);
-    const nearby=targets.some(t=>opponents.some(p=>geo.separation(t,p)<=20+1e-8));
+    const nearby=targets.some(t=>t.reaction!=="undead"&&opponents.some(p=>geo.separation(t,p)<=20+1e-8));
     const casualties=Math.max(0,...targets.map(t=>(t.initial||t.stands||3)-(t.stands||3)-Number(!!t.supportLost)));
     const attempts=targets.map(t=>previous.filter(o=>o.units.includes(t.id)));
     const repeats=Math.max(...attempts.map(list=>list.length));
@@ -121,6 +147,10 @@ const battle = (() => {
     if(started(board) && board.turn.active!==side)warnings.push("Es el turno del otro bando.");
     if(board.turn.phase!==0)warnings.push("Fuera de la fase de mando.");
     if(distance>range(leader.tipo)+1e-8)warnings.push("Fuera del alcance de mando.");
+    if(targets.some(t=>t.pace===100&&commandDistance(geo,leader,t)>20+1e-8))
+      warnings.push("El mando de voladores exige estar a 20 cm o menos.");
+    if(targets.some(t=>t.maneuver))warnings.push("Una tropa ya ha cargado o evadido este turno.");
+    if(targets.some(t=>t.reaction==="frenzy"))warnings.push("Si pueden cargar por iniciativa, los flagelantes deben hacerlo.");
     if(repeats>=3)warnings.push("Una unidad ya recibió tres órdenes.");
     if(previous.some(o=>o.general && !o.success))warnings.push("El general falló una orden.");
     else if(previous.some(o=>o.leader===leader.id && !o.success))warnings.push("Este personaje ya falló una orden.");
@@ -148,16 +178,19 @@ const battle = (() => {
     return {sum,success:false,result:repeats?"Fallo · sin movimiento":"Fallo · medio paso, sin carga"};
   }
 
-  // Solo se registran coordenadas y giro. Repetir un movimiento nunca repite una tirada.
+  // Las maniobras incluyen formación y brigada. Rehacer nunca repite tiradas.
   function movements() {
     const past=[],future=[];
     function pose(p){return {x:p.x,y:p.y,rot:p.rot}}
     function record(p,before) {
       recordGroup([{p,before}]);
     }
-    function recordGroup(entries) {
-      const changes=entries.map(({p,before})=>({id:p.id,before,after:pose(p)}));
-      if(!changes.some(({before,after})=>Object.keys(after).some(k=>Math.abs(before[k]-after[k])>=1e-8)))return;
+    function recordGroup(entries,brigade) {
+      const changes=entries.map(({p,before})=>({id:p.id,before,after:{...pose(p),
+        ...("maneuver" in before?{maneuver:p.maneuver,formation:p.formation,layout:p.layout}:{})},
+        ...(brigade?{brigade,remaining:p.brigade}:{})}));
+      if(!changes.some(({before,after})=>before.maneuver!==after.maneuver||
+        ["x","y","rot"].some(k=>Math.abs(before[k]-after[k])>=1e-8)))return;
       past.push(changes);
       if(past.length>100)past.shift();
       future.length=0;
@@ -168,7 +201,22 @@ const battle = (() => {
         const changes=from.pop();
         const pieces=changes.map(event=>board.pieces.find(p=>p.id===event.id));
         if(pieces.some(p=>!p || (board.terrainLocked&&p.kind==="terrain")))continue;
-        pieces.forEach((p,i)=>Object.assign(p,redo?changes[i].after:changes[i].before));
+        // Una carga separa al atacante. No sobrescribir una reagrupación posterior.
+        const brigade=changes[0].brigade;
+        if(brigade){
+          if(pieces.some((p,i)=>!eligible(p)||p.side!==pieces[0].side||
+              p.brigade!==(redo?brigade:changes[i].remaining))||
+              board.pieces.some(p=>p.brigade===brigade&&!pieces.includes(p)))continue;
+          pieces.forEach((p,i)=>{
+            if(redo&&!changes[i].remaining)delete p.brigade;
+            else p.brigade=brigade;
+          });
+        }
+        pieces.forEach((p,i)=>{
+          Object.assign(p,redo?changes[i].after:changes[i].before);
+          if(!p.maneuver)delete p.maneuver;
+          if(!p.layout)delete p.layout;
+        });
         to.push(changes);
         return pieces[0];
       }
@@ -185,6 +233,6 @@ const battle = (() => {
   }
 
   return {sides,names,phases,started,firstTurn,nextTurn,score,cost,objectives,note,due,order,resolve,
-    distancePenalty,commandDistance,range,movements,troops,eligible,members,group,detach,inContact,orderStart};
+    distancePenalty,commandDistance,range,movements,troops,eligible,members,group,detach,inContact,orderStart,paces,maneuverIssue};
 })();
 if(typeof module!=="undefined")module.exports=battle;

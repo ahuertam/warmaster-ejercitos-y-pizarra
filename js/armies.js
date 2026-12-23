@@ -265,13 +265,18 @@ function boardProfile(profile) {
   const narrow=["Pikemen","Pirazzo’s Lost Legion","Alcatani Fellowship","Ricco’s Republican Guard","Leopold’s Leopard Company"].includes(en);
   const broad=["Harpies","Daemon Flyers","Fell Bats","Tengu","Birdmen","Birdmen of Catrazza"].includes(en);
   const flies=["Giant Eagles","Magic Carpets","Pegasus Knights","Harpies","Daemon Flyers","Greater Daemon","Birdmen","Birdmen of Catrazza","Gyrocopter","Dragon Rider","Terradons","Tengu","Valkyries","Carrion","Fell Bats","Warhawk Riders"].includes(en);
-  const pace=flies?100:tipo==="Artillería"?10:["Carro","Caballería"].includes(tipo)?30:20;
+  const pace=character?60:flies?100:tipo==="Artillería"?10:["Carro","Caballería"].includes(tipo)?30:20;
   return {stands:peanas||3,character,mando:profile.mando,front:(infantry&&!narrow)||broad?4:2,pace,tipo};
 }
 function deploy(side) {
   $("deploy-dialog").close();
   const units=rules.roster(current).units.map(({row,profile,copy,gear})=>{
     const stats=boardProfile(profile);
+    if(profile?.en&&!profile.renombre&&!stats.character){
+      const army=rules.army(current)?.slug;
+      if(army==="tomb-kings"||army==="vampire-counts"&&profile.en!=="Ghouls")stats.reaction="undead";
+      if(army==="empire"&&profile.en==="Flagellants")stats.reaction="frenzy";
+    }
     if(gear.some(e=>e.support))stats.stands=Math.min(4,stats.stands+1);
     return {label:row.nombre,points:row.puntos,initial:stats.stands,...stats,copy,gear,army:rules.army(current)?.slug};
   });

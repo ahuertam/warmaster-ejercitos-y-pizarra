@@ -71,6 +71,9 @@ function createArchive(data) {
         check(!p.supportLost||(out.initial>out.stands&&out.gear?.some(g=>g.support)));
       }
       out.pace=integer(p.pace??20,1,200);
+      if(p.fortified!==undefined)out.fortified=bool(p.fortified);
+      if(p.maneuver!==undefined)out.maneuver=one(p.maneuver,["order","initiative","evade"]);
+      if(p.reaction!==undefined)out.reaction=one(p.reaction,["undead","frenzy"]);
       if(p.army){check(armies.has(p.army));out.army=p.army}
     }
     if(out.kind==="terrain"){
@@ -108,6 +111,7 @@ function createArchive(data) {
     }
     check(!fallen.some(p=>p.brigade));
     const result={w,h,pieces,fallen};
+    if(raw.showGrid!==undefined)result.showGrid=bool(raw.showGrid);
     if(raw.bonus!==undefined)result.bonus={a:integer(raw.bonus.a,-99999),b:integer(raw.bonus.b,-99999)};
     if(raw.sceneName!==undefined)result.sceneName=text(raw.sceneName);
     if(raw.sceneNotes!==undefined)result.sceneNotes=text(raw.sceneNotes,400);
@@ -121,7 +125,12 @@ function createArchive(data) {
     const orders=list(t.orders,1000,o=>{
       const units=list(o.units,4,id);
       check(units.length>0&&units.length===new Set(units).size);
-      return {units,leader:id(o.leader),side:side(o.side),general:bool(o.general),success:bool(o.success)};
+      const order={units,leader:id(o.leader),side:side(o.side),general:bool(o.general),success:bool(o.success)};
+      if(o.doubleSix!==undefined){
+        order.doubleSix=bool(o.doubleSix);
+        check(!order.doubleSix||!order.success);
+      }
+      return order;
     });
     const state={starter,active,passed,round,phase:integer(t.phase,0,2),orders};
     if(t.start!==undefined){
@@ -166,16 +175,16 @@ function createArchive(data) {
   }
   function readScene(file) {
     check(file.format==="warmaster-scenario"&&file.version===1);
-    const {w,h,pieces}=table({w:file.w,h:file.h,pieces:file.pieces,fallen:[]});
+    const {w,h,pieces,showGrid}=table({w:file.w,h:file.h,pieces:file.pieces,fallen:[],showGrid:file.showGrid});
     check(pieces.every(p=>p.kind==="terrain"));
-    return {format:file.format,version:1,nombre:text(file.nombre),notes:text(file.notes??"",400),w,h,pieces};
+    return {format:file.format,version:1,nombre:text(file.nombre),notes:text(file.notes??"",400),w,h,pieces,showGrid:showGrid??true};
   }
   function scenario(board,nombre,notes="") {
     const pieces=board.pieces.filter(p=>p.kind==="terrain").map((p,i)=>({
       id:"t"+i,kind:"terrain",side:"n",label:p.label||p.terrain,terrain:p.terrain,
       x:p.x,y:p.y,w:p.w,h:p.h,rot:p.rot,shape:p.shape,color:p.color,blob:p.blob,impassable:p.impassable
     }));
-    return readScene({format:"warmaster-scenario",version:1,nombre,notes,w:board.w,h:board.h,pieces});
+    return readScene({format:"warmaster-scenario",version:1,nombre,notes,w:board.w,h:board.h,pieces,showGrid:board.showGrid});
   }
   return {read,write,maxBytes,scenario,readScene};
 }

@@ -1,0 +1,74 @@
+const assert=require("node:assert/strict");
+
+module.exports=async function testCharges(browser,url){
+  for(const [width,height] of [[1366,900],[375,812],[568,320],[320,568]]){
+    const mobile=width<980;
+    const page=await browser.newPage({viewport:{width,height},isMobile:mobile,hasTouch:mobile});
+    page.setDefaultTimeout(4500);
+    const errors=[];
+    page.on("pageerror",err=>errors.push(err.message));
+    const tap=sel=>mobile?page.tap(sel):page.click(sel);
+    const pieces=()=>page.evaluate(()=>JSON.parse(localStorage.getItem("wm-board-current")).pieces);
+    await page.goto(url);
+    await tap("#tab-board");
+    await page.evaluate(()=>loadBoard({w:180,h:120,nombre:"Carga",pieces:[
+      mkPiece({id:"a1",x:90,y:70,brigade:"bg",label:"Atacante"}),
+      mkPiece({id:"a2",x:102,y:70,brigade:"bg",label:"Aliada"}),
+      mkPiece({id:"b1",x:90,y:48,side:"b",rot:180,label:"Objetivo"})
+    ]}));
+    const start=await pieces();
+    await tap("[data-tool=charge]");await tap('[data-id="a1"]');
+    assert.ok(await page.isHidden("#charge-go"));
+    await tap('[data-id="b1"]');
+    assert.ok(await page.isVisible("#charge-go"),await page.textContent("#tool-help"));
+    await page.fill("#pace","19");
+    assert.ok(await page.isHidden("#charge-go"));
+    await page.fill("#pace","20");
+    await page.selectOption("#defender","2");
+    assert.deepEqual(await pieces(),start);
+    if(process.env.WM_PREVIEW)await page.screenshot({path:process.env.WM_PREVIEW+"charge-"+width+".png"});
+    assert.ok(await page.locator("#charge-go").evaluate(el=>{
+      const r=el.getBoundingClientRect();
+      return r.bottom<=innerHeight&&r.right<=innerWidth&&el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+    }),"Cargar debe estar visible en "+width);
+    await tap("#charge-go");
+    const end=await pieces();
+    assert.equal(end[0].y,50);assert.equal(end[0].x,90);
+    assert.equal(end[0].brigade,undefined);assert.equal(end[1].brigade,undefined);
+    assert.equal(end[1].y,70);assert.deepEqual(end[2],start[2]);
+    assert.ok(await page.isHidden("#charge-go"));
+    await tap("#undo");assert.deepEqual(await pieces(),start);
+    await tap("#redo");assert.deepEqual(await pieces(),end);
+    await tap("#undo");await tap("[data-tool=charge]");
+    await page.selectOption("#charge-mode","evade");
+    await tap('[data-id="b1"]');
+    await page.fill("#pace","8");
+    assert.equal(await page.textContent("#charge-go"),"Evadir");
+    if(process.env.WM_PREVIEW)await page.screenshot({path:process.env.WM_PREVIEW+"evade-"+width+".png"});
+    await tap("#charge-go");
+    assert.equal((await pieces())[0].y,78);
+    assert.equal((await pieces())[0].maneuver,"evade");
+    await tap("#undo");assert.deepEqual(await pieces(),start);
+    await tap("[data-tool=charge]");await page.selectOption("#charge-mode","initiative");
+    await tap('[data-id="b1"]');await tap("#charge-go");
+    assert.equal((await pieces())[0].maneuver,"initiative");
+    await page.reload();await tap("#tab-board");
+    assert.equal(await page.evaluate(()=>archive.read(JSON.parse(archive.write(board))).pieces[0].maneuver),"initiative");
+    page.on("dialog",d=>d.accept());
+    await tap("#pass-turn");assert.equal((await pieces())[0].maneuver,undefined);
+    if(!mobile){
+      await page.evaluate(()=>loadBoard({w:180,h:120,nombre:"Columna",pieces:[
+        mkPiece({id:"a1",x:90,y:66,formation:"column"}),
+        mkPiece({id:"b1",x:90,y:48,side:"b",rot:180})
+      ]}));
+      const column=await pieces();
+      await tap("[data-tool=charge]");await tap('[data-id="a1"]');await tap('[data-id="b1"]');
+      await tap("#charge-go");
+      assert.equal((await pieces())[0].formation,"line");
+      await tap("#undo");assert.deepEqual(await pieces(),column);
+    }
+    assert.deepEqual(errors,[]);
+    await page.close();
+  }
+  console.log("Carga, separación de brigada y deshacer en PC y móvil OK");
+};

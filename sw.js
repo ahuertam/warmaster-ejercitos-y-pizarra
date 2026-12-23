@@ -1,5 +1,5 @@
 const prefix="warmaster-"+self.registration.scope+"-";
-const version=prefix+"2.26-6";
+const version=prefix+"2.26-7";
 const assets=["index.html","css/styles.css","js/data.js","js/rules.js","js/icons.js","js/geometry.js","js/formation.js",
   "js/app.js","js/actions.js","js/battle.js","js/archive.js","js/match.js","js/armies.js","js/tools.js","js/brigades.js","js/scenarios.js","js/scenes.js","js/online.js","js/install.js","assets/crest.svg","assets/campana.jpg",
   "assets/icon-192.png","assets/icon-512.png","manifest.webmanifest"];

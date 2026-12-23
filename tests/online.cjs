@@ -18,6 +18,10 @@ module.exports=async function testOnline(browser,url){
   try{
     await a.goto(url);
     for(const sel of ["#fill","#list-to-board","#blue","#tab-armies","#list-to-board","#red","[data-panel=archive]","#room-open"])await click(a,sel);
+    await a.evaluate(()=>board.pieces.push(
+      mkPiece({id:"blueCharge",side:"a",x:145,y:70}),
+      mkPiece({id:"redTarget",side:"b",x:145,y:48,rot:180})
+    ));
     await a.fill("#room-url",ws);await a.fill("#room-name","A");
     await click(a,"#room-start");await a.waitForSelector("#room-link");
     const link=await a.inputValue("#room-link");
@@ -61,6 +65,14 @@ module.exports=async function testOnline(browser,url){
     await b.goto(await a.inputValue("#room-link"));await click(b,"#room-start");
     await b.waitForSelector("#room-status");await sync(9);
     await click(a,"#room-dialog [data-close]");
+    await click(b,"[data-panel=table]");await click(b,"#show-grid");await sync(10);
+    assert.equal(await a.locator("#board .grid-lines").count(),0);
+    assert.deepEqual(await data(a),await data(b));
+    await click(a,"[data-tool=charge]");await a.selectOption("#charge-mode","initiative");
+    await click(a,'#board [data-id="blueCharge"]');await click(a,'#board [data-id="redTarget"]');
+    await click(a,"#charge-go");await sync(11);
+    assert.equal((await data(b)).pieces.find(p=>p.id==="blueCharge").maneuver,"initiative");
+    assert.deepEqual(await data(a),await data(b));
     await click(a,"#room-status");await click(a,"#room-close");
     await b.waitForSelector("#room-status",{state:"hidden"});
     assert.equal((await data(b)).pieces.length,0);

@@ -32,8 +32,9 @@ function createActions(battle,geo){
         break;
       case "pass":{
         if(board.turn.passed>=99999)return false;
-        const {w,h,pieces,fallen,sceneName,sceneNotes,bonus}=board;
-        board.checkpoint=structuredClone({w,h,pieces,fallen,sceneName,sceneNotes,bonus});
+        for(const p of [...board.pieces,...board.fallen])delete p.maneuver;
+        const {w,h,pieces,fallen,sceneName,sceneNotes,showGrid,bonus}=board;
+        board.checkpoint=structuredClone({w,h,pieces,fallen,sceneName,sceneNotes,showGrid,bonus});
         board.turn=battle.nextTurn(board.turn);
         break;
       }

@@ -10,6 +10,7 @@ Entregado en el cliente estático con almacenamiento local y modo sin conexión.
 - **Excepciones y puntuación**. Asignación por copia de monturas, mejoras, apoyos y objetos. Bajas y recuperación, excepciones de ruptura y PV, puntos de objetivo y de escenario.
 - **Peanas**. Formación por casillas, recorridos, posición anterior y cancelación del arrastre. La unidad sigue siendo una sola ficha a efectos de órdenes, costes y bajas.
 - **Escenario y arbitraje**. Objetivos con control y valor, aviso de terreno infranqueable, notas por ronda y revisión de efectos al terminar fases o turnos.
+- **Movimiento e iniciativa**. Rejilla opcional por escenario, paso orientativo al arrastrar, carga en línea y evasión recta con vista previa y deshacer. Véase la [revisión de reglas](REVISION.md#movimiento-cargas-e-iniciativa).
 
 ## 2. Sesión por invitación
 
@@ -60,6 +61,15 @@ Pendientes de implementación. El orden propuesto da prioridad a poder completar
 - [ ] Guardar el color en el escenario, la partida y el PNG. Compartirlo al crear una sesión y reservar al anfitrión el cambio en sala. Las partidas antiguas conservan el fondo actual.
 
 **Prueba de aceptación.** Crear una mesa de arena clara y otra de piedra oscura. Exportar, volver a importar y abrir con un segundo jugador. Coinciden los fondos y una regla de 10 cm sigue midiendo 10 cm en ambas.
+
+### 3.6. Maniobras que aún requieren arbitraje
+
+- [ ] Incorporar el apoyo de una unidad de infantería, la envolvente y los contactos adicionales. Mostrar qué enemigos pueden disparar antes de resolver el combate.
+- [ ] Permitir elegir la primera peana atacante, resolver con 1D6 un empate de zonas y comprobar contactos desplazados con al menos 1 cm de borde disponible. Contemplar el siguiente borde accesible en la misma zona, el objetivo fijado y las líneas escalonadas.
+- [ ] Trazar recorridos por peana con giros, huecos, terreno por tipo de tropa y visibilidad a 2 cm. Añadir la excepción de barrera infranqueable para ambos bandos.
+- [ ] Resolver evasión a través de aliados con confusión, regreso de voladores al mando antes de las órdenes, pifias, salidas de mesa y reacciones obligatorias por perfil. Separar el paso disponible por orden del desplazamiento de cada gesto.
+
+**Prueba de aceptación.** En sala, simular una carga apoyada contra un frente parcialmente cubierto y una evasión a través de aliados. Mostrar las opciones antes de mover. Ambos jugadores deben recuperar el mismo estado tras deshacer o reconectar.
 
 ## 4. Criterios para abrir la beta pública
 
