@@ -188,6 +188,7 @@ const assert=require("node:assert/strict"),fs=require("fs"),http=require("http")
  await require("./online.cjs")(browser,url);
  await require("./lan.cjs")(browser);
  await require("./reconnect.cjs")(browser,url);
+ await require("./duel.cjs")(browser,url);
  await require("./revision.cjs")(browser,url);
  await require("./equipment.cjs")(browser,url);
  await require("./brigades.cjs")(browser,url);

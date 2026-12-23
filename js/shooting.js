@@ -12,14 +12,17 @@ function shootingProfile(p){
     ["Cannon","Skull Chukka","Rock Lobber","Doom Diver"].includes(name)?60:name==="Trebuchet"?80:30;
   return {range,attacks,name,omni:skirmish||name==="Steam Tank"};
 }
+// Marca la tirada más reciente al empezar. Solo cuentan los disparos posteriores,
+// aunque el rival tire entre los impactos y la armadura.
 let shotStart=null;
+const shotMark=()=>JSON.stringify(board.rolls[0]??null);
 function beginShot(){
   const shooter=selPiece();
   if(shooter?.kind!=="unit")return;
   const profile=shootingProfile(shooter);
   resetSelection("shoot");
   origin=shooter;
-  shotStart=board.rolls[0]?.cuando;
+  shotStart=shotMark();
   $("shot-range").value=profile.range;
   $("shot-omni").checked=profile.omni;
   renderBoard(false);
@@ -34,7 +37,7 @@ $("shot-close").onclick=()=>{
 };
 function chooseShotTarget(p){
   if(!origin||p?.kind!=="unit"||p.side===origin.side)return notify("Elige una unidad del bando contrario.");
-  aim=p;shotStart=board.rolls[0]?.cuando;
+  aim=p;shotStart=shotMark();
   renderBoard(false);
 }
 $("shot-target").onchange=e=>chooseShotTarget(board.pieces.find(p=>p.id===e.target.value));
@@ -63,8 +66,11 @@ function shotPlan(){
   return {gap,range,stands,usable,dice,armour,warnings,hit:aim.fortified?(name==="Cannon"?5:6):4};
 }
 function lastShot(){
-  const d=board.rolls[0];
-  return d?.shot&&d.shot.source===origin?.id&&d.shot.target===aim?.id&&d.cuando!==shotStart?d:null;
+  for(const d of board.rolls){
+    if(JSON.stringify(d)===shotStart)return null;
+    if(d.shot)return d.shot.source===origin?.id&&d.shot.target===aim?.id?d:null;
+  }
+  return null;
 }
 function shotOverlay(help){
   const field=$("shot-target");
@@ -111,7 +117,7 @@ $("shot-review").onclick=()=>{
   $("shot-armour").value=plan.armour;
   $("shot-dialog").showModal();
 };
-$("shot-again").onclick=()=>{shotStart=board.rolls[0]?.cuando;renderBoard(false)};
+$("shot-again").onclick=()=>{shotStart=shotMark();renderBoard(false)};
 $("shot-fire").onclick=()=>{
   if(!$("shot-dice").reportValidity()||!$("shot-hit").reportValidity())return;
   $("shot-dialog").close();

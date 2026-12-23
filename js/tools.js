@@ -167,8 +167,9 @@ function useTool(pt,p) {
     }else aim=p?.shape==="route"?pt:p||pt;
   }else{
     if(!p||p.kind!=="unit"||p.character)return notify("Selecciona una unidad de tropas.");
-    if(!attacker||enemy)selectAttacker(p);
-    else if(p.side===attacker.side||p.side==="n"||attacker.side==="n")return notify("Elige una unidad del bando contrario.");
+    // Tocar otra unidad propia cambia el atacante en lugar de bloquear la herramienta.
+    if(!attacker||enemy||p.side===attacker.side&&p.side!=="n")selectAttacker(p);
+    else if(p.side==="n"||attacker.side==="n")return notify("Elige una unidad del bando contrario.");
     else {
       enemy=p;zoneDie=null;
       $("defender").innerHTML='<option value="-1">'+tr("Automática")+'</option>'+geometry.stands(p).map(s=>`<option value="${s.i}">${english?"Stand":"Peana"} ${s.i+1}</option>`).join("");
