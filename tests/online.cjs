@@ -6,6 +6,8 @@ module.exports=async function testOnline(browser,url){
   const ws="ws://127.0.0.1:"+server.address().port+"/rooms";
   const a=await browser.newPage({viewport:{width:1366,height:900}});
   const b=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
+  await require("./approve.cjs")(a);
+  await require("./approve.cjs")(b);
   const errors=[];
   for(const p of [a,b]){
     p.setDefaultTimeout(5000);

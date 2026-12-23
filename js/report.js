@@ -3,7 +3,7 @@
 // El diario pertenece al navegador. No se envía en el protocolo ni en el JSON de partida.
 journal=(()=>{
   const key="wm-report";
-  let log=store.get(key,null),previous=null;
+  let log=store.get(key,null),previous=null,rebase=null;
   if(!Array.isArray(log?.entries)||!Array.isArray(log?.scores))log=null;
   // Un informe conserva el idioma con el que empezó, aunque se reanude en otra vista.
   const inEnglish=()=>log?.lang==="en";
@@ -57,16 +57,28 @@ journal=(()=>{
       log.started=when();
     }
     previous=structuredClone(board);
+    log.recording=true;
     append(board,[log.entries.length?word("Registro reanudado"):word("Inicio del registro"),...roster(board),...scores(board)]);
   }
   function pause(){
     if(!previous)return;
     const last=previous;
-    previous=null;
+    previous=rebase=null;
+    log.recording=false;
     append(last,[word("Registro en pausa")]);
+  }
+  // La próxima mesa observada sustituye a la anterior sin compararlas, por ejemplo
+  // al pasar de la mesa local a una sala. Así no se anotan diferencias que nadie ha jugado.
+  function restart(note){
+    if(previous)rebase=note;
   }
   function observe(b){
     if(!previous)return;
+    if(rebase){
+      const note=rebase;
+      rebase=null;previous=structuredClone(b);
+      return append(b,[word(note)]);
+    }
     const a=previous,events=[];
     const prior=new Map(a.pieces.map(p=>[p.id,p]));
     const pieces=new Map(b.pieces.map(p=>[p.id,p]));
@@ -139,6 +151,12 @@ journal=(()=>{
     $("report-content").innerHTML=markup();
     $("report-dialog").showModal();$("report-dialog").scrollTop=0;
   };
+  // Una grabación activa continúa tras recargar, cuando ya se han cargado los escenarios.
+  if(log?.recording)document.addEventListener("DOMContentLoaded",()=>{
+    if(previous||!log?.recording)return;
+    previous=structuredClone(board);
+    append(board,[word("Registro reanudado tras recargar")]);
+  });
   controls();
-  return {observe,pause,controls};
+  return {observe,pause,restart,controls};
 })();

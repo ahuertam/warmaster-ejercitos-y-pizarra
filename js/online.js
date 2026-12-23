@@ -143,19 +143,47 @@ online=(()=>{
     state.active=false;state.secret=null;state.side=null;connected=false;pending=credentials=invite=base=original=null;
     $("board").classList.remove("flipped");
     controls();dialog.close();
-    if(copy)loadBoard(copy);
+    hideProposal();
+    if(copy){journal?.restart("Vuelta a la mesa local");loadBoard(copy)}
     if(external){
       external=null;history.replaceState(null,"",location.href.split("#")[0]);
       $("room-host").hidden=false;$("room-url").readOnly=false;$("room-start").textContent=tr("Crear sesión");
       $("room-url").value="";
     }
   }
+  // La propuesta del rival se responde desde un aviso que no detiene la mesa.
+  // El servidor la cancela a los 30 s. Cualquier estado nuevo la resuelve.
+  let proposal=null,proposalTimer;
+  function hideProposal(){
+    clearInterval(proposalTimer);proposal=null;
+    $("proposal").hidden=true;
+  }
+  function showProposal(m){
+    hideProposal();
+    proposal={op:m.op,until:Date.now()+30000};
+    $("proposal-text").textContent=m.reason;
+    const tick=()=>{
+      const left=Math.max(0,Math.ceil((proposal.until-Date.now())/1000));
+      $("proposal-time").textContent=left+" s";
+      if(!left)hideProposal();
+    };
+    tick();proposalTimer=setInterval(tick,1000);
+    $("proposal").hidden=false;
+  }
+  function decide(yes){
+    if(!proposal)return;
+    transmit({type:"decide",op:proposal.op,yes});
+    hideProposal();
+  }
+  $("proposal-yes").onclick=()=>decide(true);
+  $("proposal-no").onclick=()=>decide(false);
   function showState(m){
     const opening=!!m.welcome;
     if(m.rev<rev&&!opening)return;
+    hideProposal();
     const next=clean(m.board);
     if(opening){
-      if(!state.active){journal?.pause();original=structuredClone(board)}
+      if(!state.active){journal?.restart("Conexión a la sala");original=structuredClone(board)}
       state.active=true;connected=true;state.side=m.welcome.side;
       credentials={...m.welcome,url:socket.url};
       invite=credentials.invite;
@@ -196,7 +224,7 @@ online=(()=>{
     }
     if(m.kind==="waiting")return warn("Esperando la aprobación del otro jugador…");
     if(m.kind==="request")return transmit({type:"admit",request:m.request,yes:confirm(tr("¿Admitir a ")+m.name+tr(" en tu mesa?"))});
-    if(m.kind==="proposal")return transmit({type:"decide",op:m.op,yes:confirm(m.reason+tr(". ¿Aceptar el cambio propuesto por el rival?"))});
+    if(m.kind==="proposal")return showProposal(m);
     if(m.kind==="invite"){invite=m.invite;controls()}
     if(m.kind==="status"){
       $("room-players").textContent=Object.entries(m.names).map(([k,name])=>sideName(k)+" · "+name+(m.online.includes(k)?tr(" en línea"):tr(" sin conexión"))).join(" / ");

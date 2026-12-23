@@ -8,6 +8,8 @@ module.exports=async function testLan(browser){
   const url="http://127.0.0.1:"+server.address().port+"/";
   const a=await browser.newPage({viewport:{width:1366,height:900}});
   const b=await browser.newPage({viewport:{width:375,height:812},hasTouch:true,isMobile:true});
+  await require("./approve.cjs")(a);
+  await require("./approve.cjs")(b);
   const errors=[];
   for(const p of [a,b]){
     p.setDefaultTimeout(5000);

@@ -2,6 +2,7 @@ const assert=require("node:assert/strict");
 const serve=require("../server/rooms.cjs");
 module.exports=async function milestones(browser,url){
   const page=await browser.newPage({viewport:{width:1366,height:900}});
+  await require("./approve.cjs")(page);
   const errors=[];
   page.setDefaultTimeout(15000);
   page.on("pageerror",err=>{errors.push(err.message);console.log(err.message)});
@@ -68,6 +69,7 @@ module.exports=async function milestones(browser,url){
   const server=serve({origins:[new URL(url).origin]});
   await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
   const b=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
+  await require("./approve.cjs")(b);
   b.setDefaultTimeout(15000);b.on("pageerror",e=>errors.push(e.message));
   try{
     await click("[data-panel=archive]");await click("#room-open");

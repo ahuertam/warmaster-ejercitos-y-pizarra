@@ -15,6 +15,8 @@ module.exports=async function testReconnect(browser,url){
   const port=server.address().port;
   const a=await browser.newPage({viewport:{width:1366,height:900}});
   const b=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
+  await require("./approve.cjs")(a);
+  await require("./approve.cjs")(b);
   const clients=[a,b],errors=[];
   for(const p of clients){
     p.setDefaultTimeout(5000);

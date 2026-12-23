@@ -65,10 +65,12 @@ function shotPlan(){
   if(closer)warnings.push(tr("Enemigo visible más cercano")+" · "+pieceLabel(closer));
   return {gap,range,stands,usable,dice,armour,warnings,hit:aim.fortified?(name==="Cannon"?5:6):4};
 }
+// Los disparos de otras unidades, también del rival, no cierran la secuencia. Un nuevo
+// disparo de la misma unidad contra otro blanco sí la cierra.
 function lastShot(){
   for(const d of board.rolls){
     if(JSON.stringify(d)===shotStart)return null;
-    if(d.shot)return d.shot.source===origin?.id&&d.shot.target===aim?.id?d:null;
+    if(d.shot?.source===origin?.id)return d.shot.target===aim?.id?d:null;
   }
   return null;
 }

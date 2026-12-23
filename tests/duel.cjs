@@ -57,6 +57,13 @@ module.exports=async function testDuel(browser,url){
     const shot=(await data(a)).rolls[0];
     assert.equal(shot.shot.source,"bows");assert.ok(shot.exitos>0);
     await click(b,"[data-panel=dice]");await step(()=>click(b,"#dice-roll"));
+    // El rival dispara también con otra unidad antes de la armadura.
+    await b.evaluate(()=>hideRoll());
+    await click(b,"[data-tool=move]");await click(b,'#board [data-id="target"] .body');
+    await click(b,"#shoot-open");await click(b,'#board [data-id="bows"] .body');
+    await click(b,"#shot-review");await b.fill("#shot-dice","2");await step(()=>click(b,"#shot-fire"));
+    assert.equal((await data(a)).rolls[0].shot.source,"target");
+    await b.evaluate(()=>hideRoll());await click(b,"#shot-close");
     await a.waitForFunction(()=>document.querySelector("#shot-review").textContent.includes("6+"));
     await step(()=>click(a,"#shot-review"));
     const save=(await data(b)).rolls[0];
@@ -88,8 +95,22 @@ module.exports=async function testDuel(browser,url){
     assert.equal(at(charged,"a1").y,50);
     // El apoyo queda pegado detrás del atacante, que ha avanzado 20 cm.
     assert.equal(at(charged,"a2").y,52);assert.equal(at(charged,"a2").x,120);
-    await step(()=>click(a,"#undo"));
+    // El móvil responde a la propuesta desde el aviso: acepta deshacer y rechaza rehacer.
+    await b.evaluate(()=>{window.manualProposals=true});
+    await click(a,"#undo");
+    await b.waitForSelector("#proposal",{state:"visible"});
+    assert.match(await b.textContent("#proposal-text"),/Deshacer|Undo/);
+    assert.match(await b.textContent("#proposal-time"),/^(30|29) s$/);
+    assert.equal(await b.evaluate(()=>!!document.querySelector("dialog[open]")),false);
+    await step(()=>click(b,"#proposal-yes"));
+    assert.ok(await b.isHidden("#proposal"));
     for(const id of ["a1","a2","b1"])assert.deepEqual(at((await data(b)).pieces,id),at(start.pieces,id));
+    await click(a,"#redo");await b.waitForSelector("#proposal",{state:"visible"});
+    await click(b,"#proposal-no");
+    await a.waitForFunction(()=>document.querySelector("#room-message").textContent==="Cambio cancelado");
+    assert.ok(await b.isHidden("#proposal"));
+    assert.deepEqual(await data(a),await data(b));
+    assert.equal(at((await data(a)).pieces,"a1").y,at(start.pieces,"a1").y);
 
     // El móvil pierde la conexión mientras A tira varias veces.
     await phone.setOffline(true);
@@ -103,8 +124,17 @@ module.exports=async function testDuel(browser,url){
     const [ra,rb]=[await report(a),await report(b)];
     assert.equal(ra.length,(await data(a)).rolls.length);
     assert.deepEqual(rb,ra);
+
+    // El móvil recarga la página. El informe sigue grabando sin volver a activarlo.
+    await b.reload();await synced(await rev(a));
+    assert.equal(await b.isChecked("#report-on"),true);
+    await step(()=>click(a,"#dice-roll"));
+    const events=await b.evaluate(()=>JSON.parse(localStorage.getItem("wm-report")).entries.flatMap(e=>e.events));
+    assert.ok(events.includes("Registro reanudado tras recargar"));
+    assert.ok(events.includes("Conexión a la sala"));
+    assert.deepEqual(await report(b),await report(a));
     assert.deepEqual(errors,[]);
-    console.log("Duelo PC y móvil: disparo, armadura intercalada, magia, salida, carga apoyada, deshacer y reconexión OK");
+    console.log("Duelo PC y móvil: disparo, armadura intercalada, magia, salida, carga apoyada, propuesta, deshacer, reconexión y recarga OK");
   }catch(err){
     for(const p of clients)console.log(await p.evaluate(()=>["room-status","room-message","toast","tool-help"].map(id=>document.getElementById(id)?.textContent)).catch(()=>null));
     throw err;
