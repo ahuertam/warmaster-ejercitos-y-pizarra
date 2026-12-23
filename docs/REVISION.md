@@ -1,5 +1,13 @@
 # Revisión adversarial de uso
 
+## Colección de batallas WM
+
+Los cinco croquis se convierten en piezas y trazados del editor. La referencia de batalla se guarda aparte del nombre editable. Se valida en los archivos de escenario, de partida y en la copia de inicio del turno. Al volver a un mapa original se retiran las zonas de batalla específicas. La guía opcional conserva sus propias zonas.
+
+El selector recuerda la batalla activa al abrirlo de nuevo. Si un archivo importado tiene el mismo nombre que la plantilla visible, el nombre no basta para decidir que ya se ha cargado. Durante la lectura se inhabilita **Aplicar escenario**. La prueba de importación espera el cambio efectivo de selección y verifica el estado de la rejilla.
+
+Consulta los [criterios de adaptación de los cinco mapas](TUTORIAL.md#batallas-wm).
+
 ## Paisajes, trazados y partida compartida
 
 Recorrido reproducible en [el tutorial](TUTORIAL.md). Las pruebas usan Chromium en escritorio, vistas móviles simuladas y dos clientes conectados al proceso de salas local.

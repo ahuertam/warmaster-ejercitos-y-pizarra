@@ -407,7 +407,7 @@ input[type=color]{height:44px}
 #scene-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 #scene-list button{font-size:13px}
 #scene-list button.active{border-color:var(--gold)}
-#scene-title{color:var(--gold);font:20px var(--serif)}
+#scene-title{color:var(--gold);font:20px var(--serif);margin-bottom:10px}
 #scenes-dialog p{margin:7px 0 12px}
 #scene-apply{width:100%}
 .scene-files{align-items:flex-end;margin:12px 0}
@@ -642,3 +642,15 @@ input[type=color]{height:44px}
 #board .selected .route-hit{stroke:white;stroke-width:.4;stroke-dasharray:1.2 .6}
 #board .route-hit{pointer-events:stroke}
 #board .locked .route-hit{pointer-events:none}
+
+#scene-groups{display:flex;gap:4px;padding:4px;border-radius:10px;background:var(--deep);margin-bottom:10px}
+#scene-groups button{transition:none;flex:1;background:transparent;border-color:transparent;color:var(--muted)}
+#scene-groups button[aria-pressed=true]{color:var(--gold);background:#393127;border-color:#947447}
+#scene-list button{line-height:1.28;padding-inline:5px;transition:none}
+@media(max-width:600px){
+  #scene-map{height:clamp(125px,25dvh,270px)}
+  #scene-title{font-size:17px;margin:6px 0 10px}
+}
+#battle-brief{margin-block:8px}
+#battle-brief summary{cursor:pointer;color:var(--gold);font-size:14px;padding-block:6px}
+#battle-brief p{line-height:1.5}

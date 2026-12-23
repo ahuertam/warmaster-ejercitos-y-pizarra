@@ -216,6 +216,10 @@
       <button id="scenes-open" data-icon="map">Escenarios</button>
       <button id="size-open" data-icon="ruler">Tamaño</button>
     </div>
+    <details id="battle-brief" hidden>
+      <summary id="battle-title"></summary>
+      <p class="hint" id="battle-notes"></p>
+    </details>
     <div class="row landscape">
       <label>Paisaje<select id="landscape"></select></label>
       <label>Fondo<input id="ground-color" type="color"></label>
@@ -400,12 +404,16 @@
       <button id="scene-save-btn" data-icon="download">Exportar</button>
     <input id="scene-import" type="file" accept=".json,application/json" hidden>
   </div>
+  <div id="scene-groups" role="group" aria-label="Colección de escenarios">
+    <button id="scene-original" aria-pressed="true">Originales</button>
+    <button id="scene-wm" aria-pressed="false">Batallas WM</button>
+  </div>
   <div id="scene-list"></div>
   <svg id="scene-map" role="img" aria-label="Vista previa del terreno"></svg>
   <h3 id="scene-title"></h3>
+  <button id="scene-apply" class="primary">Aplicar escenario</button>
   <p id="scene-notes"></p>
   <p class="hint" id="scene-impact"></p>
-  <button id="scene-apply" class="primary">Aplicar escenario</button>
     <div class="row wrap scene-files">
       <label>Nombre de mi escenario<input id="scene-name" maxlength="160"></label>
       <button id="scene-export" data-icon="download">Exportar mi terreno</button>

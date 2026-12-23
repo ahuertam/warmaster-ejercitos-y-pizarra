@@ -119,7 +119,8 @@ function accessorySvg(p) {
     <path d="${ticks}" stroke="#38240f" stroke-width=".14"/>
     <text y="-1.35" font-size="1.9" fill="#ffda87" paint-order="stroke" stroke="#191512" stroke-width=".44" text-anchor="middle">${p.length} cm</text>`;
 }
-const layer=p=>p.kind==="terrain"?(p.terrain==="Río"?-2:p.terrain==="Carretera"?-1:0):p.kind==="unit"?1:2;
+const terrainLayer=new Map([["Colina",-3],["Río",-2],["Carretera",-1]]);
+const layer=p=>p.kind==="terrain"?(terrainLayer.get(p.terrain)??0):p.kind==="unit"?1:2;
 function terrainPatterns(scope){
   return `<defs>
     <pattern id="${scope}-trees" width="6" height="5" patternUnits="userSpaceOnUse">
@@ -161,6 +162,27 @@ function gridSvg({w,h,showGrid,groundColor,landscape}){
   for(let y=0;y<=h;y+=10)g+=`<line x1="0" y1="${y}" x2="${w}" y2="${y}"/>`;
   return g+"</g>";
 }
+// Las zonas impresas son orientativas. La guía opcional tiene sus propias franjas.
+function lengthwise(table){
+  return !table.setup&&["WM04","WM10"].includes(table.sceneRef);
+}
+function zonesSvg(table){
+  const {w,h,pieces,sceneRef,setup}=table;
+  const band=(x,y,width,height,side)=>`<rect x="${x}" y="${y}" width="${width}" height="${height}" fill="${sideColor(side)}" opacity=".22"/>`;
+  let zones;
+  if(lengthwise(table)){
+    const montfort=sceneRef==="WM04";
+    const left=montfort?20:w/2-30,right=montfort?w-35:w/2+30;
+    zones=band(0,0,left,h,"a")+band(right,0,w-right,h,"b");
+  }else if(!setup&&sceneRef==="WM06"){
+    const tower=pieces.find(p=>p.kind==="terrain"&&p.label==="Totsmann");
+    zones=tower?`<circle cx="${tower.x}" cy="${tower.y}" r="20" fill="#648ecf" fill-opacity=".12" stroke="#bfd9ff" stroke-width=".34" stroke-dasharray="1 .6"/>`:"";
+  }else{
+    const depth=!setup&&sceneRef?20:deployment.depth(table),bottom=setup?.bottom||"a";
+    zones=band(0,h-depth,w,depth,bottom)+band(0,0,w,depth,opponent(bottom));
+  }
+  return '<g class="deployment-zones" pointer-events="none">'+zones+'</g>';
+}
 function setGrid(visible){
   board.showGrid=visible;
   renderBoard();
@@ -179,10 +201,10 @@ function renderBoard(persist=true){
   $("grid-toggle").title=board.showGrid===false?"Mostrar rejilla":"Ocultar rejilla";
   renderTerrainControls();
   let g=terrainPatterns("table")+landscapeSvg(board,"table")+gridSvg(board);
-  const depth=deployment.depth(board),bottom=board.setup?.bottom||"a";
-  g+=`<g class="deployment-zones" pointer-events="none">
-      <rect y="${board.h-depth}" width="${board.w}" height="${depth}" fill="${sideColor(bottom)}" opacity=".22"/>
-      <rect width="${board.w}" height="${depth}" fill="${sideColor(opponent(bottom))}" opacity=".22"/></g>`;
+  g+=zonesSvg(board);
+  $("battle-brief").hidden=!board.sceneRef;
+  $("battle-title").textContent=board.sceneName||"Batalla";
+  $("battle-notes").textContent=board.sceneNotes||"";
   const pending=new Set(board.setup?deployment.next(board):[]);
   const illustrations=unitIllustrations();
   for(const p of [...board.pieces].sort((a,b)=>layer(a)-layer(b))){
@@ -372,7 +394,7 @@ $("add-terrain").onclick=()=>{
 $("board-clear").onclick=()=>{
   if(!confirm(board.terrainLocked?"¿Vaciar la mesa conservando la escenografía bloqueada?":"¿Vaciar la pizarra?"))return;
   board.pieces=board.pieces.filter(p=>board.terrainLocked&&p.kind==="terrain");
-  if(!board.terrainLocked){delete board.sceneName;delete board.sceneNotes}
+  if(!board.terrainLocked){delete board.sceneRef;delete board.sceneName;delete board.sceneNotes}
   board.fallen=[];delete board.bonus;delete board.notes;delete board.setup;resetMatch();resetSelection();renderBoard();
 };
 $("board-save").onclick=()=>{

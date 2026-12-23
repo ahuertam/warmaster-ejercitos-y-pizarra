@@ -94,6 +94,10 @@ module.exports=async function testOnline(browser,url){
     for(const x of [100,350,500])await a.locator("#board").click({position:{x,y:260}});
     await click(a,"#route-save");await sync(16);
     assert.equal((await data(b)).pieces.at(-1).path.length,3);
+    await click(a,"[data-panel=table]");await click(a,"#scenes-open");await click(a,"#scene-wm");
+    await click(a,"#scene-list button:nth-child(3)");await click(a,"#scene-apply");await sync(17);
+    assert.equal((await data(b)).sceneRef,"WM06");
+    assert.deepEqual(await data(a),await data(b));
     await click(a,"#room-status");await click(a,"#room-close");
     await b.waitForSelector("#room-status",{state:"hidden"});
     assert.equal((await data(b)).pieces.length,0);

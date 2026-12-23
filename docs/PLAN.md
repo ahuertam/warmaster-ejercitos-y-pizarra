@@ -6,7 +6,7 @@ Entregado en el cliente estático con almacenamiento local y modo sin conexión.
 
 - Dados animados y registro de tiradas. Primer jugador, rondas, fases y paso de turno. Mando individual o de brigada con distancias y modificadores.
 - Selección de dos a cuatro tropas, desplazamiento y giro de la brigada, separación y continuidad de las órdenes. Deshacer y rehacer movimientos, restaurar la mesa de inicio del turno y exportar o abrir la partida completa.
-- Cinco escenarios, dimensiones personalizables, protección de terreno e intercambio de escenarios. Encuadre táctil y barra fija de paneles.
+- Diez escenarios en dos colecciones, dimensiones personalizables, protección de terreno e intercambio de escenarios. Encuadre táctil y barra fija de paneles.
 - **Excepciones y puntuación**. Asignación por copia de monturas, mejoras, apoyos y objetos. Bajas y recuperación, excepciones de ruptura y PV, puntos de objetivo y de escenario.
 - **Peanas**. Formación por casillas, recorridos, posición anterior y cancelación del arrastre. La unidad sigue siendo una sola ficha a efectos de órdenes, costes y bajas.
 - **Escenario y arbitraje**. Objetivos con control y valor, aviso de terreno infranqueable, notas por ronda y revisión de efectos al terminar fases o turnos.

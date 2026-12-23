@@ -253,6 +253,8 @@ $("equip-list").onclick=e=>{
 };
 $("list-to-board").onclick=()=>{
   $("deploy-style").value="";
+  $("blue").textContent=lengthwise(board)?"Azul · izquierda":"Azul · abajo";
+  $("red").textContent=lengthwise(board)?"Rojo · derecha":"Rojo · arriba";
   const {pending}=rules.roster(current);
   $("deploy-warning").hidden=!pending;
   $("deploy-warning").textContent=pending+" mejoras sin portador. No se incluirán en mesa. Puedes asignarlas en Mejoras y objetos.";
@@ -281,13 +283,20 @@ function deploy(side) {
   });
   if(!units.length)return notify("Añade alguna unidad que se pueda desplegar.");
   const spacing=Math.max(14,...units.map(u=>u.stands*u.front+1));
-  const columns=Math.floor(board.w/spacing),rows=Math.ceil(units.length/columns);
-  if(rows*4>board.h/2)return notify("No hay espacio en esa mitad de la mesa. Amplía la mesa o reduce la lista.");
+  const horizontal=lengthwise(board);
+  const span=horizontal?board.h:board.w,depth=horizontal?board.w:board.h;
+  const columns=Math.floor(span/spacing),rows=Math.ceil(units.length/columns);
+  if(rows*4>depth/2)return notify("No hay espacio en esa mitad de la mesa. Amplía la mesa o reduce la lista.");
   const step=Math.min(7,Math.max(4,30/rows));
   const pieces=units.map((u,i)=>{
     const row=Math.floor(i/columns);
     const used=Math.min(columns,units.length-row*columns);
-    const x=board.w/2+(i%columns-(used-1)/2)*board.w/columns,dy=Math.min(8,board.h/2-rows*step+step/2)+row*step;
+    const x=span/2+(i%columns-(used-1)/2)*span/columns,dy=Math.min(8,depth/2-rows*step+step/2)+row*step;
+    if(horizontal){
+      const offset=board.sceneRef==="WM04"?(side==="a"?0:15):(side==="a"?Math.max(0,depth/2-50):0);
+      const inset=Math.min(offset+dy,depth/2-(rows-row-.5)*step);
+      return mkPiece({...u,side,x:side==="a"?inset:depth-inset,y:x,rot:side==="a"?90:-90});
+    }
     return mkPiece({...u,side,x,rot:side==="a"?0:180,y:side==="a"?board.h-dy:dy});
   });
   if((board.turn.passed||board.turn.orders.length||board.fallen.length)&&

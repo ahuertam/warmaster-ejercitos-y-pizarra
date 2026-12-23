@@ -1,0 +1,410 @@
+{
+  "format": "warmaster-scenario",
+  "version": 1,
+  "nombre": "WM10 · Schron Grabbern",
+  "notes": "Imperio y Kislev (azul) en la loma, con los cañones en el reducto. Caos (rojo) entra por el este, con refuerzos en los turnos 3 y 5. Media marcha en las laderas y al vadear el arroyo. Diez turnos. El Caos gana si saca tres unidades no voladoras por la carretera oeste. El plano deja 60 cm entre zonas. El texto sitúa el arroyo a 50 cm de la loma. Acordad su posición.",
+  "w": 180,
+  "h": 120,
+  "pieces": [
+    {
+      "id": "t0",
+      "kind": "terrain",
+      "label": "Colina",
+      "side": "n",
+      "x": 50,
+      "y": 60,
+      "rot": 90,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Colina",
+      "w": 80,
+      "h": 36,
+      "shape": "ellipse",
+      "color": "#ab884c"
+    },
+    {
+      "id": "t1",
+      "kind": "terrain",
+      "label": "Colina",
+      "side": "n",
+      "x": 171,
+      "y": 59,
+      "rot": 0,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Colina",
+      "w": 18,
+      "h": 60,
+      "shape": "ellipse",
+      "color": "#ab884c"
+    },
+    {
+      "id": "t2",
+      "kind": "terrain",
+      "label": "Río",
+      "side": "n",
+      "x": 143.25,
+      "y": 77.75,
+      "rot": 0,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Río",
+      "breadth": 5,
+      "path": [
+        {
+          "x": 34.25,
+          "y": -39.75
+        },
+        {
+          "x": 24.75,
+          "y": -35.75
+        },
+        {
+          "x": 12.75,
+          "y": -26.75
+        },
+        {
+          "x": 7.75,
+          "y": -13.75
+        },
+        {
+          "x": 4.75,
+          "y": -2.75
+        },
+        {
+          "x": -6.25,
+          "y": 8.25
+        },
+        {
+          "x": -23.25,
+          "y": 19.25
+        },
+        {
+          "x": -29.25,
+          "y": 29.25
+        },
+        {
+          "x": -34.25,
+          "y": 39.75
+        }
+      ],
+      "w": 73.5,
+      "h": 84.5,
+      "shape": "route",
+      "color": null
+    },
+    {
+      "id": "t3",
+      "kind": "terrain",
+      "label": "Carretera",
+      "side": "n",
+      "x": 90,
+      "y": 55,
+      "rot": 0,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Carretera",
+      "breadth": 4,
+      "path": [
+        {
+          "x": -88,
+          "y": 5
+        },
+        {
+          "x": -63,
+          "y": 0
+        },
+        {
+          "x": -39,
+          "y": -5
+        },
+        {
+          "x": -17,
+          "y": -5
+        },
+        {
+          "x": 14,
+          "y": 0
+        },
+        {
+          "x": 42,
+          "y": 4
+        },
+        {
+          "x": 56,
+          "y": 1
+        },
+        {
+          "x": 74,
+          "y": 4
+        },
+        {
+          "x": 88,
+          "y": 5
+        }
+      ],
+      "w": 180,
+      "h": 14,
+      "shape": "route",
+      "color": null
+    },
+    {
+      "id": "t4",
+      "kind": "terrain",
+      "label": "Puente",
+      "side": "n",
+      "x": 154,
+      "y": 57,
+      "rot": 8,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Puente",
+      "w": 13,
+      "h": 6,
+      "shape": "rect",
+      "color": "#996239"
+    },
+    {
+      "id": "t5",
+      "kind": "terrain",
+      "label": "Bosque",
+      "side": "n",
+      "x": 44,
+      "y": 23,
+      "rot": 0,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Bosque",
+      "w": 21,
+      "h": 16,
+      "shape": "blob",
+      "color": "#265638",
+      "blob": [
+        0.92,
+        0.71,
+        0.86,
+        0.98,
+        0.79,
+        0.92,
+        0.87,
+        0.91,
+        0.73,
+        0.96,
+        0.78,
+        1
+      ]
+    },
+    {
+      "id": "t6",
+      "kind": "terrain",
+      "label": "Bosque",
+      "side": "n",
+      "x": 60,
+      "y": 12,
+      "rot": 0,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Bosque",
+      "w": 16,
+      "h": 15,
+      "shape": "blob",
+      "color": "#265638",
+      "blob": [
+        0.71,
+        0.86,
+        0.98,
+        0.79,
+        0.92,
+        0.87,
+        0.91,
+        0.73,
+        0.96,
+        0.78,
+        1,
+        0.92
+      ]
+    },
+    {
+      "id": "t7",
+      "kind": "terrain",
+      "label": "Bosque",
+      "side": "n",
+      "x": 49,
+      "y": 92,
+      "rot": 0,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Bosque",
+      "w": 24,
+      "h": 16,
+      "shape": "blob",
+      "color": "#265638",
+      "blob": [
+        0.86,
+        0.98,
+        0.79,
+        0.92,
+        0.87,
+        0.91,
+        0.73,
+        0.96,
+        0.78,
+        1,
+        0.92,
+        0.71
+      ]
+    },
+    {
+      "id": "t8",
+      "kind": "terrain",
+      "label": "Bosque",
+      "side": "n",
+      "x": 43,
+      "y": 106,
+      "rot": 0,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Bosque",
+      "w": 14,
+      "h": 15,
+      "shape": "blob",
+      "color": "#265638",
+      "blob": [
+        0.98,
+        0.79,
+        0.92,
+        0.87,
+        0.91,
+        0.73,
+        0.96,
+        0.78,
+        1,
+        0.92,
+        0.71,
+        0.86
+      ]
+    },
+    {
+      "id": "t9",
+      "kind": "terrain",
+      "label": "Bosque",
+      "side": "n",
+      "x": 64,
+      "y": 106,
+      "rot": 0,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Bosque",
+      "w": 18,
+      "h": 17,
+      "shape": "blob",
+      "color": "#265638",
+      "blob": [
+        0.79,
+        0.92,
+        0.87,
+        0.91,
+        0.73,
+        0.96,
+        0.78,
+        1,
+        0.92,
+        0.71,
+        0.86,
+        0.98
+      ]
+    },
+    {
+      "id": "t10",
+      "kind": "terrain",
+      "label": "Bosque",
+      "side": "n",
+      "x": 113,
+      "y": 18,
+      "rot": 16,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Bosque",
+      "w": 16,
+      "h": 12,
+      "shape": "blob",
+      "color": "#265638",
+      "blob": [
+        0.92,
+        0.87,
+        0.91,
+        0.73,
+        0.96,
+        0.78,
+        1,
+        0.92,
+        0.71,
+        0.86,
+        0.98,
+        0.79
+      ]
+    },
+    {
+      "id": "t11",
+      "kind": "terrain",
+      "label": "Bosque",
+      "side": "n",
+      "x": 113,
+      "y": 35,
+      "rot": 0,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Bosque",
+      "w": 25,
+      "h": 19,
+      "shape": "blob",
+      "color": "#265638",
+      "blob": [
+        0.87,
+        0.91,
+        0.73,
+        0.96,
+        0.78,
+        1,
+        0.92,
+        0.71,
+        0.86,
+        0.98,
+        0.79,
+        0.92
+      ]
+    },
+    {
+      "id": "t12",
+      "kind": "terrain",
+      "label": "Reducto",
+      "side": "n",
+      "x": 60,
+      "y": 51,
+      "rot": 90,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Muro",
+      "w": 25,
+      "h": 5,
+      "shape": "rect",
+      "color": "#b6a58d"
+    }
+  ],
+  "showGrid": true,
+  "sceneRef": "WM10",
+  "landscape": "pradera"
+}

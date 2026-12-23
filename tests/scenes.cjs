@@ -72,6 +72,7 @@ module.exports=async function testScenes(browser,url){
   assert.equal(await page.locator("#board .grid-lines").count(),1);
   await tap("#scenes-open");
   await page.setInputFiles("#scene-import",file);
+  await page.locator("#scene-list .active").waitFor({state:"detached"});
   await page.locator("#scene-title").filter({hasText:"ciudadela"}).waitFor();
   assert.equal(await page.locator("#scene-map .grid-lines").count(),0);
   await tap("#scene-apply");
@@ -101,6 +102,43 @@ module.exports=async function testScenes(browser,url){
     });
     assert.ok(layout.toolbar<=height+1&&layout.pageWidth<=width&&layout.height>=115&&layout.field<2,JSON.stringify({width,layout}));
   }
+  await page.setViewportSize({width:360,height:740});
+  await tap("#terrain-lock");
+  await tap("[data-panel=table]");await tap("#terrain-art");await tap("#scenes-open");
+  await tap("#scene-wm");
+  const refs=["WM02","WM04","WM06","WM10","WM11"];
+  for(const [i,ref] of refs.entries()){
+    await tap("#scene-list button:nth-child("+(i+1)+")");
+    assert.ok((await page.textContent("#scene-title")).startsWith(ref));
+    assert.ok(await page.locator("#scenes-dialog").evaluate(el=>el.scrollWidth===el.clientWidth));
+    if(i===0){
+      await shot("wm-mobile");
+      if(process.env.WM_GUIDE)await page.screenshot({path:"docs/capturas/wm-mobile.png"});
+    }
+    await tap("#scene-apply");
+    const table=await state();
+    assert.equal(table.sceneRef,ref);
+    assert.deepEqual(table.pieces.filter(p=>p.kind==="unit").map(p=>p.id),start.pieces.map(p=>p.id));
+    if(i===0)assert.equal(table.landscape,"nieve");
+    if(ref==="WM06")assert.equal(await page.getAttribute(".deployment-zones circle","r"),"20");
+    if(ref==="WM10")assert.equal(await page.getAttribute(".deployment-zones rect","width"),"60");
+    await tap("[data-panel=table]");await tap("#scenes-open");
+    assert.equal(await page.getAttribute("#scene-wm","aria-pressed"),"true");
+    assert.ok((await page.textContent("#scene-title")).startsWith(ref));
+    if(process.env.WM_PREVIEW||process.env.WM_GUIDE){
+      await page.setViewportSize({width:1366,height:930});
+      const folder=process.env.WM_GUIDE?"docs/capturas/":process.env.WM_PREVIEW;
+      await page.locator("#scene-map").screenshot({path:folder+ref+".png"});
+      await page.setViewportSize({width:360,height:740});
+    }
+  }
+  await tap("#scene-list button:nth-child(2)");await tap("#scene-apply");
+  await tap("#tab-armies");await tap("#fill");await tap("#list-to-board");
+  assert.match(await page.textContent("#blue"),/izquierda/);
+  await tap("#blue");
+  assert.ok((await state()).pieces.filter(p=>p.side==="a").every(p=>p.rot===90&&p.x<30));
+  await tap("[data-panel=table]");await tap("#scenes-open");await tap("#scene-original");await tap("#scene-apply");
+  assert.equal((await state()).sceneRef,undefined);
   assert.deepEqual(errors,[]);
   await page.close();
   console.log("Escenarios y escala móvil OK");

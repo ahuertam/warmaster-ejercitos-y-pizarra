@@ -198,6 +198,10 @@ const assert=require("node:assert/strict"),fs=require("fs"),http=require("http")
  await click("#scene-list button:last-child");
  assert.match(await txt("#scene-title"),/La vega del puente/);
  assert.equal(await page.locator("#scene-map .route-hit").count(),3);
+ await click("#scene-wm");
+ assert.equal(await page.locator("#scene-list button").count(),5);
+ await click("#scene-list button:nth-child(4)");
+ assert.match(await txt("#scene-title"),/WM10 · Schron Grabbern/);
  await click("#scenes-dialog [data-close]");console.log("offline refresh OK");
  await page.goto(url+'index.html');assert.equal(await page.locator('#list-army option').count(),25);
  assert.deepEqual(errors,[]);await browser.close();server.close();console.log("OK");

@@ -21,7 +21,8 @@ function scoutsSelected(){
 }
 function setupOptions(){
   const kind=$("setup-mode").value;
-  $("setup-description").textContent=setupText[kind];
+  $("setup-description").textContent=setupText[kind]+(board.sceneRef?
+    " Esta guía usa franjas superior e inferior. Para seguir el plano de la batalla, usa el despliegue manual.":"");
   $("setup-scouts").hidden=kind!=="scouts";
   const gap=$("setup-gap").valueAsNumber,depth=(board.h-gap)/2;
   const valid=$("setup-gap").validity.valid&&Number.isInteger(gap);

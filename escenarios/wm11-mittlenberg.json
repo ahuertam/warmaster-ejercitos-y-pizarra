@@ -1,0 +1,470 @@
+{
+  "format": "warmaster-scenario",
+  "version": 1,
+  "nombre": "WM11 · Mittlenberg",
+  "notes": "Caos y orcos al norte. Imperio y enanos al sur. Ordenad las columnas de marcha antes de jugar. Empezad con el general y 1D6 unidades a 20 cm del borde. Desde el turno 2 entran 1D6 unidades y un personaje por turno. El primer día dura de 6 a 8 turnos. El segundo termina al retirarse un bando.",
+  "w": 180,
+  "h": 120,
+  "pieces": [
+    {
+      "id": "t0",
+      "kind": "terrain",
+      "label": "Carretera",
+      "side": "n",
+      "x": 77,
+      "y": 60,
+      "rot": 0,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Carretera",
+      "breadth": 4,
+      "path": [
+        {
+          "x": -67,
+          "y": -58
+        },
+        {
+          "x": -41,
+          "y": -45
+        },
+        {
+          "x": -21,
+          "y": -34
+        },
+        {
+          "x": -8,
+          "y": -17
+        },
+        {
+          "x": 13,
+          "y": 0
+        },
+        {
+          "x": 27,
+          "y": 18
+        },
+        {
+          "x": 41,
+          "y": 36
+        },
+        {
+          "x": 67,
+          "y": 58
+        }
+      ],
+      "w": 138,
+      "h": 120,
+      "shape": "route",
+      "color": null
+    },
+    {
+      "id": "t1",
+      "kind": "terrain",
+      "label": "Carretera",
+      "side": "n",
+      "x": 90,
+      "y": 60,
+      "rot": 0,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Carretera",
+      "breadth": 4,
+      "path": [
+        {
+          "x": -88,
+          "y": 49
+        },
+        {
+          "x": -66,
+          "y": 30
+        },
+        {
+          "x": -54,
+          "y": 24
+        },
+        {
+          "x": -24,
+          "y": 14
+        },
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 16,
+          "y": -13
+        },
+        {
+          "x": 48,
+          "y": -25
+        },
+        {
+          "x": 75,
+          "y": -38
+        },
+        {
+          "x": 88,
+          "y": -49
+        }
+      ],
+      "w": 180,
+      "h": 102,
+      "shape": "route",
+      "color": null
+    },
+    {
+      "id": "t2",
+      "kind": "terrain",
+      "label": "Bosque",
+      "side": "n",
+      "x": 8,
+      "y": 59,
+      "rot": 0,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Bosque",
+      "w": 15,
+      "h": 15,
+      "shape": "blob",
+      "color": "#265638",
+      "blob": [
+        0.96,
+        0.78,
+        1,
+        0.92,
+        0.71,
+        0.86,
+        0.98,
+        0.79,
+        0.92,
+        0.87,
+        0.91,
+        0.73
+      ]
+    },
+    {
+      "id": "t3",
+      "kind": "terrain",
+      "label": "Bosque",
+      "side": "n",
+      "x": 18,
+      "y": 73,
+      "rot": 0,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Bosque",
+      "w": 20,
+      "h": 19,
+      "shape": "blob",
+      "color": "#265638",
+      "blob": [
+        0.78,
+        1,
+        0.92,
+        0.71,
+        0.86,
+        0.98,
+        0.79,
+        0.92,
+        0.87,
+        0.91,
+        0.73,
+        0.96
+      ]
+    },
+    {
+      "id": "t4",
+      "kind": "terrain",
+      "label": "Bosque",
+      "side": "n",
+      "x": 34,
+      "y": 61,
+      "rot": 0,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Bosque",
+      "w": 22,
+      "h": 21,
+      "shape": "blob",
+      "color": "#265638",
+      "blob": [
+        1,
+        0.92,
+        0.71,
+        0.86,
+        0.98,
+        0.79,
+        0.92,
+        0.87,
+        0.91,
+        0.73,
+        0.96,
+        0.78
+      ]
+    },
+    {
+      "id": "t5",
+      "kind": "terrain",
+      "label": "Bosque",
+      "side": "n",
+      "x": 115,
+      "y": 14,
+      "rot": 0,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Bosque",
+      "w": 16,
+      "h": 16,
+      "shape": "blob",
+      "color": "#265638",
+      "blob": [
+        0.92,
+        0.71,
+        0.86,
+        0.98,
+        0.79,
+        0.92,
+        0.87,
+        0.91,
+        0.73,
+        0.96,
+        0.78,
+        1
+      ]
+    },
+    {
+      "id": "t6",
+      "kind": "terrain",
+      "label": "Bosque",
+      "side": "n",
+      "x": 134,
+      "y": 11,
+      "rot": 0,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Bosque",
+      "w": 19,
+      "h": 18,
+      "shape": "blob",
+      "color": "#265638",
+      "blob": [
+        0.71,
+        0.86,
+        0.98,
+        0.79,
+        0.92,
+        0.87,
+        0.91,
+        0.73,
+        0.96,
+        0.78,
+        1,
+        0.92
+      ]
+    },
+    {
+      "id": "t7",
+      "kind": "terrain",
+      "label": "Colina",
+      "side": "n",
+      "x": 159,
+      "y": 60,
+      "rot": 0,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Colina",
+      "w": 30,
+      "h": 31,
+      "shape": "ellipse",
+      "color": "#ab884c"
+    },
+    {
+      "id": "t8",
+      "kind": "terrain",
+      "label": "Colina",
+      "side": "n",
+      "x": 89,
+      "y": 88,
+      "rot": 0,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Colina",
+      "w": 24,
+      "h": 19,
+      "shape": "ellipse",
+      "color": "#ab884c"
+    },
+    {
+      "id": "t9",
+      "kind": "terrain",
+      "label": "Casa",
+      "side": "n",
+      "x": 79,
+      "y": 61,
+      "rot": 48,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Casa",
+      "w": 10,
+      "h": 6,
+      "shape": "rect",
+      "color": "#b8603c"
+    },
+    {
+      "id": "t10",
+      "kind": "terrain",
+      "label": "Casa",
+      "side": "n",
+      "x": 87,
+      "y": 51,
+      "rot": 0,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Casa",
+      "w": 10,
+      "h": 6,
+      "shape": "rect",
+      "color": "#b8603c"
+    },
+    {
+      "id": "t11",
+      "kind": "terrain",
+      "label": "Casa",
+      "side": "n",
+      "x": 101,
+      "y": 60,
+      "rot": 90,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Casa",
+      "w": 10,
+      "h": 6,
+      "shape": "rect",
+      "color": "#b8603c"
+    },
+    {
+      "id": "t12",
+      "kind": "terrain",
+      "label": "Casa",
+      "side": "n",
+      "x": 90,
+      "y": 69,
+      "rot": 18,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Casa",
+      "w": 10,
+      "h": 6,
+      "shape": "rect",
+      "color": "#b8603c"
+    },
+    {
+      "id": "t13",
+      "kind": "terrain",
+      "label": "Muro",
+      "side": "n",
+      "x": 86,
+      "y": 46.5,
+      "rot": 0,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Muro",
+      "breadth": 2,
+      "path": [
+        {
+          "x": -10,
+          "y": 1.5
+        },
+        {
+          "x": 2,
+          "y": -1.5
+        },
+        {
+          "x": 10,
+          "y": 0.5
+        }
+      ],
+      "w": 22,
+      "h": 5,
+      "shape": "route",
+      "color": null
+    },
+    {
+      "id": "t14",
+      "kind": "terrain",
+      "label": "Muro",
+      "side": "n",
+      "x": 108,
+      "y": 62,
+      "rot": 0,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Muro",
+      "breadth": 2,
+      "path": [
+        {
+          "x": 2,
+          "y": -8
+        },
+        {
+          "x": 3,
+          "y": 1
+        },
+        {
+          "x": -3,
+          "y": 8
+        }
+      ],
+      "w": 8,
+      "h": 18,
+      "shape": "route",
+      "color": null
+    },
+    {
+      "id": "t15",
+      "kind": "terrain",
+      "label": "Muro",
+      "side": "n",
+      "x": 89.5,
+      "y": 74,
+      "rot": 0,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Muro",
+      "breadth": 2,
+      "path": [
+        {
+          "x": -6.5,
+          "y": -1
+        },
+        {
+          "x": 6.5,
+          "y": 1
+        }
+      ],
+      "w": 15,
+      "h": 4,
+      "shape": "route",
+      "color": null
+    }
+  ],
+  "showGrid": true,
+  "sceneRef": "WM11",
+  "landscape": "pradera"
+}

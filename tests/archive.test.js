@@ -92,11 +92,21 @@ test("los escenarios exportan solo terreno y permiten dimensiones personalizadas
   assert.throws(()=>archive.read(scene));
 });
 
-test("los cinco escenarios incluidos se pueden importar y caben en la mesa",()=>{
+test("los diez escenarios incluidos se pueden importar y caben en la mesa",()=>{
   const geometry=require("../js/geometry");
-  for(const name of ["dos-vados","paso-del-cuervo","ciudadela","bosque-de-ambar","vega"]){
+  for(const name of ["dos-vados","paso-del-cuervo","ciudadela","bosque-de-ambar","vega",
+      "wm02-cabana-solitaria","wm04-montfort","wm06-bockenhof","wm10-schron-grabbern","wm11-mittlenberg"]){
     const scene=archive.readScene(require("../escenarios/"+name+".json"));
     assert.ok(scene.pieces.length>=8);
+    if(name.startsWith("wm")){
+      assert.equal(scene.sceneRef,name.slice(0,4).toUpperCase());
+      const {notes,nombre,...terrain}=scene;
+      const game={...board,...terrain,sceneName:nombre,sceneNotes:notes,fallen:[]};
+      const saved=archive.read(JSON.parse(archive.write(game)));
+      assert.equal(saved.sceneRef,scene.sceneRef);
+      assert.deepEqual(archive.scenario(saved,saved.sceneName,saved.sceneNotes),scene);
+      assert.throws(()=>archive.readScene({...scene,sceneRef:"desconocido"}));
+    }
     for(const p of scene.pieces){
       const copy=structuredClone(p);
       geometry.constrain(copy,scene);

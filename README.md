@@ -105,6 +105,16 @@ Abre **Mesa → Escenarios**, elige una vista previa y pulsa **Aplicar escenario
 | [La vega del puente](escenarios/vega.json) | 180 × 120 cm | Río continuo, puente, dos carreteras, granjas, huertos y trigales. |
 | [Bosque de Ámbar](escenarios/bosque-de-ambar.json) | 240 × 120 cm | Claros entre bosques y colinas para maniobras de flanco. |
 
+La pestaña **Batallas WM** añade cinco [adaptaciones de los planos de batalla](docs/TUTORIAL.md#batallas-wm) a escala de mesa de 180 × 120 cm. Cada elemento es editable. Las notas de despliegue y victoria se consultan en **Mesa** pulsando el nombre de la batalla.
+
+| Batalla | Elementos principales |
+| --- | --- |
+| [WM02 · Cabaña Solitaria](escenarios/wm02-cabana-solitaria.json) | Nieve, bosques, cabaña central y franjas a 40 cm del centro. |
+| [WM04 · Montfort](escenarios/wm04-montfort.json) | Paso entre montañas, dos casas fortificables, muralla y puerta del castillo. |
+| [WM06 · Bockenhof](escenarios/wm06-bockenhof.json) | Cuatro accesos, castillo Totsmann, atalaya, terraplenes, iglesia y granja. |
+| [WM10 · Schron Grabbern](escenarios/wm10-schron-grabbern.json) | Loma, reducto, carretera, arroyo y puente. |
+| [WM11 · Mittlenberg](escenarios/wm11-mittlenberg.json) | Cruce de caminos, aldea, colinas y bosques. |
+
 Para compartir tu diseño, abre **Escenarios → Exportar**, escribe un nombre y pulsa **Exportar mi terreno**. Se descarga el terreno que está en la mesa, aunque estés viendo otra plantilla. **Importar JSON** muestra el diseño antes de aplicarlo. El archivo `.escenario.json` admite hasta 2 MB. Solo guarda el nombre, las notas del escenario, las medidas, el paisaje, el color, la rejilla y la escenografía. Para llevarte también los ejércitos y el turno usa **Archivo → Partida completa**.
 
 ## Bloquear el terreno y mover brigadas
@@ -147,7 +157,7 @@ El archivo `.warmaster.json` admite hasta 2 MB. Incluye la mesa, la escenografí
 
 ## Mantenimiento y pruebas
 
-- `node scripts/escenarios.cjs` regenera los cinco JSON y el catálogo local `js/scenarios.js`. Los diseños son propios. Los jugadores acuerdan los efectos de cada tipo de terreno.
+- `node scripts/escenarios.cjs` regenera los diez JSON y el catálogo local `js/scenarios.js`. Incluye cinco diseños propios y cinco adaptaciones de los planos WM. Los jugadores acuerdan los efectos de cada tipo de terreno.
 
 - `python3 -B scripts/catalogo.py` requiere Python 3.10 o posterior. Lee las tablas de la fuente y regenera `data/armies.json` y `js/data.js`. Admite como argumento una carpeta con las páginas descargadas en archivos como `empire.html`. Si cambia el orden de los perfiles, revisa `scripts/nombres.txt`. Al cambiar de edición revisa también las formas en `scripts/hechizos.py`, las excepciones y la versión.
 - `node --test tests/*.test.js` ejecuta las pruebas de catálogo, listas, geometría, órdenes, bajas y archivos de partida sin dependencias externas.

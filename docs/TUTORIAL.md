@@ -24,6 +24,30 @@ Abre **Mesa**, activa **Escenografía cenital en mi vista** y entra en **Escenar
 
 ![La vega del puente en PC con miniaturas azules y la rejilla desactivada](capturas/mesa.png)
 
+### Batallas WM
+
+En **Pizarra → Mesa → Escenarios**, abre **Batallas WM**, toca un mapa y pulsa **Aplicar escenario**. Desbloquea el candado si está desactivado el botón. Para volver a los otros cinco mapas pulsa **Originales**. El desplegable con el nombre de la batalla, en **Mesa**, recuerda cómo preparar las fuerzas y resolver los objetivos.
+
+Se han reconstruido los croquis en una mesa de **180 × 120 cm**. Las medidas y posiciones sin cota en los documentos son aproximaciones. Puedes mover, girar, duplicar o retirar el terreno. Guarda tus cambios con **Exportar mi terreno**. La partida y el escenario conservan la referencia WM aunque les cambies el nombre.
+
+| Plano de referencia | Preparación |
+| --- | --- |
+| **WM02 · Cabaña Solitaria**, pág. 2 | La cabaña está en el centro, con Kislev al norte y Caos al sur. Acordad puntos y duración antes de empezar. Para decidir la victoria medid desde la peana más próxima hasta la cabaña. |
+| **WM04 · Montfort**, pág. 1 | Las casas siguen el plano del escenario. Los orcos llegan por la izquierda y los bretonianos defienden la muralla a la derecha. Colocad a mano las guarniciones que queráis desplegar en las casas. |
+| **WM06 · Bockenhof**, pág. 1 | Usamos el castillo Totsmann como torre del hechicero, según la nota del traductor de la pág. 4. El círculo de 20 cm orienta la colocación desde el centro del castillo. La atalaya está al noroeste. El escenario original es multijugador. En sala repartid los ejércitos entre los dos bandos y acordad el orden de entrada. |
+| **WM10 · Schron Grabbern**, pág. 2 | Hay 60 cm entre las zonas, como muestra el plano. El texto da otra referencia, 50 cm entre la loma y el arroyo. Si usáis esta medida, ajustad por separado la posición del arroyo y la del puente. Colocad los cañones en el reducto. |
+| **WM11 · Mittlenberg**, pág. 2 | Preparad el orden de marcha fuera de la mesa y acordad la entrada de refuerzos. Al terminar el primer día exportad la partida antes de aplicar las recuperaciones del segundo. |
+
+| Selector móvil | Cabaña Solitaria |
+| --- | --- |
+| <img src="capturas/wm-mobile.png" width="180" alt="Selector de batallas en móvil"> | ![Mapa de Cabaña Solitaria](capturas/WM02.png) |
+| **Montfort** | **Bockenhof** |
+| ![Mapa de Montfort](capturas/WM04.png) | ![Mapa de Bockenhof](capturas/WM06.png) |
+| **Schron Grabbern** | **Mittlenberg** |
+| ![Mapa de Schron Grabbern](capturas/WM10.png) | ![Mapa de Mittlenberg](capturas/WM11.png) |
+
+Para seguir el croquis, aplicad el escenario **antes de desplegar** y usad el movimiento manual. En Montfort y Schron Grabbern las nuevas tropas se orientan de izquierda a derecha o viceversa. Si ya hay tropas desplegadas, se conservan y podéis recolocarlas. La guía de despliegue genérica, si se activa, sustituye las zonas del croquis por franjas superior e inferior. Las listas, los refuerzos, los efectos especiales y la victoria se resuelven entre jugadores.
+
 ### Personalizar el aspecto
 
 - **Rejilla** junto al zoom quita o recupera los cuadros de 10 cm. Las franjas de despliegue permanecen visibles.

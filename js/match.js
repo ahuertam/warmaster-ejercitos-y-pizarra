@@ -83,9 +83,9 @@ $("restore-turn").onclick=()=>{
   if(board.terrainLocked){
     if(copy.w!==board.w||copy.h!==board.h)return notify("Desbloquea la escenografía para recuperar una mesa de otro tamaño.");
     copy.pieces=copy.pieces.filter(p=>p.kind!=="terrain").concat(board.pieces.filter(p=>p.kind==="terrain"));
-    copy.sceneName=board.sceneName;copy.sceneNotes=board.sceneNotes;copy.showGrid=board.showGrid;copy.landscape=board.landscape;copy.groundColor=board.groundColor;
+    copy.sceneRef=board.sceneRef;copy.sceneName=board.sceneName;copy.sceneNotes=board.sceneNotes;copy.showGrid=board.showGrid;copy.landscape=board.landscape;copy.groundColor=board.groundColor;
   }
-  delete board.sceneName;delete board.sceneNotes;delete board.showGrid;delete board.landscape;delete board.groundColor;delete board.bonus;
+  delete board.sceneRef;delete board.sceneName;delete board.sceneNotes;delete board.showGrid;delete board.landscape;delete board.groundColor;delete board.bonus;
   Object.assign(board,copy);
   syncSize();
   moves.clear();resetSelection();renderBoard();setZoom(1);

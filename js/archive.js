@@ -133,6 +133,7 @@ function createArchive(data) {
     }
     if(raw.showGrid!==undefined)result.showGrid=bool(raw.showGrid);
     if(raw.bonus!==undefined)result.bonus={a:integer(raw.bonus.a,-99999),b:integer(raw.bonus.b,-99999)};
+    if(raw.sceneRef!==undefined)result.sceneRef=one(raw.sceneRef,["WM02","WM04","WM06","WM10","WM11"]);
     if(raw.sceneName!==undefined)result.sceneName=text(raw.sceneName);
     if(raw.sceneNotes!==undefined)result.sceneNotes=text(raw.sceneNotes,400);
     return result;
@@ -199,16 +200,16 @@ function createArchive(data) {
   }
   function readScene(file) {
     check(file.format==="warmaster-scenario"&&file.version===1);
-    const {w,h,pieces,showGrid,landscape,groundColor}=table({w:file.w,h:file.h,pieces:file.pieces,fallen:[],showGrid:file.showGrid,landscape:file.landscape,groundColor:file.groundColor});
+    const {w,h,pieces,showGrid,landscape,groundColor,sceneRef}=table({sceneRef:file.sceneRef,w:file.w,h:file.h,pieces:file.pieces,fallen:[],showGrid:file.showGrid,landscape:file.landscape,groundColor:file.groundColor});
     check(pieces.every(p=>p.kind==="terrain"));
-    return {format:file.format,version:1,nombre:text(file.nombre),notes:text(file.notes??"",400),w,h,pieces,showGrid:showGrid??true,...(landscape&&{landscape}),...(groundColor&&{groundColor})};
+    return {format:file.format,version:1,nombre:text(file.nombre),notes:text(file.notes??"",400),w,h,pieces,showGrid:showGrid??true,...(sceneRef&&{sceneRef}),...(landscape&&{landscape}),...(groundColor&&{groundColor})};
   }
   function scenario(board,nombre,notes="") {
     const pieces=board.pieces.filter(p=>p.kind==="terrain").map((p,i)=>({
       id:"t"+i,kind:"terrain",side:"n",label:p.label||p.terrain,terrain:p.terrain,
       x:p.x,y:p.y,w:p.w,h:p.h,rot:p.rot,shape:p.shape,color:p.color,blob:p.blob,impassable:p.impassable,path:p.path,breadth:p.breadth
     }));
-    return readScene({format:"warmaster-scenario",version:1,nombre,notes,w:board.w,h:board.h,pieces,showGrid:board.showGrid,landscape:board.landscape,groundColor:board.groundColor});
+    return readScene({format:"warmaster-scenario",version:1,nombre,notes,w:board.w,h:board.h,pieces,sceneRef:board.sceneRef,showGrid:board.showGrid,landscape:board.landscape,groundColor:board.groundColor});
   }
   return {read,write,maxBytes,scenario,readScene};
 }

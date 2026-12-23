@@ -12,6 +12,8 @@ function applySize(w,h,scene=null) {
   if(scene){
     next.pieces.push(...scene.pieces.map(p=>({...p,id:uid()})));
     if(next.pieces.length>1000){notify("La mesa admite hasta 1000 piezas.");return false}
+    if(scene.sceneRef)next.sceneRef=scene.sceneRef;
+    else delete next.sceneRef;
     next.sceneName=scene.nombre;
     next.sceneNotes=scene.notes;
     next.showGrid=scene.showGrid??true;
@@ -59,27 +61,38 @@ function scenePreview(scene,index=-1) {
   const map=$("scene-map");
   map.setAttribute("viewBox","0 0 "+w+" "+h);
   map.innerHTML=terrainPatterns("sample")+
+    '<defs><clipPath id="scene-bounds"><rect width="'+w+'" height="'+h+'"/></clipPath></defs><g clip-path="url(#scene-bounds)">'+
     landscapeSvg(scene,"sample")+gridSvg(scene)+
-    '<rect width="100%" height="'+deployment.depth(scene)+'" fill="#ab5946" opacity=".22"/>'+
-    '<rect width="100%" height="'+deployment.depth(scene)+'" y="'+(h-deployment.depth(scene))+'" fill="#3c74aa" opacity=".22"/>'+
+    zonesSvg(scene)+
     [...pieces].sort((a,b)=>layer(a)-layer(b)).map(p=>'<g transform="translate('+p.x+' '+p.y+') rotate('+p.rot+')">'+
-      shapeSvg(p,p.w,p.h,terrainFill(p),"sample")+'</g>').join("");
+      shapeSvg(p,p.w,p.h,terrainFill(p),"sample")+'</g>').join("")+"</g>";
   $("scene-title").textContent=scene.nombre+" · "+w+" × "+h+" cm";
   $("scene-notes").textContent=scene.notes||pieces.length+" elementos de escenografía";
   const hostOnly=online?.active&&!online.host&&((scene.landscape||"pradera")!==(board.landscape||"pradera")||
     (scene.groundColor||null)!==(board.groundColor||null));
   $("scene-impact").textContent=hostOnly?"Pide al anfitrión que aplique el escenario para cambiar el paisaje.":board.terrainLocked?
     "Desbloquea la escenografía en Mesa para poder sustituirla.":
+    scene.sceneRef?"Mapa editable. Conservas tus tropas. Ajusta el despliegue y resuelve las reglas especiales a mano."+
+      (board.setup?" La guía activa sustituye las zonas del mapa.":""):
     "Se sustituirán el terreno y el tamaño de la mesa. Las tropas se adaptarán al espacio. Se conservan el turno y las tiradas.";
   $("scene-apply").disabled=!!board.terrainLocked||!!hostOnly;
 }
-$("scenes-open").onclick=()=>{
-  $("scene-list").replaceChildren(...SCENARIOS.map((scene,i)=>{
+function sceneGroup(wm,initial=null){
+  const list=SCENARIOS.filter(scene=>!!scene.sceneRef===wm);
+  $("scene-original").setAttribute("aria-pressed",!wm);
+  $("scene-wm").setAttribute("aria-pressed",wm);
+  $("scene-list").replaceChildren(...list.map((scene,i)=>{
     const b=document.createElement("button");
     b.textContent=scene.nombre;b.onclick=()=>scenePreview(scene,i);
     return b;
   }));
-  scenePreview(SCENARIOS[0],0);
+  const i=Math.max(0,list.findIndex(scene=>scene.sceneRef?scene.sceneRef===initial?.sceneRef:scene.nombre===initial?.sceneName));
+  scenePreview(list[i],i);
+}
+$("scene-original").onclick=()=>sceneGroup(false);
+$("scene-wm").onclick=()=>sceneGroup(true);
+$("scenes-open").onclick=()=>{
+  sceneGroup(!!board.sceneRef,board);
   $("scene-name").value=board.sceneName||board.nombre||"Mi escenario";
   $("scenes-dialog").showModal();
   $("scenes-dialog").scrollTop=0;
@@ -109,13 +122,15 @@ $("scene-import-btn").onclick=()=>$("scene-import").click();
 $("scene-import").onchange=async e=>{
   const file=e.target.files[0];e.target.value="";
   if(!file)return;
+  sceneChoice=null;$("scene-apply").disabled=true;
+  $("scene-title").textContent="Leyendo escenario…";
   try{
     if(file.size>archive.maxBytes)throw new Error();
     const scene=archive.readScene(JSON.parse(await file.text()));
     scenePreview(scene);
     $("scene-title").scrollIntoView({block:"nearest"});
   }catch{
-    sceneChoice=null;$("scene-apply").disabled=true;
+    $("scene-title").textContent="Archivo no válido";
     notify("Escenario no válido. Elige un JSON de escenario de hasta 2 MB.");
   }
 };
