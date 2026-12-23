@@ -92,9 +92,9 @@ test("los escenarios exportan solo terreno y permiten dimensiones personalizadas
   assert.throws(()=>archive.read(scene));
 });
 
-test("los cuatro escenarios incluidos se pueden importar y caben en la mesa",()=>{
+test("los cinco escenarios incluidos se pueden importar y caben en la mesa",()=>{
   const geometry=require("../js/geometry");
-  for(const name of ["dos-vados","paso-del-cuervo","ciudadela","bosque-de-ambar"]){
+  for(const name of ["dos-vados","paso-del-cuervo","ciudadela","bosque-de-ambar","vega"]){
     const scene=archive.readScene(require("../escenarios/"+name+".json"));
     assert.ok(scene.pieces.length>=8);
     for(const p of scene.pieces){
@@ -143,4 +143,29 @@ test("los efectos, objetivos y el terreno infranqueable sobreviven al intercambi
   f.board.notes=[];
   f.board.pieces[2].reward=0.25;
   assert.throws(()=>archive.read(f));
+});
+
+test("trazado continuo, color y paisaje sobreviven a los dos archivos y se validan",()=>{
+  const geometry=require("../js/geometry");
+  const path=geometry.trace([{x:3,y:3},{x:175,y:3},{x:175,y:110}],6);
+  const road={...common,id:"road",kind:"terrain",side:"n",terrain:"Carretera",...path};
+  const source={...board,pieces:[road],landscape:"volcan",groundColor:"#552244"};
+  const scene=archive.scenario(source,"Calzada");
+  const copy=archive.read(JSON.parse(archive.write(source)));
+  for(const game of [scene,copy]){
+    assert.equal(game.groundColor,source.groundColor);
+    assert.equal(game.landscape,source.landscape);
+    assert.deepEqual(game.pieces[0].path,path.path);
+    assert.equal(game.pieces[0].w,178);
+  }
+  assert.equal(geometry.overlap({...unit,x:60,y:40},road),false);
+  assert.equal(geometry.overlap({...unit,x:60,y:4},road),true);
+  assert.equal(geometry.crosses({x:60,y:75},{x:120,y:25},road),false);
+  assert.equal(geometry.crosses({x:60,y:75},{x:180,y:75},road),true);
+  for(const change of [{path:[]},{path:[...path.path,{x:999,y:0}]},{breadth:20},{path:Array(121).fill(path.path[0])},
+    {path:[path.path[0],...path.path]},{x:0},{terrain:"Casa"}]){
+    assert.throws(()=>archive.readScene({...scene,pieces:[{...road,...change}]}));
+  }
+  assert.throws(()=>archive.readScene({...scene,groundColor:"red"}));
+  assert.throws(()=>archive.readScene({...scene,landscape:"desconocido"}));
 });

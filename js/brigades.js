@@ -22,7 +22,7 @@ function setLock(locked) {
   board.terrainLocked=locked;
   if(locked){
     moves.forget(board.pieces.filter(p=>p.kind==="terrain"));
-    if(selPiece()?.kind==="terrain")resetSelection();
+    if(tool==="route"||selPiece()?.kind==="terrain")resetSelection();
   }
   renderBoard();
   notify(locked?"Escenografía bloqueada. Puedes seguir midiendo y lanzando hechizos.":"Escenografía desbloqueada.");

@@ -15,6 +15,8 @@ function applySize(w,h,scene=null) {
     next.sceneName=scene.nombre;
     next.sceneNotes=scene.notes;
     next.showGrid=scene.showGrid??true;
+    next.landscape=scene.landscape||"pradera";
+    next.groundColor=scene.groundColor||null;
   }
   if(next.pieces.some(p=>p.kind==="terrain"&&!geometry.fits(p,next))){
     notify("Hay escenografía demasiado grande para esa mesa. Reduce su tamaño o cambia el giro.");
@@ -57,17 +59,19 @@ function scenePreview(scene,index=-1) {
   const map=$("scene-map");
   map.setAttribute("viewBox","0 0 "+w+" "+h);
   map.innerHTML=terrainPatterns("sample")+
-    '<rect width="100%" height="100%" fill="#586849"/>'+gridSvg(scene)+
-    '<rect width="100%" height="30" fill="#ab5946" opacity=".22"/>'+
-    '<rect width="100%" height="30" y="'+(h-30)+'" fill="#3c74aa" opacity=".22"/>'+
-    pieces.map(p=>'<g transform="translate('+p.x+' '+p.y+') rotate('+p.rot+')">'+
+    landscapeSvg(scene,"sample")+gridSvg(scene)+
+    '<rect width="100%" height="'+deployment.depth(scene)+'" fill="#ab5946" opacity=".22"/>'+
+    '<rect width="100%" height="'+deployment.depth(scene)+'" y="'+(h-deployment.depth(scene))+'" fill="#3c74aa" opacity=".22"/>'+
+    [...pieces].sort((a,b)=>layer(a)-layer(b)).map(p=>'<g transform="translate('+p.x+' '+p.y+') rotate('+p.rot+')">'+
       shapeSvg(p,p.w,p.h,terrainFill(p),"sample")+'</g>').join("");
   $("scene-title").textContent=scene.nombre+" · "+w+" × "+h+" cm";
   $("scene-notes").textContent=scene.notes||pieces.length+" elementos de escenografía";
-  $("scene-impact").textContent=board.terrainLocked?
+  const hostOnly=online?.active&&!online.host&&((scene.landscape||"pradera")!==(board.landscape||"pradera")||
+    (scene.groundColor||null)!==(board.groundColor||null));
+  $("scene-impact").textContent=hostOnly?"Pide al anfitrión que aplique el escenario para cambiar el paisaje.":board.terrainLocked?
     "Desbloquea la escenografía en Mesa para poder sustituirla.":
     "Se sustituirán el terreno y el tamaño de la mesa. Las tropas se adaptarán al espacio. Se conservan el turno y las tiradas.";
-  $("scene-apply").disabled=!!board.terrainLocked;
+  $("scene-apply").disabled=!!board.terrainLocked||!!hostOnly;
 }
 $("scenes-open").onclick=()=>{
   $("scene-list").replaceChildren(...SCENARIOS.map((scene,i)=>{

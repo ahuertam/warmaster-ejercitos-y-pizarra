@@ -9,13 +9,16 @@ const hill=(x,y,w,h,rot=0)=>["Colina",x,y,w,h,rot,"ellipse","#ab884c"];
 const wall=(x,y,w,rot=0)=>["Muro",x,y,w,3,rot,"rect","#b8ac95"];
 const keep=(x,y,w,h,rot=0)=>["Edificio",x,y,w,h,rot,"rect","#a45035"];
 const water=(x,y,w,h,rot=0)=>["Río",x,y,w,h,rot,"rect","#337e9d"];
-function scenario(file,nombre,notes,w,h,layout) {
-  const pieces=layout.map(([terrain,x,y,w,h,rot,shape,color],i)=>{
+const trace=(terrain,breadth,coords)=>({terrain,...require("../js/geometry").trace(coords.map(([x,y])=>({x,y})),breadth)});
+function scenario(file,nombre,notes,w,h,layout,landscape) {
+  const pieces=layout.map((entry,i)=>{
+    if(!Array.isArray(entry))return {id:"t"+i,kind:"terrain",side:"n",label:entry.terrain,...entry};
+    const [terrain,x,y,w,h,rot,shape,color]=entry;
     const p={id:"t"+i,kind:"terrain",side:"n",label:terrain,terrain,x,y,w,h,rot,shape,color};
     if(shape==="blob")p.blob=[.91,.73,.96,.78,1,.92,.71,.86,.98,.79,.92,.87].map((r,j,a)=>a[(i+j)%a.length]);
     return p;
   });
-  const scene=archive.scenario({w,h,pieces},nombre,notes);
+  const scene=archive.scenario({w,h,pieces,landscape},nombre,notes);
   catalog.push(scene);
   fs.writeFileSync(path.join(root,"escenarios",file+".json"),JSON.stringify(scene,null,2)+"\n");
 }
@@ -42,4 +45,15 @@ scenario("bosque-de-ambar","Bosque de Ámbar","Una mesa amplia con claros escalo
   grove(215,81,35,27,195),grove(182,66,30,23,155),hill(145,83,35,15,162),
   grove(107,79,26,22,180),hill(60,85,41,18,194),grove(23,69,29,25,140)
 ]);
+scenario("vega","La vega del puente","El camino cruza el río entre dos granjas. Acordad qué tropas pueden usar el puente o vadear el agua.",180,120,[
+  trace("Río",7,[[3.5,50],[24,56],[39,62],[54,63],[77,56],[100,56],[116,62],[128,70],[147,68],[165,58],[176.5,58]]),
+  trace("Carretera",4,[[46,2],[50,19],[60,30],[87,40],[88,51],[88,65],[96,74],[121,79],[132,96],[136,118]]),
+  trace("Carretera",3,[[88,65],[72,75],[50,76],[18,82],[1.5,89]]),
+  ["Puente",88,56,13,6,90,"rect"],["Granja",66,44,21,15,12,"rect"],["Granja",130,84,20,15,-9,"rect"],
+  ["Casa",98,44,10,8,-14,"rect"],["Casa",65,82,9,7,9,"rect"],
+  ["Trigal",42,43,21,15,15,"rect"],["Trigal",149,82,15,19,-13,"rect"],
+  ["Huerto",108,86,17,12,10,"rect"],["Huerto",46,87,18,14,-10,"rect"],
+  hill(124,29,30,18,-20),grove(152,41,26,18),grove(27,30,19,15),grove(25,94,23,17),
+  ["Rocas",157,101,12,11,0,"blob"]
+],"pradera");
 fs.writeFileSync(path.join(root,"js/scenarios.js"),"// Generado con node scripts/escenarios.cjs\nconst SCENARIOS="+JSON.stringify(catalog)+";\n");

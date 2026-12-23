@@ -1,0 +1,470 @@
+{
+  "format": "warmaster-scenario",
+  "version": 1,
+  "nombre": "La vega del puente",
+  "notes": "El camino cruza el río entre dos granjas. Acordad qué tropas pueden usar el puente o vadear el agua.",
+  "w": 180,
+  "h": 120,
+  "pieces": [
+    {
+      "id": "t0",
+      "kind": "terrain",
+      "label": "Río",
+      "side": "n",
+      "x": 90,
+      "y": 60,
+      "rot": 0,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Río",
+      "breadth": 7,
+      "path": [
+        {
+          "x": -86.5,
+          "y": -10
+        },
+        {
+          "x": -66,
+          "y": -4
+        },
+        {
+          "x": -51,
+          "y": 2
+        },
+        {
+          "x": -36,
+          "y": 3
+        },
+        {
+          "x": -13,
+          "y": -4
+        },
+        {
+          "x": 10,
+          "y": -4
+        },
+        {
+          "x": 26,
+          "y": 2
+        },
+        {
+          "x": 38,
+          "y": 10
+        },
+        {
+          "x": 57,
+          "y": 8
+        },
+        {
+          "x": 75,
+          "y": -2
+        },
+        {
+          "x": 86.5,
+          "y": -2
+        }
+      ],
+      "w": 180,
+      "h": 27,
+      "shape": "route",
+      "color": null
+    },
+    {
+      "id": "t1",
+      "kind": "terrain",
+      "label": "Carretera",
+      "side": "n",
+      "x": 91,
+      "y": 60,
+      "rot": 0,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Carretera",
+      "breadth": 4,
+      "path": [
+        {
+          "x": -45,
+          "y": -58
+        },
+        {
+          "x": -41,
+          "y": -41
+        },
+        {
+          "x": -31,
+          "y": -30
+        },
+        {
+          "x": -4,
+          "y": -20
+        },
+        {
+          "x": -3,
+          "y": -9
+        },
+        {
+          "x": -3,
+          "y": 5
+        },
+        {
+          "x": 5,
+          "y": 14
+        },
+        {
+          "x": 30,
+          "y": 19
+        },
+        {
+          "x": 41,
+          "y": 36
+        },
+        {
+          "x": 45,
+          "y": 58
+        }
+      ],
+      "w": 94,
+      "h": 120,
+      "shape": "route",
+      "color": null
+    },
+    {
+      "id": "t2",
+      "kind": "terrain",
+      "label": "Carretera",
+      "side": "n",
+      "x": 44.75,
+      "y": 77,
+      "rot": 0,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Carretera",
+      "breadth": 3,
+      "path": [
+        {
+          "x": 43.25,
+          "y": -12
+        },
+        {
+          "x": 27.25,
+          "y": -2
+        },
+        {
+          "x": 5.25,
+          "y": -1
+        },
+        {
+          "x": -26.75,
+          "y": 5
+        },
+        {
+          "x": -43.25,
+          "y": 12
+        }
+      ],
+      "w": 89.5,
+      "h": 27,
+      "shape": "route",
+      "color": null
+    },
+    {
+      "id": "t3",
+      "kind": "terrain",
+      "label": "Puente",
+      "side": "n",
+      "x": 88,
+      "y": 56,
+      "rot": 90,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Puente",
+      "w": 13,
+      "h": 6,
+      "shape": "rect",
+      "color": null
+    },
+    {
+      "id": "t4",
+      "kind": "terrain",
+      "label": "Granja",
+      "side": "n",
+      "x": 66,
+      "y": 44,
+      "rot": 12,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Granja",
+      "w": 21,
+      "h": 15,
+      "shape": "rect",
+      "color": null
+    },
+    {
+      "id": "t5",
+      "kind": "terrain",
+      "label": "Granja",
+      "side": "n",
+      "x": 130,
+      "y": 84,
+      "rot": -9,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Granja",
+      "w": 20,
+      "h": 15,
+      "shape": "rect",
+      "color": null
+    },
+    {
+      "id": "t6",
+      "kind": "terrain",
+      "label": "Casa",
+      "side": "n",
+      "x": 98,
+      "y": 44,
+      "rot": -14,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Casa",
+      "w": 10,
+      "h": 8,
+      "shape": "rect",
+      "color": null
+    },
+    {
+      "id": "t7",
+      "kind": "terrain",
+      "label": "Casa",
+      "side": "n",
+      "x": 65,
+      "y": 82,
+      "rot": 9,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Casa",
+      "w": 9,
+      "h": 7,
+      "shape": "rect",
+      "color": null
+    },
+    {
+      "id": "t8",
+      "kind": "terrain",
+      "label": "Trigal",
+      "side": "n",
+      "x": 42,
+      "y": 43,
+      "rot": 15,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Trigal",
+      "w": 21,
+      "h": 15,
+      "shape": "rect",
+      "color": null
+    },
+    {
+      "id": "t9",
+      "kind": "terrain",
+      "label": "Trigal",
+      "side": "n",
+      "x": 149,
+      "y": 82,
+      "rot": -13,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Trigal",
+      "w": 15,
+      "h": 19,
+      "shape": "rect",
+      "color": null
+    },
+    {
+      "id": "t10",
+      "kind": "terrain",
+      "label": "Huerto",
+      "side": "n",
+      "x": 108,
+      "y": 86,
+      "rot": 10,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Huerto",
+      "w": 17,
+      "h": 12,
+      "shape": "rect",
+      "color": null
+    },
+    {
+      "id": "t11",
+      "kind": "terrain",
+      "label": "Huerto",
+      "side": "n",
+      "x": 46,
+      "y": 87,
+      "rot": -10,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Huerto",
+      "w": 18,
+      "h": 14,
+      "shape": "rect",
+      "color": null
+    },
+    {
+      "id": "t12",
+      "kind": "terrain",
+      "label": "Colina",
+      "side": "n",
+      "x": 124,
+      "y": 29,
+      "rot": -20,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Colina",
+      "w": 30,
+      "h": 18,
+      "shape": "ellipse",
+      "color": "#ab884c"
+    },
+    {
+      "id": "t13",
+      "kind": "terrain",
+      "label": "Bosque",
+      "side": "n",
+      "x": 152,
+      "y": 41,
+      "rot": 0,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Bosque",
+      "w": 26,
+      "h": 18,
+      "shape": "blob",
+      "color": "#265638",
+      "blob": [
+        0.73,
+        0.96,
+        0.78,
+        1,
+        0.92,
+        0.71,
+        0.86,
+        0.98,
+        0.79,
+        0.92,
+        0.87,
+        0.91
+      ]
+    },
+    {
+      "id": "t14",
+      "kind": "terrain",
+      "label": "Bosque",
+      "side": "n",
+      "x": 27,
+      "y": 30,
+      "rot": 0,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Bosque",
+      "w": 19,
+      "h": 15,
+      "shape": "blob",
+      "color": "#265638",
+      "blob": [
+        0.96,
+        0.78,
+        1,
+        0.92,
+        0.71,
+        0.86,
+        0.98,
+        0.79,
+        0.92,
+        0.87,
+        0.91,
+        0.73
+      ]
+    },
+    {
+      "id": "t15",
+      "kind": "terrain",
+      "label": "Bosque",
+      "side": "n",
+      "x": 25,
+      "y": 94,
+      "rot": 0,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Bosque",
+      "w": 23,
+      "h": 17,
+      "shape": "blob",
+      "color": "#265638",
+      "blob": [
+        0.78,
+        1,
+        0.92,
+        0.71,
+        0.86,
+        0.98,
+        0.79,
+        0.92,
+        0.87,
+        0.91,
+        0.73,
+        0.96
+      ]
+    },
+    {
+      "id": "t16",
+      "kind": "terrain",
+      "label": "Rocas",
+      "side": "n",
+      "x": 157,
+      "y": 101,
+      "rot": 0,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Rocas",
+      "w": 12,
+      "h": 11,
+      "shape": "blob",
+      "color": null,
+      "blob": [
+        1,
+        0.92,
+        0.71,
+        0.86,
+        0.98,
+        0.79,
+        0.92,
+        0.87,
+        0.91,
+        0.73,
+        0.96,
+        0.78
+      ]
+    }
+  ],
+  "showGrid": true,
+  "landscape": "pradera"
+}

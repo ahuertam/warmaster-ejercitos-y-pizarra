@@ -2,6 +2,8 @@
 
 Herramienta independiente para construir listas y jugar con dos bandos en una mesa a escala. Funciona con HTML, CSS y JavaScript, sin compilación. La partida local se guarda en el navegador. Para conectar dos dispositivos existe un [servidor opcional de salas](docs/SALAS.md).
 
+**[Tutorial con capturas](docs/TUTORIAL.md)** · [Invitar a otro jugador](docs/TUTORIAL.md#conectar-a-dos-jugadores) · [Dibujar un río o una carretera](docs/TUTORIAL.md#dibujar-un-río-o-un-camino)
+
 ## Abrir e instalar
 
 - **PC sin servidor**. Abre `index.html` con las carpetas `assets`, `css` y `js` en su sitio. El catálogo está incluido.
@@ -83,6 +85,12 @@ Pulsa **Mover** durante una consulta de carga para conservar al atacante selecci
 
 ## Preparar y compartir escenarios
 
+En **Mesa → Paisaje** elige pradera, nieve, tierra, caverna, volcánico, desierto o pantano. Puedes personalizar el fondo. Activa **Escenografía cenital en mi vista** para ver texturas y detalles vectoriales. La vista sencilla sigue siendo la inicial. Los nuevos elementos incluyen casas, granjas, trigales, huertos, rocas, puentes y carreteras.
+
+En **Añadir piezas**, elige **Río**, **Carretera** o **Muro** y pulsa **Trazar en la mesa**. Toca los puntos del recorrido y pulsa **Terminar**. En **Pieza** puedes ajustar el grosor, continuar desde el final o retirar los últimos puntos. Con **Mover** arrastra la línea completa. Para dibujar un tramo rectangular sigue disponible **＋ Tramo recto**.
+
+![La vega del puente con miniaturas y escenografía cenital](docs/capturas/mesa.png)
+
 Pulsa **Rejilla** junto al zoom o marca y desmarca **Mesa → Mostrar rejilla (10 cm)** para cambiar la visibilidad de las líneas, incluso con el terreno bloqueado. Se mantienen las dimensiones y las franjas de despliegue. El ajuste se comparte en sala y se conserva en la partida, el escenario y la imagen PNG. Los archivos antiguos se abren con rejilla.
 
 En **Mesa → Tamaño** puedes elegir de 90 a 360 cm de ancho y de 75 a 240 cm de fondo, en centímetros enteros. Al cambiar las dimensiones se recolocan los centros de las piezas y las brigadas. Las peanas y las reglas mantienen su tamaño. Conviene hacerlo antes de desplegar para evitar solapamientos.
@@ -94,9 +102,10 @@ Abre **Mesa → Escenarios**, elige una vista previa y pulsa **Aplicar escenario
 | [Los dos vados](escenarios/dos-vados.json) | 180 × 120 cm | Un río con dos pasos y edificios junto a los cruces. |
 | [Paso del Cuervo](escenarios/paso-del-cuervo.json) | 120 × 90 cm | Colinas enfrentadas y un paso central estrecho. |
 | [La ciudadela rota](escenarios/ciudadela.json) | 150 × 110 cm | Torres y muros alrededor de una plaza abierta. |
+| [La vega del puente](escenarios/vega.json) | 180 × 120 cm | Río continuo, puente, dos carreteras, granjas, huertos y trigales. |
 | [Bosque de Ámbar](escenarios/bosque-de-ambar.json) | 240 × 120 cm | Claros entre bosques y colinas para maniobras de flanco. |
 
-Para compartir tu diseño, abre **Escenarios → Exportar**, escribe un nombre y pulsa **Exportar mi terreno**. Se descarga el terreno que está en la mesa, aunque estés viendo otra plantilla. **Importar JSON** muestra el diseño antes de aplicarlo. El archivo `.escenario.json` admite hasta 2 MB. Solo guarda el nombre, las notas del escenario, las medidas, la rejilla y la escenografía. Para llevarte también los ejércitos y el turno usa **Archivo → Partida completa**.
+Para compartir tu diseño, abre **Escenarios → Exportar**, escribe un nombre y pulsa **Exportar mi terreno**. Se descarga el terreno que está en la mesa, aunque estés viendo otra plantilla. **Importar JSON** muestra el diseño antes de aplicarlo. El archivo `.escenario.json` admite hasta 2 MB. Solo guarda el nombre, las notas del escenario, las medidas, el paisaje, el color, la rejilla y la escenografía. Para llevarte también los ejércitos y el turno usa **Archivo → Partida completa**.
 
 ## Bloquear el terreno y mover brigadas
 
@@ -138,12 +147,12 @@ El archivo `.warmaster.json` admite hasta 2 MB. Incluye la mesa, la escenografí
 
 ## Mantenimiento y pruebas
 
-- `node scripts/escenarios.cjs` regenera los cuatro JSON y el catálogo local `js/scenarios.js`. Los diseños son propios. Los jugadores acuerdan los efectos de cada tipo de terreno.
+- `node scripts/escenarios.cjs` regenera los cinco JSON y el catálogo local `js/scenarios.js`. Los diseños son propios. Los jugadores acuerdan los efectos de cada tipo de terreno.
 
 - `python3 -B scripts/catalogo.py` requiere Python 3.10 o posterior. Lee las tablas de la fuente y regenera `data/armies.json` y `js/data.js`. Admite como argumento una carpeta con las páginas descargadas en archivos como `empire.html`. Si cambia el orden de los perfiles, revisa `scripts/nombres.txt`. Al cambiar de edición revisa también las formas en `scripts/hechizos.py`, las excepciones y la versión.
 - `node --test tests/*.test.js` ejecuta las pruebas de catálogo, listas, geometría, órdenes, bajas y archivos de partida sin dependencias externas.
 - `npm test --prefix server` prueba el servicio con WebSocket tras instalar sus dependencias. Usa `WM_SOAK=1 npm test --prefix server` para ejecutar la prueba de 30 minutos con reloj real.
-- `node tests/browser.cjs` ejecuta la prueba opcional con Playwright, Chromium y las dependencias de servidor instaladas. Admite `CHROMIUM_PATH` para indicar otro ejecutable de Chromium. Usa un servidor temporal en la interfaz local y un perfil efímero. Para guardar capturas, define `WM_PREVIEW` con una carpeta existente y su separador final.
+- `node tests/browser.cjs` ejecuta la prueba opcional con Playwright, Chromium y las dependencias de servidor instaladas. Admite `CHROMIUM_PATH` para indicar otro ejecutable de Chromium. Usa un servidor temporal en la interfaz local y un perfil efímero. Para guardar capturas, define `WM_PREVIEW` con una carpeta existente y su separador final. Para regenerar las capturas del tutorial ejecuta la misma prueba con `WM_GUIDE=1`. La captura de la invitación oculta el enlace.
 - [Revisión funcional y límites](docs/REVISION.md) · [Plan de partida y colaboración en tiempo real](docs/PLAN.md) · [Ilustración de cabecera](docs/arte.md).
 
 Proyecto personal sin afiliación con los titulares del juego. La app incluye estadísticas, nombres y referencias. El reglamento completo se consulta en la fuente.

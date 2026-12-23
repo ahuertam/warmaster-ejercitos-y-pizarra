@@ -85,6 +85,15 @@ module.exports=async function testOnline(browser,url){
     assert.deepEqual((await data(a)).setup.roll,(await data(b)).setup.roll);
     await click(a,"#setup-stop");await sync(13);
     assert.equal((await data(b)).setup,undefined);
+    await click(a,"#terrain-lock");await sync(14);
+    await click(a,"[data-panel=table]");
+    await a.selectOption("#landscape","nieve");await sync(15);
+    assert.equal((await data(b)).landscape,"nieve");
+    assert.ok(await b.isDisabled("#landscape"));
+    await a.selectOption("#new-terrain","Carretera");await click(a,"#trace-terrain");
+    for(const x of [100,350,500])await a.locator("#board").click({position:{x,y:260}});
+    await click(a,"#route-save");await sync(16);
+    assert.equal((await data(b)).pieces.at(-1).path.length,3);
     await click(a,"#room-status");await click(a,"#room-close");
     await b.waitForSelector("#room-status",{state:"hidden"});
     assert.equal((await data(b)).pieces.length,0);

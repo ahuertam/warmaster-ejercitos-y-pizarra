@@ -2,6 +2,8 @@
 
 El cliente sigue siendo estático. Para jugar en la misma pantalla o usar el editor, la aplicación instalada y GitHub Pages funcionan sin servicio de salas. Para dos dispositivos hay un proceso Node independiente en `server/` que también puede servir la interfaz. Usa una versión mantenida de Node, por ejemplo Node 22.
 
+Puedes seguir el [tutorial con capturas de la conexión](TUTORIAL.md#conectar-a-dos-jugadores). Para compartir trazados y paisajes, actualiza el cliente y el proceso de salas a la misma versión. Reinicia el proceso después de guardar y cerrar las partidas activas.
+
 ## Dos pestañas en un ordenador
 
 Desde la raíz del proyecto ejecuta lo siguiente.
@@ -47,6 +49,7 @@ Configura el proxy para enviar la ruta `/rooms` al puerto local y preservar las 
 
 ## Durante la partida
 
+- El anfitrión elige el paisaje y el color con la escenografía desbloqueada. El otro jugador confirma el cambio. Los puntos de un trazado son privados hasta pulsar **Terminar**. Cada dispositivo decide si muestra miniaturas y escenografía cenital. La rejilla es común.
 - Pulsa el botón de tu bando y número de revisión para ver los participantes y la última acción. Puedes revocar una invitación pendiente o sustituir al invitado. Las invitaciones caducan en 15 minutos. El enlace se retira de la barra de direcciones al entrar.
 - Se comparte la mesa completa, incluidas las bajas, las notas, los costes y las tiradas. No se envían las listas privadas del editor. Las notas son visibles para el rival. Los datos de acceso a la plaza se guardan en la sesión de la pestaña. Recargar permite volver a entrar. Si cierras la pestaña puedes perder la plaza.
 - Cada jugador edita sus propias tropas. El bando activo controla fase, turno y mando. El servidor resuelve dados y órdenes. Algunos cambios como sustituir la mesa, mover terreno, deshacer o mover fuera de turno requieren acuerdo con el otro jugador. Hay 30 segundos para responder. El servidor puede rechazar una acción si el estado cambió antes de recibirla.

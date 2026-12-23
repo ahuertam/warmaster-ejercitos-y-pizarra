@@ -1,0 +1,128 @@
+# Tu primera partida en Warmaster
+
+[Preparar la mesa](#preparar-la-mesa) · [Dibujar un río](#dibujar-un-río-o-un-camino) · [Conectar a dos jugadores](#conectar-a-dos-jugadores) · [Jugar un turno](#jugar-un-turno) · [Guardar y volver](#guardar-y-volver)
+
+Puedes jugar en una sola pantalla desde [GitHub Pages](https://ahuertam.github.io/warmaster-ejercitos-y-pizarra/) o abriendo `index.html` en el PC. Si vais a jugar desde **dos dispositivos por wifi**, arrancad primero [el servidor local](#conectar-a-dos-jugadores) y preparad la partida en la dirección que aparece en el terminal. Cada dirección web tiene su propio almacenamiento.
+
+## Preparar la mesa
+
+1. En **Ejércitos** elige la facción y el límite de puntos. Para una prueba rápida, pulsa **Añadir mínimos** si aparece. Usa los botones de las unidades para completar la lista. Revisa los avisos y asigna las mejoras a sus portadores.
+2. Pulsa **Desplegar**, elige el aspecto de las fichas y pulsa **Azul** o **Rojo**. Esto sustituye las unidades de ese bando. En una sola pantalla, repite el proceso para el otro. En sala, cada persona prepara su lista y despliega en su propio bando.
+3. Puedes mover las tropas a mano desde el primer momento. Si queréis alternar el despliegue, activad la casilla de la guía o abrid después **Mesa → Guía de despliegue**.
+
+![Lista del Imperio con los mínimos añadidos y el botón Desplegar](capturas/ejercito.png)
+
+![Elección de miniaturas, bando y guía de despliegue](capturas/desplegar.png)
+
+En **Pizarra**, el panel está a la derecha en PC. En móvil se abre tocando **Mesa**, **Pieza**, **Dados** o **Archivo**. Ciérralo con la cruz para volver a ver el tablero.
+
+### Probar una mesa ya montada
+
+Abre **Mesa**, activa **Escenografía cenital en mi vista** y entra en **Escenarios → La vega del puente → Aplicar escenario**. Verás dos granjas, un camino con un ramal, un puente y un río. Al aplicar un escenario se sustituyen el terreno y las dimensiones. Las unidades se conservan y se ajustan al espacio. Guarda antes cualquier diseño que quieras conservar.
+
+![Vista previa y botones para importar, aplicar y exportar el escenario](capturas/escenario.png)
+
+![La vega del puente en PC con miniaturas azules y la rejilla desactivada](capturas/mesa.png)
+
+### Personalizar el aspecto
+
+- **Rejilla** junto al zoom quita o recupera los cuadros de 10 cm. Las franjas de despliegue permanecen visibles.
+- **Mesa → Aspecto de las fichas** permite combinar fichas clásicas, miniaturas y miniaturas con nombre. Para cambiar una sola, toca la unidad y abre **Pieza → Aspecto** o **Elegir miniatura**.
+- **Mesa → Paisaje** cambia el suelo. **Fondo** permite elegir otro color. La flecha contigua recupera el color del paisaje. Para volver al verde inicial elige **Pradera**.
+- **Escenografía cenital en mi vista** añade texturas y detalles a los elementos. Desmárcala para volver al dibujo sencillo, conservando el color y todas las posiciones. Las miniaturas tienen su propio selector.
+
+En sala se comparten el paisaje, el color, la rejilla y la posición de las piezas. Cada persona decide si quiere ver los detalles cenitales y las miniaturas. El anfitrión elige el paisaje con la escenografía desbloqueada.
+
+| Vista sencilla | Caverna |
+| --- | --- |
+| ![Fichas de terreno con rótulos](capturas/sencillo.png) | ![Suelo de roca y cristales](capturas/caverna.png) |
+| **Desierto** | **Volcánico** |
+| ![Suelo de arena](capturas/desierto.png) | ![Suelo de roca volcánica](capturas/volcan.png) |
+
+### Colocar casas, cultivos y puentes
+
+En **Mesa → Añadir piezas**, abre el selector de escenografía y elige **Casa**, **Granja**, **Huerto**, **Trigal**, **Puente** u otro elemento. Pulsa **＋ Escenografía**. Aparece en el centro. Arrástralo con **Mover** y abre **Pieza** para ajustar tamaño, forma, color y giro. Para construir un pueblo usa **Duplicar** y separa las copias.
+
+Coloca un puente sobre el río y gíralo hasta alinearlo con el camino. El puente se dibuja por encima del agua. Acordad con el rival dónde se puede cruzar y cómo se resuelven los avisos de terreno. Un puente dibujado no abre automáticamente un paso en el cálculo de las cargas.
+
+## Dibujar un río o un camino
+
+1. Desbloquea el candado de la pizarra. En **Mesa → Añadir piezas** elige **Río**, **Carretera** o **Muro**. Para una sola pieza rectangular basta **＋ Tramo recto**.
+2. Pulsa **Trazar en la mesa** y toca el inicio y cada cambio de dirección. Dos puntos bastan para un tramo. Los segmentos se unen en una sola pieza. Para ver mejor una curva, acerca el zoom y añade puntos más juntos.
+3. La flecha **↶** retira el último punto. **✕** cancela la edición completa y deja intacto el trazado anterior. Pulsa **Terminar** para guardarlo.
+4. Selecciona la línea y abre **Pieza**. Puedes cambiar el grosor entre 2 y 12 cm o pulsar **Continuar o corregir trazado** para prolongar el último extremo. Para corregir una curva anterior, deshaz los puntos posteriores y vuelve a marcarlos. Para una bifurcación, inicia un segundo trazado sobre el primero.
+5. Con **Mover** arrastra la línea completa. Para retirarla usa **Pieza → Eliminar**. Cuando esté lista, activa **Bloquear escenografía**. Así podrás mover tropas encima sin desplazar el terreno.
+
+| Seleccionar el tipo | Marcar puntos y terminar |
+| --- | --- |
+| ![Selector de río en Mesa](capturas/menu-movil.png) | ![Río con tres puntos y controles de confirmación en móvil](capturas/trazado-movil.png) |
+
+![Trazado de carretera en paisaje de nieve con rejilla](capturas/trazado.png)
+
+Cada trazado admite hasta 120 puntos, separados al menos 0,5 cm. Al tocar cerca de un borde se reserva espacio para el grosor. Los cambios se comparten al terminar. Si estás en una sala, espera la confirmación antes de seguir editando.
+
+## Conectar a dos jugadores
+
+### Elegir dónde jugar
+
+**Dos dispositivos en la misma wifi privada.** Una persona necesita el repositorio y Node.js con npm en su ordenador. Desde la carpeta raíz del proyecto instala las dependencias del servidor la primera vez.
+
+```sh
+npm ci --prefix server
+```
+
+Para cada sesión arranca el servidor y deja el terminal abierto.
+
+```sh
+npm run lan --prefix server
+```
+
+Abre en el PC la dirección completa que ha impreso, por ejemplo `http://192.168.1.34:8787/`. Usa tu dirección real. El móvil debe poder acceder a esa misma dirección. Si no abre, comprueba la red wifi, el cortafuegos del PC y si la red de invitados impide la comunicación entre dispositivos. Usa este modo solo en una red privada de confianza.
+
+**Dos ventanas en un PC.** Usa `npm start --prefix server`, abre [la dirección local](http://127.0.0.1:8787/) y pega la invitación en una ventana privada. Las capturas siguientes se hicieron con dos navegadores simulados en un equipo y un puerto temporal. **127.0.0.1 solo sirve en el mismo equipo**.
+
+**Dos redes distintas o GitHub Pages.** Necesitáis un servicio de salas WebSocket accesible con HTTPS y WSS. Pages aloja la interfaz estática. El anfitrión debe indicar en **Servidor de salas** la dirección real de su servicio, con la ruta `/rooms`. Para alojarlo, consulta la [configuración de servidor y orígenes](SALAS.md#github-pages-y-un-servicio-de-salas-en-otra-red). Si no tenéis servidor público, la opción por wifi funciona sin contratar uno.
+
+### Crear e invitar
+
+1. El anfitrión abre **Pizarra → Archivo → Jugar en línea**. En el servidor local la dirección aparece rellenada. Introduce el alias y elige bando.
+2. Si ya hay un escenario preparado, deja **Crear con mesa vacía** sin marcar para compartir una copia. En este ejemplo Inés empieza desde cero y por eso está marcado. Pulsa **Crear sesión**.
+
+![Inés elige Azul y crea la sala local](capturas/crear.png)
+
+3. Pulsa **Copiar enlace** y envíalo en privado al rival. Si no se puede usar el portapapeles, copia el texto del campo. El enlace se usa una vez y caduca en 15 minutos. Si caduca, usa **Revocar y renovar**. En la captura se ha ocultado el enlace.
+
+![Controles de invitación del anfitrión con el enlace oculto](capturas/invitar.png)
+
+4. El invitado abre el enlace, comprueba la dirección, escribe su alias y pulsa **Solicitar plaza**. El anfitrión debe aceptar el aviso con el nombre del invitado.
+
+![Leo solicita la plaza desde una vista móvil](capturas/unirse.png)
+
+5. El botón del bando en la pizarra abre la gestión de la sala. Comprobad que ambos aparecen **en línea**. Desplegad cada ejército y moved una pieza. El número junto al bando indica la última acción confirmada y debe coincidir en las dos pantallas.
+
+![Ambos jugadores en línea y controles de vista y salida](capturas/conectados.png)
+
+El bando activo controla el turno. Algunas ediciones, como mover escenografía, requieren que el rival acepte la propuesta. Hay 30 segundos para responder. El zoom, la selección y **Girar mi vista 180°** son locales. Para enseñar una medición o plantilla, dibújala y pulsa el botón de tu bando y **Mostrar plantilla o medida**.
+
+Si se corta la conexión, conserva la pestaña y espera la reconexión. Comprueba el historial de tiradas y la última acción antes de repetirlas. Si un invitado pierde su plaza al cerrar la pestaña, el anfitrión puede retirar al invitado y generar otro enlace.
+
+## Jugar un turno
+
+| Quiero… | Acción |
+| --- | --- |
+| Colocar o girar una unidad | Usa **Mover**, arrastra y abre **Pieza** para los giros. Con zoom, arrastra un espacio libre para desplazar la cámara. **Tropas** centra los bandos y el porcentaje encaja la mesa. |
+| Comprobar una distancia | Pulsa **Medir** y toca dos puntos. Para dejar una referencia sobre la mesa abre **Mesa → Reglas fijas**. |
+| Mover varias unidades | Pulsa **Brigada**, toca de dos a cuatro tropas aliadas y pulsa **Agrupar**. Usa **Separar unidad** o **Desagrupar** cuando corresponda. |
+| Dar una orden | Selecciona un personaje de peana redonda, pulsa **Mando**, selecciona las tropas y revisa los modificadores antes de **Tirar 2D6**. |
+| Revisar una carga | En **Cargas** elige el modo, toca atacante y objetivo y revisa el ángulo, distancia y avisos. Si la ayuda encuentra un destino válido, pulsa **Cargar**. Para resolver una excepción vuelve a **Mover**. |
+| Ver el alcance de un hechizo | En **Hechizos** elige ejército y perfil. Sigue la indicación para marcar origen y dirección u objetivo. Usa **Dados** para resolver la tirada con la dificultad indicada. |
+| Anotar el resultado | En **Dados** elige cantidad y objetivo y pulsa **Tirar**. En **Pieza** ajusta impactos y estado. Usa **Mesa → Fichas sueltas** para marcas independientes. |
+| Terminar el turno | Revisa bajas y puntos en **Partida**. Con ambos bandos desplegados pulsa **Pasar turno** y confirma. |
+
+Las ayudas no resuelven todas las excepciones del reglamento. Conservad el movimiento manual para los casos acordados entre jugadores.
+
+## Guardar y volver
+
+- **Solo el terreno.** En **Mesa → Escenarios → Exportar**, escribe un nombre y pulsa **Exportar mi terreno**. Para abrirlo usa **Importar JSON**, revisa la vista previa y pulsa **Aplicar escenario**.
+- **La partida jugable.** En **Archivo → Partida completa** usa **Exportar JSON**. Para seguir en otro dispositivo, usa **Importar JSON → Abrir copia**. Los archivos PNG y SVG sirven para ver o imprimir la mesa.
+- **Al salir de una sala.** **Continuar en local** conserva la última mesa confirmada como copia independiente. **Salir** recupera tu mesa anterior. **Cerrar sala** elimina la sesión para ambos. Guarda primero lo que quieras conservar y detén el servidor local con Ctrl+C al terminar.

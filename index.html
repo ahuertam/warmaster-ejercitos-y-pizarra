@@ -148,6 +148,11 @@
       <button id="charge-go" class="primary" hidden>Cargar</button>
       <button id="order-open" data-icon="dice" hidden>Mando</button>
       <span id="measure-readout" class="badge" hidden></span>
+      <div id="route-bar" class="row" hidden>
+        <button id="route-back" aria-label="Quitar último punto">↶</button>
+        <button id="route-save" class="primary">Terminar</button>
+        <button id="route-cancel" aria-label="Cancelar trazado">✕</button>
+      </div>
       <button id="reset-tool" hidden>Reiniciar</button>
     </div>
     <div id="brigade-bar" hidden>
@@ -211,13 +216,20 @@
       <button id="scenes-open" data-icon="map">Escenarios</button>
       <button id="size-open" data-icon="ruler">Tamaño</button>
     </div>
+    <div class="row landscape">
+      <label>Paisaje<select id="landscape"></select></label>
+      <label>Fondo<input id="ground-color" type="color"></label>
+      <button id="ground-reset" title="Recuperar el color del paisaje" aria-label="Recuperar el color del paisaje">↶</button>
+    </div>
+    <label class="inline"><input id="terrain-art" type="checkbox"> Escenografía cenital en mi vista</label>
     <button id="setup-open" data-icon="flag">Guía de despliegue</button>
     <label class="inline"><input id="lock-check" type="checkbox"> Bloquear escenografía</label>
     <h3>Añadir piezas</h3>
     <div class="row wrap tools">
       <button id="add-unit">＋ Unidad</button>
-      <select aria-label="Tipo para añadir" id="new-terrain"><option>Bosque</option><option>Colina</option><option>Edificio</option><option>Río</option><option>Muro</option><option>Otro</option></select>
+      <select aria-label="Tipo para añadir" id="new-terrain"></select>
       <button id="add-terrain">＋ Escenografía</button>
+      <button id="trace-terrain" hidden>Trazar en la mesa</button>
     </div>
     <h3>Fichas sueltas</h3>
     <div class="row wrap" id="tokens">
@@ -290,10 +302,7 @@
       <label class="inline"><input id="impassable" type="checkbox"> Terreno infranqueable</label>
       <div class="row wrap">
         <label>Tipo de escenografía
-          <select id="terrain-type">
-            <option>Bosque</option><option>Colina</option><option>Edificio</option>
-            <option>Río</option><option>Muro</option><option>Otro</option>
-          </select>
+          <select id="terrain-type"></select>
         </label>
         <label>Forma
           <select id="terrain-shape">
@@ -304,7 +313,11 @@
         </label>
         <button id="terrain-blob-new" type="button">Otra forma irregular</button>
       </div>
-      <div class="size-controls">
+      <div id="route-properties" hidden>
+        <label>Grosor del trazado<select id="route-width"></select></label>
+        <button id="route-edit">Continuar o corregir trazado</button>
+      </div>
+      <div class="size-controls" id="object-size">
         <label>Ancho <span id="terrain-w-value" class="badge">18 cm</span>
           <span class="row"><button id="terrain-w-minus" type="button">−</button>
           <input id="terrain-w" type="range" min="4" max="80" step="1" value="18">
@@ -591,6 +604,7 @@
 <script src="js/archive.js"></script>
 <script src="js/actions.js"></script>
 <script src="js/app.js"></script>
+<script src="js/terrain.js"></script>
 <script src="js/match.js"></script>
 <script src="js/armies.js"></script>
 <script src="js/brigades.js"></script>

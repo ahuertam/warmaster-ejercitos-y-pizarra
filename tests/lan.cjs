@@ -20,9 +20,18 @@ module.exports=async function testLan(browser){
   try{
     await a.goto(url);
     await a.waitForFunction(()=>navigator.serviceWorker.controller);
-    for(const sel of ["#tab-board","[data-panel=table]","#add-terrain","[data-panel=archive]","#room-open","#room-empty","#room-start"])await click(a,sel);
+    for(const sel of ["#tab-board","[data-panel=table]","#add-terrain","[data-panel=archive]","#room-open","#room-empty"])await click(a,sel);
+    const shot=async(p,id,name,mask=[])=>{
+      if(process.env.WM_GUIDE)await p.locator(id).screenshot({path:"docs/capturas/"+name+".png",mask,maskColor:"#46515b"});
+    };
+    await a.fill("#room-name","Inés");
+    await shot(a,"#room-dialog","crear");
+    await click(a,"#room-start");
     await a.waitForSelector("#room-link");
+    await shot(a,"#room-dialog","invitar",[a.locator("#room-link")]);
     await b.goto(await a.inputValue("#room-link"));
+    await b.fill("#room-name","Leo");
+    await shot(b,"#room-dialog","unirse");
     await click(b,"#room-start");await b.waitForSelector("#room-status");
     await click(a,"#room-dialog [data-close]");
     for(const sel of ["#tab-armies","#fill","#list-to-board","#blue"])await click(a,sel);
@@ -38,6 +47,9 @@ module.exports=async function testLan(browser){
     assert.ok(armies.pieces.some(p=>p.army==="dwarfs"));
     assert.deepEqual(armies,await data(b));
     await click(a,"#fit");
+    await click(a,"#room-status");
+    await shot(a,"#room-dialog","conectados");
+    await click(a,"#room-dialog [data-close]");
     await a.locator(".piece").nth(blue.length-1).click();
     await click(a,"#order-open");await click(a,"#targets label");await click(a,"#command-roll");
     await sync(3);

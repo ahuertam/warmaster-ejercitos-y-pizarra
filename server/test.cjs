@@ -129,3 +129,20 @@ test("100 piezas, dos clientes y 30 minutos "+(real?"reales":"simulados"),async 
   }
   console.log("180 acciones, p95 local (ms)",latencies.sort((x,y)=>x-y)[170].toFixed(2),"bytes de estado por cliente",bytes);
 });
+
+test("paisaje del anfitrión, acuerdo del rival y bloqueo de terreno",()=>{
+  const scene=require("../escenarios/vega.json");
+  const board=clean({...start(),pieces:scene.pieces});
+  const room={board,host:"b",rev:0};
+  const patch={type:"patch",rev:0,put:[],remove:[],meta:{landscape:"nieve",groundColor:"#bbccee"}};
+  assert.throws(()=>play(room,"a",patch));
+  const result=play(room,"b",patch);
+  assert.ok(result.agreement);
+  assert.equal(result.board.landscape,"nieve");
+  board.terrainLocked=true;
+  assert.throws(()=>play(room,"b",patch));
+  assert.throws(()=>play(room,"b",{...patch,meta:{},remove:[board.pieces[0].id]}));
+  assert.throws(()=>play(room,"a",{...patch,meta:{},put:[board.pieces[0]]}));
+  assert.throws(()=>play(room,"b",{type:"replace",rev:0,board:{...board,pieces:[]}}));
+  assert.equal(play(room,"b",{...patch,meta:{showGrid:false}}).board.showGrid,false);
+});

@@ -6,7 +6,7 @@ Entregado en el cliente estático con almacenamiento local y modo sin conexión.
 
 - Dados animados y registro de tiradas. Primer jugador, rondas, fases y paso de turno. Mando individual o de brigada con distancias y modificadores.
 - Selección de dos a cuatro tropas, desplazamiento y giro de la brigada, separación y continuidad de las órdenes. Deshacer y rehacer movimientos, restaurar la mesa de inicio del turno y exportar o abrir la partida completa.
-- Cuatro escenarios, dimensiones personalizables, protección de terreno e intercambio de escenarios. Encuadre táctil y barra fija de paneles.
+- Cinco escenarios, dimensiones personalizables, protección de terreno e intercambio de escenarios. Encuadre táctil y barra fija de paneles.
 - **Excepciones y puntuación**. Asignación por copia de monturas, mejoras, apoyos y objetos. Bajas y recuperación, excepciones de ruptura y PV, puntos de objetivo y de escenario.
 - **Peanas**. Formación por casillas, recorridos, posición anterior y cancelación del arrastre. La unidad sigue siendo una sola ficha a efectos de órdenes, costes y bajas.
 - **Escenario y arbitraje**. Objetivos con control y valor, aviso de terreno infranqueable, notas por ronda y revisión de efectos al terminar fases o turnos.
@@ -59,8 +59,10 @@ Pendientes de implementación. El orden propuesto da prioridad a poder completar
 
 ### 3.5. Color de fondo de la mesa
 
-- [ ] En **Mesa → Apariencia**, permitir al creador elegir un color de fondo con paleta y selector personalizado. Ofrecer **Restaurar verde original**. Mantener el contraste de la cuadrícula, las zonas de despliegue, las unidades y las plantillas.
-- [ ] Guardar el color en el escenario, la partida y el PNG. Compartirlo al crear una sesión y reservar al anfitrión el cambio en sala. Las partidas antiguas conservan el fondo actual.
+- [x] **Mesa → Paisaje** ofrece siete entornos, color personalizado y restauración del color de cada paisaje. La rejilla se aclara u oscurece según el fondo. Pradera recupera el verde inicial.
+- [x] Escenografía cenital opcional y trazados continuos de río, carretera y muro con grosor editable. Véase el [tutorial](TUTORIAL.md).
+- [ ] Permitir arrastrar un punto intermedio sin rehacer el resto del trazado y añadir un modo de ajuste de extremos para cruces.
+- [x] Guardar el color en el escenario, la partida y el PNG. Compartirlo al crear una sesión y reservar al anfitrión el cambio en sala. Las partidas antiguas conservan el fondo actual.
 
 **Prueba de aceptación.** Crear una mesa de arena clara y otra de piedra oscura. Exportar, volver a importar y abrir con un segundo jugador. Coinciden los fondos y una regla de 10 cm sigue midiendo 10 cm en ambas.
 

@@ -60,12 +60,22 @@ function standMarks(p,w,h) {
     <path d="M-.8 ${-h/2}l.8 -1 .8 1z" fill="#ffe1a1"/>`;
 }
 const sideColor=s=>s==="a"?"#3b6ea5":s==="b"?"#a53b3b":"#777";
-const terrainColor=t=>({"Bosque":"#3f6b35","Colina":"#8a7a4a","Edificio":"#9a8f7d","Río":"#3b6ea5","Muro":"#666666","Otro":"#7a5a8a"}[t]||"#3f6b35");
+const terrainColor=t=>terrainDefaults[t]?.color||"#7a5a8a";
 /* valores de partida al crear cada tipo de escenografía */
 const terrainDefaults={
-  "Bosque":{shape:"ellipse",w:20,h:14},"Colina":{shape:"ellipse",w:24,h:16},
-  "Edificio":{shape:"rect",w:14,h:10},"Río":{shape:"rect",w:40,h:6},
-  "Muro":{shape:"rect",w:20,h:3},"Otro":{shape:"blob",w:18,h:12}};
+  "Bosque":{shape:"ellipse",w:20,h:14,color:"#3f6b35"},
+  "Colina":{shape:"ellipse",w:24,h:16,color:"#8a7a4a"},
+  "Río":{shape:"rect",w:40,h:6,color:"#377ba1",linear:true},
+  "Carretera":{shape:"rect",w:35,h:4,color:"#c69d69",linear:true},
+  "Muro":{shape:"rect",w:20,h:3,color:"#77726e",linear:true},
+  "Puente":{shape:"rect",w:12,h:5,color:"#946444"},
+  "Edificio":{shape:"rect",w:14,h:10,color:"#9a8f7d"},
+  "Casa":{shape:"rect",w:9,h:7,color:"#b8603c"},
+  "Granja":{shape:"rect",w:19,h:14,color:"#9d8053"},
+  "Huerto":{shape:"rect",w:16,h:12,color:"#719348"},
+  "Trigal":{shape:"rect",w:20,h:14,color:"#d9ad47"},
+  "Rocas":{shape:"blob",w:13,h:10,color:"#7a7571"},
+  "Otro":{shape:"blob",w:18,h:12,color:"#7a5a8a"}};
 /* contorno irregular: radios relativos (0..1) guardados en la pieza para que no cambie al redibujar */
 function newBlob(){const n=9;return Array.from({length:n},()=>0.68+Math.random()*0.32)}
 /* compatibilidad con pizarras guardadas antes de forma/tamaño/color */
@@ -73,7 +83,7 @@ function normalizePiece(p){
   if(p.kind==="unit"&&p.formation==="single")p.formation="line";
   if(p.kind!=="terrain")return p;
   if(p.label==null)p.label=p.terrain;
-  if(!["ellipse","rect","blob"].includes(p.shape))p.shape=(terrainDefaults[p.terrain]||{}).shape||"ellipse";
+  if(!["ellipse","rect","blob","route"].includes(p.shape))p.shape=(terrainDefaults[p.terrain]||{}).shape||"ellipse";
   if(!(p.w>0))p.w=18;if(!(p.h>0))p.h=10;
   if(p.color!==null&&!/^#[0-9a-f]{6}$/i.test(p.color||""))p.color=null;
   if(p.shape==="blob"&&!(Array.isArray(p.blob)&&p.blob.length>=5))p.blob=newBlob();
@@ -109,7 +119,7 @@ function accessorySvg(p) {
     <path d="${ticks}" stroke="#38240f" stroke-width=".14"/>
     <text y="-1.35" font-size="1.9" fill="#ffda87" paint-order="stroke" stroke="#191512" stroke-width=".44" text-anchor="middle">${p.length} cm</text>`;
 }
-const layer=p=>p.kind==="terrain"?0:p.kind==="unit"?1:2;
+const layer=p=>p.kind==="terrain"?(p.terrain==="Río"?-2:p.terrain==="Carretera"?-1:0):p.kind==="unit"?1:2;
 function terrainPatterns(scope){
   return `<defs>
     <pattern id="${scope}-trees" width="6" height="5" patternUnits="userSpaceOnUse">
@@ -128,18 +138,25 @@ function shapeSvg(p,w,h,fill,scope="table"){
   if(p.character)return `<circle ${common} r="1.25" stroke="#ffe0a2"/>`;
   const rect=`rect x="${-w/2}" y="${-h/2}" width="${w}" height="${h}" rx=".45"`;
   if(p.kind!=="terrain")return `<${rect} ${common}/>`;
+  if(p.shape==="route")return pathArt(p,fill);
   const shape=p.shape==="ellipse"?`ellipse rx="${w/2}" ry="${h/2}"`:
     p.shape==="blob"?`polygon points="${blobPoints(p,w,h)}" stroke-linejoin="round"`:rect;
   const base=`<${shape} ${common}/>`;
+  if($("terrain-art").checked){
+    const detail=scenery(p,shape,scope);
+    if(detail)return base+detail;
+  }
   const texture=new Map([["Bosque","trees"],["Muro","stone"],["Edificio","stone"],["Río","waves"]]).get(p.terrain);
   if(texture)return base+`<${shape} fill="url(#${scope}-${texture})" opacity=".8" pointer-events="none"/>`;
   if(p.terrain==="Colina")return base+[.8,.58,.36].map(s=>`<${shape} transform="scale(${s})" fill="#efcb7b" fill-opacity=".12" stroke="#6b4d25" stroke-width=".55"/>`).join("");
   return base;
 }
 
-function gridSvg({w,h,showGrid}){
+function gridSvg({w,h,showGrid,groundColor,landscape}){
   if(showGrid===false)return "";
-  let g='<g class="grid-lines" stroke="rgba(255,255,255,.25)" stroke-width=".15" pointer-events="none">';
+  const rgb=(groundColor||landscapes[landscape||"pradera"][1]).slice(1).match(/../g).map(v=>parseInt(v,16));
+  const ink=rgb[0]*.3+rgb[1]*.6+rgb[2]*.1>145?"rgba(18,30,44,.38)":"rgba(255,255,255,.3)";
+  let g='<g class="grid-lines" stroke="'+ink+'" stroke-width=".15" pointer-events="none">';
   for(let x=0;x<=w;x+=10)g+=`<line x1="${x}" y1="0" x2="${x}" y2="${h}"/>`;
   for(let y=0;y<=h;y+=10)g+=`<line x1="0" y1="${y}" x2="${w}" y2="${y}"/>`;
   return g+"</g>";
@@ -160,7 +177,8 @@ function renderBoard(persist=true){
   $("show-grid").checked=board.showGrid!==false;
   $("grid-toggle").setAttribute("aria-pressed",board.showGrid!==false);
   $("grid-toggle").title=board.showGrid===false?"Mostrar rejilla":"Ocultar rejilla";
-  let g=terrainPatterns("table")+gridSvg(board);
+  renderTerrainControls();
+  let g=terrainPatterns("table")+landscapeSvg(board,"table")+gridSvg(board);
   const depth=deployment.depth(board),bottom=board.setup?.bottom||"a";
   g+=`<g class="deployment-zones" pointer-events="none">
       <rect y="${board.h-depth}" width="${board.w}" height="${depth}" fill="${sideColor(bottom)}" opacity=".22"/>
@@ -168,6 +186,7 @@ function renderBoard(persist=true){
   const pending=new Set(board.setup?deployment.next(board):[]);
   const illustrations=unitIllustrations();
   for(const p of [...board.pieces].sort((a,b)=>layer(a)-layer(b))){
+    if(tool==="route"&&tracing?.id===p.id)continue;
     normalizePiece(p);geometry.constrain(p,board);
     const[w,h]=dims(p);
     const fill=p.kind==="terrain"?terrainFill(p):sideColor(p.side);
@@ -187,7 +206,7 @@ function renderBoard(persist=true){
       <title>${esc(label)}${p.brigade?" · Brigada "+groupIds.get(p.brigade):""}</title>
       ${p.brigade?`<text class="group-id" x="${-w/2}" y="${h/2+1.9}" fill="#ffdd94" stroke="#181710" stroke-width=".34" paint-order="stroke" font-size="1.85">B${groupIds.get(p.brigade)}</text>`:""}
       <text text-anchor="middle" transform="rotate(${Math.cos(p.rot*Math.PI/180)<0?180:0})" dy=".66" font-size="2" font-weight="600" stroke="#151b21" stroke-width=".28" paint-order="stroke" fill="#fff" style="pointer-events:none"
-        ${!p.character&&short.length*1.14>w-.7?`textLength="${w-.7}" lengthAdjust="spacingAndGlyphs"`:""}>${art||accessory(p)||p.formation==="custom"?"":esc(short)}</text>
+        ${!p.character&&short.length*1.14>w-.7?`textLength="${w-.7}" lengthAdjust="spacingAndGlyphs"`:""}>${art||accessory(p)||p.formation==="custom"||hideTerrainLabel(p)?"":esc(short)}</text>
       ${art?illustrations.label(p,h):""}
       ${marker?`<text text-anchor="middle" y="${-h/2-1}" font-size="2.4" fill="#ffe27a" stroke="#000" stroke-width=".12" style="pointer-events:none">${esc(marker)}</text>`:""}
     </g>`;
@@ -229,6 +248,7 @@ function pieceAt(ev,pt){
   if(match)return Array.from($("board").querySelectorAll(".piece")).find(el=>el.dataset.id===match.id);
 }
 function tapBoard(pt,id){
+  if(tool==="route")return tracePoint(pt);
   if(tool==="spell"||tool==="charge"||tool==="brigade"){
     useTool(pt,board.pieces.find(p=>p.id===id));return;
   }
@@ -417,6 +437,11 @@ function renderPiecePanel(){
   $("piece-coords").textContent=`X ${p.x.toFixed(1)} · Y ${p.y.toFixed(1)} cm · ${p.character?"Ø 2,5 cm · Mando "+(p.mando||"–"):dims(p).join(" × ")+" cm"}`;
   if(isTerrain){
     $("terrain-type").value=Object.hasOwn(terrainDefaults,p.terrain)?p.terrain:"Otro";
+    const path=p.shape==="route";
+    $("terrain-shape").parentElement.hidden=$("object-size").hidden=path;
+    $("route-properties").hidden=!path;
+    $("route-width").value=p.breadth||4;
+    for(const o of $("terrain-type").options)o.disabled=path&&!terrainDefaults[o.value].linear;
     $("terrain-shape").value=p.shape;
     $("terrain-blob-new").hidden=p.shape!=="blob";
     $("terrain-w").value=p.w;$("terrain-h").value=p.h;
@@ -488,6 +513,7 @@ $("piece-del").onclick=()=>{battle.detach(board,selPiece());board.pieces=board.p
 function boardImage(){
   const svg=$("board").cloneNode(true);
   svg.removeAttribute("style");
+  svg.querySelector("#path-preview")?.remove();
   svg.setAttribute("font-family","sans-serif");
   const bg=document.createElementNS(svg.namespaceURI,"rect");
   bg.setAttribute("width","100%");bg.setAttribute("height","100%");bg.setAttribute("fill","#46553e");
@@ -495,6 +521,7 @@ function boardImage(){
   return svg;
 }
 $("board-svg").onclick=()=>{
+  if(tool==="route")return notify("Termina o cancela el trazado antes de exportar la imagen.");
   const svg=boardImage();
   svg.setAttribute("width",board.w+"cm");svg.setAttribute("height",board.h+"cm");
   const link=document.createElement("a");
@@ -503,6 +530,7 @@ $("board-svg").onclick=()=>{
   link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);
 };
 $("board-png").onclick=async()=>{
+  if(tool==="route")return notify("Termina o cancela el trazado antes de exportar la imagen.");
   const svg=boardImage();
   const c=document.createElement("canvas");
   for(const [key,value] of [["width",board.w],["height",board.h]]){

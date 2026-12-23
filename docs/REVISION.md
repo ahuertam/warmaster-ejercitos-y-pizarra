@@ -1,5 +1,23 @@
 # Revisión adversarial de uso
 
+## Paisajes, trazados y partida compartida
+
+Recorrido reproducible en [el tutorial](TUTORIAL.md). Las pruebas usan Chromium en escritorio, vistas móviles simuladas y dos clientes conectados al proceso de salas local.
+
+| Caso adverso | Hallazgo y resolución |
+| --- | --- |
+| Crear un río de lado a lado | El tamaño máximo de un rectángulo era de 80 × 60 cm. Se mantiene para objetos normales. Un trazado guarda puntos relativos en cm y tiene un único identificador para mover, duplicar, girar y retirar el conjunto. |
+| Pasar por el hueco de una curva | Una caja rectangular única produciría contactos falsos. Las comprobaciones de solapamiento, barrido y cruce evalúan tramos independientes. Las carreteras y puentes transitables no bloquean por sí solos la ayuda de carga. |
+| Cancelar a mitad de una edición | Se conserva el trazado original. El borrador no se guarda ni se transmite. Un bloqueo o redimensionamiento remoto cancela el borrador. Una pieza sustituida por el rival se comprueba de nuevo al terminar. |
+| Intentar cambiar un terreno bloqueado | El candado de interfaz impedía el arrastre, pero el servidor también debía validar cambios, bajas y sustituciones de terreno. Se añadieron comprobaciones y se conserva la opción de quitar la rejilla. |
+| Importar datos inconsistentes | Se validan tipo, longitud, centrado, separación de puntos, grosor, color y límites de mesa. Se recalculan las dimensiones a partir del trazado. Los archivos antiguos usan la pradera original. |
+| Revisar la biblioteca sin red | Una prueba aún esperaba cuatro escenarios. Ahora comprueba también la quinta vista previa y sus tres trazados sin conexión. |
+| Confundir apariencia con estado compartido | La partida conserva el paisaje y el color. El nivel de detalle cenital es local. Se probaron un anfitrión en PC, un invitado en vista móvil, la solicitud de acceso, la aprobación de cambios, la reconexión y la sincronización de un camino y del paisaje. |
+
+**Límites de la ayuda.** Los tramos usan rectángulos orientados con extremos conservadores frente a los remates redondeados del dibujo. Puede haber avisos de contacto de más junto a un extremo. La rotación se limita por la caja completa. Los puentes no recortan la superficie del río. El movimiento manual sigue disponible. El nivel de detalle de nieve, lava y demás fondos es decorativo.
+
+**Alcance de las pruebas.** `tests/terrain.cjs` prueba el dibujo, la corrección, la cancelación, el desplazamiento, la exportación y la persistencia. `tests/archive.test.js` cubre el formato y la geometría. `server/test.cjs`, `tests/online.cjs` y `tests/lan.cjs` cubren el servicio local. Queda por comprobar en teléfonos físicos y con dos redes conectadas a un servidor WSS público.
+
 ## Miniaturas cenitales
 
 Se comprobó en Chromium el espacio ocupado por los 335 trazados. Detectamos que la parte trasera de los carros rebasaba su marco y desplazamos el dibujo dentro del mismo espacio. Para los personajes se comprueban además los píxeles visibles respecto a la circunferencia. Cada salida se compara con su archivo SVG y se comprueba que las variantes tengan trazados distintos.

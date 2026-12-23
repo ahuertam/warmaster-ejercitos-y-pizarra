@@ -3,7 +3,7 @@
 // La sala mantiene una copia independiente del autoguardado local.
 online=(()=>{
   const dialog=$("room-dialog"),key="wm-room:"+location.pathname;
-  const state={active:false,side:null,save,send,ghost,release};
+  const state={get host(){return credentials?.host},active:false,side:null,save,send,ghost,release};
   let socket,credentials,invite,base,rev=0,connected=false,pending,timeout,retry,original,lastDrag=0;
   let external=null;
   const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
@@ -42,8 +42,8 @@ online=(()=>{
       const ids=new Set(b.pieces.map(p=>p.id));
       const remove=base.pieces.filter(p=>!ids.has(p.id)).map(p=>p.id);
       const meta={};
-      for(const field of ["nombre","terrainLocked","showGrid","fallen","bonus","notes"]){
-        if(!equal(base[field],b[field]))meta[field]=b[field]??(field==="bonus"?{a:0,b:0}:[]);
+      for(const field of ["nombre","terrainLocked","showGrid","landscape","groundColor","fallen","bonus","notes"]){
+        if(!equal(base[field],b[field]))meta[field]=b[field]??(field==="bonus"?{a:0,b:0}:field==="groundColor"?null:field==="landscape"?"pradera":[]);
       }
       if(["w","h","turn","sceneName","sceneNotes","checkpoint","rolls","setup"].some(k=>!equal(b[k],base[k]))||
         remove.some(id=>old.get(id).kind==="unit"&&old.get(id).side!==state.side)){
@@ -72,6 +72,7 @@ online=(()=>{
         for(const e of moved.entries)e.p=lookup(e.p);
       }
     }
+    if(tool==="route"&&(resize||board.terrainLocked))resetSelection();
     if(!selPiece()||board.terrainLocked&&selPiece()?.kind==="terrain")selected=null;
     const editing=document.activeElement;
     const preserve=editing?.id==="piece-label"||editing?.id==="board-name";
@@ -203,7 +204,9 @@ online=(()=>{
     if(m.kind==="ghost"){
       if(!m.ids)return;
       for(const p of board.pieces.filter(p=>m.ids.includes(p.id))){
-        d+="M"+geometry.corners({...p,x:p.x+m.dx,y:p.y+m.dy}).map(point).join("L")+"Z";
+        const moved={...p,x:p.x+m.dx,y:p.y+m.dy};
+        if(p.shape==="route")d+="M"+p.path.map(a=>point(geometry.world(moved,a.x,a.y))).join("L");
+        else d+="M"+geometry.corners(moved).map(point).join("L")+"Z";
       }
     }else d=m.path;
     path.setAttribute("class","peer-"+m.kind);

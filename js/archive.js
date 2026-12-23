@@ -83,8 +83,19 @@ function createArchive(data) {
     if(out.kind==="terrain"){
       out.terrain=text(p.terrain);
       if(p.impassable!==undefined)out.impassable=bool(p.impassable);
-      out.w=number(p.w,4,80);out.h=number(p.h,3,60);
-      out.shape=one(p.shape,["blob","ellipse","rect"]);
+      const shape=one(p.shape,["blob","ellipse","rect","route"]);
+      if(shape==="route"){
+        one(p.terrain,["Río","Carretera","Muro"]);
+        out.breadth=integer(p.breadth,2,12);
+        out.path=list(p.path,120,a=>({x:number(a.x,-180,180),y:number(a.y,-120,120)}));
+        check(out.path.length>=2&&out.path.every((a,i)=>!i||geo.distance(a,out.path[i-1])>=.49));
+        const bounds=geo.trace(out.path,out.breadth);
+        check(Math.abs(bounds.x)<1e-6&&Math.abs(bounds.y)<1e-6);
+        out.w=bounds.w;out.h=bounds.h;
+      }else{
+        out.w=number(p.w,4,80);out.h=number(p.h,3,60);
+      }
+      out.shape=shape;
       out.color=p.color==null?null:text(p.color);
       check(out.color===null||/^#[a-f0-9]{6}$/i.test(out.color));
       if(p.blob)out.blob=list(p.blob,32,r=>number(r,0,1));
@@ -115,6 +126,11 @@ function createArchive(data) {
     }
     check(!fallen.some(p=>p.brigade));
     const result={w,h,pieces,fallen};
+    if(raw.landscape!==undefined)result.landscape=one(raw.landscape,["pradera","nieve","tierra","caverna","volcan","desierto","pantano"]);
+    if(raw.groundColor!=null){
+      check(/^#[a-f0-9]{6}$/i.test(text(raw.groundColor)));
+      result.groundColor=raw.groundColor;
+    }
     if(raw.showGrid!==undefined)result.showGrid=bool(raw.showGrid);
     if(raw.bonus!==undefined)result.bonus={a:integer(raw.bonus.a,-99999),b:integer(raw.bonus.b,-99999)};
     if(raw.sceneName!==undefined)result.sceneName=text(raw.sceneName);
@@ -183,16 +199,16 @@ function createArchive(data) {
   }
   function readScene(file) {
     check(file.format==="warmaster-scenario"&&file.version===1);
-    const {w,h,pieces,showGrid}=table({w:file.w,h:file.h,pieces:file.pieces,fallen:[],showGrid:file.showGrid});
+    const {w,h,pieces,showGrid,landscape,groundColor}=table({w:file.w,h:file.h,pieces:file.pieces,fallen:[],showGrid:file.showGrid,landscape:file.landscape,groundColor:file.groundColor});
     check(pieces.every(p=>p.kind==="terrain"));
-    return {format:file.format,version:1,nombre:text(file.nombre),notes:text(file.notes??"",400),w,h,pieces,showGrid:showGrid??true};
+    return {format:file.format,version:1,nombre:text(file.nombre),notes:text(file.notes??"",400),w,h,pieces,showGrid:showGrid??true,...(landscape&&{landscape}),...(groundColor&&{groundColor})};
   }
   function scenario(board,nombre,notes="") {
     const pieces=board.pieces.filter(p=>p.kind==="terrain").map((p,i)=>({
       id:"t"+i,kind:"terrain",side:"n",label:p.label||p.terrain,terrain:p.terrain,
-      x:p.x,y:p.y,w:p.w,h:p.h,rot:p.rot,shape:p.shape,color:p.color,blob:p.blob,impassable:p.impassable
+      x:p.x,y:p.y,w:p.w,h:p.h,rot:p.rot,shape:p.shape,color:p.color,blob:p.blob,impassable:p.impassable,path:p.path,breadth:p.breadth
     }));
-    return readScene({format:"warmaster-scenario",version:1,nombre,notes,w:board.w,h:board.h,pieces,showGrid:board.showGrid});
+    return readScene({format:"warmaster-scenario",version:1,nombre,notes,w:board.w,h:board.h,pieces,showGrid:board.showGrid,landscape:board.landscape,groundColor:board.groundColor});
   }
   return {read,write,maxBytes,scenario,readScene};
 }

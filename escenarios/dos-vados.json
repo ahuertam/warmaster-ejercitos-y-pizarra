@@ -221,5 +221,6 @@
       "shape": "rect",
       "color": "#b8ac95"
     }
-  ]
+  ],
+  "showGrid": true
 }

@@ -106,12 +106,13 @@ document.addEventListener("keydown",ev=>{
 function resetSelection(next="move") {
   if(next==="charge"&&tool!=="charge")$("charge-mode").value="order";
   openPanel("table",false);
+  tracing=null;
   draft=[];tool=next;selected=null;measurePts=[];origin=aim=attacker=enemy=null;
   $("measure-readout").hidden=true;
   $("spell-options").hidden=tool!=="spell";
   $("charge-options").hidden=tool!=="charge";
   if(tool==="charge")maneuverOptions();
-  $("reset-tool").hidden=tool==="move";
+  $("reset-tool").hidden=tool==="move"||tool==="route";
   $("defender").innerHTML='<option value="-1">Automática</option>';
   for(const btn of document.querySelectorAll(".tool")){
     btn.classList.toggle("active",btn.dataset.tool===tool);
@@ -148,7 +149,7 @@ function useTool(pt,p) {
   if(tool==="spell"){
     if(!origin){
       origin=p?.kind==="unit"?p:pt;
-    }else aim=p||pt;
+    }else aim=p?.shape==="route"?pt:p||pt;
   }else{
     if(!p||p.kind!=="unit"||p.character)return notify("Selecciona una unidad de tropas.");
     if(!attacker||enemy)selectAttacker(p);
@@ -291,7 +292,8 @@ function overlay() {
   const help=$("tool-help");
   $("charge-go").hidden=true;
   let svg="";
-  if(tool==="spell")svg=spellOverlay(help);
+  if(tool==="route")svg=tracePreview(help);
+  else if(tool==="spell")svg=spellOverlay(help);
   else if(tool==="charge")svg=chargeOverlay(help);
   else if(tool==="move"){
     const p=selPiece();

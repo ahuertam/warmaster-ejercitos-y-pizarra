@@ -40,7 +40,7 @@ function roll(board,side,d){
   board.rolls.length=Math.min(50,board.rolls.length);
 }
 // Cambios de edición y despliegue. Una operación especial requiere acuerdo de ambos jugadores.
-function patch(board,side,d){
+function patch(board,side,d,host){
   check(Array.isArray(d.put)&&Array.isArray(d.remove)&&d.put.length+d.remove.length<=2000);
   const old=new Map(board.pieces.map(p=>[p.id,p]));
   const ids=new Set([...d.remove,...d.put.map(p=>p.id)]);
@@ -51,17 +51,28 @@ function patch(board,side,d){
   for(const p of d.put){
     const was=old.get(p.id);
     check(!foreign(was)&&!foreign(p),"Solo puedes editar tus tropas");
-    if(was?.kind==="terrain"||p.kind==="terrain")agreement="Cambiar la escenografía";
+    if(was?.kind==="terrain"||p.kind==="terrain"){
+      check(!board.terrainLocked,"Desbloquea la escenografía");
+      agreement="Cambiar la escenografía";
+    }
     if(was?.kind==="unit"&&board.turn.active!==side&&!preparing(board)&&(was.x!==p.x||was.y!==p.y||was.rot!==p.rot))
       agreement="Mover tropas fuera de turno";
   }
   for(const id of d.remove){
     check(!foreign(old.get(id)),"Solo puedes retirar tus tropas");
-    if(old.get(id).kind==="terrain")agreement="Retirar terreno";
+    if(old.get(id).kind==="terrain"){
+      check(!board.terrainLocked,"Desbloquea la escenografía");
+      agreement="Retirar terreno";
+    }
   }
   const meta=d.meta||{};
   for(const k of Object.keys(meta)){
-    check(["fallen","notes","bonus","terrainLocked","showGrid","nombre"].includes(k));
+    check(["fallen","notes","bonus","terrainLocked","showGrid","landscape","groundColor","nombre"].includes(k));
+    if(k==="landscape"||k==="groundColor"){
+      check(host===side,"El anfitrión elige el paisaje");
+      check(!board.terrainLocked,"Desbloquea la escenografía");
+      agreement="Cambiar el paisaje";
+    }
     if(k==="fallen")check(eq(board.fallen.filter(foreign),meta.fallen.filter(foreign)),"Bajas del otro bando");
     if(k==="terrainLocked"&&!meta[k])agreement="Desbloquear el terreno";
     if(k==="bonus")check((meta[k]?.[enemy]||0)===(board.bonus?.[enemy]||0),"Puntos del otro bando");
@@ -92,12 +103,15 @@ function play(room,side,d){
       if(d.action==="start")agreement="Comenzar la batalla con el bando "+battle.names[d.side];
     }
     else if(d.type==="dice"||d.type==="order")roll(b,side,d);
-    else if(d.type==="patch")agreement=patch(b,side,d);
+    else if(d.type==="patch")agreement=patch(b,side,d,room.host);
     else if(d.type==="phase"||d.type==="pass"){
       check(side===b.turn.active,"Es el turno del rival");
       check(actions.apply(b,actions.event(b,d.type,d)));
     }else if(d.type==="replace"){
       const next=clean(d.board);
+      if((next.landscape||"pradera")!==(b.landscape||"pradera")||next.groundColor!==b.groundColor)
+        check(room.host===side&&!b.terrainLocked,"El anfitrión elige el paisaje con la escenografía desbloqueada");
+      if(b.terrainLocked)check(next.terrainLocked&&eq(next.pieces.filter(p=>p.kind==="terrain"),b.pieces.filter(p=>p.kind==="terrain")),"Desbloquea la escenografía");
       check(eq(next.rolls,b.rolls),"Conserva las tiradas de la sala");
       return {board:next,agreement:"Sustituir la mesa, incluidas las piezas y el turno"};
     }else check(false);

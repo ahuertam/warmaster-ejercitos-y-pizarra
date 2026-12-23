@@ -272,5 +272,6 @@
       "shape": "ellipse",
       "color": "#ab884c"
     }
-  ]
+  ],
+  "showGrid": true
 }
