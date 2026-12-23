@@ -299,6 +299,10 @@ function deploy(side) {
   resetSelection();show("board");renderBoard();
   if(compactBoard.matches)focusTroops(side);else setZoom(1);
   notify(countText(units.length)+" en la pizarra.");
+  if($("setup-auto").checked&&battle.sides.every(s=>battle.troops(board,s).length)){
+    $("setup-auto").checked=false;
+    openSetup();
+  }
 }
 $("blue").onclick=()=>deploy("a");
 $("red").onclick=()=>deploy("b");

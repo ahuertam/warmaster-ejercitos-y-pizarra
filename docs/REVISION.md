@@ -116,3 +116,10 @@ Revisión de la ayuda de juego frente al reglamento de Revolution. Una propuesta
 - Un enemigo más próximo a retaguardia cambia el objetivo de iniciativa con visión de 360°. La carga sigue exigiendo visual frontal. Se comprueban también dos enemigos empatados y la pérdida de visión al interponer una unidad.
 - En Chromium se comprueban 1366 × 900, 375 × 812, 320 × 568 y 568 × 320. La barra inferior tapaba el botón en la pantalla más estrecha. Ahora se desplaza el detalle de la maniobra. La prueba comprueba qué elemento recibe el toque.
 - Una sala local sincroniza el cambio de rejilla y la carga desde dos clientes. El cambio de rejilla conserva las piezas con el terreno bloqueado y sobrevive a recarga, exportación e importación. La sala requiere la versión actualizada del servidor. Las maniobras viajan como ediciones de piezas y la ayuda reglamentaria se ejecuta en el cliente.
+
+## Despliegue y arbitraje manual
+
+- Se compararon el despliegue alterno, un ejército primero, mapas, pantallas y exploración con [Battlefields](https://warmaster.info/en/revolution/rules/battlefields). La tirada de despliegue y la del primer turno se distinguen según la [secuencia de juego](https://warmaster.info/en/revolution/rules/game-sequence). Los empates admiten repetir la tirada o acordar el resultado.
+- La guía opera sobre las piezas visibles. Probar una separación de 80 cm en una mesa de 120 cm de fondo produce dos franjas de 20 cm. Se comprueba la peana completa, incluidos giro y bordes, y se avisa al salir de zona. Las marcas de progreso no cambian la posición, la formación, las bajas ni las órdenes.
+- En móvil simulado se probó activar la guía al reunir ambos ejércitos, asignar exploración, marcar, reabrir, recargar, mover a mano fuera de zona y comenzar con el bando elegido. En sala se verificó que el resultado de los dados coincide en PC y móvil.
+- La guía de mapas presupone que los jugadores mantienen sus planes fuera de la pizarra hasta revelarlos. Tanto las posiciones como los puntos comprometidos se comparten. Las comprobaciones de permisos del rival y el candado voluntario de escenografía son independientes de las ayudas de movimiento.

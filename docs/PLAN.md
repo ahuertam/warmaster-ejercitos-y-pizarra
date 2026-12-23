@@ -11,6 +11,7 @@ Entregado en el cliente estático con almacenamiento local y modo sin conexión.
 - **Peanas**. Formación por casillas, recorridos, posición anterior y cancelación del arrastre. La unidad sigue siendo una sola ficha a efectos de órdenes, costes y bajas.
 - **Escenario y arbitraje**. Objetivos con control y valor, aviso de terreno infranqueable, notas por ronda y revisión de efectos al terminar fases o turnos.
 - **Movimiento e iniciativa**. Rejilla opcional por escenario, paso orientativo al arrastrar, carga en línea y evasión recta con vista previa y deshacer. Véase la [revisión de reglas](REVISION.md#movimiento-cargas-e-iniciativa).
+- **Despliegue opcional**. Inicio rápido o guía por unidades, por ejércitos, con exploración o con mapas externos. Las ayudas de reglas dejan disponible el movimiento manual y permiten acordar excepciones durante toda la batalla.
 
 ## 2. Sesión por invitación
 
@@ -70,6 +71,11 @@ Pendientes de implementación. El orden propuesto da prioridad a poder completar
 - [ ] Resolver evasión a través de aliados con confusión, regreso de voladores al mando antes de las órdenes, pifias, salidas de mesa y reacciones obligatorias por perfil. Separar el paso disponible por orden del desplazamiento de cada gesto.
 
 **Prueba de aceptación.** En sala, simular una carga apoyada contra un frente parcialmente cubierto y una evasión a través de aliados. Mostrar las opciones antes de mover. Ambos jugadores deben recuperar el mismo estado tras deshacer o reconectar.
+
+### 3.7. Despliegue secreto
+
+- [ ] Guardar por separado los planes de cada bando y revelar los dos tras la confirmación de ambos jugadores. Hasta entonces, el servidor solo debe enviar al rival el estado de preparación. Probar también la reconexión antes de revelar los mapas.
+- [ ] Proponer puntos de exploración según perfil, armadura, apoyos y montura. Mantener el ajuste manual. Permitir dejar unidades en reserva para infiltración o emboscada.
 
 ## 4. Criterios para abrir la beta pública
 

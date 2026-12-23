@@ -126,8 +126,13 @@ function selectAttacker(p) {
   $("defender").innerHTML='<option value="-1">Automática</option>';
 }
 for(const btn of document.querySelectorAll(".tool"))btn.onclick=()=>{
+  const manual=tool==="charge"&&btn.dataset.tool==="move"&&attacker&&board.pieces.includes(attacker)?attacker:null;
   const p=selPiece();
   resetSelection(btn.dataset.tool);
+  if(manual){
+    selected=manual.id;
+    openPanel("piece",false);
+  }
   if(tool==="spell"){
     loadSpells(p?.army||rules.army(current)?.slug||"empire");
     if(p?.kind==="unit")origin=p;
@@ -279,7 +284,7 @@ function chargeOverlay(help) {
     !reason&&mode()==="order"&&!board.turn.orders.some(o=>o.units.includes(a.id))?"Confirma la orden en mesa":null,
     !reason&&a.brigade?"Se separará de la brigada":null,a.label+" → "+enemy.label,`peana ${result.a.i+1} → ${b.i+1}`,
     zone.name+(zone.tie?" / "+zone.tie:""),`ángulo ${Math.round(angle)}°`,`separación ${cm(gap)}`,
-    "Verifica la visión y el paso de las peanas."].filter(Boolean).join(" · ");
+    reason?"Usa Mover para resolverlo a mano.":"Verifica la visión y el paso de las peanas."].filter(Boolean).join(" · ");
   return svg;
 }
 function overlay() {

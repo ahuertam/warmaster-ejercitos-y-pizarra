@@ -157,8 +157,11 @@ function renderBoard(persist=true){
   const groupIds=new Map();
   $("show-grid").checked=board.showGrid!==false;
   let g=terrainPatterns("table")+gridSvg(board);
-  g+=`<rect x="0" y="${board.h-30}" width="${board.w}" height="30" fill="rgba(59,110,165,.18)"/>
-      <rect x="0" y="0" width="${board.w}" height="30" fill="rgba(165,59,59,.18)"/>`;
+  const depth=deployment.depth(board),bottom=board.setup?.bottom||"a";
+  g+=`<g class="deployment-zones" pointer-events="none">
+      <rect y="${board.h-depth}" width="${board.w}" height="${depth}" fill="${sideColor(bottom)}" opacity=".22"/>
+      <rect width="${board.w}" height="${depth}" fill="${sideColor(opponent(bottom))}" opacity=".22"/></g>`;
+  const pending=new Set(board.setup?deployment.next(board):[]);
   for(const p of [...board.pieces].sort((a,b)=>layer(a)-layer(b))){
     normalizePiece(p);geometry.constrain(p,board);
     const[w,h]=dims(p);
@@ -180,6 +183,7 @@ function renderBoard(persist=true){
         ${!p.character&&short.length*1.14>w-.7?`textLength="${w-.7}" lengthAdjust="spacingAndGlyphs"`:""}>${accessory(p)||p.formation==="custom"?"":esc(short)}</text>
       ${marker?`<text text-anchor="middle" y="${-h/2-1}" font-size="2.4" fill="#ffe27a" stroke="#000" stroke-width=".12" style="pointer-events:none">${esc(marker)}</text>`:""}
     </g>`;
+    if(pending.has(p))g+=`<g pointer-events="none" stroke="#ffe093" fill="none" stroke-width=".27" stroke-dasharray=".65 .35">${geometry.parts(p).map(part=>`<polygon points="${geometry.contour(part).map(point).join(" ")}"/>`).join("")}</g>`;
   }
   if(measurePts.length){
     g+=measurePts.map(pt=>`<circle cx="${pt.x}" cy="${pt.y}" r="1" fill="#ffe27a"/>`).join("");
@@ -195,6 +199,7 @@ function renderBoard(persist=true){
   renderPieceIndex();
   renderPiecePanel();
   renderBrigades();
+  renderSetup();
   if(followBottom)wrap.scrollTop=wrap.scrollHeight;
 }
 function svgPoint(ev){
@@ -339,7 +344,7 @@ $("board-clear").onclick=()=>{
   if(!confirm(board.terrainLocked?"¿Vaciar la mesa conservando la escenografía bloqueada?":"¿Vaciar la pizarra?"))return;
   board.pieces=board.pieces.filter(p=>board.terrainLocked&&p.kind==="terrain");
   if(!board.terrainLocked){delete board.sceneName;delete board.sceneNotes}
-  board.fallen=[];delete board.bonus;delete board.notes;resetMatch();resetSelection();renderBoard();
+  board.fallen=[];delete board.bonus;delete board.notes;delete board.setup;resetMatch();resetSelection();renderBoard();
 };
 $("board-save").onclick=()=>{
   board.nombre=$("board-name").value.trim()||"Batalla";board.id=board.id||uid();

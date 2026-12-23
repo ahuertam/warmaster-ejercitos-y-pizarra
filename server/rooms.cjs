@@ -108,7 +108,7 @@ function createServer({origins=[],dir=null,now=Date.now,maxRooms=100}={}){
     const prev=r.data;
     if(Buffer.byteLength(JSON.stringify(result.board))>1999900)throw new Error("Mesa demasiado grande");
     const rev=prev.rev+1;
-    const labels={move:"movimiento",patch:"edición",dice:"dados",order:"mando",phase:"fase",pass:"paso de turno",replace:"mesa"};
+    const labels={move:"movimiento",patch:"edición",dice:"dados",order:"mando",phase:"fase",pass:"paso de turno",replace:"mesa",setup:"despliegue"};
     const next={...prev,rev,updated:now(),board:result.board,last:prev.names[s.side]+" · "+labels[d.type],
       seen:[...prev.seen,d.op].slice(-256),changed:{...prev.changed}};
     if(d.type==="move"){

@@ -63,6 +63,11 @@ module.exports=async function testCharges(browser,url){
       ]}));
       const column=await pieces();
       await tap("[data-tool=charge]");await tap('[data-id="a1"]');await tap('[data-id="b1"]');
+      await page.fill("#pace","1");
+      await tap("[data-tool=move]");
+      assert.equal(await page.locator("#board .selected").getAttribute("data-id"),"a1");
+      assert.deepEqual(await pieces(),column);
+      await tap("[data-tool=charge]");await tap('[data-id="b1"]');
       await tap("#charge-go");
       assert.equal((await pieces())[0].formation,"line");
       await tap("#undo");assert.deepEqual(await pieces(),column);

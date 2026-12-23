@@ -178,6 +178,7 @@ const assert=require("node:assert/strict"),fs=require("fs"),http=require("http")
  assert.deepEqual(copy.rolls,previous.rolls);
  assert.deepEqual(copy.pieces.map(p=>p.id),previous.pieces.map(p=>p.id));
  console.log("Partida JSON OK");
+ await require("./setup.cjs")(browser,url);
  await require("./online.cjs")(browser,url);
  await require("./lan.cjs")(browser);
  await require("./reconnect.cjs")(browser,url);

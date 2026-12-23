@@ -164,6 +164,10 @@ function createArchive(data) {
       turn:turn(raw.turn),rolls:list(raw.rolls,50,roll)};
     if(raw.sequence!==undefined)board.sequence=integer(raw.sequence,0,Number.MAX_SAFE_INTEGER-1);
     board.terrainLocked=bool(raw.terrainLocked??false);
+    if(raw.setup!==undefined){
+      const guide=typeof module==="undefined"?deployment:require("./deployment");
+      board.setup=guide.read(raw.setup);
+    }
     if(raw.notes!==undefined)board.notes=list(raw.notes,200,n=>({
       text:text(n.text,240),round:integer(n.round,1),side:side(n.side),due:n.due===null?null:integer(n.due,1,300003)
     }));

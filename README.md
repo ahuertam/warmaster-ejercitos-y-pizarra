@@ -38,6 +38,23 @@ La partida conserva el nombre y coste del equipo. Las peanas de apoyo compatible
 5. En **Cargas** elige **Carga por orden**, **Carga por iniciativa** o **Evasión por iniciativa**. Toca tu unidad y luego el enemigo. Comprueba el recorrido y pulsa **Cargar** o **Evadir** para mover. **Reiniciar** borra la selección de la herramienta.
 6. Abre **Dados** para tirar y **Archivo** para guardar, cargar o exportar la mesa como PNG. En móvil la barra de paneles permanece al pie de la pantalla en vertical y a la derecha en horizontal. Toca otra vez el panel para cerrarlo. En PC están al lado de la mesa.
 
+## Despliegue opcional
+
+El despliegue rápido sigue disponible por defecto. Marca **Abrir la guía cuando estén ambos bandos** al desplegar una lista o abre **Mesa → Guía de despliegue** o **Partida → Guía de despliegue**. Las piezas ya están en la pizarra y conservan sus posiciones. Para empezar directamente, elige **Seguir sin guía**.
+
+La separación inicial propuesta es de 80 cm entre franjas. En una mesa de 180 × 120 cm quedan 20 cm por bando. Puedes cambiar la separación según el escenario. Elegir el borde inferior solo cambia las franjas. Las alternativas siguen [Campos de batalla](https://warmaster.info/en/revolution/rules/battlefields) y la [secuencia de juego](https://warmaster.info/en/revolution/rules/game-sequence).
+
+| Procedimiento | Ayuda |
+| --- | --- |
+| Una unidad por bando | Empieza quien tiene más unidades, con 1D6 por bando para el empate. Se alternan tropas, después personajes. Puedes tirar por separado para el primer turno. |
+| Un ejército primero | El mejor 1D6 decide qué ejército se coloca primero. Quien despliega primero elige el primer turno. |
+| Exploración | Antes de tirar, asignad juntos los puntos por pieza según la [tabla de exploración](https://warmaster.info/en/revolution/rules/battlefields#scouting). Se suman 2D6 por bando. El ganador elige borde y coloca sus exploradores. Después va el ejército rival y finalmente el resto del ganador. El rival juega primero. Revisad aparte las emboscadas, infiltraciones y mejoras que se colocan con su portador. |
+| Mapas o pantallas | Preparad los planes en privado fuera de la aplicación y trasladadlos tras revelarlos. Todas las posiciones en la pizarra son visibles para ambos. |
+
+El contorno dorado señala las piezas sugeridas. Usa **Localizar** o toca una pieza, muévela y pulsa **Lista**. **Reabrir** desmarca la pieza. Toca **Guía** para revisar el progreso y elegir el primer turno. Puedes saltar pasos o **Quitar guía y conservar la mesa** en cualquier momento. Las recomendaciones no impiden mover, cambiar el orden ni colocar piezas fuera de zona.
+
+En sala el servidor tira los dados del despliegue y ambos jugadores ven el mismo resultado. Acordad las opciones de la guía entre los dos. La apertura y el inicio de la batalla requieren la aceptación del rival conectado. Durante la preparación inicial cualquiera puede mover sus propias tropas. La partida completa conserva los resultados y las marcas de la guía activa.
+
 ## Mover, cargar y evadir
 
 Al arrastrar una tropa se ve la distancia del gesto frente al paso ordinario. La brigada usa el menor paso de sus integrantes. Marca **Pieza → En posición fortificada** cuando corresponda y desmárcalo al salir. El arrastre sigue siendo libre para desplegar y resolver excepciones. El indicador no suma arrastres ni sustituye el control de órdenes.
@@ -47,7 +64,7 @@ Al arrastrar una tropa se ve la distancia del gesto frente al paso ordinario. La
 - **Cargar** coloca a la unidad en la línea de batalla prevista. Las diagonales dividen las zonas del defensor. La línea celeste indica una visual y la discontinua une la primera peana con su destino. La distancia indicada es la mayor entre esquinas correspondientes de las peanas. Comprueba el paso y las excepciones con [Movimiento](https://warmaster.info/en/revolution/rules/movement#the-charge). El botón aparece solo si la propuesta pasa las comprobaciones. Una orden registrada como fallida impide cargar. Si tiras los dados físicamente, confirma la orden en mesa antes de pulsar el botón.
 - **Después de la maniobra**, la unidad se separa de la brigada. Deshacer recupera su posición, formación y agrupación si siguen siendo compatibles. La ficha recuerda la maniobra hasta pasar turno y Mando avisa si intentas darle otra orden. Los jugadores resuelven los disparos de respuesta y el combate.
 
-Consulta la [revisión de reglas y límites](docs/REVISION.md#movimiento-cargas-e-iniciativa) cuando la carga requiera cambiar el contacto o rodear un obstáculo.
+Pulsa **Mover** durante una consulta de carga para conservar al atacante seleccionado y moverlo a mano, incluso si falta una orden o la ayuda no encuentra un recorrido. Consulta la [revisión de reglas y límites](docs/REVISION.md#movimiento-cargas-e-iniciativa) cuando la carga requiera cambiar el contacto o rodear un obstáculo.
 
 ## Preparar y compartir escenarios
 

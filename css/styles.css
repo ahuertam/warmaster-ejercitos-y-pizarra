@@ -562,3 +562,21 @@ input[type=color]{height:44px}
 #board.flipped{transform:rotate(180deg)}
 #board .peer-ghost,#board .peer-signal{stroke:#f6cb76;stroke-width:.4;fill:none;stroke-dasharray:1 .5;pointer-events:none}
 #board .peer-signal{stroke:#95faff}
+
+/* Guía de despliegue. Las piezas siguen disponibles para mover a mano. */
+#setup-open,#setup-score{width:100%;margin-block:8px;color:var(--gold)}
+#setup-dialog{width:min(540px,95vw);max-height:90dvh}
+#setup-dialog .row{margin:12px 0;align-items:end}
+#setup-dialog p{margin:11px 0;line-height:1.45}
+#setup-dialog h3{margin:18px 0 8px}
+#setup-dialog label,#setup-dialog .row button{flex:1}
+#setup-dialog #setup-unit{flex:2;min-width:0}
+#setup-rolls:not(:empty),#scout-totals{display:block;color:var(--gold);padding:10px;background:var(--deep);border-radius:8px}
+#scout-roster{max-height:31dvh;overflow:auto;margin-block:8px}
+#scout-roster label{display:grid;grid-template-columns:1fr 48%;align-items:center;margin-bottom:6px;overflow-wrap:anywhere}
+#view-board #setup-badge{color:var(--gold)}
+@media(max-width:480px){
+  #setup-dialog{padding:14px}
+  #setup-dialog select,#setup-dialog button{min-height:42px}
+  #view-board #setup-badge,#view-board #ready-unit{padding-inline:7px}
+}

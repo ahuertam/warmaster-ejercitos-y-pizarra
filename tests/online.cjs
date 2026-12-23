@@ -73,6 +73,12 @@ module.exports=async function testOnline(browser,url){
     await click(a,"#charge-go");await sync(11);
     assert.equal((await data(b)).pieces.find(p=>p.id==="blueCharge").maneuver,"initiative");
     assert.deepEqual(await data(a),await data(b));
+    await click(a,"#score-open");await click(a,"#setup-score");
+    await a.selectOption("#setup-mode","army");
+    await click(a,"#setup-begin");await sync(12);
+    assert.deepEqual((await data(a)).setup.roll,(await data(b)).setup.roll);
+    await click(a,"#setup-stop");await sync(13);
+    assert.equal((await data(b)).setup,undefined);
     await click(a,"#room-status");await click(a,"#room-close");
     await b.waitForSelector("#room-status",{state:"hidden"});
     assert.equal((await data(b)).pieces.length,0);

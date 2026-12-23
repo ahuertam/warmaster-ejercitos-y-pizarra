@@ -45,7 +45,7 @@ online=(()=>{
       for(const field of ["nombre","terrainLocked","showGrid","fallen","bonus","notes"]){
         if(!equal(base[field],b[field]))meta[field]=b[field]??(field==="bonus"?{a:0,b:0}:[]);
       }
-      if(["w","h","turn","sceneName","sceneNotes","checkpoint","rolls"].some(k=>!equal(b[k],base[k]))||
+      if(["w","h","turn","sceneName","sceneNotes","checkpoint","rolls","setup"].some(k=>!equal(b[k],base[k]))||
         remove.some(id=>old.get(id).kind==="unit"&&old.get(id).side!==state.side)){
         return send({type:"replace",board:b});
       }

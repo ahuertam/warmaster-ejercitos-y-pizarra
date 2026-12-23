@@ -3,12 +3,14 @@ const crypto=require("node:crypto");
 const archive=require("../js/archive")(require("../data/armies.json"));
 const battle=require("../js/battle");
 const geo=require("../js/geometry");
+const deployment=require("../js/deployment");
 const actions=require("../js/actions")(battle,geo);
 const clean=board=>archive.read({format:"warmaster-battle",version:1,board});
 const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 function check(ok,msg="Acción no válida"){if(!ok)throw new Error(msg)}
 const integer=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max;
 const random=()=>crypto.randomInt(1,7);
+const preparing=b=>b.setup&&!b.turn.passed&&!b.turn.phase&&!b.turn.orders.length;
 function roll(board,side,d){
   const t=board.turn;
   let result;
@@ -50,7 +52,7 @@ function patch(board,side,d){
     const was=old.get(p.id);
     check(!foreign(was)&&!foreign(p),"Solo puedes editar tus tropas");
     if(was?.kind==="terrain"||p.kind==="terrain")agreement="Cambiar la escenografía";
-    if(was?.kind==="unit"&&board.turn.active!==side&&(was.x!==p.x||was.y!==p.y||was.rot!==p.rot))
+    if(was?.kind==="unit"&&board.turn.active!==side&&!preparing(board)&&(was.x!==p.x||was.y!==p.y||was.rot!==p.rot))
       agreement="Mover tropas fuera de turno";
   }
   for(const id of d.remove){
@@ -79,11 +81,17 @@ function play(room,side,d){
     check(p&&(!battle.eligible(p)&&!p.character||p.side===side),"Solo puedes mover tus tropas");
     check(d.rev>=room.barrier&&battle.members(b,p).every(q=>(room.changed[q.id]||0)<=d.rev),"La pieza ha cambiado");
     if(p.kind==="terrain")agreement="Mover escenografía";
-    else if(p.kind==="unit"&&side!==b.turn.active&&battle.started(b))agreement="Mover tropas fuera de turno";
+    else if(p.kind==="unit"&&side!==b.turn.active&&battle.started(b)&&!preparing(b))agreement="Mover tropas fuera de turno";
     check(actions.apply(b,actions.event(b,"move",d)),"Movimiento no permitido");
   }else{
     check(d.rev===room.rev,"Mesa actualizada. Repite la acción");
-    if(d.type==="dice"||d.type==="order")roll(b,side,d);
+    if(d.type==="setup"){
+      if(d.action==="ready")check(b.pieces.some(p=>p.id===d.id&&p.side===side),"Marca solo tus propias piezas");
+      deployment.apply(b,d,random);
+      if(d.action==="open")agreement="Activar la guía de despliegue. Antes de empezar, ambos bandos podrán mover sus piezas libremente";
+      if(d.action==="start")agreement="Comenzar la batalla con el bando "+battle.names[d.side];
+    }
+    else if(d.type==="dice"||d.type==="order")roll(b,side,d);
     else if(d.type==="patch")agreement=patch(b,side,d);
     else if(d.type==="phase"||d.type==="pass"){
       check(side===b.turn.active,"Es el turno del rival");
