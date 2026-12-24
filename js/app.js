@@ -547,21 +547,33 @@ $("fortified").onchange=e=>{const p=selPiece();if(p){p.fortified=e.target.checke
 // Montura de un personaje en la mesa: sustituye la anterior y actualiza coste y dibujo.
 function pieceMounts(p){
   const army=DATA.ejercitos.find(a=>a.slug===p.army),rider=profileOf(p).unit;
-  if(!p.character||!army||!rider)return [];
+  // Los personajes de renombre ya traen su montura; en sala solo se editan las tropas propias.
+  if(!p.character||!army||!army.unidades.includes(rider))return [];
+  if(online?.active&&p.side!==online.side)return [];
   return army.unidades.filter(u=>rules.isMount(u)&&rules.canRide(army.slug,rider,u));
 }
+// Una montura está completa si su bando ya tiene tantas como permite su máximo para los puntos del bando.
+function mountFull(p,m){
+  const side=board.pieces.filter(q=>q.kind==="unit"&&q.side===p.side);
+  const points=side.reduce((s,q)=>s+battle.cost(q),0);
+  const max=rules.limits(m,Math.max(1000,points))[1];
+  return max>0&&side.filter(q=>q.id!==p.id&&q.gear?.some(g=>g.mount&&g.name===m.nombre)).length>=max;
+}
 function renderPieceMount(p){
-  const options=pieceMounts(p);
-  $("mount-field").hidden=!options.length;
-  if(!options.length)return;
-  const now=p.gear?.find(g=>g.mount)?.name||"";
+  const options=pieceMounts(p),now=p.gear?.find(g=>g.mount);
+  // Una montura que ya no figura entre las válidas se sigue mostrando para poder quitarla.
+  if(now&&!options.some(m=>m.nombre===now.name)&&p.kind==="unit")options.push({nombre:now.name,en:now.name,puntos:now.points,stale:true});
+  $("mount-field").hidden=!options.length||online?.active&&p.side!==online.side;
+  if($("mount-field").hidden)return;
   $("piece-mount").innerHTML=`<option value="">${tr("Sin montura")}</option>`+
-    options.map(m=>`<option value="${esc(m.nombre)}">${esc(english?m.en:m.nombre)} · ${m.puntos} pts</option>`).join("");
-  $("piece-mount").value=now;
+    options.map(m=>{const full=!m.stale&&m.nombre!==now?.name&&mountFull(p,m);
+      return `<option value="${esc(m.nombre)}" ${full?"disabled":""}>${esc(english?m.en:m.nombre)} · ${m.puntos} pts${full?" · "+tr("máximo alcanzado"):""}</option>`}).join("");
+  $("piece-mount").value=now?.name||"";
 }
 $("piece-mount").onchange=e=>{
   const p=selPiece();if(!p)return;
-  const mount=pieceMounts(p).find(m=>m.nombre===e.target.value);
+  const mount=pieceMounts(p).find(m=>m.nombre===e.target.value&&!mountFull(p,m));
+  if(e.target.value&&!mount){renderBoard();return notify("Esa montura no está disponible para este personaje.")}
   p.gear=(p.gear||[]).filter(g=>!g.mount);
   if(mount)p.gear.push({name:mount.nombre,points:mount.puntos,mount:true});
   if(!p.gear.length)delete p.gear;

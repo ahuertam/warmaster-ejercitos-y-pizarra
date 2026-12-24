@@ -82,9 +82,15 @@ track.value=tracks.includes(savedTrack)?savedTrack:tracks[0];
 volume.value=store.get("wm-volume",28);
 music.volume=Number(volume.value)/100;
 volume.oninput=()=>{music.volume=Number(volume.value)/100;store.set("wm-volume",Number(volume.value))};
+// La pista elegida se repite en bucle. El botón de la cabecera y el de Dados hacen lo mismo.
+music.loop=true;
 function musicState(){
-  $("music-toggle").textContent=tr(music.paused?"Activar música":"Pausar música");
+  const label=tr(music.paused?"Activar música":"Pausar música");
+  $("music-toggle").textContent=label;
   $("music-toggle").setAttribute("aria-pressed",!music.paused);
+  const quick=$("music-quick");
+  quick.setAttribute("aria-pressed",!music.paused);quick.title=label;quick.setAttribute("aria-label",label);
+  quick.classList.toggle("active",!music.paused);
 }
 music.onplay=music.onpause=musicState;
 async function playMusic(){
@@ -101,9 +107,24 @@ function selectTrack(play){
   music.pause();music.removeAttribute("src");music.load();
   if(play)playMusic();
 }
-music.onended=()=>{track.selectedIndex=1-track.selectedIndex;selectTrack(true)};
 track.onchange=()=>selectTrack(!music.paused);
-$("music-toggle").onclick=()=>music.paused?playMusic():music.pause();
+// Recordar si el jugador quiere música. Los navegadores no reproducen sin un gesto previo,
+// así que se reanuda con la primera pulsación en la página.
+function toggleMusic(){
+  const on=music.paused;
+  store.set("wm-music",on);
+  on?playMusic():music.pause();
+}
+$("music-toggle").onclick=$("music-quick").onclick=toggleMusic;
+if(store.get("wm-music",false)){
+  const resume=e=>{
+    document.removeEventListener("pointerdown",resume,true);
+    if(e.target.closest?.("#music-quick,#music-toggle"))return;
+    if(music.paused&&store.get("wm-music",false))playMusic();
+  };
+  document.addEventListener("pointerdown",resume,true);
+}
+musicState();
 
 // Ráfagas cortas de ruido filtrado y resonancia para simular los rebotes sobre madera.
 let diceContext;

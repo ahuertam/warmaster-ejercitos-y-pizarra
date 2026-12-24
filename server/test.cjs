@@ -147,6 +147,13 @@ test("cambiar la formación o las peanas fuera de turno requiere aprobación",()
   assert.equal(play({board,rev:0},"b",{type:"patch",rev:0,put:[posed],remove:[]}).agreement,"Mover tropas fuera de turno");
   assert.throws(()=>play({board,rev:0},"b",{type:"patch",rev:0,put:[{...posed,poses:[{x:-150,y:0,r:0},{x:0,y:0,r:0},{x:4,y:0,r:90}]}],remove:[]}));
 });
+test("cambiar la montura con la batalla empezada requiere aprobación",()=>{
+  const board=clean(start());
+  const hero=board.pieces.find(p=>p.kind==="unit"&&p.side==="a");
+  const mounted={...hero,gear:[{name:"Grifo",points:80,mount:true}]};
+  assert.equal(play({board,rev:0},"a",{type:"patch",rev:0,put:[mounted],remove:[]}).agreement,"Cambiar montura u objetos");
+  assert.equal(play({board,rev:0},"a",{type:"patch",rev:0,put:[{...hero}],remove:[]}).agreement,"");
+});
 const real=process.env.WM_SOAK==="1";
 test("100 piezas, dos clientes y 30 minutos "+(real?"reales":"simulados"),async t=>{
   let time=Date.now();

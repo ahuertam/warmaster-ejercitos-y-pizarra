@@ -705,7 +705,8 @@ html[lang=es] #language .flag-es,html[lang=en] #language .flag-en{display:none}
 @media(max-width:680px){html[lang=en] #view-board #fit:before{content:"Fit · "}}
 @media(max-width:980px){
   .playing .bar .right{display:flex;order:4}
-  .playing .bar .right button:not(#language){display:none}
+  .playing .bar .right button:not(#language):not(#music-quick){display:none}
+  .playing #music-quick{min-height:34px;padding:5px 8px}
   .playing #language{min-height:34px;padding:5px 8px}
 }
 @media(max-width:560px){
@@ -719,7 +720,8 @@ html[lang=es] #language .flag-es,html[lang=en] #language .flag-en{display:none}
   .bar h1{gap:4px;font-size:14px}
   .bar h1 img{width:25px}
   .bar .right{gap:4px}
-  .bar .right #help-open,.bar .right #saved-open,.bar .right #install,#language{width:33px;min-width:33px;padding:5px}
+  .bar .right #help-open,.bar .right #saved-open,.bar .right #music-quick,#language{width:33px;min-width:33px;padding:5px}
+  .bar .right #install{display:none}
   .playing .bar{gap:5px}
 }
 
@@ -838,3 +840,5 @@ body.wide-table #view-board{margin:0}
 #list-mounts h3{display:flex;align-items:center;gap:8px;margin:14px 0 6px;font-size:1rem}
 #list-mounts ul{list-style:none;padding:0;margin:0 0 10px}
 #list-mounts li label{display:grid;grid-template-columns:1fr 1.4fr;align-items:center;gap:8px;margin:4px 0}
+#music-quick{min-width:38px;justify-content:center;font-size:1.1rem}
+#music-quick.active{color:var(--gold);border-color:#826743;background:#3a3125}

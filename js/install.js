@@ -23,15 +23,24 @@ window.addEventListener("appinstalled",()=>$("install").hidden=true);
 function openHelp(section="start"){
   const sections=HELP[english?"en":"es"];
   const current=sections.find(s=>s.id===section)||sections[0];
-  $("help-nav").replaceChildren(...sections.map(s=>{
-    const b=document.createElement("button");
-    b.textContent=s.title;b.dataset.section=s.id;b.setAttribute("aria-pressed",s===current);
-    b.onclick=()=>openHelp(s.id);
-    return b;
-  }));
-  $("help-content").innerHTML="<h3>"+current.title+"</h3>"+current.body.map(p=>"<p>"+p+"</p>").join("");
-  if(!$("help-dialog").open)$("help-dialog").showModal();
+  const nav=$("help-nav"),fresh=nav.dataset.lang!==String(english)||!nav.children.length;
+  // El índice se construye una vez por idioma: así el botón pulsado conserva el foco.
+  if(fresh){
+    nav.dataset.lang=english;
+    nav.replaceChildren(...sections.map(s=>{
+      const b=document.createElement("button");
+      b.textContent=s.title;b.dataset.section=s.id;b.onclick=()=>openHelp(s.id);
+      return b;
+    }));
+  }
+  for(const b of nav.children){
+    const on=b.dataset.section===current.id;
+    b.setAttribute("aria-pressed",on);on?b.setAttribute("aria-current","true"):b.removeAttribute("aria-current");
+  }
+  $("help-content").innerHTML='<h3 tabindex="-1">'+current.title+"</h3>"+current.body.map(p=>"<p>"+p+"</p>").join("");
   $("help-content").scrollTop=0;
+  if(!$("help-dialog").open)$("help-dialog").showModal();
+  else if(!nav.contains(document.activeElement))$("help-content").querySelector("h3").focus();
 }
 $("help-open").onclick=()=>openHelp(online?.active?"room-rules":"start");
 document.addEventListener("click",e=>{

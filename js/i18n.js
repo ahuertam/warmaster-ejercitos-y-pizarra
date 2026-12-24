@@ -134,6 +134,7 @@ const englishUI={
   "Armadura del blanco −1": "Target armour −1",
   "+1 al impactar": "+1 to hit",
   "Retroceso": "Drive back",
+  "máximo alcanzado": "limit reached",
   "Montura": "Mount",
   "Esa montura no está disponible para este personaje.": "That mount is not available to this character.",
   "Sin montura": "No mount",

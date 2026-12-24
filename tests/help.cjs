@@ -13,6 +13,7 @@ module.exports=async(browser,url)=>{
   assert.ok(await page.locator("#help-nav button").count()>=8);
   await page.click('#help-nav [data-section="room"]');
   assert.match(await page.textContent("#help-content"),/Crear sesión/);
+  assert.equal(await page.evaluate(()=>document.activeElement.dataset.section),"room","el botón conserva el foco");
   await page.click("#help-dialog [data-close]");
   await page.waitForSelector("#help-open:not(.fresh)");
   await page.click("#language");await page.click("#help-open");
@@ -32,6 +33,19 @@ module.exports=async(browser,url)=>{
   await page.selectOption('#mount-rows select[data-rider="General"]',"");
   assert.equal(+(await page.textContent("#list-total strong")),total-80);
   assert.doesNotMatch(await page.textContent("#list-units"),/Grifo/);
+  // Una montura ya en la lista sin asignar se reutiliza; retirar al personaje retira su montura.
+  await page.click('[aria-label="Añadir Grifo"]');
+  const before=+(await page.textContent("#list-total strong"));
+  await page.selectOption('#mount-rows select[data-rider="Héroe"]',"Grifo");
+  assert.equal(+(await page.textContent("#list-total strong")),before);
+  // A 2000 puntos, dos grifos como máximo: el tercer personaje lo ve desactivado.
+  await page.selectOption('#mount-rows select[data-rider="General"]',"Grifo");
+  assert.equal(await page.$eval('#mount-rows select[data-rider="Hechicero"] option[value="Grifo"]',o=>o.disabled),true);
+  page.removeAllListeners("dialog");page.on("dialog",d=>d.accept());
+  await page.click('[aria-label="Quitar Héroe"]');
+  assert.equal(await page.evaluate(()=>current.unidades.find(u=>u.nombre==="Grifo")?.cantidad),1);
+  await page.selectOption('#mount-rows select[data-rider="General"]',"");
+  assert.equal(await page.evaluate(()=>current.unidades.find(u=>u.nombre==="Grifo")),undefined);
   await page.click('#list-mounts .help-link');
   assert.match(await page.textContent("#help-content"),/Monturas y objetos mágicos/);
   await page.click("#help-dialog [data-close]");
@@ -45,7 +59,16 @@ module.exports=async(browser,url)=>{
     [[{name:"Grifo",points:80,mount:true}],160,"empire/griffon"]);
   await page.selectOption("#piece-mount","");
   assert.equal(await page.evaluate(()=>board.pieces[0].gear),undefined);
+  // Música: botón de la cabecera, en bucle, sincronizado con el de Dados y recordado.
+  await page.evaluate(()=>{document.getElementById("music").volume=0});
+  await page.click("#music-quick");
+  await page.waitForFunction(()=>!music.paused&&$("music-quick").getAttribute("aria-pressed")==="true",null,{timeout:15000});
+  assert.deepEqual(await page.evaluate(()=>[music.loop,$("music-quick").getAttribute("aria-pressed"),$("music-toggle").textContent,store.get("wm-music")]),
+    [true,"true","Pausar música",true]);
+  await page.click("#music-quick");
+  await page.waitForFunction(()=>$("music-quick").getAttribute("aria-pressed")==="false");
+  assert.deepEqual(await page.evaluate(()=>[music.paused,$("music-quick").getAttribute("aria-pressed"),store.get("wm-music")]),[true,"false",false]);
   assert.deepEqual(errors,[]);
   await page.close();
-  console.log("Monturas en lista y mesa, ayuda de uso OK");
+  console.log("Monturas en lista y mesa, ayuda de uso y música OK");
 };

@@ -273,3 +273,15 @@ test("monturas: cada personaje solo puede llevar las de su ejército que le perm
   assert.deepEqual(rules.mountsFor(lz,profile(lz,"Saurus Hero")).map(u=>u.en),["Carnosaur"]);
   assert.deepEqual(rules.mountsFor(lz,profile(lz,"Skink Hero")).map(u=>u.en),[]);
 });
+
+test("monturas: renombre sin montura y listas antiguas con asignaciones inválidas se abren sin ellas",()=>{
+  const he=list(2000,"Altos Elfos");
+  const asarnil=rules.catalog(he,true).find(u=>u.renombre);
+  if(asarnil)assert.deepEqual(rules.mountsFor(he,asarnil),[]);
+  const l=list(2000);add(l,"Hero",1);add(l,"War Altar",1);
+  const raw={...l,equipment:[{unit:"Héroe",copy:1,upgrade:"Altar de guerra"}]};
+  assert.throws(()=>rules.read(raw));
+  const open=rules.read(raw,{lenient:true});
+  assert.deepEqual(open.equipment,[]);
+  assert.equal(open.unidades.find(u=>u.en==="War Altar"||u.nombre==="Altar de guerra").cantidad,1);
+});

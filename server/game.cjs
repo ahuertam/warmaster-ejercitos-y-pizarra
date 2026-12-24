@@ -152,6 +152,9 @@ function patch(board,side,d,host,streak){
     const shape=q=>JSON.stringify([q.formation,q.layout,q.poses,q.stands,q.front]);
     if(was?.kind==="unit"&&board.turn.active!==side&&!preparing(board)&&(was.x!==p.x||was.y!==p.y||was.rot!==p.rot||shape(was)!==shape(p)))
       agreement="Mover tropas fuera de turno";
+    // Cambiar montura u objetos con la batalla en marcha altera coste y puntos de victoria.
+    if(was?.kind==="unit"&&!preparing(board)&&JSON.stringify(was.gear||[])!==JSON.stringify(p.gear||[]))
+      agreement="Cambiar montura u objetos";
     if(p.infiltrating&&!was?.infiltrating){
       const reserve=(board.reserves||[]).find(q=>q.id===p.id&&q.side===side);
       const army=data.ejercitos.find(a=>a.slug===p.army);

@@ -116,6 +116,11 @@ function change(u,delta) {
     const keep=current.equipment.filter(e=>(e.unit!==row.nombre||e.copy<=remaining)&&
       (e.upgrade!==row.nombre||quota-- > 0));
     if(keep.length<current.equipment.length&&!confirm(tr("Se quitarán las asignaciones de las copias retiradas y sus objetos. ¿Continuar?")))return;
+    // La montura forma parte del personaje: si se retira la copia, se retira también la montura.
+    for(const e of current.equipment)if(!keep.includes(e)&&e.unit===row.nombre&&e.upgrade&&e.upgrade!==row.nombre&&
+      rules.isMount(rules.catalog(current).find(u=>u.nombre===e.upgrade))){
+      const mount=current.unidades.find(x=>x.nombre===e.upgrade);if(mount)mount.cantidad--;
+    }
     current.equipment=keep;
   }
   if(row)row.cantidad+=delta;
@@ -184,8 +189,13 @@ function renderMounts(units){
     const options=rules.mountsFor(current,u.profile||u.row);
     if(!options.length)return "";
     const now=u.gear.find(g=>g.mount)?.name||"";
+    const full=m=>{
+      if(m.nombre===now)return false;
+      const max=rules.limits(m,current.objetivo)[1];
+      return max>0&&current.equipment?.filter(e=>e.upgrade===m.nombre).length>=max;
+    };
     return `<li><label>${esc(listLabel(u.row.nombre))} · ${u.copy}<select data-rider="${esc(u.row.nombre)}" data-copy="${u.copy}">
-      <option value="">${tr("Sin montura")}</option>${options.map(m=>`<option value="${esc(m.nombre)}" ${m.nombre===now?"selected":""}>${esc(listLabel(m.nombre))} · ${m.puntos} pts</option>`).join("")}
+      <option value="">${tr("Sin montura")}</option>${options.map(m=>`<option value="${esc(m.nombre)}" ${m.nombre===now?"selected":""} ${full(m)?"disabled":""}>${esc(listLabel(m.nombre))} · ${m.puntos} pts${full(m)?" · "+tr("máximo alcanzado"):""}</option>`).join("")}
       </select></label></li>`;
   }).join("");
   $("mount-rows").innerHTML=rows;
@@ -204,13 +214,14 @@ function setMount(rider,copy,name){
   if(name){
     const profile=rules.catalog(current).find(u=>u.nombre===name);
     const row=rows.find(u=>u.nombre===name);
-    if(row)row.cantidad++;else rows.push({nombre:profile.nombre,tipo:profile.tipo,puntos:profile.puntos,cantidad:1});
+    const assigned=equipment.filter(e=>e.upgrade===name).length;
+    if(row){if(row.cantidad<=assigned)row.cantidad++}else rows.push({nombre:profile.nombre,tipo:profile.tipo,puntos:profile.puntos,cantidad:1});
     equipment.push({unit:rider,copy,upgrade:name});
   }
   try{
     const next=rules.read({...current,unidades:rows.filter(u=>u.cantidad>0),equipment});
     current.unidades=next.unidades;current.equipment=next.equipment;
-  }catch{return notify("Esa montura no está disponible para este personaje.")}
+  }catch{renderEditor();return notify("Esa montura no está disponible para este personaje.")}
   dirty=true;renderEditor();
 }
 $("mount-rows").onchange=e=>{
@@ -242,9 +253,10 @@ $("saved-open").onclick=()=>{
     if(load!==undefined){
       const l=lists[load];
       try{
-        const list=rules.read(l);
+        const list=rules.read(l,{lenient:true});
         if(!mayReplace())return;
         $("saved-dialog").close();openList({...list,id:l.id});
+        dropped(l,list);
       }catch{notify("No se pudo leer esta lista.")}
     }
     if(dellist!==undefined&&confirm(tr("¿Borrar la lista guardada?"))){
@@ -272,11 +284,19 @@ $("list-import").onchange=async e=>{
   e.target.value="";
   try{
     if(f.size>1000000)throw new Error();
-    const list=rules.read(JSON.parse(await f.text()));
+    const raw=JSON.parse(await f.text()),list=rules.read(raw,{lenient:true});
     if(!mayReplace())return;
-    openList(list);dirty=true;notify("Lista importada. Guárdala para conservarla.");
+    openList(list);dirty=true;
+    if(!dropped(raw,list))notify("Lista importada. Guárdala para conservarla.");
   }catch{notify("Archivo no válido. Comprueba el ejército, el formato y las cantidades.")}
 };
+// Avisa si al abrir una lista se quitaron asignaciones que ya no permiten las reglas.
+function dropped(raw,list){
+  const n=(raw.equipment?.length||0)-(list.equipment?.length||0);
+  if(n>0){dirty=true;notify(english?n+" assignment(s) no longer allowed were removed (for example, a mount this character can't ride). The upgrades stay in the list, unassigned.":
+    "Se quitaron "+n+" asignaciones que las reglas ya no permiten (por ejemplo, una montura que ese personaje no puede llevar). Las mejoras siguen en la lista, sin asignar.")}
+  return n>0;
+}
 const magicName=item=>english?item.en:item.es+" ("+item.en+")";
 function renderEquipment(){
   const {units,upgrades,accepts,magicFor}=rules.roster(current);

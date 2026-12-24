@@ -50,7 +50,7 @@ function createRules(data) {
   const isMount = p => !!p && (p.tipo.startsWith("Montura") || p.tipo === "Carro de mando");
   const army = list => data.ejercitos.find(a => a.nombre === list.ejercito);
   function canRide(slug, rider, mount) {
-    if (!["General","Héroe","Hechicero"].includes(rider?.tipo)) return false;
+    if (!["General","Héroe","Hechicero"].includes(rider?.tipo) || rider.renombre) return false;
     const allowed = RIDERS[slug+"/"+mount.en];
     return !allowed || !rider.en || allowed.includes(rider.en);
   }
@@ -164,7 +164,8 @@ function createRules(data) {
   }
 
   // Los JSON antiguos conservan nombre y coste. Solo se copian campos del formato de lista.
-  function read(raw) {
+  // lenient: descarta las asignaciones que ya no son válidas (listas de versiones anteriores).
+  function read(raw, {lenient=false} = {}) {
     const check = ok => { if (!ok) throw new Error("Formato de lista no válido"); };
     const number = (v,max=99999) => {
       check(Number.isSafeInteger(v) && v>=0 && v<=max);
@@ -207,6 +208,11 @@ function createRules(data) {
         check(item.length>0);
         return {...target,item,points:number(e.points)};
       });
+      if(lenient){
+        const kept=[];
+        for(const e of list.equipment){try{roster({...list,equipment:[...kept,e]});kept.push(e)}catch{}}
+        list.equipment=kept;
+      }
       roster(list);
     }
     return list;
