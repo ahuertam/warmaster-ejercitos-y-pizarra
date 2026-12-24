@@ -177,3 +177,21 @@ test("rebote del cañón y ensarte del lanzavirotes según el recorrido",()=>{
   const hit=assist.trajectory(geo,{pieces:[gun,line,back]},a,geo.stands(line)[1],line,"bounce");
   assert.deepEqual(hit.others,{r:1});
 });
+
+test("envolvente: las peanas sueltas giran y tocan frente y retaguardia; se guarda y se reforma",()=>{
+  const geo=require("../js/geometry.js"),archive=require("../js/archive.js")(require("../data/armies.json"));
+  const u=(id,side,x,y,rot)=>({kind:"unit",id,side,x,y,rot,tipo:"Infantería",stands:3,initial:3,front:4,formation:"line",label:id,army:"empire",points:45});
+  const enemy=u("e","b",60,50,0),att=u("a","a",53,50,90);
+  const r=geo.envelop({pieces:[enemy,att]},att);
+  assert.equal(r.moved,2);
+  for(const s of geo.stands(r.unit))assert.ok(geo.separation(s,enemy)<1e-6,"cada peana toca");
+  assert.equal(geo.overlap(r.unit,enemy),false);
+  assert.deepEqual(geo.stands(r.unit).map(s=>((s.rot%360)+360)%360),[180,90,0]);
+  // Sin contacto no hay envolvente; si ya tocan todas, tampoco.
+  assert.ok(geo.envelop({pieces:[enemy,{...att,x:40}]},{...att,x:40}).reason);
+  assert.ok(geo.envelop({pieces:[enemy,r.unit]},r.unit).reason);
+  const board={w:120,h:90,nombre:"E",fallen:[],rolls:[],turn:require("../js/battle.js").firstTurn(),pieces:[enemy,r.unit]};
+  const back=archive.read(JSON.parse(archive.write(board))).pieces.find(p=>p.id==="a");
+  assert.equal(back.formation,"posed");assert.deepEqual(back.poses,r.unit.poses);
+  assert.throws(()=>archive.read(JSON.parse(archive.write({...board,pieces:[{...r.unit,poses:r.unit.poses.slice(1)}]}))));
+});

@@ -99,11 +99,11 @@ function unitIllustrations(){
     const support=p.gear?.find(item=>item.support);
     const extra=support&&!p.supportLost&&legacyArt.get(p.army+"/"+support.name);
     const cells=p.character?[{x:0,y:0,w:2.5,h:2.5}]:geometry.stands({...p,x:0,y:0,rot:0});
-    return '<g class="miniatures" pointer-events="none">'+cells.map(({x,y,w,h},i)=>{
+    return '<g class="miniatures" pointer-events="none">'+cells.map(({x,y,w,h,rot},i)=>{
       const key=symbol(extra&&i===cells.length-1?extra:art);
       const inset=p.character?.11:.08;
       return '<use href="#'+key+'" x="'+(x-w/2+inset)+'" y="'+(y-h/2+inset)+
-        '" width="'+(w-2*inset)+'" height="'+(h-2*inset)+'"/>';
+        '" width="'+(w-2*inset)+'" height="'+(h-2*inset)+'"'+(rot?' transform="rotate('+rot+' '+x+' '+y+')"':'')+'/>';
     }).join("")+'</g>';
   }
   function label(p,h){

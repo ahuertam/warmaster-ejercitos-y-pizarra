@@ -20,6 +20,8 @@ const geometry = (()=>{
     return u.personal||u.tipo==="Infantería"&&!narrow||broad?"wide":"tall";
   }
   const custom=p=>p.formation==="custom"&&!p.character;
+  // Formación envolvente: cada peana guarda su posición y giro respecto a la unidad.
+  const posed=p=>p.formation==="posed"&&!p.character&&Array.isArray(p.poses)&&p.poses.length===number(p);
   function grid(layout){
     const xs=layout.map(i=>i%4),ys=layout.map(i=>Math.floor(i/4));
     const left=Math.min(...xs),top=Math.min(...ys);
@@ -44,11 +46,16 @@ const geometry = (()=>{
       const {cols,rows}=grid(p.layout);
       return [cols*w,rows*h];
     }
+    if(posed(p)){
+      const pts=stands({...p,x:0,y:0,rot:0}).flatMap(s=>corners(s));
+      return [2*Math.max(...pts.map(q=>Math.abs(q.x))),2*Math.max(...pts.map(q=>Math.abs(q.y)))];
+    }
     return p.formation==="column"?[w,h*n]:[w*n,h];
   }
   function stands(p) {
     if(p.character)return [{x:p.x,y:p.y,rot:p.rot,w:2.5,h:2.5,i:0}];
     const n=number(p),w=p.front||4,h=8/w;
+    if(posed(p))return p.poses.map((q,i)=>({...world(p,q.x,q.y),rot:p.rot+q.r,w,h,i}));
     if(custom(p)){
       const {xs,ys,left,top,cols,rows}=grid(p.layout);
       return p.layout.map((_,i)=>({...world(p,w*(xs[i]-left-(cols-1)/2),h*(ys[i]-top-(rows-1)/2)),rot:p.rot,w,h,i}));
@@ -73,8 +80,8 @@ const geometry = (()=>{
         w:distance(a,b)+p.breadth,h:p.breadth};
     });
   }
-  const composite=p=>custom(p)||route(p);
-  const parts=p=>route(p)?segments(p):custom(p)?stands(p):[p];
+  const composite=p=>custom(p)||posed(p)||route(p);
+  const parts=p=>route(p)?segments(p):custom(p)||posed(p)?stands(p):[p];
   const edgeDistance=(pt,p)=>Math.min(...parts(p).map(part=>pointDistance(pt,contour(part))));
   function travel(before,after){
     const start=stands(before);
@@ -375,6 +382,59 @@ const geometry = (()=>{
     }
     return total;
   }
+  // Carga envolvente (Movimiento): las peanas que no tocan al enemigo tras la línea de batalla
+  // giran alrededor de su esquina y apoyan su frente en el lado contiguo, empezando por la esquina
+  // de la carga. Devuelve la unidad con formación envolvente o un motivo si no se puede.
+  function envelop(board,unit){
+    const own=stands(unit),others=board.pieces.filter(p=>p.kind==="unit"&&p!==unit);
+    const enemyStands=others.filter(p=>p.side&&p.side!==unit.side&&!p.character).flatMap(p=>stands(p).map(s=>({...s,unit:p})));
+    const touching=s=>enemyStands.filter(e=>separation(s,e)<epsilon);
+    const contact=own.filter(s=>touching(s).length);
+    if(!contact.length)return {reason:"La unidad no está en contacto con el enemigo"};
+    const loose=own.filter(s=>!touching(s).length);
+    if(!loose.length)return {reason:"Todas las peanas ya tocan al enemigo"};
+    // Enemigo con más contactos y su caja en sus propios ejes.
+    const counts=new Map();
+    for(const s of contact)for(const e of touching(s))counts.set(e.unit,(counts.get(e.unit)||0)+1);
+    const enemy=[...counts].sort((a,b)=>b[1]-a[1])[0][0];
+    const box=stands(enemy).flatMap(s=>corners(s)).map(pt=>local(enemy,pt));
+    const minX=Math.min(...box.map(q=>q.x)),maxX=Math.max(...box.map(q=>q.x));
+    const minY=Math.min(...box.map(q=>q.y)),maxY=Math.max(...box.map(q=>q.y));
+    const at=s=>local(enemy,s),c0=at(contact[0]);
+    const flank=c0.x<minX||c0.x>maxX;
+    if(!flank&&!(c0.y<minY||c0.y>maxY))return {reason:"Contacto por una esquina"};
+    const placed=new Map(),used={};
+    const sorted=[...loose].sort((a,b)=>Math.min(...contact.map(c=>distance(a,c)))-Math.min(...contact.map(c=>distance(b,c))));
+    for(const s of sorted){
+      const l=at(s),sw=s.w,sh=s.h;
+      let edge,x,y,r;
+      if(flank){
+        if(l.y>=minY&&l.y<=maxY)continue;
+        edge=l.y<minY?"front":"rear";
+        const k=used[edge]=(used[edge]??-1)+1,fromLeft=c0.x<minX;
+        x=fromLeft?minX+sw/2+k*sw:maxX-sw/2-k*sw;
+        if(x-sw/2<minX-epsilon||x+sw/2>maxX+epsilon)continue;
+        y=edge==="front"?minY-sh/2:maxY+sh/2;r=edge==="front"?180:0;
+      }else{
+        if(l.x>=minX&&l.x<=maxX)continue;
+        edge=l.x<minX?"left":"right";
+        const k=used[edge]=(used[edge]??-1)+1,fromFront=c0.y<minY;
+        y=fromFront?minY+sw/2+k*sw:maxY-sw/2-k*sw;
+        if(y-sw/2<minY-epsilon||y+sw/2>maxY+epsilon)continue;
+        x=edge==="left"?minX-sh/2:maxX+sh/2;r=edge==="left"?90:-90;
+      }
+      const pos=world(enemy,x,y),stand={...pos,rot:enemy.rot+r,w:sw,h:sh};
+      if(others.some(p=>p!==enemy&&overlap(stand,p))||[...placed.values()].some(q=>overlap(stand,q)))continue;
+      placed.set(s.i,stand);
+    }
+    if(!placed.size)return {reason:"No hay espacio para envolver"};
+    const poses=own.map(s=>{
+      const q=placed.get(s.i)||s,l=local(unit,q);
+      return {x:+l.x.toFixed(4),y:+l.y.toFixed(4),r:+((((q.rot-unit.rot)%360)+540)%360-180).toFixed(4)};
+    });
+    return {unit:{...unit,formation:"posed",poses},moved:placed.size,
+      travel:Math.max(...[...placed].map(([i,q])=>Math.max(...corners(own[i]).map((pt,j)=>distance(pt,corners(q)[j])))))};
+  }
   function chargePlan(board,attacker,enemy,pace,manual=-1,opt={}){
     // Para cargar hace falta visión frontal incluso si la unidad ve en 360°.
     const result=charge(attacker,enemy,board.pieces,false,manual,opt);
@@ -478,7 +538,7 @@ const geometry = (()=>{
       reason="La evasión debe acabar a 5 cm o más del enemigo y de los combates";
     return {pose,paths,reason,longest:cm,through};
   }
-  return {sight,routeIssue,blocksSight,ranks,trace,fits,fitGroup,rotateGroup,lineUp,resize,dims,world,local,stands,corners,contour,constrain,pointDistance,distance,sector,separation,overlap,crosses,charge,chargePlan,initiativeTargets,evadePlan,sweeps,
+  return {posed,envelop,sight,routeIssue,blocksSight,ranks,trace,fits,fitGroup,rotateGroup,lineUp,resize,dims,world,local,stands,corners,contour,constrain,pointDistance,distance,sector,separation,overlap,crosses,charge,chargePlan,initiativeTargets,evadePlan,sweeps,
     validLayout,parts,edgeDistance,travel,stride,crossable,baseFormat};
 })();
 if(typeof module!=="undefined")module.exports=geometry;

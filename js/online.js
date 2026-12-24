@@ -227,7 +227,9 @@ online=(()=>{
   function defensiveFire(before,next){
     const old=new Map(before.pieces.map(p=>[p.id,p]));
     for(const p of next.pieces){
-      if(p.side===state.side||p.maneuver!=="charge"||old.get(p.id)?.maneuver==="charge")continue;
+      // La herramienta de carga marca maneuver con "order" o "initiative"; "evade" es una evasión.
+      const charged=q=>!!q?.maneuver&&q.maneuver!=="evade";
+      if(p.side===state.side||!charged(p)||charged(old.get(p.id)))continue;
       const shooters=next.pieces.filter(q=>q.side===state.side&&battle.eligible(q)&&geometry.separation(p,q)<1e-6&&
         (profileOf(q).unit?.ataques||q.stats?.ataques||"").includes("/"));
       if(shooters.length)return notify(tr("Carga de ")+pieceLabel(p)+". "+tr("Puede disparar contra la carga")+": "+shooters.map(q=>pieceLabel(q)).join(", "));

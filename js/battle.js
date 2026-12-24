@@ -122,8 +122,9 @@ const battle = (() => {
   }
   // Tomar la posición inicial al emitir la primera orden permite preparar la mesa antes.
   function orderStart(board) {
-    return board.pieces.filter(eligible).map(({id,x,y,rot,formation,stands,front,side,layout})=>
-      ({kind:"unit",id,x,y,rot,formation,stands:stands||3,front:front||4,side,...(layout?{layout:[...layout]}:{})}));
+    return board.pieces.filter(eligible).map(({id,x,y,rot,formation,stands,front,side,layout,poses})=>
+      ({kind:"unit",id,x,y,rot,formation,stands:stands||3,front:front||4,side,...(layout?{layout:[...layout]}:{}),
+        ...(formation==="posed"&&poses?{poses:structuredClone(poses)}:{})}));
   }
   // Tras dividir ABCD, se puede terminar A y pasar a BCD, pero no volver a A.
   function followsSequence(previous,leader,targets) {
@@ -215,9 +216,11 @@ const battle = (() => {
     function recordGroup(entries,brigade) {
       const changes=entries.map(({p,before,extra})=>({id:p.id,before,after:{...pose(p),
         ...("status" in before?{status:p.status}:{}),
-        ...("maneuver" in before?{maneuver:p.maneuver,formation:p.formation,layout:p.layout}:{})},
+        ...("maneuver" in before?{maneuver:p.maneuver,formation:p.formation,layout:p.layout}:{}),
+        ...("poses" in before?{formation:p.formation,poses:p.poses}:{})},
         ...(brigade&&!extra?{brigade,remaining:p.brigade}:{})}));
       if(!changes.some(({before,after})=>before.maneuver!==after.maneuver||before.spent!==after.spent||
+        JSON.stringify(before.poses)!==JSON.stringify(after.poses)||
         before.formation!==after.formation||JSON.stringify(before.layout)!==JSON.stringify(after.layout)||
         ["x","y","rot"].some(k=>Math.abs(before[k]-after[k])>=1e-8)))return;
       past.push(changes);
@@ -246,6 +249,7 @@ const battle = (() => {
           Object.assign(p,redo?changes[i].after:changes[i].before);
           if(!p.maneuver)delete p.maneuver;
           if(!p.layout)delete p.layout;
+          if(!p.poses)delete p.poses;
         });
         to.push(changes);
         return pieces[0];

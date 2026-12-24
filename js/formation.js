@@ -3,12 +3,12 @@
 // Los índices del tablero de edición representan casillas del tamaño de una peana.
 // La unidad mantiene un único identificador, coste, historial y conjunto de impactos.
 function regularize(p) {
-  if(p.formation==="custom"||p.formation==="single")p.formation="line";
-  delete p.layout;
+  if(["custom","single","posed"].includes(p.formation))p.formation="line";
+  delete p.layout;delete p.poses;
 }
 function formationSvg(p,fill,illustrated=false) {
-  const tiles=geometry.stands({...p,x:0,y:0,rot:0}).map(({x,y,w,h,i})=>
-    '<g transform="translate('+x+' '+y+')">'+shapeSvg(p,w,h,fill)+standMarks(p,w,h)+
+  const tiles=geometry.stands({...p,x:0,y:0,rot:0}).map(({x,y,w,h,i,rot})=>
+    '<g transform="translate('+x+' '+y+') rotate('+(rot||0)+')">'+shapeSvg(p,w,h,fill)+standMarks(p,w,h)+
     (illustrated?"":'<text text-anchor="middle" fill="white" font-size="1.45" y=".5">'+(i+1)+'</text>')+'</g>');
   return tiles.join("");
 }
@@ -63,6 +63,16 @@ function openReform(){
   showReform();$("reform-dialog").showModal();
 }
 $("reform-open").onclick=openReform;
+// Tras una carga por el flanco o la retaguardia, las peanas que no tocan al enemigo pueden envolverlo.
+// Es opcional para quien carga. Deshacer recupera la línea de batalla.
+$("piece-envelop").onclick=()=>{
+  const p=selPiece(),result=p&&geometry.envelop(board,p);
+  if(!result?.unit)return notify(result?.reason||"La pieza ha cambiado.");
+  const entry={p,before:{...moves.pose(p),maneuver:p.maneuver,formation:p.formation,layout:p.layout,poses:p.poses}};
+  Object.assign(p,{formation:"posed",poses:result.unit.poses});delete p.layout;
+  moves.recordGroup([entry]);renderBoard();
+  notify(tr("Envolvente")+" · "+result.moved+" "+tr("Peanas")+" · "+cm(result.travel)+". "+tr("Comprueba que les queda movimiento de la carga."));
+};
 for(const mode of ["line","column"]){
   $("reform-"+mode).onclick=()=>{
     regularize(reform.next);reform.next.formation=mode;showReform();
@@ -70,7 +80,7 @@ for(const mode of ["line","column"]){
 }
 // Una reforma se puede deshacer como cualquier otro movimiento y descuenta el recorrido.
 function reformPiece(p,change){
-  const entry={p,before:{...moves.pose(p),maneuver:p.maneuver,formation:p.formation,layout:p.layout}};
+  const entry={p,before:{...moves.pose(p),maneuver:p.maneuver,formation:p.formation,layout:p.layout,poses:p.poses}};
   change(p);
   spend([entry]);moves.recordGroup([entry]);
 }

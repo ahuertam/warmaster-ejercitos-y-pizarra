@@ -230,13 +230,13 @@ function renderBoard(persist=true){
     const art=illustrations.draw(p);
     g+=`<g class="piece ${p.id===selected?"selected":""}${focus?" highlighted":""}${locked?" locked":""}" data-id="${esc(p.id)}"
         transform="translate(${p.x} ${p.y}) rotate(${p.rot})">
-      ${accessory(p)?accessorySvg(p):p.formation==="custom"?formationSvg(p,fill,!!art):shapeSvg(p,w,h,fill)}
+      ${accessory(p)?accessorySvg(p):["custom","posed"].includes(p.formation)?formationSvg(p,fill,!!art):shapeSvg(p,w,h,fill)}
       ${art}
-      ${p.kind==="unit"&&!p.character&&p.formation!=="custom"?standMarks(p,w,h):""}
+      ${p.kind==="unit"&&!p.character&&!["custom","posed"].includes(p.formation)?standMarks(p,w,h):""}
       <title>${esc(label)}${p.brigade?" · "+tr("Brigada")+" "+groupIds.get(p.brigade):""}</title>
       ${p.brigade?`<text class="group-id" x="${-w/2}" y="${h/2+1.9}" fill="#ffdd94" stroke="#181710" stroke-width=".34" paint-order="stroke" font-size="1.85">B${groupIds.get(p.brigade)}</text>`:""}
       <text text-anchor="middle" transform="rotate(${Math.cos(p.rot*Math.PI/180)<0?180:0})" dy=".66" font-size="2" font-weight="600" stroke="#151b21" stroke-width=".28" paint-order="stroke" fill="#fff" style="pointer-events:none"
-        ${!p.character&&short.length*1.14>w-.7?`textLength="${w-.7}" lengthAdjust="spacingAndGlyphs"`:""}>${art||accessory(p)||p.formation==="custom"||hideTerrainLabel(p)?"":esc(short)}</text>
+        ${!p.character&&short.length*1.14>w-.7?`textLength="${w-.7}" lengthAdjust="spacingAndGlyphs"`:""}>${art||accessory(p)||["custom","posed"].includes(p.formation)||hideTerrainLabel(p)?"":esc(short)}</text>
       ${art?illustrations.label(p,h):""}
       ${marker?`<text text-anchor="middle" y="${-h/2-1}" font-size="2.4" fill="#ffe27a" stroke="#000" stroke-width=".12" style="pointer-events:none">${esc(marker)}</text>`:""}
     </g>`;
@@ -479,6 +479,7 @@ function renderPiecePanel(){
   $("piece-front").value=p.front||4;
   $("piece-count").value=p.stands||3;
   $("reform-open").hidden=p.character||(p.stands||3)<2;
+  $("piece-envelop").hidden=p.kind!=="unit"||!["order","initiative"].includes(p.maneuver)||p.formation==="posed"||!geometry.envelop(board,p).unit;
   $("rotation").value=p.rot;
   $("piece-coords").textContent=`X ${p.x.toFixed(1)} · Y ${p.y.toFixed(1)} cm · ${p.character?"Ø 2,5 cm · "+tr("Mando")+" "+(p.mando||"–"):dims(p).join(" × ")+" cm"}`;
   if(isTerrain){

@@ -127,7 +127,8 @@ journal=(()=>{
       if(dist>.001)changes.push(word("Movimiento ")+dist.toFixed(1)+" cm · "+coords(before)+" → "+coords(p));
       if(before.rot!==p.rot)changes.push(word("Giro a ")+p.rot+"°");
       if(before.brigade!==p.brigade)changes.push(p.brigade?word("Se une a una brigada"):word("Sale de la brigada"));
-      if(before.formation!==p.formation||JSON.stringify(before.layout)!==JSON.stringify(p.layout))changes.push(word("Reforma"));
+      if(before.formation!==p.formation||JSON.stringify(before.layout)!==JSON.stringify(p.layout)||
+        JSON.stringify(before.poses)!==JSON.stringify(p.poses))changes.push(word(p.formation==="posed"?"Envolvente":"Reforma"));
       if((before.stands||3)!==(p.stands||3))changes.push((before.stands||3)+" → "+p.stands+word(" peanas"));
       if(before.hits!==p.hits)changes.push(p.hits+word(" impactos"));
       if(before.status!==p.status)changes.push(word(p.status)||word("Estado retirado"));

@@ -404,7 +404,7 @@ $("charge-go").onclick=()=>{
   const plan=currentCharge();
   if(!plan||plan.reason||drag)return renderBoard(false);
   const entries=captureGroup(attacker),brigade=attacker.brigade,id=attacker.id;
-  Object.assign(entries[0].before,{maneuver:attacker.maneuver,formation:attacker.formation,layout:attacker.layout});
+  Object.assign(entries[0].before,{maneuver:attacker.maneuver,formation:attacker.formation,layout:attacker.layout,poses:attacker.poses});
   for(const p of plan.through||[]){
     let entry=entries.find(e=>e.p===p);
     if(!entry){entry={p,before:moves.pose(p),extra:true};entries.push(entry)}
@@ -412,8 +412,8 @@ $("charge-go").onclick=()=>{
   }
   if(plan.support){
     const {unit,dest}=plan.support;
-    if(!entries.some(e=>e.p===unit))entries.push({p:unit,before:{...moves.pose(unit),maneuver:unit.maneuver,formation:unit.formation,layout:unit.layout},extra:true});
-    else Object.assign(entries.find(e=>e.p===unit).before,{maneuver:unit.maneuver,formation:unit.formation,layout:unit.layout});
+    if(!entries.some(e=>e.p===unit))entries.push({p:unit,before:{...moves.pose(unit),maneuver:unit.maneuver,formation:unit.formation,layout:unit.layout,poses:unit.poses},extra:true});
+    else Object.assign(entries.find(e=>e.p===unit).before,{maneuver:unit.maneuver,formation:unit.formation,layout:unit.layout,poses:unit.poses});
     Object.assign(unit,moves.pose(dest));unit.maneuver=mode();
   }
   battle.detach(board,attacker);

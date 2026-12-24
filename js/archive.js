@@ -16,6 +16,12 @@ function createArchive(data) {
     check(Number.isFinite(value)&&value>=min&&value<=max);
     return value;
   }
+  // Posición de cada peana en la unidad (cm) y giro relativo (grados).
+  function poses(value,n){
+    const out=list(value,4,q=>({x:number(q?.x,-200,200),y:number(q?.y,-200,200),r:number(q?.r,-360,360)}));
+    check(out.length===n);
+    return out;
+  }
   function integer(value,min=0,max=99999) {
     check(Number.isSafeInteger(value));
     return number(value,min,max);
@@ -41,7 +47,7 @@ function createArchive(data) {
       hits:integer(p.hits??0),status:text(p.status??""),formation:"line"
     };
     if(out.kind==="unit"){
-      out.formation=one(p.formation,["line","column","single","custom"]);
+      out.formation=one(p.formation,["line","column","single","custom","posed"]);
       out.front=one(p.front??4,[2,4]);
       out.stands=integer(p.stands??3,1,4);
       out.initial=integer(p.initial??out.stands,out.stands,4);
@@ -60,6 +66,10 @@ function createArchive(data) {
       if(out.formation==="custom"){
         check(!out.character&&geo.validLayout(p.layout,out.stands));
         out.layout=[...p.layout];
+      }
+      if(out.formation==="posed"){
+        check(!out.character);
+        out.poses=poses(p.poses,out.stands);
       }
       if(p.brigade!==undefined){
         check(!out.character&&out.side!=="n");
@@ -169,8 +179,9 @@ function createArchive(data) {
     if(t.start!==undefined){
       state.start=list(t.start,1000,p=>({
         kind:"unit",id:id(p.id),x:number(p.x,0,360),y:number(p.y,0,240),rot:number(p.rot,-360,360),
-        side:side(p.side),formation:one(p.formation,["line","column","single","custom"]),
+        side:side(p.side),formation:one(p.formation,["line","column","single","custom","posed"]),
         ...(p.formation==="custom"?{layout:list(p.layout,4,v=>integer(v,0,15))}:{}),
+        ...(p.formation==="posed"?{poses:poses(p.poses,integer(p.stands??3,1,4))}:{}),
         front:one(p.front??4,[2,4]),stands:integer(p.stands??3,1,4)
       }));
       check(new Set(state.start.map(p=>p.id)).size===state.start.length);

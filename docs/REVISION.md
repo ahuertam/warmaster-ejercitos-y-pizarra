@@ -62,6 +62,13 @@ Revisión de los cambios de disparo, magia, combate, exploración, propuestas e 
 
 **Sin cambios.** La armadura del defensor admite una sola tirada con los impactos y la dificultad del último disparo. La copia del historial de deshacer se recupera tras un rechazo. Los textos de las tablas de reglas no se han podido contrastar con jugadores.
 
+### Infiltración y envolvente · 24 de diciembre de 2026
+
+- La orden de infiltración se calcula con la misma función que el resto de órdenes. La marca `infiltrating` quita el límite de alcance y el terreno denso, y el servidor devuelve la unidad a Reservas si la orden falla.
+- La formación `posed` guarda en cada peana su posición y su giro respecto a la unidad. Medidas, solapes, contacto, dibujo, miniaturas, guardado, inicio de órdenes y deshacer leen las peanas de esa lista. Reformar o elegir línea o columna la borra.
+- `geometry.envelop` solo mueve peanas que no tocan al enemigo. Las apoya en el lado contiguo empezando por la esquina de la carga y descarta posiciones que se solapen con otras piezas. No comprueba el movimiento restante: el aviso lo recuerda.
+- Al probarlo apareció un error anterior: el aviso de fuego defensivo en la sala buscaba `maneuver==="charge"`, pero la carga marca `order` o `initiative`, así que nunca saltaba. Corregido.
+
 ## Perfil móvil, ayudas y planes privados · 23 de diciembre de 2026
 
 | Prueba | Resultado y límite |

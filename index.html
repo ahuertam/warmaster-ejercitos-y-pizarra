@@ -332,7 +332,7 @@
       </label>
       <label>Peana<select id="piece-kind"><option value="unit">Tropa</option><option value="character">Personaje · Ø 25 mm</option></select></label>
       <label>Formación
-        <select id="piece-formation"><option value="line">Línea</option><option value="column">Columna</option><option value="custom">Por peanas…</option></select>
+        <select id="piece-formation"><option value="line">Línea</option><option value="column">Columna</option><option value="custom">Por peanas…</option><option value="posed" hidden>Envolvente</option></select>
       </label>
       <label>Frente de peana<select id="piece-front"><option value="4">4 × 2 cm</option><option value="2">2 × 4 cm</option></select></label>
       <label>Peanas en mesa<select id="piece-count"><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
@@ -348,6 +348,7 @@
       <label class="inline"><input id="defended" type="checkbox"> En posición defendida</label>
       <label class="inline"><input id="fortified" type="checkbox"> En posición fortificada</label>
       <button id="reform-open" data-icon="brigade">Reformar por peanas</button>
+      <button id="piece-envelop" hidden>Envolver</button>
       <div class="row wrap">
         <label id="role-field">Personaje<select id="role"><option>General</option><option>Héroe</option><option>Hechicero</option></select></label>
         <label>Coste (pts)<input id="unit-points" type="number" min="0" max="99999"></label>
