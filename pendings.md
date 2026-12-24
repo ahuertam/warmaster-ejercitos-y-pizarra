@@ -21,7 +21,7 @@ Actualizado el 23 de diciembre de 2026. Seguir en este orden. Mantener **Mover**
 - [ ] **Despliegue secreto.** Probar una pérdida de conexión justo al confirmar, la retirada del invitado y persistencia tras reiniciar el servicio. Verificar que la sustitución del invitado empieza con un plan vacío y que ninguna exportación, vista previa ni informe del rival muestra las unidades antes de la revelación.
 - [ ] **Estabilidad.** Ejecutar la prueba de 100 piezas durante 30 minutos entre redes reales. Medir latencia y reconexión al interrumpir arrastre, tirada, aprobación y turno. Objetivos y condiciones de apertura en [PLAN, apartado 4](docs/PLAN.md#4-criterios-para-abrir-la-beta-pública).
 - [ ] **Inglés.** Revisar con jugadores anglófonos la terminología del tutorial, órdenes antiguas e informes de partidas mixtas. Comprobar textos largos y avisos nuevos en ambas orientaciones.
-- [ ] **Arte opcional.** Continuar las pasadas de ilustración por ejército descritas en [MINIATURAS](docs/MINIATURAS.md). Mantener el modo sencillo, las dimensiones y la legibilidad al alejar la cámara.
+- [ ] **Arte opcional.** Continuar las pasadas de ilustración por ejército descritas en [MINIATURAS](docs/MINIATURAS.md). Mantener el modo sencillo, las dimensiones y la legibilidad al alejar la cámara. Hecho: dibujos de las 49 monturas y carros de mando, con el personaje montado en la mesa, y una serie alternativa completa de 384 miniaturas.
 
 ## 4. Mejoras de la revisión del 23 de diciembre
 

@@ -134,6 +134,8 @@ const englishUI={
   "Armadura del blanco −1": "Target armour −1",
   "+1 al impactar": "+1 to hit",
   "Retroceso": "Drive back",
+  "Serie alternativa en mi vista": "Alternative set in my view",
+  "Alternativa": "Alternative",
   "Artefactos": "Devices of power",
   "Armas mágicas": "Magic weapons",
   "Estandartes mágicos": "Magic standards",

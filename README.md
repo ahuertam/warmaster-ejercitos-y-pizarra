@@ -63,7 +63,7 @@ Cada dispositivo recuerda su vista. Puedes jugar con miniaturas mientras tu riva
 
 ![Muestra de ocho peanas del catálogo](assets/unidades/muestra.svg)
 
-**Archivo → Exportar SVG** guarda una vista vectorial de la mesa con sus miniaturas. Usa **Partida completa** para seguir jugando. Hay 335 SVG descargables organizados por ejército en la [biblioteca](assets/unidades/). Consulta el [plan de producción y las instrucciones de generación](docs/MINIATURAS.md).
+**Archivo → Exportar SVG** guarda una vista vectorial de la mesa con sus miniaturas. Usa **Partida completa** para seguir jugando. Hay 768 SVG descargables organizados por ejército, con monturas y una serie alternativa, en la [biblioteca](assets/unidades/). Consulta el [plan de producción y las instrucciones de generación](docs/MINIATURAS.md).
 
 ## Despliegue opcional
 

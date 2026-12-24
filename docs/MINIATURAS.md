@@ -6,7 +6,7 @@ El objetivo es reconocer desde arriba el bando, el frente y la clase de tropa in
 
 ## Primera colección
 
-La [biblioteca por ejército](../assets/unidades/) contiene **335 ilustraciones SVG**. Una pieza se identifica con una clave como `empire/halberdiers`. El [inventario](../assets/unidades/catalogo.json) recoge el nombre en español, el ejército, el tipo, la familia de dibujo y el formato. Hay 42 modelos y variantes con equipo, siluetas y paletas por facción. Comparten componentes. La primera pasada admite mejoras artísticas por regimiento.
+La [biblioteca por ejército](../assets/unidades/) contiene **768 ilustraciones SVG**: 335 perfiles con peana y 49 monturas o carros de mando, cada uno con su versión alternativa. Una pieza se identifica con una clave como `empire/halberdiers`. El [inventario](../assets/unidades/catalogo.json) recoge el nombre en español, el ejército, el tipo, la familia de dibujo y el formato. Hay 42 modelos y variantes con equipo, siluetas y paletas por facción. Comparten componentes. La primera pasada admite mejoras artísticas por regimiento.
 
 | Formato de peana | Cantidad | Lienzo SVG | Ejemplo |
 | --- | ---: | --- | --- |
@@ -15,6 +15,12 @@ La [biblioteca por ejército](../assets/unidades/) contiene **335 ilustraciones 
 | Ø 2,5 cm | 84 | 100 × 100, dibujo dentro del círculo | [General](../assets/unidades/bretonnia/general.svg) |
 
 Se incluyen 311 perfiles con peana de los 25 ejércitos y 24 de Renombre. El inventario incluye los cuatro apoyos y la Bestia del Pantano, aunque tengan reglas especiales de colocación. Los objetos y las monturas sin peana propia siguen formando parte de la ficha del portador. Los apoyos se representan en la última peana mientras sigan presentes. Las unidades personalizadas sin perfil conocido mantienen el dibujo clásico hasta que se les asigna uno en **Pieza → Elegir miniatura**.
+
+## Monturas y serie alternativa
+
+Las 49 monturas y carros de mando tienen su dibujo redondo, con el personaje sobre la bestia o el carro. Hay dragones, voladores con plumas o con alas de murciélago, pegasos, bestias de monta, elefante, alfombra, caldero y carros. En la mesa, un personaje que lleva una montura entre sus mejoras se dibuja montado salvo que el jugador elija otro dibujo.
+
+Cada miniatura tiene una versión con la clave terminada en `-alt`. Lleva la tela del ejército oscurecida y ribete de metal claro. Además, la infantería forma en dos filas, los personajes portan un estandarte, la peana estrecha muestra tres figuras y el resto se dibuja en espejo. **Serie alternativa en mi vista**, en la galería, la aplica a todas las piezas sin dibujo propio. Es una preferencia local (`wm-art-set`). En la galería, cada pieza puede escoger cualquiera de las dos versiones.
 
 ## Estilos y dibujos
 
@@ -52,5 +58,5 @@ El primer comando escribe los SVG, el inventario y la muestra. Sobrescribe los a
 | --- | --- | --- |
 | 1 · Base entregada | 335 SVG, galería, tres vistas, descarga y exportación. | Comprobar inventario, recarga sin red, ajuste rectangular y circular y conservación de las medidas. |
 | 2 · Identificación | Revisar primero Imperio, Reyes Funerarios y Orcos. Diferenciar más las monturas, siluetas de monstruos y armas a distancia. | Comparar tropas vecinas en ambos bandos con zoom del 100 %, 300 % y 600 %. Verificar el frente y el tipo de tropa con nombres ocultos. |
-| 3 · Perfiles especiales | Revisar las demás facciones por lotes, empezando por voladores y máquinas. Añadir variantes de personajes montados y portadores de mejoras. | Cotejar cada figura con su ficha. Verificar los apoyos al retirar y recuperar peanas. |
+| 3 · Perfiles especiales | Revisar las demás facciones por lotes, empezando por voladores y máquinas. Añadir variantes de portadores de mejoras (personajes montados ya entregados). | Cotejar cada figura con su ficha. Verificar los apoyos al retirar y recuperar peanas. |
 | 4 · Lectura en partida | Probar en móviles físicos, con dos jugadores y mesas densas. Ajustar contrastes y la separación de rótulos. | Distinguir ambos bandos, marcadores y frentes sin invadir peanas colindantes. Comparar fluidez y tamaño de exportación con una mesa de 100 piezas. |

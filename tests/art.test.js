@@ -8,7 +8,10 @@ const list=art.catalog(data);
 const archive=require("../js/archive")(data);
 
 test("cada perfil con peana tiene una ilustración vectorial reproducible y sin recursos externos",()=>{
-  assert.equal(list.length,335);
+  // 335 perfiles con peana y 49 monturas o carros de mando, cada uno con su versión alternativa.
+  assert.equal(list.length,768);
+  assert.equal(list.filter(a=>a.steed&&!a.alt).length,49);
+  assert.ok(list.filter(a=>a.alt).every(a=>list.some(b=>b.id===a.base&&b.shape===a.shape)));
   assert.equal(new Set(list.map(a=>a.id)).size,list.length);
   assert.equal(new Set(list.map(art.draw)).size,list.length);
   assert.deepEqual(list,require("../assets/unidades/catalogo.json"));

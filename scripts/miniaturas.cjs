@@ -21,8 +21,8 @@ for(const art of profiles){
   save(art.id+".svg",library.file(art));
 }
 save("catalogo.json",JSON.stringify(profiles,null,2)+"\n");
-const examples=["empire/halberdiers","high-elves/archers","orcs/boar-riders","tomb-kings/sphinx",
-  "dwarfs/gyrocopter","dark-elves/war-hydra","goblins/goblin-shaman","bretonnia/general"];
+const examples=["empire/halberdiers","empire/halberdiers-alt","orcs/boar-riders","tomb-kings/sphinx",
+  "empire/griffon","high-elves/dragon","dark-elves/cauldron-of-blood","bretonnia/general-alt"];
 const cards=examples.map((id,i)=>{
   const art=profiles.find(a=>a.id===id);
   const scale=art.shape==="tall"?.72:art.shape==="round"?1.22:.94;

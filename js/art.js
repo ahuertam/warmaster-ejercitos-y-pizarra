@@ -3,7 +3,9 @@
 // Preferencia de cámara local. Solo el identificador de perfil viaja con la pieza.
 const artProfiles=miniatures.catalog(DATA);
 const artIndex=new Map(artProfiles.map(art=>[art.id,art]));
-const legacyArt=new Map(artProfiles.map(art=>[art.army+"/"+art.name,art]));
+const legacyArt=new Map(artProfiles.filter(art=>!art.alt).map(art=>[art.army+"/"+art.name,art]));
+// Serie alternativa: preferencia local que cambia el dibujo de todas las piezas sin elección propia.
+let artSet=store.get("wm-art-set","main");
 const artMode=$("unit-style");
 const artCache=new Map();
 const looks=Object.assign(Object.create(null),store.get("wm-art-choices",{}));
@@ -36,10 +38,15 @@ function armyStyle(side){return looks["army:"+side]||artMode.value}
 function pieceStyle(p){return looks["unit:"+p.id]||armyStyle(p.side)}
 function modelOf(p){
   const picked=artIndex.get(looks["model:"+p.id]);
-  const profile=artIndex.get(p.artId)||legacyArt.get(p.army+"/"+p.label)||legacyArt.get("renown/"+p.label);
-  return [picked,profile].find(model=>model&&!!p.character===(model.shape==="round"));
+  const own=artIndex.get(p.artId)||legacyArt.get(p.army+"/"+p.label)||legacyArt.get("renown/"+p.label);
+  // Un personaje con montura o carro de mando se dibuja sobre ella.
+  const steed=p.character&&p.gear?.find(g=>g.mount);
+  const ridden=steed&&legacyArt.get(p.army+"/"+steed.name);
+  const profile=ridden?.steed?ridden:own;
+  const alternative=artSet==="alt"&&profile&&artIndex.get((profile.base||profile.id)+"-alt");
+  return [picked,alternative,profile].find(model=>model&&!!p.character===(model.shape==="round"));
 }
-const artName=art=>english?profiles.get(art.id)?.en||art.name:art.name;
+const artName=art=>(english?profiles.get(art.base||art.id)?.en||art.name:art.name)+(art.alt?" · "+tr("Alternativa"):"");
 function renderArtControls(){
   const p=selPiece();
   for(const side of battle.sides){
@@ -123,6 +130,7 @@ let artTarget=null;
 function artGallery(){
   const target=artTarget&&board.pieces.find(p=>p.id===artTarget);
   if(artTarget&&!target)return $("art-gallery").close();
+  $("art-alt").checked=artSet==="alt";
   const cards=artProfiles.filter(art=>art.army===$("art-army").value&&
     (!target||!!target.character===(art.shape==="round")));
   $("art-apply").hidden=!!target;
@@ -153,6 +161,10 @@ function artGallery(){
   }));
 }
 $("art-army").onchange=artGallery;
+$("art-alt").onchange=e=>{
+  artSet=e.target.checked?"alt":"main";store.set("wm-art-set",artSet);
+  renderBoard(false);
+};
 function openArt(target=null){
   artTarget=target?.id||null;
   const faction=(target&&modelOf(target)?.army)||selPiece()?.army||rules.army(current)?.slug;

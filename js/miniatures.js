@@ -128,7 +128,18 @@ const miniatures=(()=>{
       [[0,-40],[-24,-14],[21,29],[-18,39],[25,-18],[0,2]].map(([x,y])=>place(spot(0,0,20,cloth)+glint("M-14 -4L-4 -14L10 -6L-2 -3L-9 10Z","#9ec25d"),x,y)).join("");
     return place(mount(p,true),0,1,1.08)+place(warrior(p,"axe"),0,-5,1.24);
   }
+  // Monturas y carros de mando: el personaje se dibuja sobre ellos.
+  const STEEDS={
+    pegasus:/Pegasus/,cauldron:/Cauldron/,dragon:/Dragon|Tatsu/,feather:/Griffon|Hippogriff|Giant Eagle|Warhawk|Lammasu/,
+    bat:/Manticore|Wyvern|Winged Nightmare|Djinn/,elephant:/Elephant/,carpet:/Flying Carpet/,
+    horse:/Unicorn|Qilin/,beast:/Carnosaur|Stegadon|Great Taurus|Bull Rhinox|Bear|Yozhin|Tiger|Giant Stag|Rat Ogre/
+  };
+  // Piel de cada montura para distinguirlas dentro de un mismo ejército.
+  const HIDES={Tiger:"#d9822b",Qilin:"#79c2b2",Bear:"#6b4a32",Yozhin:"#55703c","Giant Stag":"#9a6b3f",Unicorn:"#efeee6",
+    Carnosaur:"#7a8f3a","Stegadon Mount":"#5a8a6a","Great Taurus":"#8c2f1f","Bull Rhinox":"#77706a","Rat Ogre Bodyguard":"#7a5a4a"};
+  const mountTypes=["Montura monstruosa","Montura especial","Carro de mando"];
   function modelFor({tipo,en:n}){
+    if(mountTypes.includes(tipo))return "steed-"+(Object.keys(STEEDS).find(k=>STEEDS[k].test(n))||"chariot");
     if(n==="Sphinx")return "sphinx";
     if(/Dragon Ogre/.test(n))return "centaur";
     if(/Rat Swarms|Daemon Swarm/.test(n))return "swarm";
@@ -177,14 +188,18 @@ const miniatures=(()=>{
   function catalog(data){
     const entries=[];
     for(const a of [...data.ejercitos,{slug:"renown",nombre:"Renombre",unidades:data.renombre}]){
-      for(const u of a.unidades.filter(u=>u.peanas)){
-        const shape=format(u),model=modelFor(u);
+      for(const u of a.unidades.filter(u=>u.peanas||mountTypes.includes(u.tipo))){
+        const shape=u.peanas?format(u):"round",model=modelFor(u);
         const [w,h]=shape==="wide"?[200,100]:shape==="tall"?[100,200]:[100,100];
-        entries.push({id:key(a.slug,u),name:u.nombre,army:a.slug,faction:a.nombre,type:u.tipo,model,shape,w,h});
+        entries.push({id:key(a.slug,u),name:u.nombre,army:a.slug,faction:a.nombre,type:u.tipo,model,shape,w,h,
+          ...(u.peanas?{}:{steed:u.en})});
       }
     }
-    return entries;
+    // Serie alternativa: otra librea y otra composición para cada miniatura.
+    return [...entries,...entries.map(e=>({...e,id:e.id+"-alt",base:e.id,alt:true}))];
   }
+  // Librea alternativa: la tela se oscurece y el ribete pasa a metal claro.
+  const darken=(hex,f)=>"#"+hex.slice(1).match(/../g).map(c=>Math.round(parseInt(c,16)*f).toString(16).padStart(2,"0")).join("");
   // Variantes de regimiento. Los perfiles afines conservan el lenguaje del ejército.
   const variants={
     "gutter-runners":["#303448","hood"],"mikata-ronin-monks":["#d59742","fur"],
@@ -200,14 +215,33 @@ const miniatures=(()=>{
     "anakondas-amazons":["#b75627","crest"],"bearmen-of-urslo":["#855135","fur"],
     "tichi-huichis-raiders":["#ac6436","crest"]
   };
-  function draw({army,model:m,w,h,shape,id}){
-    const p=[...palettes[army]],tall=shape==="tall",name=id.split("/")[1];
+  function steed(p,m,rider){
+    const hide=p[2];
+    // Cuello y cabeza al frente (norte) para que la bestia se lea por encima del jinete.
+    const head=(c,beak)=>place(path("M-6 -14Q-8 -30 -6 -38H6Q8 -30 6 -14Z",c)+path("M-9 -38L0 -52L9 -38L5 -30H-5Z",c)+
+      (beak?path("M-3 -50L0 -58L3 -50Z",p[1]):pair(path("M5 -44L12 -52L9 -40Z",c)))+pair(spot(4,-42,1.6,ink,"none")),0,-8,.62);
+    if(m==="steed-dragon")return place(wings(p,true),0,4,.47)+head(hide)+place(rider,0,10,.44);
+    if(m==="steed-feather")return place(wings(p,false),0,4,.47)+head(light,true)+place(rider,0,10,.44);
+    if(m==="steed-bat")return place(wings(p,true),0,4,.46)+head(hide)+place(rider,0,10,.42);
+    if(m==="steed-pegasus")return place(wings(p,false),0,6,.44)+place(mount(p),0,4,.5)+place(rider,0,4,.42);
+    if(m==="steed-cauldron")return place(engine(p,"bell"),0,4,.5)+place(rider,0,26,.38);
+    if(m==="steed-elephant")return place(beast(p,"elephant"),0,2,.52);
+    if(m==="steed-carpet")return place(path("M-39 -72L0 -85L39 -72V72L0 85L-39 72Z",p[0],p[1],5),0,0,.52)+place(rider,0,0,.6);
+    if(m==="steed-horse"||m==="steed-beast")return place(mount(p,m==="steed-beast"),0,4,.52)+place(rider,0,6,.42);
+    return place(engine(p,"wagon"),0,18,.36)+pair(place(mount(p),11,-20,.34))+place(rider,0,16,.38);
+  }
+  function draw({army,model:m,w,h,shape,id,steed:mountName,alt}){
+    const p=[...palettes[army]],tall=shape==="tall",name=id.split("/")[1].replace(/-alt$/,"");
     if(variants[name])[p[0],p[3]]=variants[name];
+    if(mountName&&HIDES[mountName])p[2]=HIDES[mountName];
+    if(alt){p[0]=darken(p[0],.62);p[1]=steel}
     let art;
-    if(m==="duo")art=place(warrior(p,name==="gotrek-and-felix"?"axe":"gun"),-18,-4,.64)+place(warrior(p,"sword"),18,6,.64);
+    if(m.startsWith("steed-"))art=steed(p,m,warrior(p,"sword","General"));
+    else if(m==="duo")art=place(warrior(p,name==="gotrek-and-felix"?"axe":"gun"),-18,-4,.64)+place(warrior(p,"sword"),18,6,.64);
     else if(m==="dragon")art=place(wings(p,true),0,0,.49)+place(warrior(p,"spear"),0,2,.77);
     else if(m==="ancient")art=place(beast(p,"tree"),0,0,.6);
-    else if(shape==="round")art=place(warrior(p,m==="Hechicero"||m==="staff"?"staff":"sword",m),0,2,1.06);
+    else if(shape==="round")art=place(warrior(p,m==="Hechicero"||m==="staff"?"staff":"sword",m),0,2,1.06)+
+      (alt?path("M-24 26L-24 -32","none",wood,3)+path("M-24 -32L-6 -27L-24 -20Z",p[1]):"");
     else if(m==="wheel")art=place(engine(p,"bell"),0,4,.85)+
       pair(path("M15 -73H37V73H15Z",iron)+[-60,-30,0,30,60].map(y=>place(path("M15 -7H37V7H15Z",brass),0,y)).join(""));
     else if(m==="flame")art=engine(p,"cannon")+pair(path("M15 -4V-70L25 -79L32 -69V-4Z",brass)+spot(24,-55,5,"#fa572c"));
@@ -221,11 +255,16 @@ const miniatures=(()=>{
     else if(m==="wolf")art=tall?place(mount(p,true),0,0,1.12):[-55,0,55].map(x=>place(mount(p,true),x,0,.55)).join("");
     else if(m==="bat"||m==="eagle")art=tall?[-50,46].map(y=>place(wings(p,m==="bat"),0,y,.51)).join(""):wings(p,m==="bat");
     else if(["giant","hydra","elephant","tree","sphinx","centaur"].includes(m))art=beast(p,m);
-    else if(tall)art=[-44,45].map(y=>place(warrior(p,m),0,y,1.12)).join("");
+    else if(tall)art=(alt?[-56,0,56]:[-44,45]).map(y=>place(warrior(p,m),0,y,alt?.8:1.12)).join("");
     else{
-      const big=/ogre|troll|kroxigor|yhetee|ironguts|minotaur|maneaters|treekin/.test(id.split("/")[1]);
-      art=(big?[-43,43]:[-64,0,64]).map((x,i)=>place(warrior(p,m),x,i%2?2:8,big?1.12:.94,i%2?0:x<0?-3:3)).join("");
+      const big=/ogre|troll|kroxigor|yhetee|ironguts|minotaur|maneaters|treekin/.test(name);
+      // La alternativa forma en dos filas: cuatro delante y tres detrás.
+      art=alt&&!big?[[-64,-14],[-21,-14],[21,-14],[64,-14],[-43,22],[0,22],[43,22]].map(([x,y],i)=>place(warrior(p,m),x,y,.64,i%2?-4:4)).join(""):
+        (big?[-43,43]:[-64,0,64]).map((x,i)=>place(warrior(p,m),x,i%2?2:8,big?1.12:.94,i%2?0:x<0?-3:3)).join("");
     }
+    // El resto de modelos alternativos se reflejan y giran levemente.
+    const infantry=["sword","spear","halberd","axe","bow","crossbow","gun","flail"].includes(m);
+    if(alt&&shape!=="round"&&!(infantry&&!tall))art='<g transform="scale(-1 1)">'+art+'</g>';
     return '<g stroke-linecap="round" stroke-linejoin="round">'+place(art,w/2,h/2)+'</g>';
   }
   function file(entry){

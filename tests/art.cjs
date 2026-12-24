@@ -11,11 +11,22 @@ module.exports=async function testArt(browser,url){
   for(const sel of ["#fill","#list-to-board","#blue","[data-panel=table]","#art-open"])await click(sel);
   await shot("art-empire");
   assert.equal(await page.locator("#art-army option").count(),26);
-  assert.equal(await page.locator("#art-cards svg").count(),13);
+  assert.equal(await page.locator("#art-cards svg").count(),30,"15 perfiles del Imperio con su alternativa");
   const download=page.waitForEvent("download");
   await click("#art-cards button");
   const svg=fs.readFileSync(await (await download).path(),"utf8");
   assert.equal(svg,fs.readFileSync("assets/unidades/empire/halberdiers.svg","utf8"));
+  // Un general con grifo se dibuja montado; la serie alternativa cambia el dibujo en esta vista.
+  const ridden=await page.evaluate(()=>{
+    const p=mkPiece({id:"rider",army:"empire",tipo:"General",label:"General",character:true,x:10,y:10});
+    const plain=modelOf(p).id;p.gear=[{name:"Grifo",points:80,mount:true}];
+    return [plain,modelOf(p).id];
+  });
+  assert.deepEqual(ridden,["empire/general","empire/griffon"]);
+  await page.check("#art-alt");
+  assert.equal(await page.evaluate(()=>modelOf(mkPiece({id:"x",army:"empire",tipo:"Infantería",label:"Alabarderos"})).id),"empire/halberdiers-alt");
+  assert.match(await page.textContent("#art-cards"),/Alabarderos · Alternativa/);
+  await page.uncheck("#art-alt");
   await page.selectOption("#art-army","tomb-kings");await shot("art-kings");
   const clipped=await page.evaluate(async()=>{
     const holder=document.createElement("div");
@@ -39,6 +50,7 @@ module.exports=async function testArt(browser,url){
     }
     holder.remove();return issues;
   });
+  if(clipped.length)console.log("CLIPPED",JSON.stringify(clipped));
   assert.deepEqual(clipped,[],JSON.stringify(clipped));
   const state=()=>page.evaluate(()=>localStorage.getItem("wm-board-current"));
   const before=await state();
