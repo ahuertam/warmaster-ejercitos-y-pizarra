@@ -19,11 +19,14 @@ function repeatedSpell(){
   return board.rolls.some(d=>d.spell?.id===activeSpell().id&&d.success&&d.context?.startsWith(round)&&
     d.context.includes(battle.names[board.turn.active])&&d.spell.to.startsWith(aim.label+" ("));
 }
-// Último lanzamiento propio de este hechizo desde que se abrió la plantilla.
+// Último lanzamiento propio de este hechizo desde que se abrió la plantilla. Una dispersión
+// con éxito posterior lo anula. En la sala solo cuentan los lanzamientos del propio bando.
 function lastCast(){
   for(const d of board.rolls){
     if(castStart!==null&&!(d.n>castStart))return null;
-    if(d.spell?.army===spellArmy().slug&&d.spell.id===activeSpell().id)return d;
+    if(d.topic==="dispel"&&d.dados[0]>=4)return null;
+    if(d.spell?.army===spellArmy().slug&&d.spell.id===activeSpell().id&&
+      (!online?.active||String(d.context).includes(battle.names[online.side])))return d;
   }
   return null;
 }
@@ -39,8 +42,8 @@ function loadSpells(slug) {
   $("spell-army").value=slug;
   $("spell-name").innerHTML=spellArmy().hechizos.map((s,i)=>`<option value="${i}">${esc(spellName(s))} · ${s.tirada}</option>`).join("");
 }
-$("spell-army").onchange=()=>{manualSpell=true;loadSpells($("spell-army").value);aim=null;renderBoard(false)};
-$("spell-name").onchange=()=>{manualSpell=true;aim=null;castStart=null;renderBoard(false)};
+$("spell-army").onchange=()=>{manualSpell=true;loadSpells($("spell-army").value);aim=null;castStart=rollMark();renderBoard(false)};
+$("spell-name").onchange=()=>{manualSpell=true;aim=null;castStart=rollMark();renderBoard(false)};
 $("spell-attacks").onclick=()=>{
   const fx=SPELLS[activeSpell().id];
   if(!fx?.attacks||!lastCast()?.success)return;
@@ -153,6 +156,8 @@ function resetSelection(next="move") {
   $("measure-readout").hidden=true;
   $("shot-options").hidden=tool!=="shoot";
   $("spell-options").hidden=tool!=="spell";
+  // Los botones de un hechizo solo responden a lanzamientos posteriores a abrir la plantilla.
+  castStart=rollMark();
   $("charge-options").hidden=tool!=="charge";
   if(tool==="charge")maneuverOptions();
   $("reset-tool").hidden=tool==="move"||tool==="route"||tool==="shoot";
@@ -469,12 +474,15 @@ function turnArcs(p){
     return `<path d="M${point(from[i])} A${r} ${r} 0 ${Math.abs(s.turn)>180?1:0} ${s.turn>0?1:0} ${point(to[i])}" fill="none" stroke="#ffd36e" stroke-width=".35" stroke-dasharray="1 .6"/>`+dot(to[i]);
   }).join("");
 }
-// Huecos entre peanas consecutivas de la misma unidad.
+// Peanas separadas del resto de su unidad: se marca la distancia a la peana más cercana.
+// El orden de las peanas no importa, porque la reforma permite colocarlas en cualquier casilla.
 function standGaps(p){
   const list=geometry.stands(p);
-  return list.slice(1).map((s,i)=>{
-    const gap=geometry.separation(list[i],s);
-    return gap>.05?line(list[i],s,"#ff7666",.4)+`<text x="${(list[i].x+s.x)/2}" y="${(list[i].y+s.y)/2-1}" font-size="2.2" fill="#ff7666" text-anchor="middle">${gap.toFixed(1)}</text>`:"";
+  if(list.length<2)return "";
+  return list.map((s,i)=>{
+    const near=list.filter((_,j)=>j!==i).reduce((a,b)=>geometry.separation(s,a)<=geometry.separation(s,b)?a:b);
+    const gap=geometry.separation(s,near);
+    return gap>.05?line(s,near,"#ff7666",.4)+`<text x="${(s.x+near.x)/2}" y="${(s.y+near.y)/2-1}" font-size="2.2" fill="#ff7666" text-anchor="middle">${gap.toFixed(1)}</text>`:"";
   }).join("");
 }
 function openPanel(name,open=true) {

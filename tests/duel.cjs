@@ -46,8 +46,14 @@ module.exports=async function testDuel(browser,url){
     // La solicitud de plaza usa el mismo aviso que las propuestas.
     await a.waitForSelector("#proposal-yes",{state:"visible"});
     assert.match(await a.textContent("#proposal-text"),/Admitir a /);
+    // El invitado espera sin cuenta atrás y Escape no rechaza la solicitud del anfitrión.
+    assert.equal(await b.textContent("#proposal-title"),"Solicitud enviada");
+    assert.ok(await b.isHidden("#proposal-time"));
+    // Escape cierra el diálogo de la sala, pero no rechaza la solicitud.
+    await a.keyboard.press("Escape");await a.waitForSelector("#proposal-yes",{state:"visible"});
+    assert.equal(await a.evaluate(()=>document.getElementById("room-dialog").open),false);
     await click(a,"#proposal-yes");
-    await synced(0);await click(a,"#room-dialog [data-close]");
+    await synced(0);await a.evaluate(()=>document.getElementById("room-dialog").close());
     for(const p of clients){
       if(p===b){await click(b,"#tab-board")}
       await click(p,"[data-panel=archive]");await click(p,"#report-on");

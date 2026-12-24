@@ -35,12 +35,19 @@ function roll(board,side,d){
       delete d.shot.attacks;
       // Ataques variables: count son las peanas que disparan. El servidor tira la cantidad.
       if(d.shot.variable!==undefined){
-        check(["D6","2D6"].includes(d.shot.variable)&&d.count<=10);
+        // En la armadura, count son los impactos, que pueden superar las 10 peanas.
+        check(["D6","2D6"].includes(d.shot.variable)&&(d.shot.save||d.count<=10));
         if(!d.shot.save){
           const amount=assists.variableAttacks(d.shot.variable,random,d.count);
           d.shot.attacks=amount.faces;d.count=amount.count;
         }
       }
+    }
+    if(d.topic==="dispel"){
+      // Dispersión: 1D6 a 4+ del bando contrario al lanzador, una vez por hechizo con éxito.
+      const i=board.rolls.findIndex(r=>r.spell||r.topic==="dispel"),cast=board.rolls[i];
+      check(d.count===1&&d.target===4&&!d.shot&&!d.drive&&!d.incident&&cast?.spell&&cast.success&&
+        !String(cast.context).includes(battle.names[side]));
     }
     if(d.drive){
       const p=board.pieces.find(p=>p.id===d.drive.unit);
@@ -74,17 +81,21 @@ function roll(board,side,d){
     result={order:true,actor:leader.label,command:assists.command(targets,spec),note:[targets.map(p=>p.label).join(", "),"Mando "+spec.base,
       "Orden "+(spec.repeats+1),spec.distance.toFixed(1)+" cm",...spec.warnings].join(" · "),dados,objetivo:spec.total,...outcome};
   }
-  board.rolls.unshift({...result,n:Math.max(Date.now(),(board.rolls[0]?.n||0)+1),cuando:new Date().toISOString().slice(11,19)+" UTC",context:"R"+t.round+" · "+battle.names[side]+" · "+battle.phases[t.phase]});
+  // Número creciente, acotado para que una mesa importada no lo agote.
+  board.rolls.unshift({...result,n:Math.max(Date.now(),Math.min(board.rolls[0]?.n||0,Date.now()+864e5)+1),cuando:new Date().toISOString().slice(11,19)+" UTC",context:"R"+t.round+" · "+battle.names[side]+" · "+battle.phases[t.phase]});
   board.rolls.length=Math.min(50,board.rolls.length);
 }
 // Cambios de edición y despliegue. Una operación especial requiere acuerdo de ambos jugadores.
-function patch(board,side,d,host,actor){
+function patch(board,side,d,host,streak){
   check(Array.isArray(d.put)&&Array.isArray(d.remove)&&d.put.length+d.remove.length<=2000);
   const old=new Map(board.pieces.map(p=>[p.id,p]));
   const ids=new Set([...d.remove,...d.put.map(p=>p.id)]);
   check(ids.size===d.put.length+d.remove.length&&d.remove.every(id=>old.has(id)));
-  // Deshacer la jugada propia no requiere aprobación si el rival no ha actuado después.
-  let agreement=d.reason==="undo"&&actor!==side?"Deshacer o rehacer un movimiento":"";
+  // Deshacer o rehacer las jugadas propias posteriores a la última acción del rival no requiere
+  // aprobación. streak cuenta esas jugadas y undone las deshechas que se pueden rehacer.
+  check(d.reason===undefined||d.reason===null||["undo","redo"].includes(d.reason));
+  const own=streak?.[side]||{streak:0,undone:0};
+  let agreement=d.reason==="undo"&&!own.streak||d.reason==="redo"&&!own.undone?"Deshacer o rehacer un movimiento":"";
   const enemy=side==="a"?"b":"a";
   const foreign=p=>p?.kind==="unit"&&p.side===enemy;
   for(const p of d.put){
@@ -143,7 +154,7 @@ function play(room,side,d){
       if(d.action==="start")agreement="Comenzar la batalla con el bando "+battle.names[d.side];
     }
     else if(["dice","order","spell"].includes(d.type))roll(b,side,d);
-    else if(d.type==="patch")agreement=patch(b,side,d,room.host,room.actor);
+    else if(d.type==="patch")agreement=patch(b,side,d,room.host,room.streak);
     else if(d.type==="phase"||d.type==="pass"){
       check(side===b.turn.active,"Es el turno del rival");
       check(actions.apply(b,actions.event(b,d.type,d)));

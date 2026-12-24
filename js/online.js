@@ -65,7 +65,8 @@ online=(()=>{
         return send({type:"replace",board:b});
       }
       if(!put.length&&!remove.length&&!Object.keys(meta).length)return true;
-      return send({type:"patch",put,remove,meta,reason});
+      // recorded: el cambio dejó una entrada nueva en deshacer. Cuenta para deshacer sin aprobación.
+      return send({type:"patch",put,remove,meta,reason,...(!reason&&stable&&moves.size>stable.past.length?{recorded:true}:{})});
     }catch{
       warn("Cambio no válido para la sesión.");
       queueMicrotask(()=>install(base));return false;
@@ -203,6 +204,10 @@ online=(()=>{
     banner({kind:"request",title:"Solicitud de plaza",text:()=>tr("¿Admitir a ")+m.name+tr(" en tu mesa?"),
       yes:()=>transmit({type:"admit",request:m.request,yes:true}),no:()=>transmit({type:"admit",request:m.request,yes:false})});
   }
+  // El invitado espera sin plazo propio: el anfitrión decide o la invitación caduca.
+  function showGuestWait(){
+    banner({kind:"guest",title:"Solicitud enviada",text:()=>tr("Esperando a que el anfitrión te admita…"),no:()=>end()});
+  }
   function decide(yes){
     const p=proposal;
     if(!p)return;
@@ -212,7 +217,8 @@ online=(()=>{
   document.addEventListener("close",()=>{if(proposal)placeProposal()},true);
   // Escape rechaza o retira sin mover el foco. Dentro de un diálogo, no lo cierra.
   document.addEventListener("keydown",e=>{
-    if(!proposal||e.key!=="Escape")return;
+    // En una solicitud de plaza, Escape sigue cerrando diálogos: hay que responder con los botones.
+    if(!proposal||e.key!=="Escape"||["request","guest"].includes(proposal.kind))return;
     e.preventDefault();e.stopImmediatePropagation();decide(false);
   },true);
   $("proposal-yes").onclick=()=>decide(true);
@@ -230,7 +236,8 @@ online=(()=>{
   function showState(m){
     const opening=!!m.welcome;
     if(m.rev<rev&&!opening)return;
-    if(proposal?.kind!=="request"&&(opening||m.rev>rev||m.cancelled||m.message==="Cambio cancelado"))hideProposal();
+    if(proposal?.kind==="guest"&&opening)hideProposal();
+    if(!["request","guest"].includes(proposal?.kind)&&(opening||m.rev>rev||m.cancelled||m.message==="Cambio cancelado"))hideProposal();
     const next=clean(m.board);
     if(opening){
       if(!state.active){journal?.restart("Conexión a la sala");original=structuredClone(board)}
@@ -278,7 +285,8 @@ online=(()=>{
     if(m.kind==="end"){
       end();notify(m.message);return;
     }
-    if(m.kind==="waiting")return showWaiting(m);
+    if(m.kind==="waiting")return m.op?showWaiting(m):showGuestWait();
+    if(m.kind==="withdrawn"){if(proposal?.kind==="request")hideProposal();return notify("El invitado ha retirado su solicitud.")}
     if(m.kind==="request")return showRequest(m);
     if(m.kind==="proposal")return showProposal(m);
     if(m.kind==="invite"){invite=m.invite;controls()}

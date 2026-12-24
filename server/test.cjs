@@ -223,7 +223,35 @@ test("deshacer la jugada propia solo pide aprobación si el rival actuó despué
   const board=clean(start()),piece={...board.pieces.find(p=>p.id==="u0")};
   piece.x+=1;
   const undo={type:"patch",put:[piece],remove:[],reason:"undo",rev:0};
-  assert.equal(play({board,rev:0,actor:"a"},"a",undo).agreement,"");
-  assert.equal(play({board,rev:0,actor:"b"},"a",undo).agreement,"Deshacer o rehacer un movimiento");
-  assert.equal(play({board,rev:0},"a",undo).agreement,"Deshacer o rehacer un movimiento");
+  const ask="Deshacer o rehacer un movimiento";
+  assert.equal(play({board,rev:0,streak:{a:{streak:1,undone:0}}},"a",undo).agreement,"");
+  assert.equal(play({board,rev:0,streak:{a:{streak:0,undone:2}}},"a",undo).agreement,ask);
+  assert.equal(play({board,rev:0},"a",undo).agreement,ask);
+  assert.equal(play({board,rev:0,streak:{a:{streak:0,undone:1}}},"a",{...undo,reason:"redo"}).agreement,"");
+  assert.equal(play({board,rev:0,streak:{a:{streak:3,undone:0}}},"a",{...undo,reason:"redo"}).agreement,ask);
+  assert.throws(()=>play({board,rev:0},"a",{...undo,reason:"otro"}));
+});
+test("armadura de ataques variables, dispersión validada y número de tirada acotado",()=>{
+  const base=clean(start());
+  const room={board:base,rev:0};
+  // Tres peanas con 2D6 a 2+: los impactos pueden pasar de 10 y la armadura debe admitirse.
+  const shot={type:"dice",count:3,target:2,shot:{source:"u0",target:"u51",range:30,distance:23,armour:5,save:false,variable:"2D6"},rev:0};
+  let fired;
+  for(let i=0;i<50&&!(fired?.exitos>10);i++)fired=play(room,"a",shot).board.rolls[0];
+  const shotRoom={...room,board:{...base,rolls:[fired]}};
+  const saved=play(shotRoom,"b",{type:"dice",count:fired.exitos,target:5,shot:{...fired.shot,save:true},rev:0}).board.rolls[0];
+  assert.equal(saved.dados.length,fired.exitos);
+  // Dispersión: solo tras un hechizo con éxito del rival, a 4+ y una vez.
+  const cast={cuando:"1",context:"R1 · Azul · Disparo",dados:[6],objetivo:5,exitos:1,success:true,spell:{army:"empire",id:"ball-of-flame",modifier:0,from:"A",to:"B"}};
+  const castRoom={...room,board:{...base,rolls:[cast]}};
+  const dispel={type:"dice",count:1,target:4,topic:"dispel",rev:0};
+  const done=play(castRoom,"b",dispel).board;
+  assert.equal(done.rolls[0].topic,"dispel");
+  assert.throws(()=>play(castRoom,"a",dispel),"el lanzador no dispersa");
+  assert.throws(()=>play(castRoom,"b",{...dispel,target:2}));
+  assert.throws(()=>play({...room,board:done},"b",dispel),"una vez por hechizo");
+  assert.throws(()=>play(room,"b",dispel),"sin hechizo previo");
+  // Un número de tirada enorme en una mesa importada no bloquea las tiradas.
+  const huge={...room,board:{...base,rolls:[{...cast,n:Number.MAX_SAFE_INTEGER-1}]}};
+  assert.ok(play(huge,"a",{type:"dice",count:1,target:4,rev:0}).board.rolls[0].n<Number.MAX_SAFE_INTEGER);
 });

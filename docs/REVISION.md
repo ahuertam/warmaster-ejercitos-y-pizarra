@@ -43,6 +43,25 @@ Se buscaron fallos que cambien el resultado de una jugada o desincronicen a los 
 
 **Alcance.** La reconexión se simula cerrando el socket con el modo sin red. No mide latencia ni redes distintas. Playwright no figura como dependencia del proyecto. Las pruebas de navegador necesitan `NODE_PATH` y `CHROMIUM_PATH` en este equipo. La versión de `sw.js` se actualiza a mano. Hoy incluye todos los scripts de `index.html`.
 
+### Cuarta pasada · 24 de diciembre de 2026
+
+Revisión de los cambios de disparo, magia, combate, exploración, propuestas e informe (22a5e33…a20a0cf).
+
+| Caso adverso | Resultado |
+| --- | --- |
+| Armadura tras un cañón de llamas o cohetes con más de 10 impactos | **Corregido.** El servidor aplicaba a la armadura el límite de 10 peanas de los ataques variables y la rechazaba. |
+| Volver a abrir un hechizo en otro turno | **Corregido.** **Ataques** y **Anotar efecto** respondían a lanzamientos antiguos, del rival o ya disipados, y permitían repetir los ataques. Ahora solo cuentan los lanzamientos propios posteriores a abrir la plantilla y una dispersión con éxito los anula. |
+| Invitado en espera | **Corregido.** Veía «Tu propuesta» con 30 s y un **Retirar** sin efecto. Ahora ve «Solicitud enviada» sin plazo y **Retirar** cierra la conexión. |
+| Deshacer varias jugadas propias tras una acción del rival | **Corregido.** Bastaba con que la última acción fuera propia para deshacer también jugadas anteriores a la del rival. El servidor cuenta ahora las jugadas propias con entrada en deshacer desde la última acción del rival, y las deshechas que se pueden rehacer. |
+| Huecos entre peanas en una reforma con peanas reordenadas | **Corregido.** Se medía entre peanas consecutivas por número. Ahora se mide a la peana más cercana. |
+| El invitado se marcha o la invitación caduca con la solicitud abierta | **Corregido.** El anfitrión conservaba el aviso. Ahora el servidor le avisa y lo retira. Escape ya no rechaza una solicitud: cierra diálogos como siempre. |
+| Propuesta sin respuesta | **Corregido.** El servidor la cancelaba en la siguiente revisión periódica, hasta 15 s tarde. Ahora tiene su propio temporizador de 30 s. |
+| Mesa importada con un número de tirada enorme | **Corregido.** Bloqueaba todas las tiradas de la sala. El número se acota a un día por delante del reloj. |
+| Dos pestañas anotan casi a la vez | **Corregido.** El evento `storage` llega con retraso y se podía sobrescribir una entrada. Ahora también se une si el informe guardado no es el último que escribió la pestaña. |
+| Dispersión fabricada | **Corregido.** El servidor aceptaba cualquier dificultad, de cualquier bando y sin hechizo previo. Ahora exige 1D6 a 4+, del bando contrario al lanzador y una vez por hechizo con éxito. |
+
+**Sin cambios.** La armadura del defensor admite una sola tirada con los impactos y la dificultad del último disparo. La copia del historial de deshacer se recupera tras un rechazo. Los textos de las tablas de reglas no se han podido contrastar con jugadores.
+
 ## Perfil móvil, ayudas y planes privados · 23 de diciembre de 2026
 
 | Prueba | Resultado y límite |

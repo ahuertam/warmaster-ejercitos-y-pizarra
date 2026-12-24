@@ -36,6 +36,7 @@ journal=(()=>{
       (english?" entries · ":" entradas · ")+log.name:tr("El registro se guarda en este navegador.");
   }
   function write(){
+    written=log.updated;
     if(!store.set(key,log)){
       previous=null;
       notify("Registro en pausa por falta de espacio. Descarga el informe para conservarlo.");
@@ -44,7 +45,7 @@ journal=(()=>{
   }
   // Otra pestaña puede haber añadido entradas al mismo informe. El evento storage solo llega
   // de otras pestañas: hasta entonces no hace falta releer ni comparar el informe guardado.
-  let foreign=false,count=0;
+  let foreign=false,count=0,written=null;
   const tab=Math.random().toString(36).slice(2,8);
   const entryKey=e=>e.id??JSON.stringify(e);
   addEventListener("storage",e=>{if(e.key===key||e.key===null)foreign=true});
@@ -59,7 +60,9 @@ journal=(()=>{
     }
   }
   function append(b,events){
-    if(foreign){merge();foreign=false}
+    // El evento storage llega con retraso: también se une si el informe guardado no es el último
+    // que escribió esta pestaña.
+    if(foreign||store.get(key,null)?.updated!==written){merge();foreign=false}
     log.name=b.nombre||scenarioText(b.sceneName,"nombre",inEnglish())||word("Batalla");
     log.scores=scores(b);
     log.roster=roster(b);

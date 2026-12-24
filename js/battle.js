@@ -253,7 +253,7 @@ const battle = (() => {
       return null;
     }
     return {pose,record,recordGroup,apply,forget,snapshot,restore,last,clear(){past.length=future.length=0},
-      get canUndo(){return past.length>0},get canRedo(){return future.length>0}};
+      get size(){return past.length},get canUndo(){return past.length>0},get canRedo(){return future.length>0}};
   }
 
   return {sides,names,phases,breakInfo,excluded,started,firstTurn,nextTurn,score,cost,objectives,note,due,order,resolve,

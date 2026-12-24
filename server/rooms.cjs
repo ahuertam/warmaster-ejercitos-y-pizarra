@@ -89,11 +89,15 @@ function createServer({origins=[],dir=null,now=Date.now,maxRooms=100}={}){
   function expire(){
     for(const r of rooms.values()){
       if(now()-r.data.updated>7*86400000){drop(r);continue}
-      if(r.waiting&&now()>r.data.expires){reject(r.waiting,"Invitación caducada");r.waiting=null}
+      if(r.waiting&&now()>r.data.expires){
+        reject(r.waiting,"Invitación caducada");r.waiting=null;
+        if(r.seats[r.data.host])send(r.seats[r.data.host],{kind:"withdrawn"});
+      }
       if(r.proposal&&now()>r.proposal.until)cancel(r);
     }
   }
   function cancel(r){
+    clearTimeout(r.proposal?.timer);
     r.proposal=null;
     for(const s of all(r))state(r,s,{message:"Cambio cancelado",cancelled:true});
   }
@@ -137,7 +141,13 @@ function createServer({origins=[],dir=null,now=Date.now,maxRooms=100}={}){
     const next={...prev,rev,updated:now(),board:result.board,last:prev.names[s.side]+" · "+labels[d.type],
       seen:[...prev.seen,d.op].slice(-256),changed:{...prev.changed}};
     next.action={player:prev.names[s.side],verb:labels[d.type]};
-    next.actor=s.side;
+    // Jugadas propias desde la última acción del rival, para deshacer sin aprobación.
+    const rival=s.side==="a"?"b":"a",mine={streak:0,undone:0,...prev.streak?.[s.side]};
+    if(d.reason==="undo")Object.assign(mine,{streak:Math.max(0,mine.streak-1),undone:mine.undone+1});
+    else if(d.reason==="redo")Object.assign(mine,{streak:mine.streak+1,undone:Math.max(0,mine.undone-1)});
+    // Solo las jugadas que dejan una entrada en deshacer alargan la racha.
+    else if(d.type==="move"||d.type==="patch"&&d.recorded===true)Object.assign(mine,{streak:mine.streak+1,undone:0});
+    next.streak={[s.side]:mine,[rival]:{streak:0,undone:0}};
     if(result.reveal){delete next.action;delete next.plans;next.last="Despliegue revelado"}
     if(d.type==="move"){
       const p=next.board.pieces.find(p=>p.id===d.id);
@@ -216,7 +226,7 @@ function createServer({origins=[],dir=null,now=Date.now,maxRooms=100}={}){
       // Quien propone puede retirar su propuesta, pero no aprobarla.
       if(s===p.s){if(!d.yes)cancel(r);return}
       if(!d.yes||now()>p.until)return cancel(r);
-      r.proposal=null;return commit(r,p.s,p.d,p.result);
+      clearTimeout(p.timer);r.proposal=null;return commit(r,p.s,p.d,p.result);
     }
     if(d.type==="signal"){
       if(typeof d.path==="string"&&d.path.length<=20000&&/^[MLZmlz0-9., e+-]*$/.test(d.path))send(peer,{kind:"signal",path:d.path});
@@ -244,7 +254,9 @@ function createServer({origins=[],dir=null,now=Date.now,maxRooms=100}={}){
     const result=play(m,s.side,d);
     if(result.agreement&&Object.keys(m.keys).length===2){
       if(!peer)throw new Error("Espera a que vuelva el rival");
-      r.proposal={s,d,result,until:now()+30000};
+      const proposal=r.proposal={s,d,result,until:now()+30000};
+      proposal.timer=setTimeout(()=>{if(r.proposal===proposal)cancel(r)},30000);
+      proposal.timer.unref?.();
       send(peer,{kind:"proposal",op:d.op,reason:result.agreement});
       send(s,{kind:"waiting",op:d.op,reason:result.agreement,left:30000});return;
     }
@@ -263,7 +275,12 @@ function createServer({origins=[],dir=null,now=Date.now,maxRooms=100}={}){
       }
     });
     s.on("close",()=>{
-      if(s.wait?.waiting===s)s.wait.waiting=null;
+      // El anfitrión retira el aviso de solicitud si el invitado se marcha.
+      if(s.wait?.waiting===s){
+        s.wait.waiting=null;
+        const host=s.wait.seats[s.wait.data.host];
+        if(host)send(host,{kind:"withdrawn"});
+      }
       const r=s.room;
       if(!r||r.seats[s.side]!==s)return;
       delete r.seats[s.side];

@@ -58,6 +58,9 @@ module.exports=async function shooting(browser,url){
   const note=await page.evaluate(()=>board.notes.at(-1));
   assert.match(note.text,/^Encantamiento extraño \(Weird Enchantment\) → .* · Retirar al terminar el turno rival$/);
   assert.notEqual(note.due,null);assert.ok(await page.isHidden("#spell-note"));
+  // Al volver a abrir la plantilla, un lanzamiento anterior no reactiva los botones.
+  await page.selectOption("#spell-name","0");
+  assert.ok(await page.isHidden("#spell-attacks"),"un lanzamiento anterior no vuelve a tirar ataques");
   await tap("#spell-cancel");
   assert.equal(await page.evaluate(()=>selected),"bows");
   await page.setViewportSize({width:320,height:568});

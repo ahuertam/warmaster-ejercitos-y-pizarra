@@ -56,7 +56,7 @@ function turnPiece(p,angle) {
 function undo(redo=false) {
   if(drag)return;
   const piece=moves.apply(board,redo);
-  if(piece&&online?.active)online.reason="undo";
+  if(piece&&online?.active)online.reason=redo?"redo":"undo";
   if(piece){
     resetSelection();
     selected=piece.id;
@@ -341,7 +341,7 @@ function renderDice() {
 }
 // Las tiradas llevan un número creciente aunque se vacíe el historial. Sirve de marca estable.
 const rollMark=()=>board.rolls[0]?.n||0;
-const nextRoll=rolls=>Math.max(Date.now(),(rolls[0]?.n||0)+1);
+const nextRoll=rolls=>Math.max(Date.now(),Math.min(rolls[0]?.n||0,Date.now()+864e5)+1);
 function recordRoll(roll) {
   const t=board.turn;
   const d={...roll,n:nextRoll(board.rolls),cuando:new Date().toLocaleTimeString("es-ES"),
