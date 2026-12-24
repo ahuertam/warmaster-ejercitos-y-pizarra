@@ -279,3 +279,20 @@ test("ruptura del editor y la mesa con caballeros, apoyos y la excepción de Nip
   assert.deepEqual(battle.breakInfo(Array.from({length:16},(_,i)=>({...unit(i),army:"nippon"}))),{counted:16,threshold:9});
   assert.equal(battle.breakInfo([{...leader,army:"nippon"}]).threshold,0);
 });
+
+test("el recorrido por peana mide arcos al girar y rectas al desplazar",()=>{
+  const unit={kind:"unit",x:50,y:50,rot:0,stands:3,front:4,formation:"line"};
+  const longest=(a,b)=>Math.max(...geo.stride(a,b).map(s=>s.cm));
+  const radius=Math.hypot(6,1);
+  assert.ok(Math.abs(longest(unit,{...unit,rot:90})-radius*Math.PI/2)<1e-9);
+  assert.ok(Math.abs(longest(unit,{...unit,rot:270})-radius*Math.PI/2)<1e-9,"giro más corto");
+  assert.ok(Math.abs(longest(unit,{...unit,x:60})-10)<1e-9);
+  // Pivotar sobre la esquina delantera izquierda: la esquina opuesta recorre el arco mayor.
+  const pivot=geo.world(unit,-6,-1),turned={...unit,rot:30};
+  const shift=geo.world(turned,-6,-1);
+  Object.assign(turned,{x:turned.x+pivot.x-shift.x,y:turned.y+pivot.y-shift.y});
+  assert.ok(Math.abs(longest(unit,turned)-Math.hypot(12,2)*Math.PI/6)<1e-9);
+  // De línea a columna: la peana del extremo recorre más que la central.
+  const paths=geo.stride(unit,{...unit,formation:"column"});
+  assert.ok(Math.abs(paths[1].cm)<1e-9&&paths[0].cm>paths[1].cm);
+});

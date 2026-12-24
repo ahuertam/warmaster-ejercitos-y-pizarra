@@ -27,6 +27,14 @@ function resetMatch(starter="a") {
   board.turn=battle.firstTurn(starter);
   delete board.checkpoint;
 }
+// Giros, reformas y maniobras asistidas consumen el mismo saldo que el arrastre.
+// Se mide la peana que más se desplaza. Solo cuentan las unidades con orden este turno.
+function spend(entries){
+  for(const {p,before} of entries){
+    if(p.spent===undefined||!battle.eligible(p))continue;
+    p.spent+=Math.max(0,...geometry.stride({...p,...before},p).map(s=>s.cm));
+  }
+}
 function turnPiece(p,angle) {
   const entries=captureGroup(p);
   if(entries.length>1){
@@ -41,6 +49,7 @@ function turnPiece(p,angle) {
     p.rot=angle%360;
     geometry.constrain(p,board);
   }
+  spend(entries);
   moves.recordGroup(entries);
   renderBoard();
 }

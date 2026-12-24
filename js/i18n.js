@@ -131,6 +131,7 @@ const englishUI={
   "Revisar envolvente tras los disparos": "Check envelopment after shooting",
   "Desplazamiento": "Offset",
   "Disponible": "Remaining",
+  "Supera el paso ordinario": "Beyond normal move",
   "Desempate de zonas": "Zone tie-break",
   "Sin unidades disponibles": "No units available",
   "Ajustar a otro trazado": "Snap to another path",

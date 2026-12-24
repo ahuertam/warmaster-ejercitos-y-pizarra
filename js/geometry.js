@@ -83,6 +83,21 @@ const geometry = (()=>{
       return {from:start[i],to:end,cm:Math.max(...corners(start[i]).map((pt,j)=>distance(pt,finish[j])))};
     });
   }
+  // Recorrido de cada peana entre dos posiciones. Si la peana gira, sus esquinas describen
+  // un arco alrededor del punto fijo del giro. Sin giro, el recorrido es la recta.
+  function stride(before,after){
+    const start=stands(before);
+    return stands(after).map((end,i)=>{
+      const from=start[i],turn=((end.rot-from.rot)%360+540)%360-180,a=rad(turn);
+      const ends=corners(end),pts=corners(from);
+      if(Math.abs(turn)<1e-6)return {from,to:end,cm:Math.max(...pts.map((pt,j)=>distance(pt,ends[j])))};
+      // z2 = c + e^(ia)(z1 - c)  →  c = (z2 - e^(ia) z1) / (1 - e^(ia))
+      const c=Math.cos(a),s=Math.sin(a);
+      const nx=end.x-(c*from.x-s*from.y),ny=end.y-(s*from.x+c*from.y),dx=1-c,dy=-s,q=dx*dx+dy*dy;
+      const pivot={x:(nx*dx+ny*dy)/q,y:(ny*dx-nx*dy)/q};
+      return {from,to:end,pivot,turn,cm:Math.max(...pts.map(pt=>Math.abs(a)*distance(pt,pivot)))};
+    });
+  }
   function corners(p) {
     const [w,h]=p.kind?dims(p):[p.w,p.h];
     return [[-w,-h],[w,-h],[w,h],[-w,h]].map(([x,y])=>world(p,x/2,y/2));
@@ -454,6 +469,6 @@ const geometry = (()=>{
     return {pose,paths,reason,longest:cm,through};
   }
   return {sight,routeIssue,blocksSight,ranks,trace,fits,fitGroup,rotateGroup,lineUp,resize,dims,world,local,stands,corners,contour,constrain,pointDistance,distance,sector,separation,overlap,crosses,charge,chargePlan,initiativeTargets,evadePlan,sweeps,
-    validLayout,parts,edgeDistance,travel,baseFormat};
+    validLayout,parts,edgeDistance,travel,stride,baseFormat};
 })();
 if(typeof module!=="undefined")module.exports=geometry;

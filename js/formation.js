@@ -54,7 +54,7 @@ function showReform(){
   map.setAttribute("viewBox",[x,y,Math.max(...xs)-x+2,Math.max(...ys)-y+2].join(" "));
   map.innerHTML=movementSvg(p,next)+paths.map(({to},i)=>polygon(geometry.corners(to),"#79b9de")+
     '<text font-size="1.25" fill="white" text-anchor="middle" stroke="#1b2f3c" stroke-width=".25" paint-order="stroke" x="'+to.x+'" y="'+(to.y+.5)+'">'+(i+1)+'</text>').join("");
-  $("reform-travel").textContent=valid?tr("Recorrido por peana · ")+paths.map(({cm:d},i)=>(i+1)+" → "+cm(d)).join(" · "):
+  $("reform-travel").textContent=valid?tr("Recorrido por peana · ")+geometry.stride(p,next).map(({cm:d},i)=>(i+1)+" → "+cm(d)).join(" · ")+available(p,next):
     tr("Une todas las peanas por los lados para aplicar la formación.");
 }
 function openReform(){
@@ -68,11 +68,22 @@ for(const mode of ["line","column"]){
     regularize(reform.next);reform.next.formation=mode;showReform();
   };
 }
+// Una reforma se puede deshacer como cualquier otro movimiento y descuenta el recorrido.
+function reformPiece(p,change){
+  const entry={p,before:{...moves.pose(p),maneuver:p.maneuver,formation:p.formation,layout:p.layout}};
+  change(p);
+  spend([entry]);moves.recordGroup([entry]);
+}
+// Saldo que quedaría tras pasar de una posición a otra, si la unidad tiene orden.
+function available(p,next){
+  if(p.spent===undefined||!battle.eligible(p))return "";
+  const left=battle.paces(p,board.turn).move-p.spent-Math.max(0,...geometry.stride(p,next).map(s=>s.cm));
+  return " · "+tr("Disponible")+" "+cm(Math.max(0,left))+(left<-1e-7?" · "+tr("Supera el paso ordinario"):"");
+}
 $("reform-save").onclick=()=>{
   const {p,next}=reform;
   if(!geometry.validLayout(cells(next),p.stands||3))return;
-  regularize(p);Object.assign(p,next);
-  moves.forget([p]);
+  reformPiece(p,q=>{regularize(q);Object.assign(q,next,{spent:q.spent})});
   $("reform-dialog").close();renderBoard();
 };
 $("reform-dialog").onclose=()=>{reform=null};

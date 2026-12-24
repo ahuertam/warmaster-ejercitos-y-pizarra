@@ -537,7 +537,7 @@ $("piece-side").onchange=e=>{const p=selPiece();if(p){battle.detach(board,p);p.s
 $("piece-formation").onchange=e=>{
   const p=selPiece();
   if(e.target.value==="custom"){e.target.value=p.formation;openReform();return}
-  moves.forget([p]);regularize(p);p.formation=e.target.value;renderBoard();
+  reformPiece(p,q=>{regularize(q);q.formation=e.target.value});renderBoard();
 };
 $("fortified").onchange=e=>{const p=selPiece();if(p){p.fortified=e.target.checked;renderBoard()}};
 $("piece-status").onchange=e=>{const p=selPiece();if(p){p.status=e.target.value;renderBoard()}};

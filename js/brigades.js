@@ -80,7 +80,7 @@ $("form-brigade").onclick=()=>{
 $("line-up").onclick=()=>{
   const entries=captureGroup(selPiece());
   if(!geometry.lineUp(board,entries.map(e=>e.p)))return notify("La fila no cabe en la mesa.");
-  moves.recordGroup(entries);renderBoard();
+  spend(entries);moves.recordGroup(entries);renderBoard();
 };
 $("detach").onclick=()=>{
   const p=selPiece();
@@ -122,7 +122,7 @@ function previewRanks(){
     blocked.length?tr("Obstáculo en destino")+" · "+blocked.map(p=>pieceLabel(p)).join(", "):"";
   $("ranks-warning").textContent=reason||(terrain.length?tr("Comprueba el paso por el terreno")+" · "+terrain.map(t=>pieceLabel(t)).join(", "):"");
   $("ranks-apply").disabled=!!reason;
-  $("ranks-paths").textContent=trips.map((paths,i)=>(i+1)+". "+pieceLabel(units[i])+" · "+cm(Math.max(...paths.map(p=>p.cm)))).join(" / ");
+  $("ranks-paths").textContent=units.map((p,i)=>(i+1)+". "+pieceLabel(p)+" · "+cm(Math.max(...geometry.stride(p,next[i]).map(s=>s.cm)))+available(p,next[i])).join(" / ");
   const map=$("ranks-map");
   const points=[...units,...next].flatMap(geometry.corners);
   const xs=points.map(p=>p.x),ys=points.map(p=>p.y);
@@ -139,8 +139,8 @@ $("ranks-apply").onclick=()=>{
   const change=previewRanks();
   if(!change)return;
   const entries=change.units.map(p=>({p,before:moves.pose(p)}));
-  entries.forEach(({p},i)=>Object.assign(p,moves.pose(change.next[i])));
-  moves.recordGroup(entries);
+  entries.forEach(({p},i)=>Object.assign(p,moves.pose(change.next[i]),{spent:p.spent}));
+  spend(entries);moves.recordGroup(entries);
   $("ranks-dialog").close();
   renderBoard();
 };

@@ -37,7 +37,7 @@ module.exports=async function testDuel(browser,url){
       const front=u("a1","a",120,70),back=u("a2","a",120,70);
       back.y+=geometry.dims(front)[1];
       loadBoard({w:180,h:120,nombre:"Duelo",pieces:[u("bows","a",60,57,"Ballesteros"),u("target","b",60,29),
-        front,back,u("b1","b",120,48)]});
+        front,back,u("b1","b",120,48),{...u("m1","a",40,95),spent:0}]});
     });
     await click(a,"[data-panel=archive]");await click(a,"#room-open");
     await a.fill("#room-url","ws://127.0.0.1:"+server.address().port+"/rooms");
@@ -118,6 +118,33 @@ module.exports=async function testDuel(browser,url){
     assert.ok(await b.isHidden("#proposal"));
     assert.deepEqual(await data(a),await data(b));
     assert.equal(at((await data(a)).pieces,"a1").y,at(start.pieces,"a1").y);
+
+    // Movimiento por orden: giro, cambio de formación y arrastre comparten el saldo.
+    const agreed=act=>step(async()=>{await act();await b.waitForSelector("#proposal",{state:"visible"});await click(b,"#proposal-yes")});
+    const spent=async()=>{
+      const [x,y]=[await data(a),await data(b)].map(d=>at(d.pieces,"m1").spent);
+      assert.equal(x,y);return x;
+    };
+    await click(a,"[data-tool=move]");await click(a,'#board [data-id="m1"] .body');
+    await click(a,"[data-panel=piece]");
+    await step(()=>click(a,"#piece-rot-r"));
+    const turned=await spent();
+    assert.ok(Math.abs(turned-Math.hypot(6,1)*Math.PI/12)<1e-6,"giro de 15° · "+turned);
+    await step(()=>a.selectOption("#piece-formation","column"));
+    const reformed=await spent();
+    assert.ok(reformed>turned+3);
+    const box=await a.locator('#board [data-id="m1"] .body').boundingBox();
+    const cx=box.x+box.width/2,cy=box.y+box.height/2;
+    await step(async()=>{await a.mouse.move(cx,cy);await a.mouse.down();await a.mouse.move(cx+30,cy,{steps:4});await a.mouse.up()});
+    const dragged=await spent();
+    assert.ok(dragged>reformed);
+    await agreed(()=>click(a,"#undo"));assert.equal(await spent(),reformed);
+    assert.equal(at((await data(b)).pieces,"m1").formation,"column");
+    await agreed(()=>click(a,"#undo"));assert.equal(await spent(),turned);
+    assert.equal(at((await data(b)).pieces,"m1").formation,"line");
+    await agreed(()=>click(a,"#redo"));assert.equal(await spent(),reformed);
+    await b.reload();await synced(await rev(a));
+    assert.equal(await spent(),reformed);
 
     // El móvil pierde la conexión mientras A tira varias veces.
     await phone.setOffline(true);

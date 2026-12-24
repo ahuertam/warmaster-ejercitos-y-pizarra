@@ -200,7 +200,8 @@ const battle = (() => {
         ...("status" in before?{status:p.status}:{}),
         ...("maneuver" in before?{maneuver:p.maneuver,formation:p.formation,layout:p.layout}:{})},
         ...(brigade&&!extra?{brigade,remaining:p.brigade}:{})}));
-      if(!changes.some(({before,after})=>before.maneuver!==after.maneuver||
+      if(!changes.some(({before,after})=>before.maneuver!==after.maneuver||before.spent!==after.spent||
+        before.formation!==after.formation||JSON.stringify(before.layout)!==JSON.stringify(after.layout)||
         ["x","y","rot"].some(k=>Math.abs(before[k]-after[k])>=1e-8)))return;
       past.push(changes);
       if(past.length>100)past.shift();
