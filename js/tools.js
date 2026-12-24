@@ -447,6 +447,7 @@ function overlay() {
   else if(tool==="charge")svg=chargeOverlay(help);
   else if(tool==="move"){
     const p=selPiece();
+    if(p?.kind==="unit")svg=turnArcs(p)+standGaps(p);
     const info=p?.kind==="unit"?battle.paces(p,board.turn):null;
     help.textContent=info?[pieceLabel(p),p.maneuver?(p.maneuver==="evade"?tr("Ha evadido"):tr("Ha cargado")):
       tr("Paso ordinario ")+cm(info.move)+(p.spent!==undefined?" · "+tr("Disponible")+" "+cm(Math.max(0,info.move-p.spent)):""),p.character?tr("Mueve al final del mando"):null].filter(Boolean).join(" · "):
@@ -455,6 +456,26 @@ function overlay() {
         board.showGrid===false?tr("Arrastra para mover. Usa Medir para ver distancias."):tr("Arrastra para mover. Cada cuadro mide 10 cm."));
   }else help.textContent=tr("Toca dos puntos para medir la distancia.");
   return `<g pointer-events="none" id="overlay">${svg}</g>`;
+}
+// Arco que recorre la esquina más alejada de cada peana en el último giro de la unidad.
+function turnArcs(p){
+  const change=moves.last(p);
+  if(!change||Math.abs(((change.after.rot-change.before.rot)%360+540)%360-180)<1e-6)return "";
+  return geometry.stride({...p,...change.before},p).map(s=>{
+    if(!s.pivot)return "";
+    const from=geometry.corners(s.from),to=geometry.corners(s.to);
+    const i=from.reduce((best,pt,j)=>geometry.distance(pt,s.pivot)>geometry.distance(from[best],s.pivot)?j:best,0);
+    const r=geometry.distance(from[i],s.pivot);
+    return `<path d="M${point(from[i])} A${r} ${r} 0 ${Math.abs(s.turn)>180?1:0} ${s.turn>0?1:0} ${point(to[i])}" fill="none" stroke="#ffd36e" stroke-width=".35" stroke-dasharray="1 .6"/>`+dot(to[i]);
+  }).join("");
+}
+// Huecos entre peanas consecutivas de la misma unidad.
+function standGaps(p){
+  const list=geometry.stands(p);
+  return list.slice(1).map((s,i)=>{
+    const gap=geometry.separation(list[i],s);
+    return gap>.05?line(list[i],s,"#ff7666",.4)+`<text x="${(list[i].x+s.x)/2}" y="${(list[i].y+s.y)/2-1}" font-size="2.2" fill="#ff7666" text-anchor="middle">${gap.toFixed(1)}</text>`:"";
+  }).join("");
 }
 function openPanel(name,open=true) {
   $("dock").classList.toggle("open",open);

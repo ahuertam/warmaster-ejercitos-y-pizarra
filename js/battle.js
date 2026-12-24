@@ -244,7 +244,15 @@ const battle = (() => {
     // Copia del historial para recuperarlo si el rival rechaza un cambio.
     const snapshot=()=>structuredClone({past,future});
     function restore(s){past.splice(0,past.length,...structuredClone(s.past));future.splice(0,future.length,...structuredClone(s.future))}
-    return {pose,record,recordGroup,apply,forget,snapshot,restore,clear(){past.length=future.length=0},
+    // Último cambio de una pieza si su posición actual es la que dejó ese cambio.
+    function last(p){
+      for(let i=past.length-1;i>=0;i--){
+        const change=past[i].find(c=>c.id===p.id);
+        if(change)return ["x","y","rot"].every(k=>Math.abs(change.after[k]-p[k])<1e-6)?change:null;
+      }
+      return null;
+    }
+    return {pose,record,recordGroup,apply,forget,snapshot,restore,last,clear(){past.length=future.length=0},
       get canUndo(){return past.length>0},get canRedo(){return future.length>0}};
   }
 

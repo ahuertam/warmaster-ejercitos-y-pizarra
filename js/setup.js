@@ -169,7 +169,8 @@ function renderReserves(){
   list.append(title);
   for(const p of units){
     const button=document.createElement("button");
-    button.textContent=tr("Desplegar")+" · "+sideName(p.side)+" · "+pieceLabel(p);
+    const {unit,army}=profileOf(p),late=assists.infiltrates(unit,army?.slug||p.army);
+    button.textContent=tr("Desplegar")+" · "+sideName(p.side)+" · "+pieceLabel(p)+(late?" · "+tr(late==="ambush"?"Emboscada":"Infiltración"):"");
     button.disabled=online?.active&&online.side!==p.side;
     button.onclick=()=>{
       if(board.pieces.length>=1000)return notify("La mesa admite hasta 1000 piezas.");
@@ -177,6 +178,8 @@ function renderReserves(){
       geometry.constrain(p,board);
       board.pieces.push(p);
       resetSelection();selected=p.id;openPanel("piece",false);renderBoard();centerPiece(p);
+      if(late)notify(late==="ambush"?"Emboscada: en cualquier fase de mando, en terreno denso o en un borde que no sea el enemigo.":
+        "Infiltración: requiere una orden de cualquier personaje, con alcance a toda la mesa y las penalizaciones de distancia y enemigos. Colócala en terreno denso o en un borde que no sea el enemigo, sin tocar al enemigo. Si falla, no se despliega este turno.");
     };
     list.append(button);
   }

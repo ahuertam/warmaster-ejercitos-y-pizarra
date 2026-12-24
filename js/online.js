@@ -217,6 +217,16 @@ online=(()=>{
   },true);
   $("proposal-yes").onclick=()=>decide(true);
   $("proposal-no").onclick=()=>decide(false);
+  // Aviso al defensor: una carga rival acaba de contactar con unidades propias que disparan.
+  function defensiveFire(before,next){
+    const old=new Map(before.pieces.map(p=>[p.id,p]));
+    for(const p of next.pieces){
+      if(p.side===state.side||p.maneuver!=="charge"||old.get(p.id)?.maneuver==="charge")continue;
+      const shooters=next.pieces.filter(q=>q.side===state.side&&battle.eligible(q)&&geometry.separation(p,q)<1e-6&&
+        (profileOf(q).unit?.ataques||q.stats?.ataques||"").includes("/"));
+      if(shooters.length)return notify(tr("Carga de ")+pieceLabel(p)+". "+tr("Puede disparar contra la carga")+": "+shooters.map(q=>pieceLabel(q)).join(", "));
+    }
+  }
   function showState(m){
     const opening=!!m.welcome;
     if(m.rev<rev&&!opening)return;
@@ -238,6 +248,7 @@ online=(()=>{
     if(opening||m.op===pending||m.message)pending=null;
     if(state.secret&&!m.secret){moves.clear();resetSelection()}
     state.secret=m.secret||null;
+    const before=base;
     rev=m.rev;base=next;
     // Un rechazo o un error devuelve la mesa a la última revisión y el historial de deshacer a
     // su copia de entonces, así se puede repetir la propuesta.
@@ -257,6 +268,7 @@ online=(()=>{
     message(tr("Acción ")+rev+" · "+last);
     $("room-status").title=last;
     if(m.message)warn(m.message);
+    else if(m.actor&&m.actor!==state.side&&before)defensiveFire(before,next);
     if(m.roll)displayRoll(board.rolls[0],m.actor===state.side);
   }
   function onMessage(m){

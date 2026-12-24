@@ -168,6 +168,8 @@ module.exports=async function testDuel(browser,url){
     await click(a,"[data-panel=piece]");
     await step(()=>click(a,"#piece-rot-r"));
     const turned=await spent();
+    // El giro dibuja el arco de la esquina más alejada de cada peana.
+    assert.equal(await a.locator('#overlay path[stroke-dasharray="1 .6"]').count(),3);
     assert.ok(Math.abs(turned-Math.hypot(6,1)*Math.PI/12)<1e-6,"giro de 15° · "+turned);
     await step(()=>a.selectOption("#piece-formation","column"));
     const reformed=await spent();
