@@ -46,7 +46,8 @@ const HELP={
     {id:"files",title:"Guardar, exportar y escenarios",body:[
       "<b>Archivo → Guardar</b> conserva la partida en este navegador. <b>Exportar JSON</b> crea un fichero para otro dispositivo; impórtalo desde el mismo panel.",
       "Exportar SVG o PNG guarda una imagen de la mesa. El informe de batalla resume tiradas, órdenes y bajas.",
-      "<b>Mesa</b> tiene escenarios, terreno, paisajes y la <b>Guía de despliegue</b> opcional."]}
+      "<b>Mesa</b> tiene escenarios, terreno, paisajes y la <b>Guía de despliegue</b> opcional. Hay 14 escenarios propios (oasis, marisma, círculo de piedras, viñas, campamento, volcán, ciudad en ruinas, lago helado, caverna…) y 5 reconstrucciones WM.",
+      "Escenografía: colinas y dunas tapan la visión y las cruzan todos. Bosques, ruinas, huertos, viñedos y pantanos solo los cruza la infantería; bosques y ruinas dejan ver 2 cm dentro. Ríos vadeables, muros, setos y empalizadas los cruzan infantería, caballería y monstruos. Lagos, monolitos y rocas no se cruzan. Ríos, caminos, muros, setos y empalizadas se pueden trazar con varios tramos."]}
   ],
   en:[
     {id:"start",title:"Getting started",body:[
@@ -92,7 +93,8 @@ const HELP={
     {id:"files",title:"Saving, exporting and scenarios",body:[
       "<b>Files → Save</b> keeps the battle in this browser. <b>Export JSON</b> creates a file for another device; import it from the same panel.",
       "Exporting SVG or PNG saves a picture of the table. The battle report summarises rolls, orders and casualties.",
-      "<b>Table</b> has scenarios, terrain, landscapes and the optional <b>Deployment guide</b>."]}
+      "<b>Table</b> has scenarios, terrain, landscapes and the optional <b>Deployment guide</b>. There are 14 original scenarios (oasis, marsh, stone circle, vineyards, camp, volcano, ruined city, frozen lake, cavern…) and 5 WM reconstructions.",
+      "Terrain: hills and dunes block sight and everyone can cross them. Only infantry cross woods, ruins, orchards, vineyards and swamps; woods and ruins let you see 2 cm inside. Infantry, cavalry and monsters cross fordable rivers, walls, hedges and palisades. Lakes, monoliths and rocks cannot be crossed. Rivers, roads, walls, hedges and palisades can be traced in several segments."]}
   ]
 };
 if(typeof module!=="undefined")module.exports=HELP;

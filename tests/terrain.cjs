@@ -17,7 +17,7 @@ module.exports=async function terrain(browser,url){
   await shot("desplegar","#deploy-dialog");
   await click("#blue");await click("[data-panel=table]");
   await click("#terrain-art");await click("#scenes-open");
-  await click("#scene-list button:last-child");
+  await click("#scene-list button:nth-child(5)");
   await shot("escenario","#scenes-dialog");
   await click("#scene-apply");await click("#grid-toggle");
   await click("[data-panel=table]");await shot("mesa");

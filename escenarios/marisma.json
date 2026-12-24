@@ -1,0 +1,422 @@
+{
+  "format": "warmaster-scenario",
+  "version": 1,
+  "nombre": "La marisma de los ahogados",
+  "notes": "Un arroyo serpentea entre pantanos que solo cruza la infantería. Los dos puentes y la calzada son la vía rápida para caballería y carros.",
+  "w": 180,
+  "h": 120,
+  "pieces": [
+    {
+      "id": "t0",
+      "kind": "terrain",
+      "label": "Río",
+      "side": "n",
+      "x": 90,
+      "y": 60,
+      "rot": 0,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Río",
+      "breadth": 5,
+      "path": [
+        {
+          "x": -87.5,
+          "y": 4
+        },
+        {
+          "x": -60,
+          "y": -2
+        },
+        {
+          "x": -32,
+          "y": 6
+        },
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 32,
+          "y": -6
+        },
+        {
+          "x": 60,
+          "y": 2
+        },
+        {
+          "x": 87.5,
+          "y": -4
+        }
+      ],
+      "w": 180,
+      "h": 17,
+      "shape": "route",
+      "color": null
+    },
+    {
+      "id": "t1",
+      "kind": "terrain",
+      "label": "Carretera",
+      "side": "n",
+      "x": 60,
+      "y": 60,
+      "rot": 0,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Carretera",
+      "breadth": 4,
+      "path": [
+        {
+          "x": 0,
+          "y": -58
+        },
+        {
+          "x": 2,
+          "y": -30
+        },
+        {
+          "x": -2,
+          "y": 0
+        },
+        {
+          "x": 2,
+          "y": 30
+        },
+        {
+          "x": 0,
+          "y": 58
+        }
+      ],
+      "w": 8,
+      "h": 120,
+      "shape": "route",
+      "color": null
+    },
+    {
+      "id": "t2",
+      "kind": "terrain",
+      "label": "Carretera",
+      "side": "n",
+      "x": 120,
+      "y": 60,
+      "rot": 0,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Carretera",
+      "breadth": 4,
+      "path": [
+        {
+          "x": 0,
+          "y": -58
+        },
+        {
+          "x": -2,
+          "y": -30
+        },
+        {
+          "x": 2,
+          "y": 0
+        },
+        {
+          "x": -2,
+          "y": 30
+        },
+        {
+          "x": 0,
+          "y": 58
+        }
+      ],
+      "w": 8,
+      "h": 120,
+      "shape": "route",
+      "color": null
+    },
+    {
+      "id": "t3",
+      "kind": "terrain",
+      "label": "Puente",
+      "side": "n",
+      "x": 58,
+      "y": 64,
+      "rot": 90,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Puente",
+      "w": 12,
+      "h": 6,
+      "shape": "rect",
+      "color": "#996239"
+    },
+    {
+      "id": "t4",
+      "kind": "terrain",
+      "label": "Puente",
+      "side": "n",
+      "x": 122,
+      "y": 56,
+      "rot": 90,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Puente",
+      "w": 12,
+      "h": 6,
+      "shape": "rect",
+      "color": "#996239"
+    },
+    {
+      "id": "t5",
+      "kind": "terrain",
+      "label": "Pantano",
+      "side": "n",
+      "x": 28,
+      "y": 36,
+      "rot": 10,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Pantano",
+      "w": 30,
+      "h": 18,
+      "shape": "blob",
+      "color": "#4f6a52",
+      "blob": [
+        0.92,
+        0.71,
+        0.86,
+        0.98,
+        0.79,
+        0.92,
+        0.87,
+        0.91,
+        0.73,
+        0.96,
+        0.78,
+        1
+      ]
+    },
+    {
+      "id": "t6",
+      "kind": "terrain",
+      "label": "Pantano",
+      "side": "n",
+      "x": 150,
+      "y": 40,
+      "rot": 20,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Pantano",
+      "w": 22,
+      "h": 14,
+      "shape": "blob",
+      "color": "#4f6a52",
+      "blob": [
+        0.71,
+        0.86,
+        0.98,
+        0.79,
+        0.92,
+        0.87,
+        0.91,
+        0.73,
+        0.96,
+        0.78,
+        1,
+        0.92
+      ]
+    },
+    {
+      "id": "t7",
+      "kind": "terrain",
+      "label": "Bosque",
+      "side": "n",
+      "x": 20,
+      "y": 98,
+      "rot": 0,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Bosque",
+      "w": 22,
+      "h": 16,
+      "shape": "blob",
+      "color": "#265638",
+      "blob": [
+        0.86,
+        0.98,
+        0.79,
+        0.92,
+        0.87,
+        0.91,
+        0.73,
+        0.96,
+        0.78,
+        1,
+        0.92,
+        0.71
+      ]
+    },
+    {
+      "id": "t8",
+      "kind": "terrain",
+      "label": "Ermita",
+      "side": "n",
+      "x": 90,
+      "y": 94,
+      "rot": 8,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Ruinas",
+      "w": 14,
+      "h": 10,
+      "shape": "blob",
+      "color": "#8a8174",
+      "blob": [
+        0.98,
+        0.79,
+        0.92,
+        0.87,
+        0.91,
+        0.73,
+        0.96,
+        0.78,
+        1,
+        0.92,
+        0.71,
+        0.86
+      ]
+    },
+    {
+      "id": "t9",
+      "kind": "terrain",
+      "label": "Pantano",
+      "side": "n",
+      "x": 152,
+      "y": 84,
+      "rot": -170,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Pantano",
+      "w": 30,
+      "h": 18,
+      "shape": "blob",
+      "color": "#4f6a52",
+      "blob": [
+        0.79,
+        0.92,
+        0.87,
+        0.91,
+        0.73,
+        0.96,
+        0.78,
+        1,
+        0.92,
+        0.71,
+        0.86,
+        0.98
+      ]
+    },
+    {
+      "id": "t10",
+      "kind": "terrain",
+      "label": "Pantano",
+      "side": "n",
+      "x": 30,
+      "y": 80,
+      "rot": -160,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Pantano",
+      "w": 22,
+      "h": 14,
+      "shape": "blob",
+      "color": "#4f6a52",
+      "blob": [
+        0.92,
+        0.87,
+        0.91,
+        0.73,
+        0.96,
+        0.78,
+        1,
+        0.92,
+        0.71,
+        0.86,
+        0.98,
+        0.79
+      ]
+    },
+    {
+      "id": "t11",
+      "kind": "terrain",
+      "label": "Bosque",
+      "side": "n",
+      "x": 160,
+      "y": 22,
+      "rot": 180,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Bosque",
+      "w": 22,
+      "h": 16,
+      "shape": "blob",
+      "color": "#265638",
+      "blob": [
+        0.87,
+        0.91,
+        0.73,
+        0.96,
+        0.78,
+        1,
+        0.92,
+        0.71,
+        0.86,
+        0.98,
+        0.79,
+        0.92
+      ]
+    },
+    {
+      "id": "t12",
+      "kind": "terrain",
+      "label": "Ermita",
+      "side": "n",
+      "x": 90,
+      "y": 26,
+      "rot": -172,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Ruinas",
+      "w": 14,
+      "h": 10,
+      "shape": "blob",
+      "color": "#8a8174",
+      "blob": [
+        0.91,
+        0.73,
+        0.96,
+        0.78,
+        1,
+        0.92,
+        0.71,
+        0.86,
+        0.98,
+        0.79,
+        0.92,
+        0.87
+      ]
+    }
+  ],
+  "showGrid": true,
+  "landscape": "pantano"
+}

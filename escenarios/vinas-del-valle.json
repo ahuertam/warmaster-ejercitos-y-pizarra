@@ -1,0 +1,305 @@
+{
+  "format": "warmaster-scenario",
+  "version": 1,
+  "nombre": "Las viñas del valle",
+  "notes": "Viñedos y setos dividen el valle en parcelas. Las viñas solo las cruza la infantería; los setos frenan a la caballería sin detenerla.",
+  "w": 180,
+  "h": 120,
+  "pieces": [
+    {
+      "id": "t0",
+      "kind": "terrain",
+      "label": "Río",
+      "side": "n",
+      "x": 90,
+      "y": 29,
+      "rot": 0,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Río",
+      "breadth": 5,
+      "path": [
+        {
+          "x": -87.5,
+          "y": 1
+        },
+        {
+          "x": -50,
+          "y": 5
+        },
+        {
+          "x": -10,
+          "y": -3
+        },
+        {
+          "x": 30,
+          "y": 1
+        },
+        {
+          "x": 87.5,
+          "y": -5
+        }
+      ],
+      "w": 180,
+      "h": 15,
+      "shape": "route",
+      "color": null
+    },
+    {
+      "id": "t1",
+      "kind": "terrain",
+      "label": "Puente",
+      "side": "n",
+      "x": 90,
+      "y": 27,
+      "rot": 85,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Puente",
+      "w": 12,
+      "h": 6,
+      "shape": "rect",
+      "color": "#996239"
+    },
+    {
+      "id": "t2",
+      "kind": "terrain",
+      "label": "Carretera",
+      "side": "n",
+      "x": 89,
+      "y": 60,
+      "rot": 0,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Carretera",
+      "breadth": 4,
+      "path": [
+        {
+          "x": 1,
+          "y": -58
+        },
+        {
+          "x": 1,
+          "y": -20
+        },
+        {
+          "x": -3,
+          "y": 10
+        },
+        {
+          "x": 3,
+          "y": 58
+        }
+      ],
+      "w": 10,
+      "h": 120,
+      "shape": "route",
+      "color": null
+    },
+    {
+      "id": "t3",
+      "kind": "terrain",
+      "label": "Granja",
+      "side": "n",
+      "x": 122,
+      "y": 50,
+      "rot": 8,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Granja",
+      "w": 20,
+      "h": 15,
+      "shape": "rect",
+      "color": "#9d8053"
+    },
+    {
+      "id": "t4",
+      "kind": "terrain",
+      "label": "Casa",
+      "side": "n",
+      "x": 70,
+      "y": 74,
+      "rot": -10,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Casa",
+      "w": 9,
+      "h": 7,
+      "shape": "rect",
+      "color": "#b8603c"
+    },
+    {
+      "id": "t5",
+      "kind": "terrain",
+      "label": "Viñedo",
+      "side": "n",
+      "x": 40,
+      "y": 62,
+      "rot": 6,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Viñedo",
+      "w": 22,
+      "h": 16,
+      "shape": "rect",
+      "color": "#6c7a3c"
+    },
+    {
+      "id": "t6",
+      "kind": "terrain",
+      "label": "Viñedo",
+      "side": "n",
+      "x": 62,
+      "y": 48,
+      "rot": 6,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Viñedo",
+      "w": 16,
+      "h": 12,
+      "shape": "rect",
+      "color": "#6c7a3c"
+    },
+    {
+      "id": "t7",
+      "kind": "terrain",
+      "label": "Seto",
+      "side": "n",
+      "x": 49,
+      "y": 92,
+      "rot": 0,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Seto",
+      "breadth": 2,
+      "path": [
+        {
+          "x": -29,
+          "y": -10
+        },
+        {
+          "x": 11,
+          "y": -6
+        },
+        {
+          "x": 29,
+          "y": 10
+        }
+      ],
+      "w": 60,
+      "h": 22,
+      "shape": "route",
+      "color": null
+    },
+    {
+      "id": "t8",
+      "kind": "terrain",
+      "label": "Huerto",
+      "side": "n",
+      "x": 30,
+      "y": 102,
+      "rot": -8,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Huerto",
+      "w": 18,
+      "h": 12,
+      "shape": "rect",
+      "color": "#719348"
+    },
+    {
+      "id": "t9",
+      "kind": "terrain",
+      "label": "Viñedo",
+      "side": "n",
+      "x": 150,
+      "y": 66,
+      "rot": -6,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Viñedo",
+      "w": 22,
+      "h": 16,
+      "shape": "rect",
+      "color": "#6c7a3c"
+    },
+    {
+      "id": "t10",
+      "kind": "terrain",
+      "label": "Viñedo",
+      "side": "n",
+      "x": 118,
+      "y": 82,
+      "rot": -6,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Viñedo",
+      "w": 16,
+      "h": 12,
+      "shape": "rect",
+      "color": "#6c7a3c"
+    },
+    {
+      "id": "t11",
+      "kind": "terrain",
+      "label": "Seto",
+      "side": "n",
+      "x": 130,
+      "y": 94,
+      "rot": 0,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Seto",
+      "breadth": 2,
+      "path": [
+        {
+          "x": -30,
+          "y": 6
+        },
+        {
+          "x": 0,
+          "y": 4
+        },
+        {
+          "x": 30,
+          "y": -6
+        }
+      ],
+      "w": 62,
+      "h": 14,
+      "shape": "route",
+      "color": null
+    },
+    {
+      "id": "t12",
+      "kind": "terrain",
+      "label": "Huerto",
+      "side": "n",
+      "x": 160,
+      "y": 42,
+      "rot": 8,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Huerto",
+      "w": 16,
+      "h": 12,
+      "shape": "rect",
+      "color": "#719348"
+    }
+  ],
+  "showGrid": true,
+  "landscape": "tierra"
+}

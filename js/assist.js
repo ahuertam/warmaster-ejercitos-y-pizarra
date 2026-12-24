@@ -142,7 +142,7 @@ const assists=(()=>{
   function volley(geo,board,shooter,target,range,omni){
     const from=geo.stands(shooter),to=geo.stands(target);
     const obstacles=board.pieces.filter(p=>p!==shooter&&p!==target&&(
-      p.kind==="unit"&&!p.character||p.kind==="terrain"&&["Bosque","Edificio","Colina","Casa","Granja"].includes(p.terrain)));
+      p.kind==="unit"&&!p.character||geo.screens(p)));
     return from.map(a=>{
       const choices=to.map(b=>{
         const gap=geo.separation(a,b);

@@ -22,6 +22,9 @@ const store={
 };
 for(const btn of document.querySelectorAll("[data-close]"))btn.onclick=()=>btn.closest("dialog").close();
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+// Ataques a distancia con regla especial («1/2+bounce»): número y regla traducida por separado.
+const attackParts=s=>{const m=String(s??"").match(/^(.*?)\+(bounce|skewer)$/);return m?[m[1],tr(m[2]==="bounce"?"Rebote":"Ensarte")]:[s,null]};
+const attackText=s=>{const [n,rule]=attackParts(s);return rule?n+" + "+rule:s};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 /* ---------- pestañas ---------- */
@@ -79,6 +82,14 @@ const terrainDefaults={
   "Huerto":{shape:"rect",w:16,h:12,color:"#719348"},
   "Trigal":{shape:"rect",w:20,h:14,color:"#d9ad47"},
   "Rocas":{shape:"blob",w:13,h:10,color:"#7a7571"},
+  "Seto":{shape:"rect",w:20,h:3,color:"#3d6a30",linear:true},
+  "Empalizada":{shape:"rect",w:20,h:3,color:"#7b5733",linear:true},
+  "Ruinas":{shape:"blob",w:16,h:12,color:"#8a8174"},
+  "Viñedo":{shape:"rect",w:16,h:12,color:"#6c7a3c"},
+  "Pantano":{shape:"blob",w:22,h:14,color:"#4f6a52"},
+  "Lago":{shape:"blob",w:22,h:15,color:"#2f6f95"},
+  "Duna":{shape:"ellipse",w:24,h:12,color:"#d0a865"},
+  "Monolito":{shape:"ellipse",w:7,h:7,color:"#6d6a78"},
   "Otro":{shape:"blob",w:18,h:12,color:"#7a5a8a"}};
 /* contorno irregular: radios relativos (0..1) guardados en la pieza para que no cambie al redibujar */
 function newBlob(){const n=9;return Array.from({length:n},()=>0.68+Math.random()*0.32)}
@@ -123,7 +134,7 @@ function accessorySvg(p) {
     <path d="${ticks}" stroke="#38240f" stroke-width=".14"/>
     <text y="-1.35" font-size="1.9" fill="#ffda87" paint-order="stroke" stroke="#191512" stroke-width=".44" text-anchor="middle">${p.length} cm</text>`;
 }
-const terrainLayer=new Map([["Colina",-3],["Río",-2],["Carretera",-1]]);
+const terrainLayer=new Map([["Colina",-3],["Duna",-3],["Lago",-2],["Pantano",-2],["Río",-2],["Carretera",-1]]);
 const layer=p=>p.kind==="terrain"?(terrainLayer.get(p.terrain)??0):p.kind==="unit"?1:2;
 function terrainPatterns(scope){
   return `<defs>
@@ -151,9 +162,9 @@ function shapeSvg(p,w,h,fill,scope="table"){
     const detail=scenery(p,shape,scope);
     if(detail)return base+detail;
   }
-  const texture=new Map([["Bosque","trees"],["Muro","stone"],["Edificio","stone"],["Río","waves"]]).get(p.terrain);
+  const texture=new Map([["Bosque","trees"],["Muro","stone"],["Edificio","stone"],["Ruinas","stone"],["Río","waves"],["Lago","waves"],["Pantano","waves"]]).get(p.terrain);
   if(texture)return base+`<${shape} fill="url(#${scope}-${texture})" opacity=".8" pointer-events="none"/>`;
-  if(p.terrain==="Colina")return base+[.8,.58,.36].map(s=>`<${shape} transform="scale(${s})" fill="#efcb7b" fill-opacity=".12" stroke="#6b4d25" stroke-width=".55"/>`).join("");
+  if(p.terrain==="Colina"||p.terrain==="Duna")return base+[.8,.58,.36].map(s=>`<${shape} transform="scale(${s})" fill="#efcb7b" fill-opacity=".12" stroke="#6b4d25" stroke-width=".55"/>`).join("");
   return base;
 }
 

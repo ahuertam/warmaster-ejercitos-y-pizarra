@@ -842,3 +842,4 @@ body.wide-table #view-board{margin:0}
 #list-mounts li label{display:grid;grid-template-columns:1fr 1.4fr;align-items:center;gap:8px;margin:4px 0}
 #music-quick{min-width:38px;justify-content:center;font-size:1.1rem}
 #music-quick.active{color:var(--gold);border-color:#826743;background:#3a3125}
+.catalog-row .stat small{display:block;font-size:.68rem;opacity:.75;line-height:1.1}

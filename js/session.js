@@ -19,13 +19,13 @@ function pieceLabel(p,inEnglish=english){
     if(unit?.nombre===p.label)return unit.en||unit.nombre;
     if(!unit&&p.label==="Unidad")return translate(p.label,true);
   }
-  if(p.kind==="terrain"&&p.terrain===p.label||p.kind==="marker"&&p.token===p.label)return translate(p.label,true);
+  if(p.kind==="terrain"||p.kind==="marker"&&p.token===p.label)return translate(p.label,true);
   return p.label;
 }
 function unitCard(p){
   const {army,unit}=profileOf(p);
   const normal=battle.paces(p,board.turn).move;
-  const stats=[["Ataques",unit?.ataques??p.stats?.ataques],["Impactos",unit?.impactos??p.stats?.impactos],["Armadura",unit?.armadura??p.stats?.armadura],
+  const stats=[["Ataques",attackText(unit?.ataques??p.stats?.ataques)],["Impactos",unit?.impactos??p.stats?.impactos],["Armadura",unit?.armadura??p.stats?.armadura],
     ["Mando",p.mando||unit?.mando],["Peanas",p.character?"1":(p.stands||3)+"/"+(p.initial||p.stands||3)],["Paso",normal+" cm"]];
   const desc=[tr(army?.nombre),tr(p.tipo),p.copy?tr("Copia")+" "+p.copy:null].filter(Boolean).join(" · ");
   const gear=(p.gear||[]).map(g=>{
@@ -57,7 +57,7 @@ function renderProfile(){
   if(show){
     const u=profileOf(p).unit||p.stats;
     $("strip-name").textContent=tr("Perfil")+" › "+pieceLabel(p)+" · "+battle.cost(p)+" pts";
-    $("strip-stats").textContent=[tr("At.")+" "+(u?.ataques||"–"),tr("Imp.")+" "+(u?.impactos||"–"),
+    $("strip-stats").textContent=[tr("At.")+" "+(attackText(u?.ataques)||"–"),tr("Imp.")+" "+(u?.impactos||"–"),
       tr("Arm.")+" "+(u?.armadura||"–"),p.character?tr("Mdo.")+" "+(p.mando||"–"):tr("Pean.")+" "+(p.stands||3)].join("  ·  ");
     $("shoot-open").classList.toggle("active",!!shootingProfile(p).attacks);
     $("magic-open").classList.toggle("active",p.tipo==="Hechicero");

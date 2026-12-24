@@ -3,6 +3,36 @@
 // Coordenadas SVG en cm. A 0° el frente está arriba. Los giros positivos son horarios.
 const geometry = (()=>{
   const epsilon=1e-7;
+  // Reglas de cada tipo de escenografía (Warmaster Revolution · Terreno).
+  // sight: "dense" deja ver 2 cm dentro y tapa después; "block" tapa siempre; null no tapa.
+  // enter: "all", "infantry", "ford" (infantería, caballería y monstruos) o "none".
+  // flyOver: los voladores pueden pasar por encima. route: admite trazado libre.
+  const TERRAIN={
+    "Bosque":{sight:"dense",enter:"infantry",flyOver:false},
+    "Colina":{sight:"block",enter:"all"},
+    "Río":{enter:"ford",low:true,route:true},
+    "Carretera":{enter:"all",low:true,route:true},
+    "Muro":{enter:"ford",low:true,route:true},
+    "Seto":{enter:"ford",low:true,route:true},
+    "Empalizada":{enter:"ford",low:true,route:true},
+    "Puente":{enter:"all",low:true},
+    "Edificio":{sight:"dense",enter:"all"},
+    "Casa":{sight:"dense",enter:"all"},
+    "Granja":{sight:"dense",enter:"all"},
+    "Ruinas":{sight:"dense",enter:"infantry"},
+    "Huerto":{enter:"infantry"},
+    "Viñedo":{enter:"infantry"},
+    "Trigal":{enter:"all"},
+    "Pantano":{enter:"infantry",low:true},
+    "Lago":{enter:"none",low:true},
+    "Duna":{sight:"block",enter:"all"},
+    "Monolito":{sight:"block",enter:"none"},
+    "Rocas":{enter:"none"},
+    "Otro":{enter:"none"}
+  };
+  const terrainRule=t=>TERRAIN[t]||TERRAIN.Otro;
+  // Escenografía que tapa la visión (cobertura para disparos y cargas).
+  const screens=p=>p.kind==="terrain"&&!!terrainRule(p.terrain).sight;
   const rad=a=>a*Math.PI/180;
   const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
   const mix=(a,b,t)=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t});
@@ -272,7 +302,7 @@ const geometry = (()=>{
   }
   // Las zonas densas permiten ver hasta 2 cm dentro de su contorno.
   function blocksSight(from,to,p){
-    if(!["Bosque","Casa","Granja","Edificio"].includes(p.terrain))return crosses(from,to,p,p.kind==="unit"?epsilon:-epsilon);
+    if(p.kind!=="terrain"||terrainRule(p.terrain).sight!=="dense")return crosses(from,to,p,p.kind==="unit"?epsilon:-epsilon);
     const inside=v=>edgeDistance(v,p)<epsilon;
     const start=inside(from),end=inside(to);
     if(start&&end)return distance(from,to)>2+epsilon;
@@ -303,7 +333,7 @@ const geometry = (()=>{
   function charge(attacker,enemy,pieces,omni=false,manual=-1,opt={}) {
     const A=stands(attacker),B=stands(enemy);
     const others=pieces.filter(p=>p!==attacker&&p!==enemy&&p.kind==="unit"&&!p.character);
-    const cover=pieces.filter(p=>p.kind==="terrain"&&["Bosque","Edificio","Colina","Casa","Granja"].includes(p.terrain));
+    const cover=pieces.filter(screens);
     const candidates=B.map(b=>{
       const choices=A.map(a=>({a,line:sight(a,b,omni,[...others,...cover,...A.filter(x=>x!==a),...B.filter(x=>x!==b)])}));
       return {b,choices,gap:separation(attacker,b),visible:choices.some(x=>x.line)};
@@ -327,7 +357,7 @@ const geometry = (()=>{
     const delta=local(best.a,b);
     const angle=Math.atan2(delta.x,-delta.y)*180/Math.PI;
     const blocked=others.some(p=>crosses(best.a,dest,p)||separation(dest,p)<epsilon);
-    const terrain=pieces.some(p=>p.kind==="terrain"&&!["Río","Muro","Carretera","Puente"].includes(p.terrain)&&crosses(best.a,b,p));
+    const terrain=pieces.some(p=>p.kind==="terrain"&&!terrainRule(p.terrain).low&&crosses(best.a,b,p));
     return {b,gap,visible:visible&&!!best.line,zone,dest,angle,blocked,terrain:terrain&&!best.line,
       nearest:candidates[0].gap,nearestZone:sector(attacker,candidates[0].b).i,...best};
   }
@@ -349,14 +379,16 @@ const geometry = (()=>{
       (p.kind==="terrain"||p.kind==="unit"&&!p.character));
   }
   // Terreno por tipo de tropa según Warmaster Revolution (Movimiento · Terreno).
-  // Colinas, caminos, puentes, cultivos y poblaciones admiten a todos. Bosques y huertos,
-  // solo a la infantería. Ríos vadeables y muros, a infantería, caballería y monstruos.
-  // Un río marcado como infranqueable equivale a un río profundo. Rocas y Otro se revisan a mano.
+  // Colinas, dunas, caminos, puentes, cultivos y poblaciones admiten a todos. Bosques, ruinas,
+  // huertos, viñedos y pantanos, solo a la infantería. Ríos vadeables, muros, setos y empalizadas,
+  // a infantería, caballería y monstruos. Un río infranqueable equivale a un río profundo.
+  // Lagos, monolitos, rocas y Otro no se cruzan; se revisan a mano si los jugadores acuerdan otra cosa.
   function crossable(t,unit){
     if(t.impassable)return false;
-    if(["Carretera","Puente","Colina","Trigal","Casa","Granja","Edificio"].includes(t.terrain))return true;
-    if(["Bosque","Huerto"].includes(t.terrain))return unit.tipo==="Infantería";
-    if(["Río","Muro"].includes(t.terrain))return ["Infantería","Caballería","Monstruo"].includes(unit.tipo);
+    const enter=terrainRule(t.terrain).enter;
+    if(enter==="all")return true;
+    if(enter==="infantry")return unit.tipo==="Infantería";
+    if(enter==="ford")return ["Infantería","Caballería","Monstruo"].includes(unit.tipo);
     return false;
   }
   // Con pace, una peana cuya recta choca puede entrar en un hueco estrecho con un rodeo:
@@ -365,7 +397,7 @@ const geometry = (()=>{
   function routeIssue(board,end,paths,others,flying=false,pace=0){
     if(!fits(end,board,true))return "La formación saldría de la mesa";
     const blockers=others.filter(p=>!(p.kind==="terrain"&&crossable(p,end))&&
-      !(flying&&p.kind==="terrain"&&!p.impassable&&p.terrain!=="Bosque"));
+      !(flying&&p.kind==="terrain"&&!p.impassable&&terrainRule(p.terrain).flyOver!==false));
     const message=p=>p.kind==="terrain"?"Revisa el terreno en la trayectoria":"Otra unidad interfiere con la formación";
     for(const p of blockers)if(overlap(end,p))return message(p);
     if(flying)return "";
@@ -595,7 +627,7 @@ const geometry = (()=>{
       reason="La evasión debe acabar a 5 cm o más del enemigo y de los combates";
     return {pose,paths,reason,longest:cm,through};
   }
-  return {posed,envelop,sight,routeIssue,blocksSight,ranks,trace,fits,fitGroup,rotateGroup,lineUp,resize,dims,world,local,stands,corners,contour,constrain,pointDistance,distance,sector,separation,overlap,crosses,charge,chargePlan,initiativeTargets,evadePlan,sweeps,
+  return {TERRAIN,terrainRule,screens,posed,envelop,sight,routeIssue,blocksSight,ranks,trace,fits,fitGroup,rotateGroup,lineUp,resize,dims,world,local,stands,corners,contour,constrain,pointDistance,distance,sector,separation,overlap,crosses,charge,chargePlan,initiativeTargets,evadePlan,sweeps,
     validLayout,parts,edgeDistance,travel,stride,crossable,baseFormat};
 })();
 if(typeof module!=="undefined")module.exports=geometry;

@@ -107,7 +107,7 @@ function createArchive(data) {
       if(p.impassable!==undefined)out.impassable=bool(p.impassable);
       const shape=one(p.shape,["blob","ellipse","rect","route"]);
       if(shape==="route"){
-        one(p.terrain,["Río","Carretera","Muro"]);
+        check(geo.terrainRule(p.terrain).route&&Object.hasOwn(geo.TERRAIN,p.terrain));
         out.breadth=integer(p.breadth,2,12);
         out.path=list(p.path,120,a=>({x:number(a.x,-180,180),y:number(a.y,-120,120)}));
         check(out.path.length>=2&&out.path.every((a,i)=>!i||geo.distance(a,out.path[i-1])>=.49));

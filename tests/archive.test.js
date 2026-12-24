@@ -92,10 +92,17 @@ test("los escenarios exportan solo terreno y permiten dimensiones personalizadas
   assert.throws(()=>archive.read(scene));
 });
 
-test("los diez escenarios incluidos se pueden importar y caben en la mesa",()=>{
+test("los diecinueve escenarios incluidos se pueden importar, caben en la mesa y están traducidos",()=>{
   const geometry=require("../js/geometry");
-  for(const name of ["dos-vados","paso-del-cuervo","ciudadela","bosque-de-ambar","vega",
-      "wm02-cabana-solitaria","wm04-montfort","wm06-bockenhof","wm10-schron-grabbern","wm11-mittlenberg"]){
+  const names=require("node:fs").readdirSync(require("node:path").join(__dirname,"../escenarios")).map(f=>f.replace(/\.json$/,""));
+  assert.equal(names.length,19);
+  const i18n=require("node:fs").readFileSync(require("node:path").join(__dirname,"../js/i18n.js"),"utf8");
+  for(const name of names){
+    const raw=require("../escenarios/"+name+".json");
+    assert.ok(i18n.includes(JSON.stringify(raw.nombre)+":"),"falta la traducción de "+raw.nombre);
+    for(const p of raw.pieces)assert.ok(Object.hasOwn(geometry.TERRAIN,p.terrain),p.terrain);
+  }
+  for(const name of names){
     const scene=archive.readScene(require("../escenarios/"+name+".json"));
     assert.ok(scene.pieces.length>=8);
     if(name.startsWith("wm")){

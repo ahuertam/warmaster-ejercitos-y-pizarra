@@ -90,7 +90,8 @@ function renderCatalog() {
         <span class="glyph ${glyph}">${icon(glyph)}</span>
         <span><strong>${label}</strong><small>${esc(u.personal?u.tipo:tr(u.tipo))}${n?` · ×${n}`:""}</small></span>
       </div>
-      ${stats.map((s,j)=>`<span class="stat" title="${header[j]}">${esc(s??"–")}</span>`).join("")}
+      ${stats.map((s,j)=>{const [n,rule]=j?[s,null]:attackParts(s);
+        return `<span class="stat" title="${header[j]}">${esc(n??"–")}${rule?`<small>${esc(rule)}</small>`:""}</span>`}).join("")}
       <span class="range">${range}</span><b>${u.puntos}</b>
       <button data-add="${i}" aria-label="${tr("Añadir")} ${label}">${icon("plus")}</button>
       <details class="compact"><summary>${tr("Perfil")}</summary>${stats.map((s,j)=>header[j]+" "+esc(s??"–")).join(" · ")}</details>

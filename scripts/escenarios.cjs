@@ -121,4 +121,63 @@ scenario("wm11-mittlenberg","WM11 · Mittlenberg",
   rampart([[83,73],[96,75]])
 ],"pradera","WM11");
 
+// Escenarios originales con la escenografía ampliada. La mayoría son simétricos respecto al centro
+// para que ningún bando salga favorecido; sym() añade la mitad opuesta girada 180°.
+const W=180,H=120;
+const turn=r=>((r+180)%360+360)%360-(((r+180)%360+360)%360>180?360:0);
+const sym=entries=>[...entries,...entries.map(e=>{
+  if(Array.isArray(e)){const [t,x,y,w,h,rot,...rest]=e;return [t,W-x,H-y,w,h,turn(rot),...rest]}
+  return line(e.terrain,e.breadth,e.coords.map(([x,y])=>[W-x,H-y]));
+})];
+const line=(terrain,breadth,coords)=>({terrain,breadth,coords});
+const lines=entries=>entries.map(e=>e.coords?trace(e.terrain,e.breadth,e.coords):e);
+const dune=(x,y,w,h,rot=0)=>["Duna",x,y,w,h,rot,"ellipse","#d3aa66"];
+const lake=(x,y,w,h,rot=0,label="Lago",color="#2f6f95")=>["Lago",x,y,w,h,rot,"blob",color,label];
+const marsh=(x,y,w,h,rot=0)=>["Pantano",x,y,w,h,rot,"blob","#4f6a52"];
+const ruin=(x,y,w,h,rot=0,label="Ruinas")=>["Ruinas",x,y,w,h,rot,"blob","#8a8174",label];
+const stone=(x,y,d=6,label="Monolito")=>["Monolito",x,y,d,d,0,"ellipse","#6d6a78",label];
+const vines=(x,y,w,h,rot=0)=>["Viñedo",x,y,w,h,rot,"rect","#6c7a3c"];
+const tent=(x,y,rot=0)=>["Casa",x,y,8,6,rot,"rect","#c9b48a","Tienda"];
+
+scenario("oasis","El oasis de las dunas","Un oasis en el centro del desierto, rodeado de palmerales y ruinas. Las dunas tapan la visión como colinas. El lago no se cruza.",W,H,
+  lines([lake(90,60,26,16,10,"Oasis"),...sym([
+    ["Bosque",72,48,14,10,-20,"blob","#4f7a3a","Palmeral"],dune(30,30,34,14,-12),dune(110,20,30,12,8),
+    ruin(50,80,16,12,15),stone(140,62,5,"Obelisco")
+  ])]),"desierto");
+scenario("marisma","La marisma de los ahogados","Un arroyo serpentea entre pantanos que solo cruza la infantería. Los dos puentes y la calzada son la vía rápida para caballería y carros.",W,H,
+  lines([line("Río",5,[[2.5,64],[30,58],[58,66],[90,60],[122,54],[150,62],[177.5,56]]),
+    line("Carretera",4,[[60,2],[62,30],[58,60],[62,90],[60,118]]),line("Carretera",4,[[120,2],[118,30],[122,60],[118,90],[120,118]]),
+    ["Puente",58,64,12,6,90,"rect","#996239"],["Puente",122,56,12,6,90,"rect","#996239"],
+    ...sym([marsh(28,36,30,18,10),marsh(150,40,22,14,20),
+      ["Bosque",20,98,22,16,0,"blob","#265638"],ruin(90,94,14,10,8,"Ermita")])]),"pantano");
+scenario("circulo-de-piedras","El círculo de piedras","Siete menhires coronan un altozano. Los menhires no se cruzan y tapan la visión. Controlad el círculo al final de cada ronda para sumar 1 punto.",W,H,
+  lines([hill(90,60,44,30,0),...[0,1,2,3,4,5,6].map(i=>{const a=i/7*Math.PI*2;return stone(+(90+Math.cos(a)*15).toFixed(1),+(60+Math.sin(a)*9).toFixed(1),4,"Menhir")}),
+    ...sym([grove(26,28,28,20,15),grove(150,24,22,16,-10),line("Seto",2,[[20,60],[45,52],[60,40]]),
+      ["Rocas",120,100,10,8,0,"blob","#82786e"]])]),"pradera");
+scenario("vinas-del-valle","Las viñas del valle","Viñedos y setos dividen el valle en parcelas. Las viñas solo las cruza la infantería; los setos frenan a la caballería sin detenerla.",W,H,
+  lines([line("Río",5,[[2.5,30],[40,34],[80,26],[120,30],[177.5,24]]),["Puente",90,27,12,6,85,"rect","#996239"],
+    line("Carretera",4,[[90,2],[90,40],[86,70],[92,118]]),
+    ["Granja",122,50,20,15,8,"rect","#9d8053"],["Casa",70,74,9,7,-10,"rect","#b8603c"],
+    vines(40,62,22,16,6),vines(62,48,16,12,6),line("Seto",2,[[20,82],[60,86],[78,102]]),["Huerto",30,102,18,12,-8,"rect","#719348"],
+    vines(150,66,22,16,-6),vines(118,82,16,12,-6),line("Seto",2,[[100,100],[130,98],[160,88]]),["Huerto",160,42,16,12,8,"rect","#719348"]]),"tierra");
+scenario("campamento","El campamento fortificado","Un bando (azul) defiende el campamento tras la empalizada; el otro (rojo) ataca desde el sur. Las tiendas son edificios. Si el atacante ocupa tres tiendas, gana.",W,H,
+  lines([line("Empalizada",2,[[40,20],[40,62],[70,70],[110,70],[140,62],[140,20]]),
+    tent(70,32),tent(90,28,8),tent(110,32),tent(80,50,-6),tent(102,50,6),["Edificio",90,40,10,8,0,"rect","#a45035","Pabellón"],
+    hill(24,92,30,16,-10),hill(156,94,30,16,10),grove(90,100,26,16,0),grove(18,40,18,14,20),grove(162,40,18,14,-20),
+    ["Rocas",60,96,10,8,0,"blob","#82786e"],["Rocas",122,98,10,8,0,"blob","#82786e"]]),"tierra");
+scenario("forja-del-volcan","La forja del volcán","Ríos de lava y conos de ceniza alrededor de una forja en ruinas. La lava no se cruza; los conos de ceniza son colinas.",W,H,
+  lines([ruin(90,60,22,14,0,"Forja"),...sym([lake(40,48,24,12,20,"Lava","#c2461d"),lake(120,26,18,10,-10,"Lava","#c2461d"),
+    ["Colina",30,22,28,18,-10,"ellipse","#5a4038","Cono de ceniza"],["Rocas",70,30,12,9,0,"blob","#4b4040"],
+    stone(140,52,5,"Obelisco"),ruin(90,100,14,10,10,"Altar")])]),"volcan");
+scenario("ciudad-vieja","Ruinas de la ciudad vieja","Una ciudad abandonada: las ruinas solo las cruza la infantería y tapan la visión. Las calles abiertas son la vía de los carros.",W,H,
+  lines([line("Carretera",5,[[2.5,60],[60,60],[120,60],[177.5,60]]),line("Carretera",4,[[90,2],[90,118]]),
+    stone(90,60,6,"Estatua"),...sym([ruin(60,38,22,14,0),ruin(28,26,18,12,-8),ruin(126,28,16,12,8,"Templo"),
+      line("Muro",2,[[18,48],[42,48]]),grove(150,46,18,12,0),["Rocas",20,100,10,8,0,"blob","#82786e"]])]),"tierra");
+scenario("lago-helado","El lago helado","Un lago helado en el centro. Acordad antes de jugar si el hielo aguanta: por defecto no se cruza. Los bosques nevados dan cobertura.",W,H,
+  lines([lake(90,60,40,22,0,"Lago helado","#9ec9dc"),["Casa",90,24,10,7,0,"rect","#b8603c","Cabaña"],
+    ...sym([grove(30,30,30,22,10),grove(60,96,20,16,-10),hill(150,30,30,16,-8),["Rocas",20,60,12,10,0,"blob","#82786e"],stone(136,60,5,"Mojón")])]),"nieve");
+scenario("caverna","La caverna de las setas","Batalla subterránea: estalagmitas que no se cruzan, charcas profundas y bosques de setas gigantes que solo atraviesa la infantería.",W,H,
+  lines([lake(90,60,20,14,0,"Charca","#3c5e78"),...sym([
+    ["Bosque",40,40,24,18,10,"blob","#6a4f86","Setas gigantes"],stone(70,30,6,"Estalagmita"),stone(80,44,4,"Estalagmita"),
+    ["Rocas",20,90,16,12,0,"blob","#5a5866"],ruin(140,26,16,12,0,"Santuario"),lake(150,92,12,10,0,"Charca","#3c5e78")])]),"caverna");
 fs.writeFileSync(path.join(root,"js/scenarios.js"),"// Generado con node scripts/escenarios.cjs\nconst SCENARIOS="+JSON.stringify(catalog)+";\n");

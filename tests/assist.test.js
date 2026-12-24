@@ -225,3 +225,25 @@ test("carga por un hueco estrecho: las peanas laterales entran con un rodeo dent
     assert.ok(p.cm>=Math.max(...geo.corners(p.from).map((pt,j)=>geo.distance(pt,B[j])))-1e-9);
   }
 });
+
+test("escenografía ampliada: quién cruza cada terreno, qué tapa la visión y qué admite trazado",()=>{
+  const geo=require("../js/geometry");
+  const archive=require("../js/archive")(require("../data/armies.json"));
+  const t=terrain=>({kind:"terrain",terrain,x:50,y:50,w:10,h:10,rot:0,shape:"rect"});
+  const foot={tipo:"Infantería"},horse={tipo:"Caballería"},cart={tipo:"Carro"};
+  const may=(terrain,unit)=>geo.crossable(t(terrain),unit);
+  for(const x of ["Ruinas","Viñedo","Pantano"])assert.deepEqual([may(x,foot),may(x,horse)],[true,false],x);
+  for(const x of ["Seto","Empalizada"])assert.deepEqual([may(x,foot),may(x,horse),may(x,cart)],[true,true,false],x);
+  for(const x of ["Lago","Monolito"])assert.equal(may(x,foot),false,x);
+  assert.equal(may("Duna",cart),true);
+  assert.deepEqual(["Ruinas","Duna","Monolito","Lago","Seto","Pantano"].map(x=>geo.screens(t(x))),[true,true,true,false,false,false]);
+  // Las ruinas son densas: se ve 2 cm dentro, no a través.
+  const ruins={...t("Ruinas"),w:20,h:20};
+  assert.equal(geo.blocksSight({x:30,y:50},{x:70,y:50},ruins),true);
+  assert.equal(geo.blocksSight({x:41,y:50},{x:42.5,y:50},ruins),false);
+  // Setos y empalizadas se pueden trazar; un bosque no.
+  const route=terrain=>({w:120,h:90,pieces:[{id:"r",kind:"terrain",side:"n",label:terrain,terrain,
+    ...geo.trace([{x:20,y:20},{x:40,y:20}],2)}]});
+  assert.ok(archive.scenario(route("Seto"),"s"));
+  assert.throws(()=>archive.scenario(route("Bosque"),"s"));
+});

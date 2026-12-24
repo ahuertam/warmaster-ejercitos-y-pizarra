@@ -101,7 +101,9 @@ Pulsa **Mover** durante una consulta de carga para conservar al atacante selecci
 
 En **Mesa → Paisaje** elige pradera, nieve, tierra, caverna, volcánico, desierto o pantano. Puedes personalizar el fondo. Activa **Escenografía cenital en mi vista** para ver texturas y detalles vectoriales. La vista sencilla sigue siendo la inicial. Los nuevos elementos incluyen casas, granjas, trigales, huertos, rocas, puentes y carreteras.
 
-En **Añadir piezas**, elige **Río**, **Carretera** o **Muro** y pulsa **Trazar en la mesa**. Toca los puntos del recorrido y pulsa **Terminar**. En **Pieza** puedes ajustar el grosor, continuar desde el final o retirar los últimos puntos. Con **Mover** arrastra la línea completa. Para dibujar un tramo rectangular sigue disponible **＋ Tramo recto**.
+Además de bosques, colinas, edificios y cultivos, hay **Seto**, **Empalizada**, **Ruinas**, **Viñedo**, **Pantano**, **Lago**, **Duna** y **Monolito**. Las colinas y dunas tapan la visión; bosques, ruinas, huertos, viñedos y pantanos solo los cruza la infantería; ríos, muros, setos y empalizadas los cruzan infantería, caballería y monstruos; lagos, monolitos y rocas no se cruzan. Las reglas de cada tipo están en una tabla única de `js/geometry.js`.
+
+En **Añadir piezas**, elige **Río**, **Carretera**, **Muro**, **Seto** o **Empalizada** y pulsa **Trazar en la mesa**. Toca los puntos del recorrido y pulsa **Terminar**. En **Pieza** puedes ajustar el grosor, continuar desde el final o retirar los últimos puntos. Con **Mover** arrastra la línea completa. Para dibujar un tramo rectangular sigue disponible **＋ Tramo recto**.
 
 ![La vega del puente con miniaturas y escenografía cenital](docs/capturas/mesa.png)
 
@@ -118,6 +120,15 @@ Abre **Mesa → Escenarios**, elige una vista previa y pulsa **Aplicar escenario
 | [La ciudadela rota](escenarios/ciudadela.json) | 150 × 110 cm | Torres y muros alrededor de una plaza abierta. |
 | [La vega del puente](escenarios/vega.json) | 180 × 120 cm | Río continuo, puente, dos carreteras, granjas, huertos y trigales. |
 | [Bosque de Ámbar](escenarios/bosque-de-ambar.json) | 240 × 120 cm | Claros entre bosques y colinas para maniobras de flanco. |
+| [El oasis de las dunas](escenarios/oasis.json) | 180 × 120 cm | Desierto: oasis central, palmerales, dunas, ruinas y obeliscos. |
+| [La marisma de los ahogados](escenarios/marisma.json) | 180 × 120 cm | Pantano: arroyo, dos calzadas con puente, marismas solo para infantería y ermitas. |
+| [El círculo de piedras](escenarios/circulo-de-piedras.json) | 180 × 120 cm | Siete menhires sobre un altozano, setos y bosques; punto por controlar el círculo. |
+| [Las viñas del valle](escenarios/vinas-del-valle.json) | 180 × 120 cm | Viñedos, setos, granja, huertos, río y puente. |
+| [El campamento fortificado](escenarios/campamento.json) | 180 × 120 cm | Escenario asimétrico: empalizada, tiendas y pabellón contra un asalto desde el sur. |
+| [La forja del volcán](escenarios/forja-del-volcan.json) | 180 × 120 cm | Volcánico: lava infranqueable, conos de ceniza, forja y altares en ruinas. |
+| [Ruinas de la ciudad vieja](escenarios/ciudad-vieja.json) | 180 × 120 cm | Ruinas densas, calles en cruz para los carros y una estatua central. |
+| [El lago helado](escenarios/lago-helado.json) | 180 × 120 cm | Nieve: lago helado central (por defecto infranqueable), bosques y cabaña. |
+| [La caverna de las setas](escenarios/caverna.json) | 180 × 120 cm | Caverna: estalagmitas, charcas y bosques de setas gigantes. |
 
 La pestaña **Batallas WM** añade cinco [adaptaciones de los planos de batalla](docs/TUTORIAL.md#batallas-wm) a escala de mesa de 180 × 120 cm. Cada elemento es editable. Las notas de despliegue y victoria se consultan en **Mesa** pulsando el nombre de la batalla.
 

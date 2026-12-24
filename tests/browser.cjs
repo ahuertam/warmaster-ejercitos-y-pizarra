@@ -201,12 +201,15 @@ const assert=require("node:assert/strict"),fs=require("fs"),http=require("http")
  await page.context().setOffline(true);await page.reload();await click("#tab-board");
  assert.equal(await pieces.count(),22);
  await click("[data-panel=table]");await click("#scenes-open");
- assert.equal(await page.locator("#scene-list button").count(),5);
+ assert.equal(await page.locator("#scene-list button").count(),14);
  await click("#scene-list button:nth-child(4)");
  assert.match(await txt("#scene-title"),/Bosque de Ámbar/);
- await click("#scene-list button:last-child");
+ await click("#scene-list button:nth-child(5)");
  assert.match(await txt("#scene-title"),/La vega del puente/);
  assert.equal(await page.locator("#scene-map .route-hit").count(),3);
+ await click("#scene-list button:nth-child(10)");
+ assert.match(await txt("#scene-title"),/El campamento fortificado/);
+ assert.equal(await page.locator("#scene-map .route-hit").count(),1);
  await click("#scene-wm");
  assert.equal(await page.locator("#scene-list button").count(),5);
  await click("#scene-list button:nth-child(4)");
