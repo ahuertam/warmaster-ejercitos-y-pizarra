@@ -1,0 +1,338 @@
+{
+  "format": "warmaster-scenario",
+  "version": 1,
+  "nombre": "El molino de la loma",
+  "notes": "Un molino y dos torres vigilan el cruce. Un barranco corta el flanco oeste y otro el este: solo se rodean por los extremos. Ocupar el molino al final da 1 punto.",
+  "w": 180,
+  "h": 120,
+  "pieces": [
+    {
+      "id": "t0",
+      "kind": "terrain",
+      "label": "Molino",
+      "side": "n",
+      "x": 90,
+      "y": 60,
+      "rot": 0,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Molino",
+      "w": 11,
+      "h": 11,
+      "shape": "rect",
+      "color": "#b98a55"
+    },
+    {
+      "id": "t1",
+      "kind": "terrain",
+      "label": "Colina",
+      "side": "n",
+      "x": 90,
+      "y": 60,
+      "rot": 0,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Colina",
+      "w": 40,
+      "h": 26,
+      "shape": "ellipse",
+      "color": "#ab884c"
+    },
+    {
+      "id": "t2",
+      "kind": "terrain",
+      "label": "Carretera",
+      "side": "n",
+      "x": 35,
+      "y": 60,
+      "rot": 0,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Carretera",
+      "breadth": 4,
+      "path": [
+        {
+          "x": -33,
+          "y": 0
+        },
+        {
+          "x": 33,
+          "y": 0
+        }
+      ],
+      "w": 70,
+      "h": 4,
+      "shape": "route",
+      "color": null
+    },
+    {
+      "id": "t3",
+      "kind": "terrain",
+      "label": "Carretera",
+      "side": "n",
+      "x": 145,
+      "y": 60,
+      "rot": 0,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Carretera",
+      "breadth": 4,
+      "path": [
+        {
+          "x": -33,
+          "y": 0
+        },
+        {
+          "x": 33,
+          "y": 0
+        }
+      ],
+      "w": 70,
+      "h": 4,
+      "shape": "route",
+      "color": null
+    },
+    {
+      "id": "t4",
+      "kind": "terrain",
+      "label": "Torre",
+      "side": "n",
+      "x": 40,
+      "y": 40,
+      "rot": 0,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Torre",
+      "w": 8,
+      "h": 8,
+      "shape": "ellipse",
+      "color": "#8d8478"
+    },
+    {
+      "id": "t5",
+      "kind": "terrain",
+      "label": "Barranco",
+      "side": "n",
+      "x": 40,
+      "y": 74,
+      "rot": 0,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Barranco",
+      "breadth": 4,
+      "path": [
+        {
+          "x": -18,
+          "y": 8
+        },
+        {
+          "x": -6,
+          "y": -4
+        },
+        {
+          "x": 6,
+          "y": -8
+        },
+        {
+          "x": 18,
+          "y": -2
+        }
+      ],
+      "w": 40,
+      "h": 20,
+      "shape": "route",
+      "color": null
+    },
+    {
+      "id": "t6",
+      "kind": "terrain",
+      "label": "Bosque",
+      "side": "n",
+      "x": 150,
+      "y": 24,
+      "rot": -10,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Bosque",
+      "w": 24,
+      "h": 16,
+      "shape": "blob",
+      "color": "#265638",
+      "blob": [
+        0.71,
+        0.86,
+        0.98,
+        0.79,
+        0.92,
+        0.87,
+        0.91,
+        0.73,
+        0.96,
+        0.78,
+        1,
+        0.92
+      ]
+    },
+    {
+      "id": "t7",
+      "kind": "terrain",
+      "label": "Trigal",
+      "side": "n",
+      "x": 130,
+      "y": 90,
+      "rot": 8,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Trigal",
+      "w": 18,
+      "h": 12,
+      "shape": "rect",
+      "color": "#d9ad47"
+    },
+    {
+      "id": "t8",
+      "kind": "terrain",
+      "label": "Casa",
+      "side": "n",
+      "x": 62,
+      "y": 40,
+      "rot": -12,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Casa",
+      "w": 9,
+      "h": 7,
+      "shape": "rect",
+      "color": "#b8603c"
+    },
+    {
+      "id": "t9",
+      "kind": "terrain",
+      "label": "Torre",
+      "side": "n",
+      "x": 140,
+      "y": 80,
+      "rot": 180,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Torre",
+      "w": 8,
+      "h": 8,
+      "shape": "ellipse",
+      "color": "#8d8478"
+    },
+    {
+      "id": "t10",
+      "kind": "terrain",
+      "label": "Barranco",
+      "side": "n",
+      "x": 140,
+      "y": 46,
+      "rot": 0,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Barranco",
+      "breadth": 4,
+      "path": [
+        {
+          "x": 18,
+          "y": -8
+        },
+        {
+          "x": 6,
+          "y": 4
+        },
+        {
+          "x": -6,
+          "y": 8
+        },
+        {
+          "x": -18,
+          "y": 2
+        }
+      ],
+      "w": 40,
+      "h": 20,
+      "shape": "route",
+      "color": null
+    },
+    {
+      "id": "t11",
+      "kind": "terrain",
+      "label": "Bosque",
+      "side": "n",
+      "x": 30,
+      "y": 96,
+      "rot": 170,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Bosque",
+      "w": 24,
+      "h": 16,
+      "shape": "blob",
+      "color": "#265638",
+      "blob": [
+        0.87,
+        0.91,
+        0.73,
+        0.96,
+        0.78,
+        1,
+        0.92,
+        0.71,
+        0.86,
+        0.98,
+        0.79,
+        0.92
+      ]
+    },
+    {
+      "id": "t12",
+      "kind": "terrain",
+      "label": "Trigal",
+      "side": "n",
+      "x": 50,
+      "y": 30,
+      "rot": -172,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Trigal",
+      "w": 18,
+      "h": 12,
+      "shape": "rect",
+      "color": "#d9ad47"
+    },
+    {
+      "id": "t13",
+      "kind": "terrain",
+      "label": "Casa",
+      "side": "n",
+      "x": 118,
+      "y": 80,
+      "rot": 168,
+      "hits": 0,
+      "status": "",
+      "formation": "line",
+      "terrain": "Casa",
+      "w": 9,
+      "h": 7,
+      "shape": "rect",
+      "color": "#b8603c"
+    }
+  ],
+  "showGrid": true,
+  "landscape": "pradera"
+}

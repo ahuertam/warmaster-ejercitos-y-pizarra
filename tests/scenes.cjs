@@ -35,7 +35,7 @@ module.exports=async function testScenes(browser,url){
   await tap("#scenes-open");
   await tap("#scene-list button:nth-child(3)");
   await shot("gallery");
-  assert.equal(await page.locator("#scene-list button").count(),14);
+  assert.equal(await page.locator("#scene-list button").count(),16);
   await tap("#scene-apply");
   const game=await state();
   assert.equal(game.w,150);assert.equal(game.h,110);

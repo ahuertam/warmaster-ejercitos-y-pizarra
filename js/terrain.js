@@ -140,13 +140,15 @@ function hideTerrainLabel(p){
 function pathArt(p,fill){
   const d="M"+p.path.map(a=>a.x+","+a.y).join(" ");
   const b=p.breadth,river=p.terrain==="Río",road=p.terrain==="Carretera";
+  const edge={"Barranco":"#120d0b","Seto":"#1f3d1c","Empalizada":"#3a2414"}[p.terrain];
   const line=(color,w,attr="")=>`<path d="${d}" stroke="${color}" stroke-width="${w}" ${attr}/>`;
-  let svg=line(river?"#243f45":road?"#60472e":"#2d2925",b)+line(fill,b-.5);
+  let svg=line(river?"#243f45":road?"#60472e":edge||"#2d2925",b)+line(fill,b-.5);
   if($("terrain-art").checked){
     if(river)svg+=line("#76c3c4",b*.8,'opacity=".83"')+line("#347b9e",b*.62)+
       line("#225779",b*.35,'opacity=".66"')+line("#c7fff2",.18,'stroke-dasharray="2 4 .5 7 3 8"');
     else if(road)svg+=line("#62432d",b*.62,'opacity=".56"')+line(fill,b*.45)+
       line("#ffe1a1",.22,'stroke-dasharray="1 2 .2 3"');
+    else if(p.terrain==="Barranco")svg+=line("#1b1512",b*.7)+line("#0b0807",b*.35)+line("#8a7560",.25,'stroke-dasharray="1.5 2.5"');
     else if(p.terrain==="Seto")svg+=line("#1f3d1c",b*.75,'stroke-dasharray=".9 .4"')+line("#7fae54",b*.35,'stroke-dasharray=".5 .8"');
     else if(p.terrain==="Empalizada")svg+=line("#3a2414",b*.7)+line("#c79a62",b*.45,'stroke-linecap="butt" stroke-dasharray=".55 .25"');
     else svg+=line("#bcb3a1",b*.6,'stroke-linecap="butt" stroke-dasharray="2 .3"');
@@ -241,6 +243,9 @@ function motif(type){
     case "Río":return [9,4,'<path d="M0 1Q2 0 4 1T9 1M4 3q2 -1 4 0" fill="none" stroke="#9be3de" stroke-width=".38"/>'];
     case "Carretera":return [6,3,'<path d="M0 .5H6M0 2.5H6" stroke="#714b2d" opacity=".5" stroke-width=".33"/>'];
     case "Muro":return [4,2,'<path d="M0 .5H4M0 1.5H4" stroke="#c3baa6" stroke-width=".75" stroke-dasharray="1.75 .25"/>'];
+    case "Bosque muerto":return [7,6,'<path d="M2 5V2.5L.6 1M2 2.5L3.4 .8M2 3.6L3.2 3M5.4 5.5V3.4L4.4 2.2M5.4 3.4L6.6 2.4" fill="none" stroke="#2a211a" stroke-width=".55" stroke-linecap="round"/><path d="M2 5V2.5L.6 1M5.4 5.5V3.4L4.4 2.2" fill="none" stroke="#a08a6c" stroke-width=".2"/>'];
+    case "Cementerio":return [4,4,'<path d="M1 1.2h1.2v1.8H1Z" fill="#c9c4b4" stroke="#3a372f" stroke-width=".18"/><path d="M3 2.4v1.4M2.5 2.9h1" stroke="#c9c4b4" stroke-width=".32"/>'];
+    case "Cráter":return [5,5,'<path d="M.5 2.5q2 -1.5 4 0" fill="none" stroke="#2b221d" stroke-width=".3"/><circle cx="3.6" cy="4" r=".35" fill="#8a7462"/>'];
     case "Seto":return [3,2,crown(.8,1,.55)+crown(2.3,1,.5)];
     case "Empalizada":return [1.2,3,'<path d="M.6 0V3" stroke="#3b2414" stroke-width=".7"/><path d="M.5 0V3" stroke="#d7a668" stroke-width=".3"/>'];
     case "Viñedo":return [3,3,'<path d="M0 .4H3M0 1.9H3" stroke="#5a3d22" stroke-width=".22"/><circle cx=".7" cy=".9" r=".42" fill="#5c2e5e"/><circle cx="2.2" cy="2.4" r=".42" fill="#5c2e5e"/><path d="M1 .9l.6 -.4M2.5 2.4l.6 -.4" stroke="#8fb24f" stroke-width=".3"/>'];
@@ -266,6 +271,11 @@ function scenery(p,shape,scope){
   }
   let building="";
   if(p.terrain==="Casa")building=cottage(0,-.3,1.86);
+  if(p.terrain==="Torre")building=`<circle r="7" fill="#9d9488" stroke="#2f2a25" stroke-width=".6"/><circle r="4.6" fill="#6e665c" stroke="#2f2a25" stroke-width=".4"/>
+    ${Array.from({length:10},(_,i)=>{const a=i/10*Math.PI*2;return `<rect x="${(Math.cos(a)*5.8-.8).toFixed(2)}" y="${(Math.sin(a)*5.8-.8).toFixed(2)}" width="1.6" height="1.6" fill="#c7bfb2" stroke="#2f2a25" stroke-width=".2"/>`}).join("")}
+    <path d="M0 -4.6V4.6M-4.6 0H4.6" stroke="#4d463e" stroke-width=".3"/>`;
+  if(p.terrain==="Molino")building=cottage(0,0,1.2)+`<g stroke="#2f2117" stroke-width=".4">${[0,90,180,270].map(a=>`<g transform="rotate(${a+20})"><path d="M0 0V-8" stroke-width=".6"/><rect x="-1.6" y="-8" width="1.6" height="6" fill="#efe3c6"/></g>`).join("")}</g><circle r="1" fill="#5a3a22"/>`;
+  if(p.terrain==="Tienda")building=`<path d="M-7 -5H7V5H-7Z" fill="#e2d3a4" stroke="#5a4830" stroke-width=".5"/><path d="M-7 -5L0 0 7 -5M-7 5L0 0 7 5" fill="#c4b07c" stroke="#5a4830" stroke-width=".35"/><path d="M-7 -5L0 0 -7 5Z" fill="#f1e6c2"/><circle r=".7" fill="#7a3b2a"/>`;
   if(p.terrain==="Monolito")building=`<path d="M-4 -5L2 -6 5 0 2 6 -3 5 -6 0Z" fill="#8c889a" stroke="#2b2832" stroke-width=".5"/>
     <path d="M-4 -5L2 -6 1 0 -6 0Z" fill="#b9b5c6"/><path d="M-2 -2l3 1M-1 2l2 -.5" stroke="#4f4a60" stroke-width=".45"/>`;
   if(p.terrain==="Edificio")building=cottage(0,-2,1.9)+cottage(-5,2,1.1,90)+cottage(5,2,1.1,90);

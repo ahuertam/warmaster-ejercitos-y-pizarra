@@ -92,10 +92,10 @@ test("los escenarios exportan solo terreno y permiten dimensiones personalizadas
   assert.throws(()=>archive.read(scene));
 });
 
-test("los diecinueve escenarios incluidos se pueden importar, caben en la mesa y están traducidos",()=>{
+test("los veintiún escenarios incluidos se pueden importar, caben en la mesa y están traducidos",()=>{
   const geometry=require("../js/geometry");
   const names=require("node:fs").readdirSync(require("node:path").join(__dirname,"../escenarios")).map(f=>f.replace(/\.json$/,""));
-  assert.equal(names.length,19);
+  assert.equal(names.length,21);
   const i18n=require("node:fs").readFileSync(require("node:path").join(__dirname,"../js/i18n.js"),"utf8");
   for(const name of names){
     const raw=require("../escenarios/"+name+".json");

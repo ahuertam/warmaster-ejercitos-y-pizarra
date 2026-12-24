@@ -235,6 +235,10 @@ test("escenografía ampliada: quién cruza cada terreno, qué tapa la visión y 
   for(const x of ["Ruinas","Viñedo","Pantano"])assert.deepEqual([may(x,foot),may(x,horse)],[true,false],x);
   for(const x of ["Seto","Empalizada"])assert.deepEqual([may(x,foot),may(x,horse),may(x,cart)],[true,true,false],x);
   for(const x of ["Lago","Monolito"])assert.equal(may(x,foot),false,x);
+  for(const x of ["Torre","Molino","Tienda"])assert.deepEqual([may(x,cart),geo.screens(t(x))],[true,true],x);
+  for(const x of ["Cementerio","Cráter","Bosque muerto"])assert.deepEqual([may(x,foot),may(x,horse)],[true,false],x);
+  assert.equal(may("Barranco",foot),false);
+  assert.ok(geo.terrainRule("Barranco").route);
   assert.equal(may("Duna",cart),true);
   assert.deepEqual(["Ruinas","Duna","Monolito","Lago","Seto","Pantano"].map(x=>geo.screens(t(x))),[true,true,true,false,false,false]);
   // Las ruinas son densas: se ve 2 cm dentro, no a través.

@@ -63,6 +63,8 @@ En **Pizarra → Mesa → Aspecto de las fichas** elige **Clásicas** (opción i
 - En **Pieza → Elegir miniatura** toca un dibujo para asignarlo, incluso en una ficha creada a mano. **Original** recupera su dibujo inicial. En **Mesa → Galería**, tocar un dibujo descarga su SVG.
 - **Usar el estilo general para todos** elimina las excepciones de estilo de los dos bandos y de las piezas de la mesa. Conserva los dibujos elegidos.
 
+Cada ejército tiene sus propios personajes: el tocado identifica al ejército (yelmo élfico, barba enana, hocico de rata, turbante, kabuto, cráneo, cuernos…) y el papel se ve de un vistazo: el general lleva capa y estandarte, el héroe el arma típica de su ejército y el hechicero un bastón con un aura del color de su magia. Los jinetes de monturas y carros de mando llevan el tocado de su ejército.
+
 Cada dispositivo recuerda su vista. Puedes jugar con miniaturas mientras tu rival usa fichas clásicas. El triángulo indica el frente y la base conserva el color del bando. Las medidas y reglas de la unidad se mantienen.
 
 ![Muestra de ocho peanas del catálogo](assets/unidades/muestra.svg)
@@ -101,9 +103,9 @@ Pulsa **Mover** durante una consulta de carga para conservar al atacante selecci
 
 En **Mesa → Paisaje** elige pradera, nieve, tierra, caverna, volcánico, desierto o pantano. Puedes personalizar el fondo. Activa **Escenografía cenital en mi vista** para ver texturas y detalles vectoriales. La vista sencilla sigue siendo la inicial. Los nuevos elementos incluyen casas, granjas, trigales, huertos, rocas, puentes y carreteras.
 
-Además de bosques, colinas, edificios y cultivos, hay **Seto**, **Empalizada**, **Ruinas**, **Viñedo**, **Pantano**, **Lago**, **Duna** y **Monolito**. Las colinas y dunas tapan la visión; bosques, ruinas, huertos, viñedos y pantanos solo los cruza la infantería; ríos, muros, setos y empalizadas los cruzan infantería, caballería y monstruos; lagos, monolitos y rocas no se cruzan. Las reglas de cada tipo están en una tabla única de `js/geometry.js`.
+Además de bosques, colinas, edificios y cultivos, hay **Seto**, **Empalizada**, **Ruinas**, **Viñedo**, **Pantano**, **Lago**, **Duna**, **Monolito**, **Torre**, **Molino**, **Tienda**, **Bosque muerto**, **Cementerio**, **Cráter** y **Barranco**. Torres, molinos y tiendas son edificios; bosques muertos, cementerios y cráteres solo los cruza la infantería; los barrancos no se cruzan. Las colinas y dunas tapan la visión; bosques, ruinas, huertos, viñedos y pantanos solo los cruza la infantería; ríos, muros, setos y empalizadas los cruzan infantería, caballería y monstruos; lagos, monolitos y rocas no se cruzan. Las reglas de cada tipo están en una tabla única de `js/geometry.js`.
 
-En **Añadir piezas**, elige **Río**, **Carretera**, **Muro**, **Seto** o **Empalizada** y pulsa **Trazar en la mesa**. Toca los puntos del recorrido y pulsa **Terminar**. En **Pieza** puedes ajustar el grosor, continuar desde el final o retirar los últimos puntos. Con **Mover** arrastra la línea completa. Para dibujar un tramo rectangular sigue disponible **＋ Tramo recto**.
+En **Añadir piezas**, elige **Río**, **Carretera**, **Muro**, **Seto**, **Empalizada** o **Barranco** y pulsa **Trazar en la mesa**. Toca los puntos del recorrido y pulsa **Terminar**. En **Pieza** puedes ajustar el grosor, continuar desde el final o retirar los últimos puntos. Con **Mover** arrastra la línea completa. Para dibujar un tramo rectangular sigue disponible **＋ Tramo recto**.
 
 ![La vega del puente con miniaturas y escenografía cenital](docs/capturas/mesa.png)
 
@@ -129,6 +131,8 @@ Abre **Mesa → Escenarios**, elige una vista previa y pulsa **Aplicar escenario
 | [Ruinas de la ciudad vieja](escenarios/ciudad-vieja.json) | 180 × 120 cm | Ruinas densas, calles en cruz para los carros y una estatua central. |
 | [El lago helado](escenarios/lago-helado.json) | 180 × 120 cm | Nieve: lago helado central (por defecto infranqueable), bosques y cabaña. |
 | [La caverna de las setas](escenarios/caverna.json) | 180 × 120 cm | Caverna: estalagmitas, charcas y bosques de setas gigantes. |
+| [El molino de la loma](escenarios/molino.json) | 180 × 120 cm | Molino en un altozano, dos torres y barrancos en los flancos. |
+| [El cementerio maldito](escenarios/cementerio.json) | 180 × 120 cm | Tumbas, capilla en ruinas, bosques muertos y cráteres. |
 
 La pestaña **Batallas WM** añade cinco [adaptaciones de los planos de batalla](docs/TUTORIAL.md#batallas-wm) a escala de mesa de 180 × 120 cm. Cada elemento es editable. Las notas de despliegue y victoria se consultan en **Mesa** pulsando el nombre de la batalla.
 

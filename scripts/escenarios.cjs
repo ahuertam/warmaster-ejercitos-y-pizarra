@@ -137,7 +137,11 @@ const marsh=(x,y,w,h,rot=0)=>["Pantano",x,y,w,h,rot,"blob","#4f6a52"];
 const ruin=(x,y,w,h,rot=0,label="Ruinas")=>["Ruinas",x,y,w,h,rot,"blob","#8a8174",label];
 const stone=(x,y,d=6,label="Monolito")=>["Monolito",x,y,d,d,0,"ellipse","#6d6a78",label];
 const vines=(x,y,w,h,rot=0)=>["Viñedo",x,y,w,h,rot,"rect","#6c7a3c"];
-const tent=(x,y,rot=0)=>["Casa",x,y,8,6,rot,"rect","#c9b48a","Tienda"];
+const tent=(x,y,rot=0)=>["Tienda",x,y,8,6,rot,"rect","#d4c294"];
+const tower=(x,y,d=8,label="Torre")=>["Torre",x,y,d,d,0,"ellipse","#8d8478",label];
+const deadwood=(x,y,w,h,rot=0)=>["Bosque muerto",x,y,w,h,rot,"blob","#5b5040"];
+const graves=(x,y,w,h,rot=0)=>["Cementerio",x,y,w,h,rot,"rect","#5f6b4c"];
+const crater=(x,y,w,h,rot=0)=>["Cráter",x,y,w,h,rot,"ellipse","#5a4c42"];
 
 scenario("oasis","El oasis de las dunas","Un oasis en el centro del desierto, rodeado de palmerales y ruinas. Las dunas tapan la visión como colinas. El lago no se cruza.",W,H,
   lines([lake(90,60,26,16,10,"Oasis"),...sym([
@@ -160,7 +164,7 @@ scenario("vinas-del-valle","Las viñas del valle","Viñedos y setos dividen el v
     ["Granja",122,50,20,15,8,"rect","#9d8053"],["Casa",70,74,9,7,-10,"rect","#b8603c"],
     vines(40,62,22,16,6),vines(62,48,16,12,6),line("Seto",2,[[20,82],[60,86],[78,102]]),["Huerto",30,102,18,12,-8,"rect","#719348"],
     vines(150,66,22,16,-6),vines(118,82,16,12,-6),line("Seto",2,[[100,100],[130,98],[160,88]]),["Huerto",160,42,16,12,8,"rect","#719348"]]),"tierra");
-scenario("campamento","El campamento fortificado","Un bando (azul) defiende el campamento tras la empalizada; el otro (rojo) ataca desde el sur. Las tiendas son edificios. Si el atacante ocupa tres tiendas, gana.",W,H,
+scenario("campamento","El campamento fortificado","Un bando (azul) defiende el campamento tras la empalizada; el otro (rojo) ataca desde el sur. Las tiendas cuentan como edificios. Si el atacante ocupa tres tiendas, gana.",W,H,
   lines([line("Empalizada",2,[[40,20],[40,62],[70,70],[110,70],[140,62],[140,20]]),
     tent(70,32),tent(90,28,8),tent(110,32),tent(80,50,-6),tent(102,50,6),["Edificio",90,40,10,8,0,"rect","#a45035","Pabellón"],
     hill(24,92,30,16,-10),hill(156,94,30,16,10),grove(90,100,26,16,0),grove(18,40,18,14,20),grove(162,40,18,14,-20),
@@ -180,4 +184,11 @@ scenario("caverna","La caverna de las setas","Batalla subterránea: estalagmitas
   lines([lake(90,60,20,14,0,"Charca","#3c5e78"),...sym([
     ["Bosque",40,40,24,18,10,"blob","#6a4f86","Setas gigantes"],stone(70,30,6,"Estalagmita"),stone(80,44,4,"Estalagmita"),
     ["Rocas",20,90,16,12,0,"blob","#5a5866"],ruin(140,26,16,12,0,"Santuario"),lake(150,92,12,10,0,"Charca","#3c5e78")])]),"caverna");
+scenario("molino","El molino de la loma","Un molino y dos torres vigilan el cruce. Un barranco corta el flanco oeste y otro el este: solo se rodean por los extremos. Ocupar el molino al final da 1 punto.",W,H,
+  lines([["Molino",90,60,11,11,0,"rect","#b98a55"],hill(90,60,40,26,0),line("Carretera",4,[[2,60],[68,60]]),line("Carretera",4,[[112,60],[178,60]]),
+    ...sym([tower(40,40),line("Barranco",4,[[22,82],[34,70],[46,66],[58,72]]),grove(150,24,24,16,-10),["Trigal",130,90,18,12,8,"rect","#d9ad47"],
+      ["Casa",62,40,9,7,-12,"rect","#b8603c"]])]),"pradera");
+scenario("cementerio","El cementerio maldito","Tumbas y árboles muertos alrededor de una capilla en ruinas. Los cráteres son tierra removida que solo cruza la infantería. Ideal para no muertos.",W,H,
+  lines([graves(90,60,30,20,0),ruin(90,60,10,8,0,"Capilla"),...sym([deadwood(40,36,24,16,10),deadwood(150,40,18,12,-20),
+    crater(60,90,12,10,0),crater(110,92,10,8,0),line("Muro",2,[[66,44],[114,44]]),["Rocas",20,90,10,8,0,"blob","#5d5a52"]])]),"pantano");
 fs.writeFileSync(path.join(root,"js/scenarios.js"),"// Generado con node scripts/escenarios.cjs\nconst SCENARIOS="+JSON.stringify(catalog)+";\n");

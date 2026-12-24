@@ -2,7 +2,7 @@
   "format": "warmaster-scenario",
   "version": 1,
   "nombre": "El campamento fortificado",
-  "notes": "Un bando (azul) defiende el campamento tras la empalizada; el otro (rojo) ataca desde el sur. Las tiendas son edificios. Si el atacante ocupa tres tiendas, gana.",
+  "notes": "Un bando (azul) defiende el campamento tras la empalizada; el otro (rojo) ataca desde el sur. Las tiendas cuentan como edificios. Si el atacante ocupa tres tiendas, gana.",
   "w": 180,
   "h": 120,
   "pieces": [
@@ -61,11 +61,11 @@
       "hits": 0,
       "status": "",
       "formation": "line",
-      "terrain": "Casa",
+      "terrain": "Tienda",
       "w": 8,
       "h": 6,
       "shape": "rect",
-      "color": "#c9b48a"
+      "color": "#d4c294"
     },
     {
       "id": "t2",
@@ -78,11 +78,11 @@
       "hits": 0,
       "status": "",
       "formation": "line",
-      "terrain": "Casa",
+      "terrain": "Tienda",
       "w": 8,
       "h": 6,
       "shape": "rect",
-      "color": "#c9b48a"
+      "color": "#d4c294"
     },
     {
       "id": "t3",
@@ -95,11 +95,11 @@
       "hits": 0,
       "status": "",
       "formation": "line",
-      "terrain": "Casa",
+      "terrain": "Tienda",
       "w": 8,
       "h": 6,
       "shape": "rect",
-      "color": "#c9b48a"
+      "color": "#d4c294"
     },
     {
       "id": "t4",
@@ -112,11 +112,11 @@
       "hits": 0,
       "status": "",
       "formation": "line",
-      "terrain": "Casa",
+      "terrain": "Tienda",
       "w": 8,
       "h": 6,
       "shape": "rect",
-      "color": "#c9b48a"
+      "color": "#d4c294"
     },
     {
       "id": "t5",
@@ -129,11 +129,11 @@
       "hits": 0,
       "status": "",
       "formation": "line",
-      "terrain": "Casa",
+      "terrain": "Tienda",
       "w": 8,
       "h": 6,
       "shape": "rect",
-      "color": "#c9b48a"
+      "color": "#d4c294"
     },
     {
       "id": "t6",

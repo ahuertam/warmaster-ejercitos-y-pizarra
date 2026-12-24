@@ -20,7 +20,11 @@ Se incluyen 311 perfiles con peana de los 25 ejércitos y 24 de Renombre. El inv
 
 Las 49 monturas y carros de mando tienen su dibujo redondo, con el personaje sobre la bestia o el carro. Hay dragones, voladores con plumas o con alas de murciélago, pegasos, bestias de monta, elefante, alfombra, caldero y carros. En la mesa, un personaje que lleva una montura entre sus mejoras se dibuja montado salvo que el jugador elija otro dibujo.
 
-Cada miniatura tiene una versión con la clave terminada en `-alt`. Lleva la tela del ejército oscurecida y ribete de metal claro. Además, la infantería forma en dos filas, los personajes portan un estandarte, la peana estrecha muestra tres figuras y el resto se dibuja en espejo. **Serie alternativa en mi vista**, en la galería, la aplica a todas las piezas sin dibujo propio. Es una preferencia local (`wm-art-set`). En la galería, cada pieza puede escoger cualquiera de las dos versiones.
+## Personajes por ejército
+
+Los 80 perfiles de General, Héroe y Hechicero usan el modelo `hero` de `js/miniatures.js`. El tocado sale del nombre del perfil (`HEAD_BY_NAME`: goblins, slann, saurios, eslizones, reyes funerarios, liches, vampiros, nigromantes, videntes grises, minotauros, herreros rúnicos…) o, si no hay coincidencia, del ejército (`HEAD_BY_ARMY`). El papel añade capa, corona y estandarte (General), el arma del ejército (`HEAVY`, Héroe) o bastón con aura del color de su magia (`AURA`, Hechicero). Herreros rúnicos, shugenja y espectros arbóreos se dibujan como lanzadores. Ningún personaje comparte dibujo con otro.
+
+Cada miniatura tiene una versión con la clave terminada en `-alt`. Lleva la tela del ejército oscurecida y ribete de metal claro. Además, la infantería forma en dos filas, los personajes se dibujan en espejo, la peana estrecha muestra tres figuras y el resto se dibuja en espejo. **Serie alternativa en mi vista**, en la galería, la aplica a todas las piezas sin dibujo propio. Es una preferencia local (`wm-art-set`). En la galería, cada pieza puede escoger cualquiera de las dos versiones.
 
 ## Estilos y dibujos
 

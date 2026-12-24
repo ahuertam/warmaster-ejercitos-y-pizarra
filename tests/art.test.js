@@ -32,3 +32,18 @@ test("la identidad de la miniatura sobrevive al cambio de nombre y no admite rut
   delete b.pieces[0].artId;
   assert.doesNotThrow(()=>archive.write(b));
 });
+
+test("cada ejército tiene personajes propios: tocado del ejército, capa del general, aura del hechicero",()=>{
+  const heroes=list.filter(a=>a.model==="hero"&&!a.alt);
+  assert.equal(heroes.length,80);
+  // Ningún personaje comparte dibujo con otro, ni siquiera dentro del mismo ejército.
+  assert.equal(new Set(heroes.map(art.draw)).size,80);
+  const svg=id=>art.draw(list.find(a=>a.id===id));
+  assert.match(svg("empire/wizard"),/stroke-dasharray="7 5"/,"aura del hechicero");
+  assert.doesNotMatch(svg("empire/hero"),/stroke-dasharray="7 5"/);
+  assert.match(svg("dwarfs/runesmith"),/stroke-dasharray="7 5"/,"el herrero rúnico es lanzador");
+  // Mismo papel en ejércitos distintos: tocados distintos aunque se ignore el color.
+  const shape=s=>s.replace(/#[0-9a-f]{6}/gi,"");
+  assert.notEqual(shape(svg("empire/general")),shape(svg("bretonnia/general")));
+  assert.notEqual(shape(svg("orcs/orc-hero")),shape(svg("orcs/goblin-hero")));
+});

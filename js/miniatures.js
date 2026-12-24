@@ -50,7 +50,7 @@ const miniatures=(()=>{
     return path("M19 25V-25","none",wood,5)+path("M13 -26L19 -44L25 -26L19 -20Z",steel)+glint("M15 -26L19 -40V-24Z")+
       (model==="halberd"?path("M18 -28L8 -24L5 -12L19 -18Z",steel):"");
   }
-  function warrior(p,model,role=""){
+  function warrior(p,model,role="",bare=false){
     const [cloth,trim,skin,style]=p;
     const mage=role==="Hechicero",leader=role==="General";
     const ranged=["bow","crossbow"].includes(model);
@@ -59,7 +59,8 @@ const miniatures=(()=>{
     const head=spot(0,-5,13,helm)+path("M-11 -10Q0 -19 11 -10L8 -5Q0 -10 -8 -5Z",ink,ink,1)+
       glint("M-10 -4Q-9 5 0 6L-3 1Z",light)+path("M-2 -18Q2 -21 3 -16L2 6H-2Z",trim,ink,1.2);
     let detail="";
-    if(leader)detail=path("M-15 -6L-19 -22L-8 -15L0 -25L8 -15L19 -22L15 -6Q0 -14 -15 -6Z",trim)+spot(0,-15,3,cloth,ink,1);
+    if(bare);
+    else if(leader)detail=path("M-15 -6L-19 -22L-8 -15L0 -25L8 -15L19 -22L15 -6Q0 -14 -15 -6Z",trim)+spot(0,-15,3,cloth,ink,1);
     else if(mage)detail=path("M-14 -1Q-9 -16 7 -12Q17 -7 13 4L-6 18L-1 6Z",cloth)+glint("M-9 -2L-5 -9L5 -8L-4 -5Z",trim)+spot(-5,17,3,trim);
     else if(style==="horn"||style==="ears")detail=pair(path("M9 -11Q18 -8 19 -23Q29 -3 12 0Z",style==="horn"?light:skin));
     else if(style==="plume"||style==="crest"||role)detail=path("M-2 -9Q8 -4 5 8L0 21L-5 10Q-7 -5 -2 -9Z",cloth)+glint("M0 -5L2 6L0 14L-2 7Z",trim);
@@ -128,6 +129,82 @@ const miniatures=(()=>{
       [[0,-40],[-24,-14],[21,29],[-18,39],[25,-18],[0,2]].map(([x,y])=>place(spot(0,0,20,cloth)+glint("M-14 -4L-4 -14L10 -6L-2 -3L-9 10Z","#9ec25d"),x,y)).join("");
     return place(mount(p,true),0,1,1.08)+place(warrior(p,"axe"),0,-5,1.24);
   }
+  // Personajes con aspecto propio de su ejército. El tocado sale del nombre o del ejército;
+  // el papel añade capa y estandarte (General), arma del ejército (Héroe) o bastón y aura (Hechicero).
+  // Vista cenital: el frente apunta arriba y la cabeza está en (0,-5) con radio 13.
+  const HEADS={
+    hat:(c,t)=>spot(0,-5,17,c)+spot(0,-5,11,t)+path("M6 -16Q20 -26 14 -4Q12 -14 6 -12Z",light),
+    widebrim:(c,t)=>spot(0,-5,19,ink,ink,1)+spot(0,-5,17,"#2a2730")+spot(0,-5,10,c)+path("M-4 -15H4V-11H-4Z",t),
+    morion:(c,t)=>path("M-17 -5Q0 -30 17 -5Q0 2 -17 -5Z",steel)+path("M0 -26V8","none",t,3),
+    horned:(c,t)=>spot(0,-5,13,iron)+pair(path("M9 -11Q24 -14 26 -32Q33 -10 12 -1Z",light)),
+    viking:(c,t)=>spot(0,-5,13,steel)+pair(path("M10 -10Q22 -20 18 -34Q28 -18 13 -2Z",light))+pair(path("M8 6L12 18","none",t,4)),
+    goat:(c,t,s)=>spot(0,-3,13,s)+path("M-5 -14L0 -28L5 -14Z",s)+pair(path("M8 -11Q26 -10 22 -30Q14 -22 10 -16Z","#d9c9a0")),
+    bull:(c,t,s)=>spot(0,-3,15,s)+path("M-8 -16H8L5 -26H-5Z",s)+pair(path("M11 -10Q34 -14 32 -32L24 -22L13 -15Z",light))+spot(0,-25,3,t),
+    elfhelm:(c,t)=>spot(0,-5,13,steel)+path("M-3 -30L0 -40L3 -30L2 8H-2Z",t)+pair(path("M10 -8L24 -18L14 -2Z",steel)),
+    leafhood:(c)=>path("M-14 0Q-14 -22 0 -30Q14 -22 14 0Q0 -6 -14 0Z",c)+pair(path("M6 -20Q16 -30 20 -18Q14 -14 8 -14Z","#7fae54")),
+    lady:(c,t)=>spot(0,-5,13,"#e6d39a")+path("M-12 0Q-16 18 -6 26M12 0Q16 18 6 26","none","#e6d39a",5)+path("M-10 -12Q0 -20 10 -12","none",t,3)+spot(0,-17,3,"#73fff5"),
+    beard:(c,t)=>spot(0,-5,13,steel)+path("M-11 -12Q-14 -34 0 -38Q14 -34 11 -12Z","#c98b4a")+path("M-5 -18Q0 -32 5 -18","none","#f1c27a",2)+path("M-13 -6H13","none",t,3),
+    tallhat:(c,t)=>path("M-11 -12Q-14 -32 0 -36Q14 -32 11 -12Z","#3a2a26")+spot(0,-3,15,ink)+spot(0,-3,11,c)+spot(0,-3,6,t),
+    rat:(c,t,s)=>spot(0,-3,12,s)+path("M-6 -12L0 -30L6 -12Z",s)+spot(0,-30,2.5,"#e9a0a8")+pair(spot(10,-12,6,s)+spot(10,-12,3,"#e9a0a8",ink,1)),
+    seer:(c,t,s)=>HEADS.rat(c,t,"#d9d2c4")+pair(path("M8 -4Q26 0 24 -20Q20 -6 10 -10Z",light)),
+    saurian:(c,t,s)=>spot(0,-3,13,s)+path("M-8 -12Q-6 -34 0 -36Q6 -34 8 -12Z",s)+path("M0 6V-30","none",t,3)+pair(spot(6,-16,2,"#ffd05a",ink,1)),
+    skink:(c,t,s)=>spot(0,-3,10,s)+path("M-5 -10Q0 -28 5 -10Z",s)+path("M-12 -2L0 -16L12 -2","none",t,3),
+    toad:(c,t,s)=>path("M-25 -12H25V20H-25Z",t,ink,2)+pair(spot(25,-12,3,c)+spot(25,20,3,c))+spot(0,-2,19,s)+pair(spot(9,-14,5,"#ffe066")+spot(9,-14,2,ink,"none"))+path("M-10 -4Q0 2 10 -4","none",ink,2),
+    nemes:(c,t)=>path("M-17 -6L-21 22H21L17 -6Q0 -24 -17 -6Z",t)+[-12,-4,4,12].map(x=>path("M"+x+" -2L"+(x*1.25)+" 20","none",c,3)).join("")+spot(0,-6,10,"#c9a85a")+path("M-2 -22Q0 -30 2 -22L1 -14H-1Z","#2f8f6a"),
+    skull:(c,t)=>path("M-16 -2Q-14 -26 0 -30Q14 -26 16 -2Q0 -10 -16 -2Z",c)+spot(0,-8,9,"#efe6cc")+pair(spot(3.5,-10,2.2,ink,"none"))+path("M-3 -2H3","none",ink,1.5),
+    vampire:(c,t)=>pair(path("M8 4L24 -8L18 10Z","#2a1424"))+spot(0,-5,12,"#d9d7c8")+path("M-10 -10L0 -20L10 -10Q0 -14 -10 -10Z",ink)+pair(spot(4,-6,1.6,"#ff4040","none")),
+    ogre:(c,t,s)=>spot(0,-2,17,s)+path("M-14 4H14V14H-14Z",steel)+spot(0,9,4,t)+path("M-6 -16Q0 -20 6 -16","none",ink,2),
+    orc:(c,t,s)=>spot(0,-4,14,iron)+path("M-10 -14L-6 -24H6L10 -14Z",s)+pair(path("M5 -22L8 -30L9 -21Z",light))+pair(path("M11 -8L26 -26L16 -2Z",iron)),
+    goblin:(c,t,s)=>path("M-10 0Q0 -40 10 0Z",c)+pair(path("M8 -6L28 -14L12 2Z",s))+path("M-3 -12L0 -22L3 -12Z",s),
+    greathelm:(c,t)=>path("M-13 -15H13V7H-13Z",steel)+path("M-10 -9H10","none",ink,2)+path("M-4 0Q-12 -26 4 -34Q14 -14 4 2Z",c)+spot(0,4,4,t),
+    furhat:(c,t)=>spot(0,-5,15,"#6b4a32")+spot(0,-5,10,c)+path("M-6 -14Q0 -18 6 -14","none","#c49a6c",3),
+    woad:(c,t,s)=>spot(0,-5,13,s)+pair(path("M6 -14L14 -30L12 -18L22 -26L14 -10Z",wood))+path("M-8 -6L8 -6M-6 0L6 0","none","#3a6fbd",2.2),
+    daemon:(c,t,s)=>spot(0,-5,13,s)+pair(path("M8 -12Q30 -16 30 -38Q38 -10 12 -2Z","#2a2030"))+pair(spot(4,-10,2,"#ffd040","none")),
+    turban:(c,t)=>spot(0,-5,15,"#f2ead6")+path("M-14 -8Q0 -18 14 -8M-14 -1Q0 -11 14 -1","none","#c9b997",2)+spot(0,-14,4,t)+path("M0 -18L0 -28","none",c,3),
+    cathayhat:(c,t)=>spot(0,-5,19,"#d9b25e")+spot(0,-5,8,t)+path("M0 -24L0 14M-19 -5H19","none","#8a6a2c",1.2)+spot(0,-5,3,c),
+    kabuto:(c,t)=>path("M-21 -2Q0 -18 21 -2L14 10Q0 2 -14 10Z",c)+spot(0,-6,11,ink)+path("M-12 -18Q0 -34 12 -18Q0 -24 -12 -18Z",t),
+    dryad:(c,t,s)=>spot(0,-5,12,wood)+pair(path("M6 -14L12 -32L10 -18L20 -24L12 -8Z",wood))+pair(spot(14,-26,3,"#7fae54","none")),
+    tonsure:(c,t,s)=>spot(0,-5,12,s)+spot(0,-6,6,"#e8c8a0","none")+path("M-4 -22H4M0 -26V-16","none",t,2.5)
+  };
+  const AURA={empire:"#ffd36b",chaos:"#ff5a3c","high-elves":"#8fe3ff",skaven:"#b6ff4a",lizardmen:"#5affc1",bretonnia:"#c4e8ff",
+    kislev:"#bfe9ff","dark-elves":"#c770ff",daemons:"#ff4ad0","vampire-counts":"#7dffce",araby:"#ffb84a","dogs-of-war":"#ffd36b",
+    "ogre-kingdoms":"#ff9a4a",albion:"#9cff8a",goblins:"#c9ff4a",orcs:"#9cff5a","witch-hunters":"#fff3b0","chaos-dwarfs":"#ff7a2a",
+    "wood-elves":"#a6ff7a",beastmen:"#e05a3a",norse:"#9ad7ff",cathay:"#ffe066",nippon:"#ff8ab8","tomb-kings":"#5affe0",dwarfs:"#ffc04a"};
+  const HEAVY={dwarfs:"axe",chaos:"axe",orcs:"axe",goblins:"spear",norse:"axe","chaos-dwarfs":"axe",beastmen:"axe","ogre-kingdoms":"sword",
+    "high-elves":"spear",lizardmen:"spear",cathay:"halberd","tomb-kings":"spear",kislev:"axe",albion:"spear"};
+  const HEAD_BY_ARMY={empire:"hat",chaos:"horned","high-elves":"elfhelm",dwarfs:"beard",skaven:"rat",bretonnia:"greathelm",kislev:"furhat",
+    "dark-elves":"elfhelm",daemons:"daemon",araby:"turban","dogs-of-war":"morion",albion:"woad","witch-hunters":"widebrim",
+    "chaos-dwarfs":"tallhat","wood-elves":"leafhood",norse:"viking",cathay:"cathayhat",nippon:"kabuto","tomb-kings":"nemes",
+    "vampire-counts":"vampire","ogre-kingdoms":"ogre",beastmen:"goat",lizardmen:"saurian",orcs:"orc",goblins:"goblin",renown:"hat"};
+  const HEAD_BY_NAME=[[/goblin/,"goblin"],[/^orc/,"orc"],[/slann/,"toad"],[/saurus/,"saurian"],[/skink/,"skink"],[/tomb-king/,"nemes"],
+    [/liche/,"skull"],[/necromancer/,"skull"],[/grey-seer/,"seer"],[/doombull/,"bull"],[/runesmith/,"beard"],[/branchwraith/,"dryad"],
+    [/enchantress|sorceress|spellweaver/,"lady"],[/mage$/,"lady"],[/warrior-priest/,"tonsure"],[/paymaster/,"hat"],[/shugenja/,"kabuto"],
+    [/druid|^shaman$/,"woad"],[/bray-shaman/,"goat"]];
+  function hero(p,army,name,role){
+    const [cloth,trim,skin]=p;
+    const head=(HEAD_BY_NAME.find(([r])=>r.test(name))||[0,HEAD_BY_ARMY[army]||"hat"])[1];
+    // Herreros rúnicos, shugenja y espectros arbóreos son héroes en la lista, pero se dibujan como lanzadores.
+    const mage=role==="Hechicero"||/runesmith|shugenja|branchwraith/.test(name);
+    const weapon=mage?"staff":role==="Héroe"?(HEAVY[army]||"sword"):"sword";
+    let back="",front="";
+    if(role==="General"&&!mage){
+      // Capa amplia y estandarte personal a la espalda.
+      back=path("M-22 0Q-30 30 -8 36L0 30L8 36Q30 30 22 0Z",cloth)+path("M-20 24Q0 34 20 24","none",trim,3)+
+        path("M-26 30V-30","none",wood,3)+path("M-26 -30L-6 -26L-10 -18L-6 -10L-26 -14Z",cloth,trim,2)+spot(-17,-21,3,trim,ink,1);
+      front=path("M-9 -20L-6 -26L-3 -21L0 -28L3 -21L6 -26L9 -20Z",brass,ink,1.2);
+    }else if(mage){
+      const aura=AURA[army]||"#73fff5";
+      back='<circle r="36" fill="none" stroke="'+aura+'" stroke-width="2.4" stroke-dasharray="7 5" opacity=".9"/>'+
+        '<circle r="31" fill="'+aura+'" opacity=".12"/>';
+      front=spot(-20,-26,5,aura,ink,1.2)+glint("M-22 -28L-19 -30L-18 -27Z");
+    }else{
+      // Héroe: hombreras realzadas con el color del ribete.
+      front=pair(path("M10 -8Q24 -14 24 2L18 8Z",trim,ink,1.4));
+    }
+    const ogre=head==="ogre",slann=head==="toad";
+    const body=slann?"":place(warrior(p,weapon,"",true),0,0,ogre?.98:1);
+    return back+body+place(HEADS[head](cloth,trim,skin),0,ogre?-1:0,1)+front;
+  }
   // Monturas y carros de mando: el personaje se dibuja sobre ellos.
   const STEEDS={
     pegasus:/Pegasus/,cauldron:/Cauldron/,dragon:/Dragon|Tatsu/,feather:/Griffon|Hippogriff|Giant Eagle|Warhawk|Lammasu/,
@@ -145,11 +222,10 @@ const miniatures=(()=>{
     if(/Rat Swarms|Daemon Swarm/.test(n))return "swarm";
     if(n==="Doom Wheel")return "wheel";
     if(n==="Flame Cannon")return "flame";
-    if(n==="Runesmith"||n==="Shugenja"||n==="Branchwraith")return "staff";
     if(n==="Treeman Ancient")return "ancient";
     if(n==="Gotrek and Felix"||n==="The Witch Hunters")return "duo";
     if(n==="Asarnil The Dragonlord")return "dragon";
-    if(["General","Héroe","Hechicero"].includes(tipo))return tipo;
+    if(["General","Héroe","Hechicero"].includes(tipo))return "hero";
     if(/Gyrocopter/.test(n))return "rotor";
     if(n==="Screaming Bell")return "bell";
     if(/Steam Tank/.test(n))return "tank";
@@ -230,16 +306,17 @@ const miniatures=(()=>{
     if(m==="steed-horse"||m==="steed-beast")return place(mount(p,m==="steed-beast"),0,4,.52)+place(rider,0,6,.42);
     return place(engine(p,"wagon"),0,18,.36)+pair(place(mount(p),11,-20,.34))+place(rider,0,16,.38);
   }
-  function draw({army,model:m,w,h,shape,id,steed:mountName,alt}){
+  function draw({army,model:m,w,h,shape,id,steed:mountName,alt,type}){
     const p=[...palettes[army]],tall=shape==="tall",name=id.split("/")[1].replace(/-alt$/,"");
     if(variants[name])[p[0],p[3]]=variants[name];
     if(mountName&&HIDES[mountName])p[2]=HIDES[mountName];
     if(alt){p[0]=darken(p[0],.62);p[1]=steel}
     let art;
-    if(m.startsWith("steed-"))art=steed(p,m,warrior(p,"sword","General"));
+    if(m.startsWith("steed-"))art=steed(p,m,hero(p,army,"","Héroe"));
     else if(m==="duo")art=place(warrior(p,name==="gotrek-and-felix"?"axe":"gun"),-18,-4,.64)+place(warrior(p,"sword"),18,6,.64);
     else if(m==="dragon")art=place(wings(p,true),0,0,.49)+place(warrior(p,"spear"),0,2,.77);
     else if(m==="ancient")art=place(beast(p,"tree"),0,0,.6);
+    else if(m==="hero")art=place(hero(p,army,name,type),0,4,1.02);
     else if(shape==="round")art=place(warrior(p,m==="Hechicero"||m==="staff"?"staff":"sword",m),0,2,1.06)+
       (alt?path("M-24 26L-24 -32","none",wood,3)+path("M-24 -32L-6 -27L-24 -20Z",p[1]):"");
     else if(m==="wheel")art=place(engine(p,"bell"),0,4,.85)+
@@ -264,7 +341,8 @@ const miniatures=(()=>{
     }
     // El resto de modelos alternativos se reflejan y giran levemente.
     const infantry=["sword","spear","halberd","axe","bow","crossbow","gun","flail"].includes(m);
-    if(alt&&shape!=="round"&&!(infantry&&!tall))art='<g transform="scale(-1 1)">'+art+'</g>';
+    if(alt&&m==="hero")art='<g transform="scale(-1 1)">'+art+'</g>';
+    else if(alt&&shape!=="round"&&!(infantry&&!tall))art='<g transform="scale(-1 1)">'+art+'</g>';
     return '<g stroke-linecap="round" stroke-linejoin="round">'+place(art,w/2,h/2)+'</g>';
   }
   function file(entry){

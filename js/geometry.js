@@ -27,6 +27,13 @@ const geometry = (()=>{
     "Lago":{enter:"none",low:true},
     "Duna":{sight:"block",enter:"all"},
     "Monolito":{sight:"block",enter:"none"},
+    "Torre":{sight:"dense",enter:"all"},
+    "Molino":{sight:"dense",enter:"all"},
+    "Tienda":{sight:"dense",enter:"all"},
+    "Bosque muerto":{sight:"dense",enter:"infantry",flyOver:false},
+    "Cementerio":{enter:"infantry"},
+    "Cráter":{enter:"infantry",low:true},
+    "Barranco":{enter:"none",low:true,route:true},
     "Rocas":{enter:"none"},
     "Otro":{enter:"none"}
   };
@@ -379,10 +386,10 @@ const geometry = (()=>{
       (p.kind==="terrain"||p.kind==="unit"&&!p.character));
   }
   // Terreno por tipo de tropa según Warmaster Revolution (Movimiento · Terreno).
-  // Colinas, dunas, caminos, puentes, cultivos y poblaciones admiten a todos. Bosques, ruinas,
-  // huertos, viñedos y pantanos, solo a la infantería. Ríos vadeables, muros, setos y empalizadas,
+  // Colinas, dunas, caminos, puentes, cultivos y poblaciones (torres, molinos, tiendas) admiten a todos.
+  // Bosques (también muertos), ruinas, huertos, viñedos, pantanos, cementerios y cráteres, solo a la infantería. Ríos vadeables, muros, setos y empalizadas,
   // a infantería, caballería y monstruos. Un río infranqueable equivale a un río profundo.
-  // Lagos, monolitos, rocas y Otro no se cruzan; se revisan a mano si los jugadores acuerdan otra cosa.
+  // Lagos, barrancos, monolitos, rocas y Otro no se cruzan; se revisan a mano si los jugadores acuerdan otra cosa.
   function crossable(t,unit){
     if(t.impassable)return false;
     const enter=terrainRule(t.terrain).enter;
