@@ -176,10 +176,13 @@ function renderReserves(){
       if(board.pieces.length>=1000)return notify("La mesa admite hasta 1000 piezas.");
       board.reserves=units.filter(q=>q!==p);
       geometry.constrain(p,board);
+      // Un infiltrado queda pendiente de su orden de infiltración.
+      if(late==="infiltrate")p.infiltrating=true;
       board.pieces.push(p);
       resetSelection();selected=p.id;openPanel("piece",false);renderBoard();centerPiece(p);
-      if(late)notify(late==="ambush"?"Emboscada: en cualquier fase de mando, en terreno denso o en un borde que no sea el enemigo.":
-        "Infiltración: requiere una orden de cualquier personaje, con alcance a toda la mesa y las penalizaciones de distancia y enemigos. Colócala en terreno denso o en un borde que no sea el enemigo, sin tocar al enemigo. Si falla, no se despliega este turno.");
+      if(late==="infiltrate"&&board.turn.orders.some(o=>o.units.includes(p.id)&&!o.success))notify("Esta unidad ya falló su infiltración este turno.");
+      else if(late)notify(late==="ambush"?"Emboscada: en cualquier fase de mando, en terreno denso o en un borde que no sea el enemigo.":
+        "Infiltración: colócala en terreno denso o en un borde que no sea el enemigo, sin tocar al enemigo, y dale una orden desde cualquier personaje en Mando. Si falla, vuelve a Reservas.");
     };
     list.append(button);
   }

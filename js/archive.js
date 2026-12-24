@@ -85,6 +85,7 @@ function createArchive(data) {
       out.pace=integer(p.pace??20,1,200);
       if(p.fortified!==undefined)out.fortified=bool(p.fortified);
       if(p.defended!==undefined)out.defended=bool(p.defended);
+      if(p.infiltrating)out.infiltrating=true;
       if(p.maneuver!==undefined)out.maneuver=one(p.maneuver,["order","initiative","evade"]);
       if(p.reaction!==undefined)out.reaction=one(p.reaction,["undead","frenzy"]);
       if(p.army){check(armies.has(p.army));out.army=p.army}

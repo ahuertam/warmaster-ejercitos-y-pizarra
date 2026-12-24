@@ -102,6 +102,21 @@ test("el servidor resuelve la orden con el mando del jugador y una sola tirada",
   assert.throws(()=>play({board,rev:0},"b",d));
   assert.throws(()=>play({board,rev:0},"a",{...d,ids:["u51"]}));
 });
+test("orden de infiltración: alcance a toda la mesa y vuelta a reservas si falla",()=>{
+  const board=clean(start());
+  Object.assign(board.pieces[0],{character:true,tipo:"Héroe",mando:"8"});
+  // u49 queda lejos del héroe: fuera del alcance normal, válido para infiltrar.
+  Object.assign(board.pieces[49],{infiltrating:true,x:170,y:110});
+  const d={type:"order",rev:0,leader:"u0",ids:["u49"],base:2,adjustment:0};
+  let game;
+  for(let i=0;i<20&&!(game&&!game.turn.orders[0].success);i++)game=play({board:clean(board),rev:0},"a",d).board;
+  assert.equal(game.turn.orders[0].success,false);
+  assert.ok(!game.pieces.some(p=>p.id==="u49"));
+  assert.equal(game.reserves.at(-1).id,"u49");assert.equal(game.reserves.at(-1).infiltrating,undefined);
+  // Sin la marca, la misma orden exige confirmar el aviso de alcance.
+  const plain=clean(board);delete plain.pieces[49].infiltrating;
+  assert.throws(()=>play({board:plain,rev:0},"a",{...d,base:9}),/avisos/);
+});
 const real=process.env.WM_SOAK==="1";
 test("100 piezas, dos clientes y 30 minutos "+(real?"reales":"simulados"),async t=>{
   let time=Date.now();

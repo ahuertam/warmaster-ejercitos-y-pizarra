@@ -89,6 +89,7 @@ function roll(board,side,d){
     for(const p of targets)p.spent=0;
     leader.mando=String(spec.base);
     t.orders.push({leader:leader.id,units:d.ids,side,general:leader.tipo==="General",success:outcome.success,doubleSix:outcome.sum===12});
+    battle.infiltrate(board,targets,outcome.success);
     result={order:true,actor:leader.label,command:assists.command(targets,spec),note:[targets.map(p=>p.label).join(", "),"Mando "+spec.base,
       "Orden "+(spec.repeats+1),spec.distance.toFixed(1)+" cm",...spec.warnings].join(" · "),dados,objetivo:spec.total,...outcome};
   }

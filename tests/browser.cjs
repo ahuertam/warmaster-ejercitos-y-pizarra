@@ -22,6 +22,7 @@ const assert=require("node:assert/strict"),fs=require("fs"),http=require("http")
  await require("./shooting.cjs")(browser,url);
  await require("./milestones.cjs")(browser,url);
  await require("./magic.cjs")(browser,url);
+ await require("./infiltration.cjs")(browser,url);
  await require("./language.cjs")(browser,url);
  await require("./session.cjs")(browser,url);
  await require("./terrain.cjs")(browser,url);

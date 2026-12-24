@@ -296,3 +296,22 @@ test("el recorrido por peana mide arcos al girar y rectas al desplazar",()=>{
   const paths=geo.stride(unit,{...unit,formation:"column"});
   assert.ok(Math.abs(paths[1].cm)<1e-9&&paths[0].cm>paths[1].cm);
 });
+
+test("orden de infiltración: sin límite de alcance ni terreno denso; si falla vuelve a reservas",()=>{
+  const battle=require("../js/battle.js"),geo=require("../js/geometry.js");
+  const hero={kind:"unit",id:"h",side:"a",x:10,y:110,rot:0,tipo:"Héroe",character:true,mando:"8"};
+  const ranger={kind:"unit",id:"r",side:"a",x:170,y:10,rot:0,tipo:"Infantería",stands:3,infiltrating:true};
+  const board={w:180,h:120,pieces:[hero,ranger],turn:{starter:"a",active:"a",round:1,phase:0,orders:[],passed:0}};
+  const spec=battle.order(geo,board,hero,[ranger],{base:8,dense:true,adjustment:0});
+  assert.equal(spec.infiltrating,true);assert.equal(spec.dense,false);
+  assert.ok(!spec.warnings.includes("Fuera del alcance de mando."));
+  assert.equal(spec.penalty,battle.distancePenalty(spec.distance),"se aplica la distancia");
+  const normal=battle.order(geo,board,hero,[{...ranger,infiltrating:undefined}],{base:8,dense:true,adjustment:0});
+  assert.ok(normal.warnings.includes("Fuera del alcance de mando."));
+  const back=battle.infiltrate(board,[ranger],false);
+  assert.deepEqual(back,[ranger]);assert.deepEqual(board.reserves,[ranger]);
+  assert.ok(!board.pieces.includes(ranger));assert.equal(ranger.infiltrating,undefined);
+  const placed={...ranger,infiltrating:true};board.pieces.push(placed);
+  battle.infiltrate(board,[placed],true);
+  assert.ok(board.pieces.includes(placed));assert.equal(placed.infiltrating,undefined);
+});

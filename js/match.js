@@ -428,10 +428,10 @@ function updateOrder() {
   });
   const penalty=n=>n?" (−"+n+")":"";
   const breakdown=[`Distancia ${cm(spec.distance)}${penalty(spec.penalty)}`,`Orden ${spec.repeats+1}${penalty(spec.repeats)}`,
-    spec.casualties?"Bajas −"+spec.casualties:"",spec.nearby?"Enemigo cercano −1":"",spec.dense?"Terreno −1":"",
+    spec.infiltrating?"Infiltración":"",spec.casualties?"Bajas −"+spec.casualties:"",spec.nearby?"Enemigo cercano −1":"",spec.dense?"Terreno −1":"",
     spec.adjustment?"Ajuste "+spec.adjustment:""].filter(Boolean).join(" · ");
   $("calculation").innerHTML=`<strong>2D6 ≤ ${spec.total}</strong><p>${english?[`Distance ${cm(spec.distance)}${penalty(spec.penalty)}`,`Order ${spec.repeats+1}${penalty(spec.repeats)}`,
-    spec.casualties?"Losses −"+spec.casualties:"",spec.nearby?"Enemy nearby −1":"",spec.dense?"Terrain −1":"",
+    spec.infiltrating?"Infiltration":"",spec.casualties?"Losses −"+spec.casualties:"",spec.nearby?"Enemy nearby −1":"",spec.dense?"Terrain −1":"",
     spec.adjustment?"Modifier "+spec.adjustment:""].filter(Boolean).join(" · "):breakdown}</p>
     <span class="warn">${esc(spec.warnings.map(tr).join(" "))}</span>
     ${targets.length>1?"<p>"+tr("Al tirar, estas tropas quedarán agrupadas. Podrás separarlas sin perder la orden.")+"</p>":targets[0].brigade?"<p>"+tr("Al tirar, esta unidad saldrá de la brigada.")+"</p>":""}`;
@@ -463,6 +463,8 @@ $("command-roll").onclick=()=>{
     general:leader.tipo==="General",success:outcome.success,doubleSix:outcome.sum===12});
   for(const p of targets)p.spent=0;
   leader.mando=String(spec.base);
+  const back=battle.infiltrate(board,targets,outcome.success);
+  if(back.length)moves.forget(back);
   const note=[targets.map(t=>t.label+" ("+Math.round(t.x)+", "+Math.round(t.y)+")").join(", "),"Mando "+spec.base,breakdown,
     spec.warnings.length?"Excepción · "+spec.warnings.join(" "):""].filter(Boolean).join(" · ");
   $("order-dialog").close();
@@ -472,6 +474,7 @@ $("command-roll").onclick=()=>{
   }
   renderBoard(false);
   recordRoll({order:true,actor:leader.label,command:assists.command(targets,spec),note,dados,objetivo:spec.total,...outcome});
+  if(back.length){renderBoard();notify("La infiltración ha fallado: la unidad vuelve a Reservas.")}
 };
 initMatch();
 

@@ -140,7 +140,11 @@ const battle = (() => {
     return true;
   }
 
+  // Orden de infiltración (Rangers y equivalentes): cualquier personaje, con alcance a toda la
+  // mesa. Se aplican la distancia y el enemigo cercano, pero no el terreno denso.
   function order(geo,board,leader,targets,{base,dense,adjustment}) {
+    const infiltrating=targets.some(t=>t.infiltrating);
+    if(infiltrating)dense=false;
     const log=board.turn.orders;
     const side=leader.side;
     const previous=log.filter(o=>o.side===side);
@@ -156,8 +160,9 @@ const battle = (() => {
     const warnings=[];
     if(started(board) && board.turn.active!==side)warnings.push("Es el turno del otro bando.");
     if(board.turn.phase!==0)warnings.push("Fuera de la fase de mando.");
-    if(distance>range(leader.tipo)+1e-8)warnings.push("Fuera del alcance de mando.");
-    if(targets.some(t=>t.pace===100&&commandDistance(geo,leader,t)>20+1e-8))
+    if(infiltrating&&targets.length>1)warnings.push("La infiltración se ordena a una sola unidad.");
+    if(!infiltrating&&distance>range(leader.tipo)+1e-8)warnings.push("Fuera del alcance de mando.");
+    if(!infiltrating&&targets.some(t=>t.pace===100&&commandDistance(geo,leader,t)>20+1e-8))
       warnings.push("El mando de voladores exige estar a 20 cm o menos.");
     if(targets.some(t=>t.maneuver))warnings.push("Una tropa ya ha cargado o evadido este turno.");
     if(targets.some(t=>t.reaction==="frenzy"))warnings.push("Si pueden cargar por iniciativa, los flagelantes deben hacerlo.");
@@ -178,7 +183,19 @@ const battle = (() => {
           warnings.push("Las unidades no estaban en contacto al inicio de las órdenes.");
       }
     }
-    return {base,distance,penalty,nearby,dense,casualties,repeats,adjustment,total,warnings};
+    return {base,distance,penalty,nearby,dense,casualties,repeats,adjustment,total,warnings,infiltrating};
+  }
+  // Tras la orden: con éxito la unidad queda desplegada; si falla, vuelve a Reservas.
+  function infiltrate(board,targets,success){
+    const back=[];
+    for(const t of targets){
+      if(!t.infiltrating)continue;
+      delete t.infiltrating;
+      if(success)continue;
+      board.pieces=board.pieces.filter(p=>p!==t);
+      (board.reserves??=[]).push(t);back.push(t);
+    }
+    return back;
   }
 
   function resolve(dice,total,role,repeats) {
@@ -257,6 +274,6 @@ const battle = (() => {
   }
 
   return {sides,names,phases,breakInfo,excluded,started,firstTurn,nextTurn,score,cost,objectives,note,due,order,resolve,
-    distancePenalty,commandDistance,range,movements,troops,eligible,members,group,detach,inContact,orderStart,paces,maneuverIssue};
+    distancePenalty,commandDistance,range,movements,infiltrate,troops,eligible,members,group,detach,inContact,orderStart,paces,maneuverIssue};
 })();
 if(typeof module!=="undefined")module.exports=battle;
