@@ -314,6 +314,9 @@ input[type=color]{height:44px}
 #active-side{letter-spacing:.2px}
 [data-side="a"]{color:#90c4ff}
 [data-side="b"]{color:#ffa996}
+[data-side="c"]{color:#9be0a5}
+[data-side="d"]{color:#d2b0ff}
+#deploy-dialog .ally{flex:1 1 45%}
 #moves{gap:4px}
 #view-board #moves button{font-size:20px;line-height:1;padding:4px 8px;min-width:36px}
 #view-board #pass-turn{flex-direction:row-reverse}

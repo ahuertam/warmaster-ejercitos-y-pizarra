@@ -43,7 +43,7 @@ $("shot-close").onclick=()=>{
   renderBoard(false);
 };
 function chooseShotTarget(p){
-  if(!origin||p?.kind!=="unit"||p.side===origin.side)return notify("Elige una unidad del bando contrario.");
+  if(!origin||p?.kind!=="unit"||battle.allied(p.side,origin.side))return notify("Elige una unidad del bando contrario.");
   aim=p;shotStart=shotMark();
   renderBoard(false);
 }
@@ -87,7 +87,7 @@ function shotPlan(){
   if(!usable.length)warnings.push(gap>range?tr("Fuera de alcance"):tr("Sin visión frontal detectada"));
   if(aim.character||[origin,aim].some(p=>p.status==="En combate"))warnings.push(tr("Comprueba si se puede disparar en combate o contra personajes."));
   // Las unidades en combate no son blancos válidos. Con dos igual de cerca, elige el jugador.
-  const closer=board.pieces.find(p=>p!==aim&&battle.eligible(p)&&p.side!==origin.side&&p.status!=="En combate"&&
+  const closer=board.pieces.find(p=>p!==aim&&battle.eligible(p)&&!battle.allied(p.side,origin.side)&&p.status!=="En combate"&&
     geometry.separation(origin,p)<gap-1e-6&&assists.volley(geometry,board,origin,p,range,omni).some(s=>s.line));
   if(closer)warnings.push(tr("Enemigo visible más cercano")+" · "+pieceLabel(closer));
   return {gap,range,stands,usable,dice,armour,warnings,paths,variable:profile.variable,hit:Math.max(2,Math.min(6,cover+profile.hit))};
@@ -127,7 +127,7 @@ function lastShot(){
 }
 function shotOverlay(help){
   const field=$("shot-target");
-  const targets=board.pieces.filter(p=>p.kind==="unit"&&p.side!==origin?.side);
+  const targets=board.pieces.filter(p=>p.kind==="unit"&&!battle.allied(p.side,origin?.side));
   field.replaceChildren(new Option(tr("Elegir objetivo"),""),...targets.map((p,i)=>
     new Option((i+1)+". "+pieceLabel(p)+(origin?" · "+cm(geometry.separation(origin,p)):""),p.id)));
   field.value=aim?.id||"";

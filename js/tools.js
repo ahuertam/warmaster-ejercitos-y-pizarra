@@ -8,7 +8,7 @@ const activeSpell=()=>spellArmy().hechizos[+$("spell-name").value];
 // Nombre en español con el original entre paréntesis. En inglés, el original de la ficha.
 const spellName=s=>{const es=SPELLS[s.id]?.es;return english||!es||es===s.nombre?s.nombre:es+" ("+s.nombre+")"};
 // Un dispersor rival: herrero rúnico enano o shugenja de Nippon en el bando contrario.
-const canDispel=side=>board.pieces.some(p=>p.side===side&&(p.army==="dwarfs"&&/Runesmith|Herrero/i.test(p.label+" "+(p.stats?.en||""))||
+const canDispel=side=>board.pieces.some(p=>battle.allied(p.side,side)&&(p.army==="dwarfs"&&/Runesmith|Herrero/i.test(p.label+" "+(p.stats?.en||""))||
   p.army==="nippon"&&/Shugenja/i.test(p.label+" "+(p.stats?.en||""))));
 const dispeller=side=>battle.sides.some(s=>s!==side&&canDispel(s));
 let castStart=null;
@@ -36,7 +36,7 @@ function lastCast(){
     if(castStart!==null&&!(d.n>castStart))return null;
     if(d.topic==="dispel"&&d.dados[0]>=4)return null;
     if(d.spell?.army===spellArmy().slug&&d.spell.id===activeSpell().id&&
-      (!online?.active||String(d.context).includes(battle.names[online.side])))return d;
+      (!online?.active||String(d.context).includes(battle.names[battle.team(online.side)])))return d;
   }
   return null;
 }
@@ -70,7 +70,7 @@ function spellTargets(s,cast=null){
     const end=fixed?.end||(caster===origin?beamEnd(s):null);
     return end?board.pieces.filter(p=>troop(p)&&geometry.crosses(caster,end,p,1e-6)):[];
   }
-  if(s.forma==="Área")return board.pieces.filter(p=>troop(p)&&p.side!==caster.side&&geometry.edgeDistance(caster,p)<=s.alcance);
+  if(s.forma==="Área")return board.pieces.filter(p=>troop(p)&&!battle.allied(p.side,caster.side)&&geometry.edgeDistance(caster,p)<=s.alcance);
   const target=fixed?.target?board.pieces.find(p=>p.id===fixed.target):fixed?null:aim;
   return target?.kind==="unit"&&!target.character?[target]:[];
 }
@@ -85,7 +85,7 @@ function spellQueue(){
   const waiting=!!(last&&!last.shot.save&&last.shot.armour&&last.exitos);
   const caster=cast.spell.caster?board.pieces.find(p=>p.id===cast.spell.caster):origin;
   const hit=spellTargets(s,cast).filter(p=>!done.has(p.id));
-  const enemy=p=>p.side&&caster?.side&&p.side!==caster.side&&caster.kind==="unit";
+  const enemy=p=>p.side&&caster?.side&&!battle.allied(p.side,caster.side)&&caster.kind==="unit";
   return {enemies:hit.filter(enemy),friends:hit.filter(p=>!enemy(p)),done:done.size,waiting,caster};
 }
 // Contra unidades enemigas, los ataques del hechizo siguen el flujo del disparo: impactos,
@@ -262,7 +262,7 @@ function useTool(pt,p) {
   }else{
     if(!p||p.kind!=="unit"||p.character)return notify("Selecciona una unidad de tropas.");
     // Tocar otra unidad propia cambia el atacante en lugar de bloquear la herramienta.
-    if(!attacker||enemy||p.side===attacker.side&&p.side!=="n")selectAttacker(p);
+    if(!attacker||enemy||battle.allied(p.side,attacker.side)&&p.side!=="n")selectAttacker(p);
     else if(p.side==="n"||attacker.side==="n")return notify("Elige una unidad del bando contrario.");
     else {
       enemy=p;zoneDie=null;
@@ -377,7 +377,7 @@ function reactions(){
 }
 function currentCharge(){
   if(tool!=="charge"||!battle.eligible(attacker)||!battle.eligible(enemy)||
-     attacker.side===enemy.side||!board.pieces.includes(attacker)||!board.pieces.includes(enemy))return null;
+     battle.allied(attacker.side,enemy.side)||!board.pieces.includes(attacker)||!board.pieces.includes(enemy))return null;
   const manual=+$("defender").value,evade=mode()==="evade";
   const plan=evade?geometry.evadePlan(board,attacker,enemy,pace(),$("burst").checked):
     geometry.chargePlan(board,attacker,enemy,pace(),manual,{
@@ -387,7 +387,7 @@ function currentCharge(){
   let issue=battle.maneuverIssue(board,attacker,mode());
   if(online?.active&&attacker.side!==online.side)issue=tr("Solo puedes mover tus tropas");
   if(!issue&&!evade&&manual!==-1&&manual!==plan.b.i)issue=tr("Elige otra peana objetivo");
-  if(!issue&&board.pieces.some(p=>battle.eligible(p)&&p.side!==attacker.side&&geometry.separation(attacker,p)<1e-7))
+  if(!issue&&board.pieces.some(p=>battle.eligible(p)&&!battle.allied(p.side,attacker.side)&&geometry.separation(attacker,p)<1e-7))
     issue=tr("La unidad ya está en contacto con el enemigo");
   if(!issue&&mode()!=="order"){
     const targets=reactions();
@@ -452,7 +452,7 @@ function chargeAlternatives(){
 function chargeOverlay(help) {
   $("charge-detail").disabled=!attacker;
   $("ignore-fort").parentElement.hidden=mode()==="order"||!attacker||!board.pieces.some(p=>
-    p.side!==attacker.side&&p.fortified&&["Infantería","Artillería"].includes(p.tipo));
+    !battle.allied(p.side,attacker.side)&&p.fortified&&["Infantería","Artillería"].includes(p.tipo));
   if(!attacker){help.textContent=tr("Elige la maniobra y toca tu unidad. El triángulo indica el frente.");return ""}
   const a=attacker;
   let svg=outline(a,"#abf7ff");

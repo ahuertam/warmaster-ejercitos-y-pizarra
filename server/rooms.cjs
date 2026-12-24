@@ -53,6 +53,17 @@ function createServer({origins=[],dir=null,now=Date.now,maxRooms=100}={}){
   });
   const all=r=>Object.values(r.seats);
   const broadcast=(r,msg)=>all(r).forEach(s=>send(s,msg));
+  // Hasta cuatro plazas: Azul y Rojo, más Verde y Morado si la mesa admite 3 o 4 jugadores.
+  const battle=require("../js/battle");
+  const sidesOf=board=>battle.players.slice(0,board.players||2);
+  const others=(r,s)=>all(r).filter(p=>p!==s);
+  // Siguiente plaza libre: primero el jefe rival, después los aliados.
+  function freeSide(m){
+    const free=sidesOf(m.board).filter(x=>!m.keys[x]);
+    const rank=x=>(battle.allied(x,m.host)?2:0)+(["a","b"].includes(x)?0:1);
+    return free.sort((x,y)=>rank(x)-rank(y))[0]||null;
+  }
+  const seatsLeft=m=>sidesOf(m.board).some(x=>!m.keys[x]);
   function status(r){
     broadcast(r,{kind:"status",online:Object.keys(r.seats),names:r.data.names});
   }
@@ -67,8 +78,10 @@ function createServer({origins=[],dir=null,now=Date.now,maxRooms=100}={}){
     const plans=r.data.plans;
     if(!plans)return send(s,{kind:"state",board,rev,last,action:r.data.action,...extra});
     const own=plans[s.side];
+    // «peer»: todos los demás jugadores con plaza han confirmado su plan.
+    const rest=Object.keys(r.data.keys).filter(x=>x!==s.side);
     send(s,{kind:"state",board:privateView(r.data,s.side),rev,last,...extra,
-      secret:{version:own.version,ready:own.ready,peer:plans[s.side==="a"?"b":"a"].ready}});
+      secret:{version:own.version,ready:own.ready,peer:rest.length>0&&rest.every(x=>plans[x]?.ready)}});
   }
   function seat(r,s,side){
     const old=r.seats[side];
@@ -111,11 +124,11 @@ function createServer({origins=[],dir=null,now=Date.now,maxRooms=100}={}){
       if(d.type==="createPrivate"){
         const b=r.data.board;
         const plan=()=>({units:[],reserves:[],version:0,ready:false});
-        r.data.plans={a:plan(),b:plan()};
+        r.data.plans={a:plan(),b:plan(),c:plan(),d:plan()};
         r.data.plans[side].units=b.pieces.filter(p=>p.kind==="unit"&&p.side===side);
         r.data.plans[side].reserves=(b.reserves||[]).filter(p=>p.side===side);
         r.data.board=clean({w:b.w,h:b.h,nombre:b.nombre,landscape:b.landscape,groundColor:b.groundColor,
-          sceneRef:b.sceneRef,sceneName:b.sceneName,sceneNotes:b.sceneNotes,terrainLocked:b.terrainLocked,showGrid:b.showGrid,
+          sceneRef:b.sceneRef,sceneName:b.sceneName,sceneNotes:b.sceneNotes,terrainLocked:b.terrainLocked,showGrid:b.showGrid,players:b.players,
           pieces:b.pieces.filter(p=>p.kind==="terrain"),fallen:[],rolls:[],turn:require("../js/battle").firstTurn()});
       }
       save(r);seat(r,s,side);return;
@@ -142,12 +155,13 @@ function createServer({origins=[],dir=null,now=Date.now,maxRooms=100}={}){
       seen:[...prev.seen,d.op].slice(-256),changed:{...prev.changed}};
     next.action={player:prev.names[s.side],verb:labels[d.type]};
     // Jugadas propias desde la última acción del rival, para deshacer sin aprobación.
-    const rival=s.side==="a"?"b":"a",mine={streak:0,undone:0,...prev.streak?.[s.side]};
+    const mine={streak:0,undone:0,...prev.streak?.[s.side]};
     if(d.reason==="undo")Object.assign(mine,{streak:Math.max(0,mine.streak-1),undone:mine.undone+1});
     else if(d.reason==="redo")Object.assign(mine,{streak:mine.streak+1,undone:Math.max(0,mine.undone-1)});
     // Solo las jugadas que dejan una entrada en deshacer alargan la racha.
     else if(d.type==="move"||d.type==="patch"&&d.recorded===true)Object.assign(mine,{streak:mine.streak+1,undone:0});
-    next.streak={[s.side]:mine,[rival]:{streak:0,undone:0}};
+    // Cualquier jugada de otro jugador corta la racha de los demás.
+    next.streak={[s.side]:mine};
     if(result.reveal){delete next.action;delete next.plans;next.last="Despliegue revelado"}
     if(d.type==="move"){
       const p=next.board.pieces.find(p=>p.id===d.id);
@@ -157,8 +171,8 @@ function createServer({origins=[],dir=null,now=Date.now,maxRooms=100}={}){
     try{save(r)}catch{r.data=prev;throw new Error("Fallo al guardar la sala")}
     for(const peer of all(r))state(r,peer,{op:d.op,actor:s.side,roll:["dice","order","spell"].includes(d.type)});
   }
-  function updatePlan(r,s,d,peer){
-    const m=r.data,side=s.side,other=side==="a"?"b":"a",old=m.plans[side];
+  function updatePlan(r,s,d){
+    const m=r.data,side=s.side,old=m.plans[side];
     if(d.type!=="plan"||d.rev!==m.rev||d.version!==old.version||typeof d.ready!=="boolean")throw new Error("Plan no válido");
     const plan={...old,ready:d.ready,version:old.version+1};
     if(old.ready){
@@ -172,25 +186,34 @@ function createServer({origins=[],dir=null,now=Date.now,maxRooms=100}={}){
       if(Buffer.byteLength(JSON.stringify(b))>1999900)throw new Error("Mesa demasiado grande");
     }
     const next={...m,updated:now(),plans:{...m.plans,[side]:plan},seen:[...m.seen,d.op].slice(-256)};
-    if(plan.ready&&next.plans[other].ready){
-      const {a,b}=next.plans;
-      const board=clean({...m.board,pieces:[...m.board.pieces,...a.units,...b.units],reserves:[...a.reserves,...b.reserves]});
+    // Se revela cuando todos los jugadores con plaza están listos y hay tropas de los dos equipos.
+    const seated=Object.keys(m.keys).map(x=>next.plans[x]);
+    if(seated.every(p=>p.ready)&&battle.sides.every(t=>Object.keys(m.keys).some(x=>battle.allied(x,t)&&next.plans[x].units.length))){
+      const plans=Object.keys(m.keys).map(x=>next.plans[x]);
+      const board=clean({...m.board,pieces:[...m.board.pieces,...plans.flatMap(p=>p.units)],reserves:plans.flatMap(p=>p.reserves)});
       return commit(r,s,d,{board,reveal:true});
     }
     r.data=next;
     try{save(r)}catch{r.data=m;throw new Error("Fallo al guardar la sala")}
     state(r,s,{op:d.op});
-    if(plan.ready!==old.ready)send(peer,{kind:"prepared",ready:plan.ready});
+    // Cada jugador sabe si los demás (todos menos él) ya han confirmado.
+    if(plan.ready!==old.ready)for(const peer of others(r,s)){
+      const rest=Object.keys(m.keys).filter(x=>x!==peer.side);
+      send(peer,{kind:"prepared",ready:rest.every(x=>next.plans[x].ready)});
+    }
   }
   function processMessage(s,d){
     if(!s.room){if(!s.wait)enter(s,d);return}
     const r=s.room,m=r.data,host=m.host===s.side;
     if(r.seats[s.side]!==s||!rooms.has(m.id))return;
-    const peer=all(r).find(p=>p!==s);
+    const peers=others(r,s);
     if(d.type==="close"&&host)return drop(r);
-    if(d.type==="remove"&&host&&Object.keys(m.keys).length===2){
+    // El anfitrión retira una plaza: la indicada o, si solo hay un invitado, la suya.
+    const guests=Object.keys(m.keys).filter(x=>x!==s.side);
+    const target=guests.includes(d.side)?d.side:guests.length===1?guests[0]:null;
+    if(d.type==="remove"&&host&&target){
       if(r.proposal)cancel(r);
-      const side=s.side==="a"?"b":"a";
+      const side=target,peer=r.seats[side];
       if(m.plans){
         m.plans[side]={units:[],reserves:[],ready:false,version:0};
         send(s,{kind:"prepared",ready:false});
@@ -202,7 +225,7 @@ function createServer({origins=[],dir=null,now=Date.now,maxRooms=100}={}){
       }
       r.locks.clear();status(r);d.type="renew";
     }
-    if(d.type==="renew"&&host&&Object.keys(m.keys).length===1){
+    if(d.type==="renew"&&host&&seatsLeft(m)){
       if(r.waiting)reject(r.waiting,"Invitación revocada");
       r.waiting=null;m.invite=token();m.expires=now()+900000;save(r);
       send(s,{kind:"invite",invite:m.invite,expires:m.expires});return;
@@ -210,26 +233,30 @@ function createServer({origins=[],dir=null,now=Date.now,maxRooms=100}={}){
     if(d.type==="admit"&&host&&r.waiting&&d.request===r.waiting.request){
       const guest=r.waiting;r.waiting=null;
       if(!d.yes||now()>=m.expires||guest.readyState!==1)return reject(guest,"Solicitud no aceptada");
-      const side=s.side==="a"?"b":"a";
-      guest.wait=null;m.invite=null;m.names[side]=guest.alias;m.keys[side]=token();save(r);
-      seat(r,guest,side);send(s,{kind:"invite",invite:null});return;
+      const side=freeSide(m);
+      if(!side)return reject(guest,"No quedan plazas");
+      guest.wait=null;m.invite=null;m.names[side]=guest.alias;m.keys[side]=token();
+      // Si quedan plazas, se prepara otra invitación de un solo uso.
+      if(seatsLeft(m)){m.invite=token();m.expires=now()+900000}
+      save(r);seat(r,guest,side);send(s,{kind:"invite",invite:m.invite,expires:m.expires});return;
     }
     if(m.plans){
       if(["release","drag","signal"].includes(d.type))return;
       if(typeof d.op!=="string"||!/^[a-zA-Z0-9_-]{8,80}$/.test(d.op))throw new Error("Operación inválida");
       if(m.seen.includes(d.op))return state(r,s,{op:d.op});
-      return updatePlan(r,s,d,peer);
+      return updatePlan(r,s,d);
     }
     if(d.type==="decide"){
       const p=r.proposal;
       if(!p||d.op!==p.d.op)return;
-      // Quien propone puede retirar su propuesta, pero no aprobarla.
+      // Quien propone puede retirar su propuesta, pero no aprobarla; tampoco su aliado.
       if(s===p.s){if(!d.yes)cancel(r);return}
+      if(battle.allied(s.side,p.s.side)){if(!d.yes)cancel(r);return}
       if(!d.yes||now()>p.until)return cancel(r);
       clearTimeout(p.timer);r.proposal=null;return commit(r,p.s,p.d,p.result);
     }
     if(d.type==="signal"){
-      if(typeof d.path==="string"&&d.path.length<=20000&&/^[MLZmlz0-9., e+-]*$/.test(d.path))send(peer,{kind:"signal",path:d.path});
+      if(typeof d.path==="string"&&d.path.length<=20000&&/^[MLZmlz0-9., e+-]*$/.test(d.path))for(const peer of peers)send(peer,{kind:"signal",path:d.path});
       return;
     }
     const pieces=m.board.pieces;
@@ -238,13 +265,13 @@ function createServer({origins=[],dir=null,now=Date.now,maxRooms=100}={}){
     const busy=id=>{const lock=r.locks.get(id);return lock&&lock.until>now()&&lock.s!==s};
     if(d.type==="release"){
       for(const [id,l] of r.locks)if(l.s===s)r.locks.delete(id);
-      send(peer,{kind:"ghost"});return;
+      for(const peer of peers)send(peer,{kind:"ghost"});return;
     }
     if(d.type==="drag"){
       if(!unit||unit.kind==="unit"&&unit.side!==s.side||unit.kind==="terrain"&&m.board.terrainLocked||
          group.some(p=>busy(p.id))||![d.dx,d.dy].every(v=>Number.isFinite(v)&&Math.abs(v)<500))return;
       for(const p of group)r.locks.set(p.id,{s,until:now()+3000});
-      send(peer,{kind:"ghost",ids:group.map(p=>p.id),dx:d.dx,dy:d.dy});return;
+      for(const peer of peers)send(peer,{kind:"ghost",ids:group.map(p=>p.id),dx:d.dx,dy:d.dy});return;
     }
     if(!/^[a-zA-Z0-9_-]{8,80}$/.test(d.op||"")||typeof d.op!=="string")throw new Error("Operación inválida");
     if(m.seen.includes(d.op))return state(r,s,{op:d.op});
@@ -252,12 +279,14 @@ function createServer({origins=[],dir=null,now=Date.now,maxRooms=100}={}){
     if(d.type==="move"&&group.some(p=>busy(p.id))||d.type==="patch"&&[...d.remove,...d.put.map(p=>p.id)].some(busy))
       throw new Error("Pieza reservada");
     const result=play(m,s.side,d);
-    if(result.agreement&&Object.keys(m.keys).length===2){
-      if(!peer)throw new Error("Espera a que vuelva el rival");
+    // Las propuestas las aprueba un jugador del equipo rival.
+    const judges=peers.filter(p=>!battle.allied(p.side,s.side));
+    if(result.agreement&&Object.keys(m.keys).some(x=>!battle.allied(x,s.side))){
+      if(!judges.length)throw new Error("Espera a que vuelva el rival");
       const proposal=r.proposal={s,d,result,until:now()+30000};
       proposal.timer=setTimeout(()=>{if(r.proposal===proposal)cancel(r)},30000);
       proposal.timer.unref?.();
-      send(peer,{kind:"proposal",op:d.op,reason:result.agreement});
+      for(const peer of judges)send(peer,{kind:"proposal",op:d.op,reason:result.agreement});
       send(s,{kind:"waiting",op:d.op,reason:result.agreement,left:30000});return;
     }
     commit(r,s,d,result);

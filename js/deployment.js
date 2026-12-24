@@ -3,8 +3,10 @@
 // Guía compartida. No modifica posiciones ni decide qué piezas se pueden mover.
 const deployment=(()=>{
   const sides=["a","b"];
-  const other=s=>s==="a"?"b":"a";
-  const troops=b=>b.pieces.filter(p=>p.kind==="unit"&&sides.includes(p.side));
+  // Los aliados (c, d) despliegan con su equipo: la guía alterna por equipos.
+  const {team}=typeof module==="undefined"?geometry:require("./geometry");
+  const other=s=>team(s)==="a"?"b":"a";
+  const troops=b=>b.pieces.filter(p=>p.kind==="unit"&&["a","b","c","d"].includes(p.side));
   const names={alternate:"Una unidad por bando",army:"Un ejército primero",scouts:"Exploración",maps:"Mapas o pantallas"};
   const sum=dice=>dice.reduce((total,x)=>total+x,0);
   function check(ok){if(!ok)throw new Error("Revisa los datos del despliegue.")}
@@ -21,7 +23,8 @@ const deployment=(()=>{
     check(typeof mode==="string"&&Object.hasOwn(names,mode)&&Number.isInteger(gap)&&gap>=0&&gap<=240);
     const scouts=list(raw.scouts,p=>{
       check(Number.isInteger(p.points)&&p.points>=1&&p.points<=3);
-      return {id:id(p.id),points:p.points,side:side(p.side)};
+      check(["a","b","c","d"].includes(p.side));
+      return {id:id(p.id),points:p.points,side:p.side};
     });
     const result={mode,gap,first:side(raw.first),bottom:side(raw.bottom),ready:list(raw.ready,id),scouts};
     for(const key of ["roll","turnRoll"])if(raw[key]){
@@ -36,7 +39,7 @@ const deployment=(()=>{
     return result;
   }
   function scores(g,roll=g.roll){
-    const total=side=>sum(roll[side])+(roll===g.roll?g.scouts.filter(p=>p.side===side).reduce((n,p)=>n+p.points,0):0);
+    const total=side=>sum(roll[side])+(roll===g.roll?g.scouts.filter(p=>team(p.side)===side).reduce((n,p)=>n+p.points,0):0);
     const a=total("a"),b=total("b");
     return {a,b,winner:a===b?null:a>b?"a":"b"};
   }
@@ -51,9 +54,9 @@ const deployment=(()=>{
     if(g.mode==="maps")return left;
     if(g.mode==="scouts"){
       const committed=new Set(g.scouts.map(p=>p.id));
-      const first=left.filter(p=>p.side===g.first&&committed.has(p.id));
+      const first=left.filter(p=>team(p.side)===g.first&&committed.has(p.id));
       if(first.length)return first;
-      const second=left.filter(p=>p.side!==g.first);
+      const second=left.filter(p=>team(p.side)!==g.first);
       return second.length?second:left;
     }
     let pool=left,side=g.first;
@@ -64,21 +67,21 @@ const deployment=(()=>{
       const last=[...g.ready].reverse().find(id=>placed.has(id));
       if(last)side=other(placed.get(last));
     }
-    const selected=pool.filter(p=>p.side===side);
+    const selected=pool.filter(p=>team(p.side)===team(side));
     return selected.length?selected:pool;
   }
   function depth(b){return b.setup?Math.max(0,(b.h-b.setup.gap)/2):30}
   function inside(b,p,geo){
     const ys=p.character?[p.y-1.25,p.y+1.25]:geo.parts(p).flatMap(part=>geo.corners(part).map(c=>c.y));
-    return p.side===b.setup.bottom?Math.min(...ys)>=b.h-depth(b)-1e-7:Math.max(...ys)<=depth(b)+1e-7;
+    return team(p.side)===b.setup.bottom?Math.min(...ys)>=b.h-depth(b)-1e-7:Math.max(...ys)<=depth(b)+1e-7;
   }
   function apply(b,d,die){
     const all=troops(b),g=b.setup;
     if(d.action==="open"){
-      check(!g&&sides.every(side=>all.some(p=>p.side===side)));
+      check(!g&&sides.every(side=>all.some(p=>team(p.side)===side)));
       const guide=read({mode:d.mode,gap:d.gap,first:"a",bottom:"a",ready:[],scouts:d.mode==="scouts"?d.scouts:[]});
       check(guide.scouts.every(s=>all.some(p=>p.id===s.id&&p.side===s.side)));
-      const count=s=>all.filter(p=>!p.character&&p.side===s).length;
+      const count=s=>all.filter(p=>!p.character&&team(p.side)===s).length;
       if(d.mode==="alternate"&&count("a")!==count("b"))guide.first=count("a")>count("b")?"a":"b";
       else if(d.mode!=="maps"){
         guide.roll=contest(die,d.mode==="scouts"?2:1);

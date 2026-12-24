@@ -315,3 +315,23 @@ test("orden de infiltración: sin límite de alcance ni terreno denso; si falla 
   battle.infiltrate(board,[placed],true);
   assert.ok(board.pieces.includes(placed));assert.equal(placed.infiltrating,undefined);
 });
+
+test("hasta cuatro jugadores en dos equipos: aliados, turno compartido, puntuación y generales",()=>{
+  assert.deepEqual(["a","b","c","d"].map(battle.team),["a","b","a","b"]);
+  assert.ok(battle.allied("a","c")&&battle.allied("b","d")&&!battle.allied("c","d"));
+  const blue=unit("blue",30,20,"a"),green=unit("green",60,20,"c"),red=unit("red",30,80,"b");
+  const allyLeader={...leader,id:"verde-general",side:"c",x:60,y:30};
+  const board={pieces:[leader,allyLeader,blue,green,red],fallen:[],turn:battle.firstTurn()};
+  // Las tropas de un equipo incluyen a su aliado; Verde ordena en el turno de Azul sin aviso de turno.
+  assert.deepEqual(battle.troops(board,"a").map(p=>p.id).sort(),["blue","general","green","verde-general"]);
+  const spec=battle.order(geo,board,allyLeader,[green],settings);
+  assert.ok(!spec.warnings.some(w=>/turno/.test(w)),spec.warnings.join());
+  // La retirada por general caído llega cuando caen todos los generales del equipo.
+  board.fallen.push({...leader});board.pieces=board.pieces.filter(p=>p.id!=="general");
+  assert.equal(battle.score(board,"a").general,false);
+  board.fallen.push({...allyLeader});board.pieces=board.pieces.filter(p=>p.id!=="verde-general");
+  assert.equal(battle.score(board,"a").general,true);
+  // Las bajas de Verde puntúan para Rojo.
+  board.fallen.push({...green});
+  assert.ok(battle.score(board,"a").conceded>=45);
+});

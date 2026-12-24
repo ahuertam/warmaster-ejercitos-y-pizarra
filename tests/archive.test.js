@@ -198,3 +198,15 @@ test("conserva posición defendida, ataques variables y retroceso",()=>{
   assert.deepEqual(read.rolls[1].shot.attacks,[3]);
   assert.throws(()=>archive.read({format:"warmaster-battle",version:1,board:{...board,rolls:[{...board.rolls[0],drive:{...board.rolls[0].drive,ignored:3}}]}}));
 });
+
+test("la partida guarda jugadores aliados y su número; dos jugadores no añaden campo",()=>{
+  const game=file();
+  assert.equal(archive.read(game).players,undefined);
+  game.board.players=4;game.board.pieces[0].side="d";
+  const read=archive.read(game);
+  assert.equal(read.players,4);assert.equal(read.pieces[0].side,"d");
+  const many=file();many.board.players=5;
+  assert.throws(()=>archive.read(many));
+  const bad=file();bad.board.pieces[0].side="e";
+  assert.throws(()=>archive.read(bad));
+});

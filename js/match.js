@@ -2,6 +2,8 @@
 
 const moves=battle.movements();
 const sideName=side=>tr(battle.names[side]||"Neutral");
+// Nombre de un equipo: «Azul», o «Azul + Verde» cuando juega su aliado.
+const teamName=side=>typeof playerSides==="function"?playerSides().filter(s=>battle.team(s)===side).map(sideName).join(" + ")||sideName(side):sideName(side);
 const numeric=(id,low,high)=>Math.max(low,Math.min(high,Math.trunc(+$(id).value)||0));
 const opponent=side=>side==="a"?"b":"a";
 const scoringUnit=p=>p?.kind==="unit" && battle.sides.includes(p.side);
@@ -80,7 +82,7 @@ $("phase").onchange=()=>{
 };
 $("pass-turn").onclick=()=>{
   const next=battle.nextTurn(board.turn);
-  if(!confirm(english?`Pass the turn to ${sideName(next.active)} in round ${next.round}?`:`¿Pasar el turno al bando ${sideName(next.active)} en la ronda ${next.round}?`))return;
+  if(!confirm(english?`Pass the turn to ${teamName(next.active)} in round ${next.round}?`:`¿Pasar el turno al bando ${teamName(next.active)} en la ronda ${next.round}?`))return;
   if(!dispatch("pass"))return;
   moves.clear();
   resetSelection();
@@ -107,7 +109,7 @@ function renderMatch() {
   $("turn-controls").hidden=!battle.started(board);
   $("score-open").classList.toggle("withdraw",battle.sides.some(side=>battle.score(board,side).withdraw));
   $("score-open").classList.toggle("pending",board.notes?.some(n=>battle.due(turn,n))||false);
-  $("active-side").textContent=`R${turn.round} · ${sideName(turn.active)}`;
+  $("active-side").textContent=`R${turn.round} · ${teamName(turn.active)}`;
   $("active-side").dataset.side=turn.active;
   $("phase").value=turn.phase;
   $("undo").disabled=!moves.canUndo;
@@ -165,7 +167,7 @@ $("casualty").onclick=()=>{
 };
 function warnLoss(side) {
   const score=battle.score(board,side);
-  if(score.withdraw)notify(sideName(side)+(score.general?tr(" · General caído"):tr(" · Punto de ruptura alcanzado"))+tr(" · Revisa Partida."));
+  if(score.withdraw)notify(teamName(side)+(score.general?tr(" · General caído"):tr(" · Punto de ruptura alcanzado"))+tr(" · Revisa Partida."));
   return score.withdraw;
 }
 function renderScore() {
@@ -178,7 +180,7 @@ function renderScore() {
     const s=scores[side];
     const bonus=board.bonus?.[side]||0,base=scores[opponent(side)].conceded,goals=battle.objectives(board,side);
     $("bonus-"+side).value=bonus;
-    return `<div data-side="${side}"><strong>${sideName(side)}</strong>
+    return `<div data-side="${side}"><strong>${teamName(side)}</strong>
       <span>${tr("Ruptura")} · ${s.lost} / ${s.threshold||"–"} ${english?"losses":"bajas"}</span>
       <b>${base+bonus+goals} ${english?"VP":"PV"}</b>
       <span>${english?`${base} casualties · ${goals} objectives · ${bonus} scenario`:`${base} por bajas · ${goals} por objetivos · ${bonus} de escenario`}</span>
@@ -320,9 +322,11 @@ function displayRoll(d,mine=true) {
     $("defend-save").onclick=()=>{hideRoll();shoot(d.exitos,d.shot.armour,{...d.shot,save:true})};
   }
   // Dispersión con 4+ (herrero rúnico o shugenja a 50 cm) tras un hechizo con éxito.
-  const caster=online?.active?(mine?online.side:battle.sides.find(s=>s!==online.side)):origin?.side;
+  // Lanzador y dispersor son equipos: con aliados, cualquiera del equipo rival puede dispersar.
+  const me=online?.active&&battle.team(online.side);
+  const caster=online?.active?(mine?me:battle.sides.find(s=>s!==me)):origin?.side&&battle.team(origin.side);
   const dispelSide=caster&&battle.sides.find(s=>s!==caster);
-  const dispel=d.spell&&d.success&&board.rolls[0]===d&&dispelSide&&(!online?.active||dispelSide===online.side)&&canDispel(dispelSide);
+  const dispel=d.spell&&d.success&&board.rolls[0]===d&&dispelSide&&(!online?.active||dispelSide===me)&&canDispel(dispelSide);
   $("dispel-roll").hidden=!dispel;
   $("dispel-roll").onclick=()=>{
     hideRoll();
@@ -503,7 +507,7 @@ $("board-import").onchange=async e=>{
     const {w,h,nombre,pieces,fallen,turn,rolls}=preview;
     $("archive-preview").textContent=[
       nombre||tr("Sin nombre"),w+" × "+h+" cm · "+pieces.length+(english?" pieces":" piezas"),
-      tr("Ronda ")+turn.round+" · "+sideName(turn.active)+" · "+tr(battle.phases[turn.phase]),
+      tr("Ronda ")+turn.round+" · "+teamName(turn.active)+" · "+tr(battle.phases[turn.phase]),
       fallen.length+tr(" bajas completas · ")+rolls.length+tr(" tiradas")
     ].join("\n");
     $("archive-dialog").showModal();
@@ -567,8 +571,8 @@ $("fight-supports").onclick=()=>{
   const p=board.pieces.find(q=>q.id===$("fight-unit").value);
   if(!p)return;
   const count=assists.supports(geometry,board,p);
-  $("fight-support").value=count[p.side];
-  $("fight-rival-support").value=count[p.side==="a"?"b":"a"];
+  $("fight-support").value=count[battle.team(p.side)];
+  $("fight-rival-support").value=count[battle.team(p.side)==="a"?"b":"a"];
   $("fight-support").dispatchEvent(new Event("input",{bubbles:true}));
 };
 $("combat-helper").oninput=e=>{

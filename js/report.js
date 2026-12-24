@@ -23,7 +23,7 @@ journal=(()=>{
   }
   function roster(b){
     return battle.sides.map(side=>{
-      const all=[...battle.troops(b,side),...(b.reserves||[]).filter(p=>p.side===side),...b.fallen.filter(p=>p.side===side)];
+      const all=[...battle.troops(b,side),...(b.reserves||[]).filter(p=>battle.allied(p.side,side)),...b.fallen.filter(p=>battle.allied(p.side,side))];
       const armies=[...new Set(all.map(p=>word(profileOf(p).army?.nombre)).filter(Boolean))];
       return reportSide(side)+" · "+(armies.join(", ")||word("Sin facción"))+" · "+all.length+word(" fichas · ")+
         all.reduce((n,p)=>n+battle.cost(p),0)+" pts";

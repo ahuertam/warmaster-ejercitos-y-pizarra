@@ -2,12 +2,17 @@
 
 // Reglas locales sin dependencias de la interfaz. Las distancias están en centímetros.
 const battle = (() => {
+  const geo = typeof module==="undefined"?geometry:require("./geometry");
+  // sides son los equipos que se alternan el turno; players, los jugadores posibles.
   const sides = ["a","b"];
-  const names = {a:"Azul",b:"Rojo"};
+  const players = ["a","b","c","d"];
+  const names = {a:"Azul",b:"Rojo",c:"Verde",d:"Morado"};
+  const {team,allied} = geo;
   const phases = ["Mando e iniciativa","Disparo y magia","Combate"];
-  const troops = (board,side) => board.pieces.filter(p => p.kind==="unit" && p.side===side);
+  // Tropas de un equipo (con su aliado). Para las de un solo jugador, filtra por p.side.
+  const troops = (board,side) => board.pieces.filter(p => p.kind==="unit" && allied(p.side,side));
   const started = board => sides.every(side => troops(board,side).length ||
-    board.fallen?.some(p=>p.side===side));
+    board.fallen?.some(p=>allied(p.side,side)));
 
   function firstTurn(starter="a") {
     return {starter,active:starter,round:1,phase:0,orders:[],passed:0};
@@ -20,7 +25,7 @@ const battle = (() => {
 
   const cost=p=>(p.points||0)+(p.extras||0)+(p.gear||[]).reduce((sum,g)=>sum+g.points,0);
   function objectives(board,side){
-    return board.pieces.filter(p=>p.kind==="marker"&&p.token==="Objetivo"&&p.side===side)
+    return board.pieces.filter(p=>p.kind==="marker"&&p.token==="Objetivo"&&p.side!=="n"&&allied(p.side,side))
       .reduce((sum,p)=>sum+(p.reward||0),0);
   }
   const phaseIndex=t=>t.passed*phases.length+t.phase;
@@ -42,8 +47,8 @@ const battle = (() => {
     return {counted,threshold:Math.ceil(counted/2)+bonus};
   }
   function score(board,side) {
-    const alive=[...troops(board,side),...(board.reserves||[]).filter(p=>p.side===side)];
-    const dead=(board.fallen||[]).filter(p=>p.side===side);
+    const alive=[...troops(board,side),...(board.reserves||[]).filter(p=>allied(p.side,side))];
+    const dead=(board.fallen||[]).filter(p=>allied(p.side,side));
     const counts=p=>!p.character&&!excluded(p);
     const value=p=>p.noVP?0:cost(p);
     const reduced=alive.filter(p=>!p.character && p.initial>=3 && p.stands===1);
@@ -51,7 +56,8 @@ const battle = (() => {
     const {threshold}=breakInfo([...alive,...dead]);
     const conceded=dead.reduce((sum,p)=>sum+value(p),0)
       +reduced.reduce((sum,p)=>sum+5*Math.ceil(value(p)/10),0);
-    const general=dead.some(p=>p.character && p.tipo==="General");
+    // Con aliados hay un general por ejército: el equipo se retira cuando caen todos.
+    const general=dead.some(p=>p.character && p.tipo==="General")&&!alive.some(p=>p.character && p.tipo==="General");
     return {lost,threshold,conceded,general,withdraw:general || (threshold>0 && lost>=threshold)};
   }
 
@@ -152,7 +158,7 @@ const battle = (() => {
     const previous=log.filter(o=>o.side===side);
     const last=previous[previous.length-1];
     const distance=Math.max(...targets.map(t=>commandDistance(geo,leader,t)));
-    const opponents=troops(board,side==="a"?"b":"a").filter(p=>!p.character);
+    const opponents=troops(board,team(side)==="a"?"b":"a").filter(p=>!p.character);
     const nearby=targets.some(t=>t.reaction!=="undead"&&opponents.some(p=>geo.separation(t,p)<=20+1e-8));
     const casualties=Math.max(0,...targets.map(t=>(t.initial||t.stands||3)-(t.stands||3)-Number(!!t.supportLost)));
     const attempts=targets.map(t=>previous.filter(o=>o.units.includes(t.id)));
@@ -160,7 +166,7 @@ const battle = (() => {
     const penalty=distancePenalty(distance);
     const total=base-penalty-repeats-Number(nearby)-Number(dense)-casualties+adjustment;
     const warnings=[];
-    if(started(board) && board.turn.active!==side)warnings.push("Es el turno del otro bando.");
+    if(started(board) && board.turn.active!==team(side))warnings.push("Es el turno del otro bando.");
     if(board.turn.phase!==0)warnings.push("Fuera de la fase de mando.");
     if(targets.length>1&&targets.some(t=>t.infiltrating))warnings.push("La infiltración se ordena a una sola unidad.");
     if(!infiltrating&&distance>range(leader.tipo)+1e-8)warnings.push("Fuera del alcance de mando.");
@@ -280,7 +286,7 @@ const battle = (() => {
       get size(){return past.length},get canUndo(){return past.length>0},get canRedo(){return future.length>0}};
   }
 
-  return {sides,names,phases,breakInfo,excluded,started,firstTurn,nextTurn,score,cost,objectives,note,due,order,resolve,
+  return {sides,players,names,team,allied,phases,breakInfo,excluded,started,firstTurn,nextTurn,score,cost,objectives,note,due,order,resolve,
     distancePenalty,commandDistance,range,movements,infiltrate,troops,eligible,members,group,detach,inContact,orderStart,paces,maneuverIssue};
 })();
 if(typeof module!=="undefined")module.exports=battle;

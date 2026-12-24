@@ -34,7 +34,7 @@ function setupOptions(){
 }
 function scoutTotals(){
   const chosen=scoutsSelected();
-  $("scout-totals").textContent=battle.sides.map(s=>sideName(s)+" · "+chosen.filter(p=>p.side===s)
+  $("scout-totals").textContent=battle.sides.map(s=>teamName(s)+" · "+chosen.filter(p=>battle.allied(p.side,s))
     .reduce((n,p)=>n+p.points,0)+" pts").join("  /  ");
 }
 function openSetup(){
@@ -43,7 +43,7 @@ function openSetup(){
     $("setup-gap").value=80;
     $("scout-roster").replaceChildren();
     for(const s of battle.sides){
-      const title=document.createElement("h3");title.textContent=sideName(s);
+      const title=document.createElement("h3");title.textContent=teamName(s);
       $("scout-roster").append(title);
       for(const [i,p] of battle.troops(board,s).entries()){
         const label=document.createElement("label");
@@ -82,9 +82,9 @@ function setupRoll(g,roll){
   const score=deployment.scores(g,roll);
   const totals=battle.sides.map(s=>{
     const bonus=score[s]-roll[s].reduce((n,d)=>n+d,0);
-    return sideName(s)+" "+roll[s].join(" + ")+(bonus?" + "+bonus+" pts":"")+" = "+score[s];
+    return teamName(s)+" "+roll[s].join(" + ")+(bonus?" + "+bonus+" pts":"")+" = "+score[s];
   });
-  return totals.join("  /  ")+" · "+(score.winner?tr("Gana ")+sideName(score.winner):tr("Empate"));
+  return totals.join("  /  ")+" · "+(score.winner?tr("Gana ")+teamName(score.winner):tr("Empate"));
 }
 function renderSetup(){
   const g=board.setup,p=selPiece(),all=setupList();
@@ -132,8 +132,8 @@ function renderSetup(){
     tr("Las estrellas señalan el grupo sugerido. Mueve cualquier pieza y pulsa Lista para marcarla.");
   const fresh=!board.turn.passed&&!board.turn.phase&&!board.turn.orders.length;
   $("setup-start-rule").textContent=!fresh?tr("La partida ya está en curso. Puedes quitar la guía y conservar el turno."):
-    g.mode==="scouts"?tr("Empieza ")+sideName(deployment.other(g.first))+tr(" según exploración."):
-    g.mode==="army"?sideName(g.first)+tr(" decide quién juega primero."):
+    g.mode==="scouts"?tr("Empieza ")+teamName(deployment.other(g.first))+tr(" según exploración."):
+    g.mode==="army"?teamName(g.first)+tr(" decide quién juega primero."):
     g.turnRoll?setupRoll(g,g.turnRoll):tr("Tira por el primer turno o elige el bando acordado.");
   $("setup-starters").hidden=!fresh;
   $("setup-turn-roll").hidden=!fresh||["scouts","army"].includes(g.mode)||!!(g.turnRoll&&deployment.scores(g,g.turnRoll).winner);

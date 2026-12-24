@@ -66,7 +66,10 @@ function standMarks(p,w,h) {
   return `<path d="${marks}" stroke="#111a" stroke-width=".2"/>
     <path d="M-.8 ${-h/2}l.8 -1 .8 1z" fill="#ffe1a1"/>`;
 }
-const sideColor=s=>s==="a"?"#3b6ea5":s==="b"?"#a53b3b":"#777";
+const sideColor=s=>({a:"#3b6ea5",b:"#a53b3b",c:"#3f8a4c",d:"#7d4aa8"})[s]||"#777";
+// Jugadores de la partida: 2 por defecto; con 3 entra Verde (aliado de Azul) y con 4 también Morado (aliado de Rojo).
+const playerCount=()=>board.players||2;
+const playerSides=()=>battle.players.slice(0,playerCount());
 const terrainColor=t=>terrainDefaults[t]?.color||"#7a5a8a";
 /* valores de partida al crear cada tipo de escenografía */
 const terrainDefaults={
@@ -210,6 +213,13 @@ function setGrid(visible){
   renderBoard();
 }
 $("show-grid").onchange=()=>setGrid($("show-grid").checked);
+$("players").onchange=e=>{
+  const n=+e.target.value,gone=battle.players.slice(n);
+  // Reducir jugadores no borra tropas: avisa si quedan piezas de un aliado retirado.
+  if(board.pieces.some(p=>p.kind==="unit"&&gone.includes(p.side)))notify("Quedan tropas de un aliado retirado. Cámbialas de bando en Pieza o retíralas.");
+  if(n===2)delete board.players;else board.players=n;
+  renderBoard();
+};
 $("grid-toggle").onclick=()=>setGrid(board.showGrid===false);
 
 // Solo los títulos y notas originales de la colección tienen traducción.
@@ -223,6 +233,8 @@ function renderBoard(persist=true){
   const highlighted=tool==="brigade"?draft:battle.members(board,selPiece());
   const groupIds=new Map();
   $("show-grid").checked=board.showGrid!==false;
+  $("players").value=String(playerCount());
+  $("players-hint").hidden=playerCount()===2;
   $("grid-toggle").setAttribute("aria-pressed",board.showGrid!==false);
   $("grid-toggle").title=tr(board.showGrid===false?"Mostrar rejilla":"Ocultar rejilla");
   renderTerrainControls();
@@ -420,7 +432,7 @@ function syncSize() {
   select.value=size;
 }
 $("board-name").onchange=e=>{board.nombre=e.target.value;store.set("wm-board-current",board)};
-$("add-unit").onclick=()=>{resetSelection();const p=mkPiece({side:online?.side||"a",x:20+Math.random()*30,y:online?.side==="b"?15:board.h-15});board.pieces.push(p);selected=p.id;openPanel("piece");renderBoard();centerPiece(p)};
+$("add-unit").onclick=()=>{resetSelection();const p=mkPiece({side:online?.side||"a",x:20+Math.random()*30,y:battle.team(online?.side||"a")==="b"?15:board.h-15});board.pieces.push(p);selected=p.id;openPanel("piece");renderBoard();centerPiece(p)};
 $("add-terrain").onclick=()=>{
   resetSelection();
   const tipo=$("new-terrain").value;
@@ -475,6 +487,7 @@ function renderPiecePanel(){
   $("piece-panel").hidden=!p;$("no-piece").hidden=!!p;if(!p)return;
   normalizePiece(p);
   if(document.activeElement!==$("piece-label"))$("piece-label").value=pieceLabel(p);
+  for(const o of $("piece-side").options)o.hidden=["c","d"].includes(o.value)&&!playerSides().includes(o.value)&&p.side!==o.value;
   $("piece-side").value=p.side;$("piece-formation").value=p.formation;$("piece-status").value=p.status;
   $("hits-value").textContent=`${p.hits} ${tr("impactos")}`;
   const isTerrain=p.kind==="terrain";

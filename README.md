@@ -17,6 +17,10 @@ Herramienta independiente para construir listas y jugar con dos bandos en una me
 - **GitHub Pages**. El proyecto admite la publicación de la raíz de la rama `main` en [la ruta del repositorio](https://ahuertam.github.io/warmaster-ejercitos-y-pizarra/). Los recursos, el manifiesto y el alcance del servicio de caché usan rutas relativas. No se necesita un servidor de aplicación.
 - **Instalación en PC**. Abre la versión HTTPS o localhost con Chrome o Edge. Pulsa el icono del monitor o usa la opción de instalación del navegador. La primera carga completa guarda los archivos para el modo sin conexión. Para publicar cambios en estos archivos, actualiza el identificador de versión en `sw.js` y su lista de recursos. Cierra las ventanas de la versión anterior para activar la actualización.
 
+## Tres o cuatro jugadores
+
+Por defecto la pizarra es para dos. En **Pizarra → Mesa → Jugadores** se puede pasar a 3 (Azul y Verde contra Rojo) o 4 (Azul y Verde contra Rojo y Morado). Los aliados comparten turno, franja de despliegue (cada uno ocupa una mitad), puntuación y punto de ruptura; cada jugador mueve y ordena solo su ejército. En sala, el anfitrión genera un enlace por plaza y las propuestas las aprueba el equipo rival.
+
 ## Dos jugadores en tiempo real
 
 Desde la raíz, ejecuta `npm ci --prefix server` una vez. Para probar en un equipo usa `npm start --prefix server` y abre [localhost](http://127.0.0.1:8787/). Para dos dispositivos en la misma red privada usa `npm run lan --prefix server` y abre la dirección que aparece en la consola.

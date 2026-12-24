@@ -25,14 +25,14 @@ function armourOf(p){
   return n>=1&&n<=6?n:0;
 }
 // Dispersores: herrero rúnico enano o shugenja de Nippon.
-const canDispel=(board,side)=>board.pieces.some(p=>p.side===side&&(p.army==="dwarfs"&&/Runesmith|Herrero/i.test(p.label)||
+const canDispel=(board,side)=>board.pieces.some(p=>battle.allied(p.side,side)&&(p.army==="dwarfs"&&/Runesmith|Herrero/i.test(p.label)||
   p.army==="nippon"&&/Shugenja/i.test(p.label)));
 const dispelled=rolls=>rolls.some(r=>r.topic==="dispel"&&r.dados[0]>=4);
 function roll(board,side,d){
   const t=board.turn;
   let result;
   if(d.type==="spell"){
-    check(t.active===side,"Solo el bando activo lanza hechizos");
+    check(t.active===battle.team(side),"Solo el bando activo lanza hechizos");
     if(d.spell?.caster!==undefined){
       const caster=board.pieces.find(p=>p.id===d.spell.caster);
       check(caster?.side===side);
@@ -44,7 +44,7 @@ function roll(board,side,d){
     if(d.shot){
       const shooter=board.pieces.find(p=>p.id===d.shot.source);
       const target=board.pieces.find(p=>p.id===d.shot.target);
-      check(shooter?.kind==="unit"&&target?.kind==="unit"&&shooter.side!==target.side);
+      check(shooter?.kind==="unit"&&target?.kind==="unit"&&!battle.allied(shooter.side,target.side));
       if(d.shot.save){
         // La armadura la puede tirar cualquiera de los dos bandos, una sola vez y con los
         // impactos y la dificultad del último disparo de esa unidad.
@@ -88,12 +88,12 @@ function roll(board,side,d){
       // Dispersión: 1D6 a 4+ del bando contrario al lanzador, una vez por hechizo con éxito.
       const i=board.rolls.findIndex(r=>r.spell||r.topic==="dispel"),cast=board.rolls[i];
       check(d.count===1&&d.target===4&&!d.shot&&!d.drive&&!d.incident&&cast?.spell&&cast.success&&
-        !String(cast.context).includes(battle.names[side])&&canDispel(board,side)&&
+        !String(cast.context).includes(battle.names[battle.team(side)])&&canDispel(board,side)&&
         !board.rolls.slice(0,i).some(r=>r.shot?.spell),"Dispersión no válida");
     }
     if(d.drive){
       const p=board.pieces.find(p=>p.id===d.drive.unit);
-      check(p?.kind==="unit"&&p.side!==side&&d.target===6&&!d.shot&&!d.topic&&!d.incident&&
+      check(p?.kind==="unit"&&!battle.allied(p.side,side)&&d.target===6&&!d.shot&&!d.topic&&!d.incident&&
         integer(d.drive.ignored,0,2)&&integer(d.drive.full,0,1000));
     }
     const dados=Array.from({length:d.count},random);
@@ -106,7 +106,7 @@ function roll(board,side,d){
     }
   }else{
     const leader=board.pieces.find(p=>p.id===d.leader);
-    check(t.active===side&&leader?.character&&leader.side===side&&integer(d.base,1,12)&&integer(d.adjustment,-12,12));
+    check(t.active===battle.team(side)&&leader?.character&&leader.side===side&&integer(d.base,1,12)&&integer(d.adjustment,-12,12));
     check(Array.isArray(d.ids)&&integer(d.ids.length,1,4));
     const targets=board.pieces.filter(p=>d.ids.includes(p.id)&&battle.eligible(p)&&p.side===side);
     check(targets.length===d.ids.length&&t.orders.length<1000);
@@ -140,8 +140,9 @@ function patch(board,side,d,host,streak){
   check(d.reason===undefined||d.reason===null||["undo","redo"].includes(d.reason));
   const own=streak?.[side]||{streak:0,undone:0};
   let agreement=d.reason==="undo"&&!own.streak||d.reason==="redo"&&!own.undone?"Deshacer o rehacer un movimiento":"";
-  const enemy=side==="a"?"b":"a";
-  const foreign=p=>p?.kind==="unit"&&p.side===enemy;
+  // Cada jugador edita solo sus tropas (tampoco las de su aliado). Los puntos extra son del equipo.
+  const enemy=battle.team(side)==="a"?"b":"a";
+  const foreign=p=>p?.kind==="unit"&&p.side!==side&&p.side!=="n";
   for(const p of d.put){
     const was=old.get(p.id);
     check(!foreign(was)&&!foreign(p),"Solo puedes editar tus tropas");
@@ -150,7 +151,7 @@ function patch(board,side,d,host,streak){
       agreement="Cambiar la escenografía";
     }
     const shape=q=>JSON.stringify([q.formation,q.layout,q.poses,q.stands,q.front]);
-    if(was?.kind==="unit"&&board.turn.active!==side&&!preparing(board)&&(was.x!==p.x||was.y!==p.y||was.rot!==p.rot||shape(was)!==shape(p)))
+    if(was?.kind==="unit"&&board.turn.active!==battle.team(side)&&!preparing(board)&&(was.x!==p.x||was.y!==p.y||was.rot!==p.rot||shape(was)!==shape(p)))
       agreement="Mover tropas fuera de turno";
     // Cambiar montura u objetos con la batalla en marcha altera coste y puntos de victoria.
     if(was?.kind==="unit"&&!preparing(board)&&JSON.stringify(was.gear||[])!==JSON.stringify(p.gear||[]))
@@ -159,7 +160,7 @@ function patch(board,side,d,host,streak){
       const reserve=(board.reserves||[]).find(q=>q.id===p.id&&q.side===side);
       const army=data.ejercitos.find(a=>a.slug===p.army);
       const profile=army?.unidades.find(u=>u.nombre===p.label&&u.tipo===p.tipo);
-      check(!was&&reserve&&board.turn.active===side&&assists.infiltrates(profile,p.army)==="infiltrate"&&
+      check(!was&&reserve&&board.turn.active===battle.team(side)&&assists.infiltrates(profile,p.army)==="infiltrate"&&
         !board.turn.orders.some(o=>o.units.includes(p.id)&&!o.success),"Infiltración no válida");
     }
   }
@@ -172,7 +173,13 @@ function patch(board,side,d,host,streak){
   }
   const meta=d.meta||{};
   for(const k of Object.keys(meta)){
-    check(["fallen","reserves","notes","bonus","terrainLocked","showGrid","landscape","groundColor","nombre"].includes(k));
+    check(["fallen","reserves","notes","bonus","terrainLocked","showGrid","landscape","groundColor","nombre","players"].includes(k));
+    if(k==="players"){
+      check([2,3,4].includes(meta[k]),"Número de jugadores no válido");
+      check(host===side,"El anfitrión elige el número de jugadores");
+      agreement="Cambiar el número de jugadores";
+      if(meta[k]===2){delete board.players;continue}
+    }
     if(k==="landscape"||k==="groundColor"){
       check(host===side,"El anfitrión elige el paisaje");
       check(!board.terrainLocked,"Desbloquea la escenografía");
@@ -198,7 +205,7 @@ function play(room,side,d){
     check(p&&(!battle.eligible(p)&&!p.character||p.side===side),"Solo puedes mover tus tropas");
     check(d.rev>=room.barrier&&battle.members(b,p).every(q=>(room.changed[q.id]||0)<=d.rev),"La pieza ha cambiado");
     if(p.kind==="terrain")agreement="Mover escenografía";
-    else if(p.kind==="unit"&&side!==b.turn.active&&battle.started(b)&&!preparing(b))agreement="Mover tropas fuera de turno";
+    else if(p.kind==="unit"&&battle.team(side)!==b.turn.active&&battle.started(b)&&!preparing(b))agreement="Mover tropas fuera de turno";
     check(actions.apply(b,actions.event(b,"move",d)),"Movimiento no permitido");
   }else{
     check(d.rev===room.rev,"Mesa actualizada. Repite la acción");
@@ -211,7 +218,7 @@ function play(room,side,d){
     else if(["dice","order","spell"].includes(d.type))roll(b,side,d);
     else if(d.type==="patch")agreement=patch(b,side,d,room.host,room.streak);
     else if(d.type==="phase"||d.type==="pass"){
-      check(side===b.turn.active,"Es el turno del rival");
+      check(battle.team(side)===b.turn.active,"Es el turno del rival");
       check(actions.apply(b,actions.event(b,d.type,d)));
     }else if(d.type==="replace"){
       const next=clean(d.board);

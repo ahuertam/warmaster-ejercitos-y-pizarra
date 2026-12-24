@@ -363,6 +363,7 @@ $("list-to-board").onclick=()=>{
   $("deploy-style").value="";
   $("blue").textContent=tr(lengthwise(board)?"Azul · izquierda":"Azul · abajo");
   $("red").textContent=tr(lengthwise(board)?"Rojo · derecha":"Rojo · arriba");
+  $("green").hidden=playerCount()<3;$("purple").hidden=playerCount()<4;
   const {pending}=rules.roster(current);
   $("deploy-warning").hidden=!pending;
   $("deploy-warning").textContent=english?pending+" upgrades without a bearer will be left out. Assign them under Upgrades and items.":pending+" mejoras sin portador. No se incluirán en mesa. Puedes asignarlas en Mejoras y objetos.";
@@ -393,19 +394,22 @@ function deploy(side) {
   const spacing=Math.max(14,...units.map(u=>u.stands*u.front+1));
   const horizontal=lengthwise(board);
   const span=horizontal?board.h:board.w,depth=horizontal?board.w:board.h;
-  const columns=Math.floor(span/spacing),rows=Math.ceil(units.length/columns);
-  if(rows*4>depth/2)return notify("No hay espacio en esa mitad de la mesa. Amplía la mesa o reduce la lista.");
+  // Con aliados, cada equipo reparte su franja: el jefe (a, b) una mitad y su aliado (c, d) la otra.
+  const team=battle.team(side),paired=playerSides().filter(s=>battle.team(s)===team).length>1;
+  const [from,width]=paired?[side===team?0:span/2,span/2]:[0,span];
+  const columns=Math.floor(width/spacing),rows=Math.ceil(units.length/columns);
+  if(!columns||rows*4>depth/2)return notify("No hay espacio en esa mitad de la mesa. Amplía la mesa o reduce la lista.");
   const step=Math.min(7,Math.max(4,30/rows));
   const pieces=units.map((u,i)=>{
     const row=Math.floor(i/columns);
     const used=Math.min(columns,units.length-row*columns);
-    const x=span/2+(i%columns-(used-1)/2)*span/columns,dy=Math.min(8,depth/2-rows*step+step/2)+row*step;
+    const x=from+width/2+(i%columns-(used-1)/2)*width/columns,dy=Math.min(8,depth/2-rows*step+step/2)+row*step;
     if(horizontal){
-      const offset=board.sceneRef==="WM04"?(side==="a"?0:15):(side==="a"?Math.max(0,depth/2-50):0);
+      const offset=board.sceneRef==="WM04"?(team==="a"?0:15):(team==="a"?Math.max(0,depth/2-50):0);
       const inset=Math.min(offset+dy,depth/2-(rows-row-.5)*step);
-      return mkPiece({...u,side,x:side==="a"?inset:depth-inset,y:x,rot:side==="a"?90:-90});
+      return mkPiece({...u,side,x:team==="a"?inset:depth-inset,y:x,rot:team==="a"?90:-90});
     }
-    return mkPiece({...u,side,x,rot:side==="a"?0:180,y:side==="a"?board.h-dy:dy});
+    return mkPiece({...u,side,x,rot:team==="a"?0:180,y:team==="a"?board.h-dy:dy});
   });
   if((board.turn.passed||board.turn.orders.length||board.fallen.length)&&
     !confirm(tr("Al desplegar se reiniciarán los turnos y las bajas del bando elegido. ¿Continuar?")))return;
@@ -424,6 +428,8 @@ function deploy(side) {
 }
 $("blue").onclick=()=>deploy("a");
 $("red").onclick=()=>deploy("b");
+$("green").onclick=()=>deploy("c");
+$("purple").onclick=()=>deploy("d");
 new IntersectionObserver(([entry])=>{
   $("jump").hidden=entry.isIntersecting;
 }).observe($("roster"));

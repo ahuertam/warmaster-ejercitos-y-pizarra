@@ -246,6 +246,12 @@
   <div class="card" id="panel-table">
     <h2>Mesa de batalla</h2>
     <label class="inline grid-setting"><input id="show-grid" type="checkbox" checked> Mostrar rejilla (10 cm)</label>
+    <label>Jugadores<select id="players">
+      <option value="2">2 · Azul contra Rojo</option>
+      <option value="3">3 · Azul y Verde contra Rojo</option>
+      <option value="4">4 · Azul y Verde contra Rojo y Morado</option>
+    </select></label>
+    <p class="hint" id="players-hint" hidden>Los aliados comparten turno, zona de despliegue y puntuación con su equipo. Cada uno mueve y da órdenes a su propio ejército.</p>
     <section class="view-settings" aria-label="Aspecto de los ejércitos">
       <div class="row"><strong>Aspecto de las fichas</strong><button id="art-open">Galería</button></div>
       <label>General<select id="unit-style">
@@ -335,7 +341,7 @@
     <label>Nombre <input id="piece-label" maxlength="160"></label>
     <div class="row wrap">
       <label>Bando
-        <select id="piece-side"><option value="a">Azul</option><option value="b">Rojo</option><option value="n">Neutral</option></select>
+        <select id="piece-side"><option value="a">Azul</option><option value="b">Rojo</option><option value="c">Verde</option><option value="d">Morado</option><option value="n">Neutral</option></select>
       </label>
       <label>Peana<select id="piece-kind"><option value="unit">Tropa</option><option value="character">Personaje · Ø 25 mm</option></select></label>
       <label>Formación
@@ -599,7 +605,8 @@
   <label>Aspecto de este ejército en mi pantalla<select id="deploy-style"></select></label>
   <label class="inline"><input type="checkbox" id="setup-auto"> Abrir la guía cuando estén ambos bandos</label>
   <p class="hint">Puedes jugar directamente o activar la guía después en Mesa. Siempre podrás mover a mano.</p>
-  <div class="row"><button id="blue">Azul · abajo</button><button id="red">Rojo · arriba</button></div>
+  <div class="row wrap"><button id="blue">Azul · abajo</button><button id="red">Rojo · arriba</button>
+    <button id="green" class="ally" hidden>Verde · aliado de Azul</button><button id="purple" class="ally" hidden>Morado · aliado de Rojo</button></div>
 </dialog>
 <dialog id="setup-dialog">
   <div class="heading"><h2>Despliegue</h2><button data-close aria-label="Cerrar" data-icon="close"></button></div>
@@ -665,6 +672,7 @@
   </div>
   <div id="room-live" hidden>
     <p id="room-players"></p>
+    <label id="room-remove-field" hidden>Plaza que retirar<select id="room-remove-side"></select></label>
     <button id="room-remove" hidden>Retirar al invitado y generar enlace nuevo</button>
     <div id="room-invite">
       <label>Invitación de un uso · 15 minutos<input id="room-link" readonly></label>

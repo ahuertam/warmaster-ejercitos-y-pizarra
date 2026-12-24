@@ -4,7 +4,7 @@
 online=(()=>{
   const dialog=$("room-dialog"),key="wm-room:"+location.pathname;
   const state={get host(){return credentials?.host},active:false,side:null,translate,save,send,ghost,release};
-  let socket,credentials,invite,base,rev=0,connected=false,pending,timeout,retry,original,lastDrag=0;
+  let socket,credentials,invite,base,rev=0,connected=false,pending,timeout,retry,original,lastDrag=0,guests=[];
   let external=null;
   const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
   const clean=b=>archive.read({format:"warmaster-battle",version:1,board:b});
@@ -57,8 +57,8 @@ online=(()=>{
       const ids=new Set(b.pieces.map(p=>p.id));
       const remove=base.pieces.filter(p=>!ids.has(p.id)).map(p=>p.id);
       const meta={};
-      for(const field of ["nombre","terrainLocked","showGrid","landscape","groundColor","fallen","reserves","bonus","notes"]){
-        if(!equal(base[field],b[field]))meta[field]=b[field]??(field==="bonus"?{a:0,b:0}:field==="groundColor"?null:field==="landscape"?"pradera":[]);
+      for(const field of ["nombre","terrainLocked","showGrid","landscape","groundColor","fallen","reserves","bonus","notes","players"]){
+        if(!equal(base[field],b[field]))meta[field]=b[field]??(field==="bonus"?{a:0,b:0}:field==="groundColor"?null:field==="landscape"?"pradera":field==="players"?2:[]);
       }
       if(["w","h","turn","sceneRef","sceneName","sceneNotes","checkpoint","rolls","setup"].some(k=>!equal(b[k],base[k]))||
         remove.some(id=>old.get(id).kind==="unit"&&old.get(id).side!==state.side)){
@@ -125,11 +125,14 @@ online=(()=>{
     $("room-status").hidden=!active;$("room-close").hidden=!credentials?.host;
     translate();
     for(const id of ["board-import-btn","saved-boards","dice-clear","starter","restart"])$(id).hidden=active;
-    $("blue").disabled=active&&state.side==="b";
-    $("red").disabled=active&&state.side==="a";
+    // En sala, cada jugador solo despliega en su propio bando.
+    for(const [id,side] of [["blue","a"],["red","b"],["green","c"],["purple","d"]])$(id).disabled=active&&state.side!==side;
     $("room-start").disabled=false;
     $("room-invite").hidden=!invite;
-    $("room-remove").hidden=!credentials?.host||!!invite;
+    // Con 3 o 4 jugadores puede haber invitados sentados y aún una invitación pendiente.
+    $("room-remove").hidden=!credentials?.host||!guests.length;
+    $("room-remove-field").hidden=$("room-remove").hidden||guests.length<2;
+    $("room-remove-side").replaceChildren(...guests.map(([k,name])=>new Option(sideName(k)+" · "+name,k)));
     if(active){
       $("room-link").value=invite?location.href.split("#")[0]+"#"+new URLSearchParams({
         mesa:credentials.id,invite,server:credentials.url
@@ -229,7 +232,7 @@ online=(()=>{
     for(const p of next.pieces){
       // La herramienta de carga marca maneuver con "order" o "initiative"; "evade" es una evasión.
       const charged=q=>!!q?.maneuver&&q.maneuver!=="evade";
-      if(p.side===state.side||!charged(p)||charged(old.get(p.id)))continue;
+      if(battle.allied(p.side,state.side)||!charged(p)||charged(old.get(p.id)))continue;
       const shooters=next.pieces.filter(q=>q.side===state.side&&battle.eligible(q)&&geometry.separation(p,q)<1e-6&&
         (profileOf(q).unit?.ataques||q.stats?.ataques||"").includes("/"));
       if(shooters.length)return notify(tr("Carga de ")+pieceLabel(p)+". "+tr("Puede disparar contra la carga")+": "+shooters.map(q=>pieceLabel(q)).join(", "));
@@ -294,7 +297,8 @@ online=(()=>{
     if(m.kind==="invite"){invite=m.invite;controls()}
     if(m.kind==="status"){
       $("room-players").textContent=Object.entries(m.names).map(([k,name])=>sideName(k)+" · "+name+(m.online.includes(k)?tr(" en línea"):tr(" sin conexión"))).join(" / ");
-      $("room-status").classList.toggle("paired",m.online.length===2);
+      $("room-status").classList.toggle("paired",m.online.length>=2);
+      guests=Object.entries(m.names).filter(([k])=>k!==state.side);controls();
     }
     if(m.kind==="ghost"||m.kind==="signal")paint(m);
   }
@@ -366,7 +370,8 @@ online=(()=>{
   };
   $("room-renew").onclick=()=>transmit({type:"renew"});
   $("room-remove").onclick=()=>{
-    if(confirm(tr("¿Retirar la otra plaza e invalidar su acceso anterior?")))transmit({type:"remove"});
+    const side=guests.length>1?$("room-remove-side").value:guests[0]?.[0];
+    if(confirm(tr("¿Retirar la otra plaza e invalidar su acceso anterior?")))transmit({type:"remove",side});
   };
   $("room-close").onclick=()=>{if(confirm(tr("¿Cerrar y borrar esta sala para ambos jugadores?")))transmit({type:"close"})};
   $("room-leave").onclick=()=>{if(confirm(tr("¿Dejar la plaza y volver a tu mesa local? Guarda una copia si quieres conservarla.")))end()};

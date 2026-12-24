@@ -97,7 +97,7 @@ const assists=(()=>{
     const units=board.pieces.filter(p=>p.kind==="unit"&&!p.character&&p.side);
     const all=units.flatMap(u=>geo.stands(u).map(s=>({...s,unit:u})));
     const touch=(a,b)=>geo.separation(a,b)<1e-6;
-    const enemies=s=>all.filter(e=>e.unit.side!==s.unit.side&&touch(s,e));
+    const enemies=s=>all.filter(e=>!geo.allied(e.unit.side,s.unit.side)&&touch(s,e));
     // Combate: unidades enlazadas por contactos con el enemigo desde la unidad elegida.
     const engaged=new Set([start]);
     for(const u of engaged)for(const s of all.filter(s=>s.unit===u))for(const e of enemies(s))engaged.add(e.unit);
@@ -109,10 +109,10 @@ const assists=(()=>{
     const count={a:0,b:0},used=new Set();
     for(const t of all){
       if(t.unit.tipo!=="Infantería"||t.unit.status==="Confundida"||used.has(t)||enemies(t).length)continue;
-      if(fighting.some(s=>s!==t&&s.unit.side===t.unit.side&&Math.abs(((t.rot-s.rot)%360+540)%360-180)<1&&(()=>{
+      if(fighting.some(s=>s!==t&&geo.allied(s.unit.side,t.unit.side)&&Math.abs(((t.rot-s.rot)%360+540)%360-180)<1&&(()=>{
         const l=geo.local(s,t);
         return near(l.x,0)&&near(l.y,(s.h+t.h)/2)||near(l.y,0)&&near(Math.abs(l.x),(s.w+t.w)/2);
-      })())){used.add(t);count[t.unit.side]++}
+      })())){used.add(t);count[geo.team(t.unit.side)]++}
     }
     return count;
   }

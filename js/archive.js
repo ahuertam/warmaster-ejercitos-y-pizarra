@@ -37,6 +37,8 @@ function createArchive(data) {
   }
   const bool=value=>one(value,[true,false]);
   const side=value=>one(value,["a","b"]);
+  // Jugadores: Azul y Rojo, con sus aliados Verde (c) y Morado (d).
+  const player=value=>one(value,["a","b","c","d"]);
   function id(value) {
     check(/^[A-Za-z0-9_-]{1,80}$/.test(text(value)));
     return value;
@@ -44,7 +46,7 @@ function createArchive(data) {
   function piece(p) {
     const out={
       id:id(p.id),kind:one(p.kind,["unit","terrain","marker","ruler"]),label:text(p.label),
-      side:one(p.side,["a","b","n"]),x:number(p.x,0,360),y:number(p.y,0,240),rot:number(p.rot,-360,360),
+      side:one(p.side,["a","b","c","d","n"]),x:number(p.x,0,360),y:number(p.y,0,240),rot:number(p.rot,-360,360),
       hits:integer(p.hits??0),status:text(p.status??""),formation:"line"
     };
     if(out.kind==="unit"){
@@ -162,6 +164,7 @@ function createArchive(data) {
       result.groundColor=raw.groundColor;
     }
     if(raw.showGrid!==undefined)result.showGrid=bool(raw.showGrid);
+    if(raw.players!==undefined&&raw.players!==2)result.players=integer(raw.players,3,4);
     if(raw.bonus!==undefined)result.bonus={a:integer(raw.bonus.a,-99999),b:integer(raw.bonus.b,-99999)};
     if(raw.sceneRef!==undefined)result.sceneRef=one(raw.sceneRef,["WM02","WM04","WM06","WM10","WM11"]);
     if(raw.sceneName!==undefined)result.sceneName=text(raw.sceneName);
@@ -176,7 +179,7 @@ function createArchive(data) {
     const orders=list(t.orders,1000,o=>{
       const units=list(o.units,4,id);
       check(units.length>0&&units.length===new Set(units).size);
-      const order={units,leader:id(o.leader),side:side(o.side),general:bool(o.general),success:bool(o.success)};
+      const order={units,leader:id(o.leader),side:player(o.side),general:bool(o.general),success:bool(o.success)};
       if(o.doubleSix!==undefined){
         order.doubleSix=bool(o.doubleSix);
         check(!order.doubleSix||!order.success);
@@ -187,7 +190,7 @@ function createArchive(data) {
     if(t.start!==undefined){
       state.start=list(t.start,1000,p=>({
         kind:"unit",id:id(p.id),x:number(p.x,0,360),y:number(p.y,0,240),rot:number(p.rot,-360,360),
-        side:side(p.side),formation:one(p.formation,["line","column","single","custom","posed"]),
+        side:player(p.side),formation:one(p.formation,["line","column","single","custom","posed"]),
         ...(p.formation==="custom"?{layout:list(p.layout,4,v=>integer(v,0,15))}:{}),
         ...(p.formation==="posed"?{poses:poses(p.poses,integer(p.stands??3,1,4))}:{}),
         front:one(p.front??4,[2,4]),stands:integer(p.stands??3,1,4)

@@ -239,6 +239,45 @@ test("planes privados, desconexión, confirmación y revelación atómica",async
   a.send(spell);
   assert.deepEqual((await a.read("state")).board.rolls,roll.board.rolls);
 });
+test("sala de tres jugadores: plazas por equipo, tropas propias, turno compartido y aprobación del rival",async t=>{
+  const server=await launch({});
+  t.after(()=>server.stop());
+  const board={...start(),players:3};
+  board.pieces[10].side="c";
+  const a=await connect(server),b=await connect(server),c=await connect(server);
+  a.send({type:"create",name:"A",board});
+  const {welcome}=await a.read("state");
+  // El primer invitado ocupa el bando rival; la invitación se renueva para la plaza aliada.
+  b.send({type:"join",room:welcome.id,invite:welcome.invite,name:"B"});
+  a.send({type:"admit",request:(await a.read("request")).request,yes:true});
+  assert.equal((await b.read("state")).welcome.side,"b");
+  const next=await a.read("invite");
+  assert.ok(next.invite&&next.invite!==welcome.invite);
+  c.send({type:"join",room:welcome.id,invite:next.invite,name:"C"});
+  a.send({type:"admit",request:(await a.read("request")).request,yes:true});
+  assert.equal((await c.read("state")).welcome.side,"c");
+  assert.equal((await a.read("invite")).invite,null,"no quedan plazas");
+  // Verde mueve sus tropas en el turno de su equipo sin pedir permiso, pero no las de Azul.
+  c.send({type:"move",id:"u10",dx:1,dy:0,rev:0,op:"verde001"});
+  const moved=await c.read("state");
+  assert.equal(moved.board.pieces.find(p=>p.id==="u10").x,13);
+  for(const x of [a,b])await x.read("state");
+  c.send({type:"move",id:"u1",dx:1,dy:0,rev:1,op:"verde002"});
+  assert.match((await c.read("state")).message,/tus tropas/);
+  // Un cambio que exige acuerdo lo aprueba Rojo; el aliado no recibe la propuesta.
+  const terrain={id:"t1",kind:"terrain",terrain:"Bosque",label:"Bosque",side:"n",x:90,y:60,w:20,h:14,rot:0,shape:"ellipse"};
+  c.send({type:"patch",put:[terrain],remove:[],rev:1,op:"verde003"});
+  assert.equal((await b.read("proposal")).reason,"Cambiar la escenografía");
+  await c.read("waiting");
+  a.send({type:"decide",op:"verde003",yes:true});
+  b.send({type:"decide",op:"verde003",yes:true});
+  const agreed=await c.read("state");
+  assert.ok(agreed.board.pieces.some(p=>p.id==="t1"));
+  for(const x of [a,b])await x.read("state");
+  // El turno es del equipo: Verde puede pasarlo, y después ya no puede mover sin acuerdo.
+  c.send({type:"pass",rev:2,op:"verde004"});
+  assert.equal((await c.read("state")).board.turn.active,"b");
+});
 test("disparo e incidencias identifican a la unidad del jugador",()=>{
   const room={board:clean(start()),rev:0};
   const action={type:"dice",count:3,target:4,shot:{source:"u0",target:"u51",range:30,distance:23,armour:5,save:false,from:"Falso"},rev:0};

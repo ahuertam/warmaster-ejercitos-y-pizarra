@@ -38,6 +38,10 @@ const geometry = (()=>{
     "Otro":{enter:"none"}
   };
   const terrainRule=t=>TERRAIN[t]||TERRAIN.Otro;
+  // Hasta cuatro jugadores en dos equipos: Verde (c) es aliado de Azul (a) y Morado (d) de Rojo (b).
+  // El turno, las cargas, el combate y la puntuación se resuelven por equipo.
+  const team=s=>s==="c"?"a":s==="d"?"b":s;
+  const allied=(x,y)=>team(x)===team(y);
   // Escenografía que tapa la visión (cobertura para disparos y cargas).
   const screens=p=>p.kind==="terrain"&&!!terrainRule(p.terrain).sight;
   const rad=a=>a*Math.PI/180;
@@ -452,7 +456,7 @@ const geometry = (()=>{
   // de la carga. Devuelve la unidad con formación envolvente o un motivo si no se puede.
   function envelop(board,unit){
     const own=stands(unit),others=board.pieces.filter(p=>p.kind==="unit"&&p!==unit);
-    const enemyStands=others.filter(p=>p.side&&p.side!=="n"&&p.side!==unit.side&&!p.character).flatMap(p=>stands(p).map(s=>({...s,unit:p})));
+    const enemyStands=others.filter(p=>p.side&&p.side!=="n"&&!allied(p.side,unit.side)&&!p.character).flatMap(p=>stands(p).map(s=>({...s,unit:p})));
     const touching=s=>enemyStands.filter(e=>separation(s,e)<epsilon);
     const contact=own.filter(s=>touching(s).length);
     if(!contact.length)return {reason:"La unidad no está en contacto con el enemigo"};
@@ -572,7 +576,7 @@ const geometry = (()=>{
       const contact=p=>stands(end).reduce((sum,s)=>sum+frontage({...s,kind:"terrain",shape:"rect"},p),0);
       const bent=paths.filter(p=>p.via).length;
       const target=contact(enemy);
-      const extra=others.reduce((sum,p)=>sum+(p.kind==="unit"&&p.side===enemy.side?contact(p):0),0);
+      const extra=others.reduce((sum,p)=>sum+(p.kind==="unit"&&allied(p.side,enemy.side)?contact(p):0),0);
       return {pose,paths,longest:Math.max(...paths.map(p=>p.cm)),reason:issue,target,extra,offset,bent,end,route:issue&&!reason&&ROUTE.includes(issue)};
     })));
     // Rodeos: solo si ninguna colocación en recta es válida, y para las mejores candidatas.
@@ -586,13 +590,13 @@ const geometry = (()=>{
     }
     options.sort((a,b)=>Number(!!a.reason)-Number(!!b.reason)||Math.abs(a.offset)-Math.abs(b.offset)||b.target-a.target||b.extra-a.extra||Number(a.pose.formation==="custom")-Number(b.pose.formation==="custom")||a.bent-b.bent||a.longest-b.longest);
     const chosen=options[0],end={...attacker,...chosen.pose};
-    const contacts=board.pieces.filter(t=>t.kind==="unit"&&!t.character&&t.side===enemy.side&&separation(end,t)<epsilon);
+    const contacts=board.pieces.filter(t=>t.kind==="unit"&&!t.character&&allied(t.side,enemy.side)&&separation(end,t)<epsilon);
     return {...result,...chosen,contacts,dest:{...dest,...world(dest,chosen.offset,0)}};
   }
   function initiativeTargets(board,unit,omni=false,ignoreFortified=false,barrier=false){
     let closest=Infinity,targets=[];
     for(const p of board.pieces){
-      if(p.kind!=="unit"||p.character||p.side==="n"||p.side===unit.side)continue;
+      if(p.kind!=="unit"||p.character||p.side==="n"||allied(p.side,unit.side))continue;
       if(ignoreFortified&&p.fortified&&["Infantería","Artillería"].includes(p.tipo))continue;
       if(barrier&&unit.pace!==100&&p.pace!==100&&board.pieces.some(t=>t.kind==="terrain"&&t.impassable&&crosses(unit,p,t)))continue;
       const gap=separation(unit,p);
@@ -624,17 +628,17 @@ const geometry = (()=>{
     const pose={x:unit.x+v.x*cm,y:unit.y+v.y*cm,rot:unit.rot};
     const end={...unit,...pose},paths=travel(unit,end);
     const others=obstacles(board,unit,enemy);
-    const through=burst?others.filter(p=>p.kind==="unit"&&p.side===unit.side&&p.status!=="En combate"&&
-      !board.pieces.some(q=>q.kind==="unit"&&!q.character&&q.side===enemy.side&&separation(q,p)<epsilon)&&
+    const through=burst?others.filter(p=>p.kind==="unit"&&allied(p.side,unit.side)&&p.status!=="En combate"&&
+      !board.pieces.some(q=>q.kind==="unit"&&!q.character&&allied(q.side,enemy.side)&&separation(q,p)<epsilon)&&
       !overlap(end,p)&&paths.some(path=>sweeps(path,p))):[];
     let reason=routeIssue(board,end,paths,others.filter(p=>!through.includes(p)));
     const troops=[enemy,...others].filter(p=>p.kind==="unit");
     if(!reason&&troops.some(p=>separation(end,p)<5-epsilon&&
-      (p.side===enemy.side||p.status==="En combate"||troops.some(q=>q.side===enemy.side&&separation(p,q)<epsilon))))
+      (allied(p.side,enemy.side)||p.status==="En combate"||troops.some(q=>allied(q.side,enemy.side)&&separation(p,q)<epsilon))))
       reason="La evasión debe acabar a 5 cm o más del enemigo y de los combates";
     return {pose,paths,reason,longest:cm,through};
   }
-  return {TERRAIN,terrainRule,screens,posed,envelop,sight,routeIssue,blocksSight,ranks,trace,fits,fitGroup,rotateGroup,lineUp,resize,dims,world,local,stands,corners,contour,constrain,pointDistance,distance,sector,separation,overlap,crosses,charge,chargePlan,initiativeTargets,evadePlan,sweeps,
+  return {team,allied,TERRAIN,terrainRule,screens,posed,envelop,sight,routeIssue,blocksSight,ranks,trace,fits,fitGroup,rotateGroup,lineUp,resize,dims,world,local,stands,corners,contour,constrain,pointDistance,distance,sector,separation,overlap,crosses,charge,chargePlan,initiativeTargets,evadePlan,sweeps,
     validLayout,parts,edgeDistance,travel,stride,crossable,baseFormat};
 })();
 if(typeof module!=="undefined")module.exports=geometry;
