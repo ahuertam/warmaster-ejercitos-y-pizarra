@@ -228,3 +228,30 @@ test("terreno por tipo de tropa y visibilidad de 2 cm en bosques",()=>{
   assert.equal(g.blocksSight({x:0,y:0},{x:3,y:0},wood),true);
   assert.equal(g.blocksSight({x:0,y:-12},{x:0,y:12},wood),true,"no se ve a través");
 });
+
+test("objetos mágicos: portador, coste por perfil, uno por portador y uno de cada por ejército",()=>{
+  const l=list(2000);
+  add(l,"Halberdiers",2);add(l,"Knights",1);add(l,"Cannon",1);add(l,"General",1);add(l,"Wizard",1);
+  const base=rules.total(l);
+  const read=equipment=>rules.read({...l,equipment});
+  const ok=read([{unit:"Alabarderos",copy:1,magic:"battle-banner"},{unit:"Caballeros",copy:1,magic:"banner-of-steadfastness"},
+    {unit:"General",copy:1,magic:"crown-of-command"},{unit:"Hechicero",copy:1,magic:"scroll-of-dispelling"}]);
+  // Alabarderos 3 ataques: estandarte mayor 20. Caballeros 4+: firmeza superior 15.
+  assert.deepEqual(ok.equipment.map(e=>e.points),[20,15,70,20]);
+  assert.equal(rules.total(ok),base+125);
+  const {units,magicFor}=rules.roster(ok);
+  assert.equal(units.find(u=>u.row.nombre==="Alabarderos"&&u.copy===1).gear[0].magic,"battle-banner");
+  assert.ok(!magicFor(units.find(u=>u.row.nombre==="Alabarderos"&&u.copy===2)).some(i=>i.id==="battle-banner"),"uno de cada por ejército");
+  assert.deepEqual(magicFor(units.find(u=>u.row.nombre==="Cañón")),[],"la artillería no lleva objetos");
+  assert.throws(()=>read([{unit:"Alabarderos",copy:1,magic:"battle-banner"},{unit:"Alabarderos",copy:2,magic:"battle-banner"}]));
+  assert.throws(()=>read([{unit:"Alabarderos",copy:1,magic:"battle-banner"},{unit:"Alabarderos",copy:1,magic:"sword-of-might"}]));
+  assert.throws(()=>read([{unit:"Cañón",copy:1,magic:"sword-of-might"}]));
+  assert.throws(()=>read([{unit:"Héroe",copy:1,magic:"crown-of-command"}]));
+  assert.throws(()=>read([{unit:"Alabarderos",copy:1,magic:"crown-of-command"}]));
+  assert.throws(()=>read([{unit:"Caballeros",copy:1,magic:"banner-of-shielding"}]),"armadura 4+ no admite protección");
+  assert.throws(()=>read([{unit:"Alabarderos",copy:1,magic:"no-existe"}]));
+  // Los elfos no pueden llevar el orbe ni el cetro.
+  const elves=list(1000,"Altos Elfos");add(elves,"General",1);
+  assert.throws(()=>rules.read({...elves,equipment:[{unit:elves.unidades[0].nombre,copy:1,magic:"orb-of-majesty"}]}));
+  assert.equal(rules.read({...elves,equipment:[{unit:elves.unidades[0].nombre,copy:1,magic:"helm-of-dominion"}]}).equipment[0].points,40);
+});

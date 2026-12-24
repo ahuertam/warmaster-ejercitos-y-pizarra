@@ -571,13 +571,14 @@
 </dialog>
 <dialog id="equip-dialog">
   <div class="heading"><h2 data-icon="star">Mejoras y objetos</h2><button data-close aria-label="Cerrar" data-icon="close"></button></div>
-  <p>Selecciona una mejora incluida en la lista o anota un objeto con su coste. Comprueba las restricciones de la facción.</p>
+  <p>Selecciona una mejora de la lista, un objeto mágico o anota un objeto con su coste. Cada unidad o personaje lleva un objeto mágico y cada uno aparece una vez por ejército.</p>
   <form id="equip-form">
     <label>Mejora disponible<select id="equip-source"></select></label>
     <div class="row" id="equip-custom">
       <label>Nombre del objeto<input id="item-name" maxlength="100" required></label>
       <label>Coste en puntos<input type="number" min="0" max="99999" id="item-cost" required></label>
     </div>
+    <p id="equip-effect" class="hint" hidden></p>
     <label>Portador<select id="equip-target" required></select></label>
     <button class="primary">Asignar</button>
   </form>
@@ -807,6 +808,7 @@
     <button id="proposal-no" aria-keyshortcuts="Escape">Rechazar</button><button id="proposal-yes" class="primary">Aceptar</button></div>
 </div>
 <script src="js/data.js"></script>
+<script src="js/items.js"></script>
 <script src="js/rules.js"></script>
 <script src="js/icons.js"></script>
 <script src="js/geometry.js"></script>

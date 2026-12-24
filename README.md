@@ -29,7 +29,7 @@ Los 25 ejércitos, 369 perfiles, 24 regimientos de renombre y los datos de magia
 
 ### Monturas, apoyos y objetos
 
-Añade la mejora desde el catálogo y pulsa **Mejoras y objetos**. Elige el portador por nombre y número de copia. Los objetos personalizados se añaden con nombre y coste desde ese mismo panel. Los puntos de una mejora ya incluida en la lista se cuentan una sola vez. Al desplegar se avisa de las mejoras sin portador. Las restricciones particulares de cada ejército requieren revisión del jugador.
+Añade la mejora desde el catálogo y pulsa **Mejoras y objetos**. Elige el portador por nombre y número de copia. Los objetos mágicos del reglamento aparecen agrupados en estandartes, armas y artefactos. Solo se ofrecen a los portadores válidos, con el coste que les corresponde según ataques, armadura o impactos. Cada unidad o personaje lleva uno y cada objeto aparece una vez por ejército. Los objetos personalizados se añaden con nombre y coste desde ese mismo panel. Los puntos de una mejora ya incluida en la lista se cuentan una sola vez. Al desplegar se avisa de las mejoras sin portador. Las restricciones particulares de cada ejército requieren revisión del jugador.
 
 La partida conserva el nombre y coste del equipo. Las peanas de apoyo compatibles se incorporan a la formación del portador. Si la baja de un apoyo está exenta de penalización de mando, marca la excepción en **Pieza** después de restar la peana. Consulta como ejemplo los [hostigadores del Imperio](https://warmaster.info/en/revolution/armies/empire).
 

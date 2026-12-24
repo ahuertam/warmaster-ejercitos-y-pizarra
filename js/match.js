@@ -119,7 +119,7 @@ function renderMatch() {
   p.initial??=p.stands||3;
   $("unit-points").value=p.points||0;
   $("unit-extras").value=p.extras||0;
-  $("unit-gear").textContent=[p.copy?tr("Copia")+" "+p.copy:"",...(p.gear||[]).map(g=>g.name+" (+"+g.points+")"),
+  $("unit-gear").textContent=[p.copy?tr("Copia")+" "+p.copy:"",...(p.gear||[]).map(g=>(g.magic&&english?MAGIC.byId[g.magic].en:g.name)+" (+"+g.points+")"),
     "Total "+battle.cost(p)+" pts"].filter(Boolean).join(" · ");
   $("break-field").hidden=!!p.character;
   $("no-break").checked=battle.excluded(p);

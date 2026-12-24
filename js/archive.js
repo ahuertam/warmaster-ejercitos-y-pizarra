@@ -22,6 +22,7 @@ function createArchive(data) {
     check(out.length===n);
     return out;
   }
+  const MAGIC_IDS=(typeof module==="undefined"?MAGIC:require("./items")).list.map(i=>i.id);
   function integer(value,min=0,max=99999) {
     check(Number.isSafeInteger(value));
     return number(value,min,max);
@@ -83,7 +84,8 @@ function createArchive(data) {
       out.extras=integer(p.extras??0);
       if(p.copy!==undefined)out.copy=integer(p.copy,1,500);
       if(p.gear!==undefined)out.gear=list(p.gear,500,g=>({
-        name:text(g.name,100),points:integer(g.points),support:bool(g.support??false),mount:bool(g.mount??false)
+        name:text(g.name,100),points:integer(g.points),support:bool(g.support??false),mount:bool(g.mount??false),
+        ...(g.magic!==undefined?{magic:one(g.magic,MAGIC_IDS)}:{})
       }));
       if(p.noBreak!==undefined)out.noBreak=bool(p.noBreak);
       if(p.noVP!==undefined)out.noVP=bool(p.noVP);

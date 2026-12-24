@@ -29,6 +29,8 @@ function unitCard(p){
     ["Mando",p.mando||unit?.mando],["Peanas",p.character?"1":(p.stands||3)+"/"+(p.initial||p.stands||3)],["Paso",normal+" cm"]];
   const desc=[tr(army?.nombre),tr(p.tipo),p.copy?tr("Copia")+" "+p.copy:null].filter(Boolean).join(" · ");
   const gear=(p.gear||[]).map(g=>{
+    const item=g.magic&&MAGIC.byId[g.magic];
+    if(item)return (english?item.en:item.es)+" (+"+g.points+" pts) · "+(english?item.fxEn:item.fx);
     const support=army?.unidades.find(u=>u.nombre===g.name);
     const bonus=support?.ataques&&support.ataques!=="–"?" · "+tr("Ataques")+" "+support.ataques:"";
     return (support?unitName(support):g.name)+" (+"+g.points+" pts)"+(g.support&&p.supportLost?(english?" · Removed":" · Retirado"):bonus);

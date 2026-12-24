@@ -1,6 +1,7 @@
 "use strict";
 
 function createRules(data) {
+  const magic = typeof module === "undefined" ? MAGIC : require("./items");
   const substitutions = {
     empire: ["Crossbowmen", "Handgunners", 1],
     "dogs-of-war": ["Crossbowmen", "Handgunners", 1],
@@ -18,7 +19,7 @@ function createRules(data) {
   };
   const army = list => data.ejercitos.find(a => a.nombre === list.ejercito);
   const total = list => list.unidades.reduce((s,u) => s + u.puntos * u.cantidad, 0)
-    +(list.equipment||[]).reduce((s,e)=>s+(e.item?e.points:0),0);
+    +(list.equipment||[]).reduce((s,e)=>s+(e.item||e.magic?e.points||0:0),0);
   const count = list => list.unidades.reduce((s,u) => s + u.cantidad, 0);
   function group(u) {
     if (u.personal) return "Propias";
@@ -62,6 +63,14 @@ function createRules(data) {
       if(entry.item){
         u.gear.push({name:entry.item,points:entry.points});continue;
       }
+      if(entry.magic){
+        const points=magicPrice(u,entry.magic);
+        if(points===null||u.gear.some(e=>e.magic)||units.some(x=>x.gear.some(e=>e.magic===entry.magic)))
+          throw new Error("Objeto mágico no válido.");
+        entry.points=points;
+        const item=magic.byId[entry.magic];
+        u.gear.push({name:item.es,en:item.en,points,magic:item.id});continue;
+      }
       const upgrade=upgrades.find(x=>x.row.nombre===entry.upgrade);
       if(!upgrade||upgrade.left<1||!accepts(u,upgrade))throw new Error("Asignación de mejora no válida.");
       upgrade.left--;
@@ -69,7 +78,14 @@ function createRules(data) {
       u.gear.push({name:nombre,points:puntos,mount:tipo.startsWith("Montura")||tipo==="Carro de mando",
         support:Object.hasOwn(supports,en)});
     }
-    return {units,upgrades,accepts,pending:upgrades.reduce((n,u)=>n+u.left,0)};
+    // Objetos que aún puede recibir un portador: uno por portador y uno de cada por ejército.
+    function magicPrice(u,id){return magic.price(id,u.profile||u.row,army(list)?.slug)}
+    function magicFor(u){
+      if(u.gear.some(e=>e.magic))return [];
+      const used=new Set(units.flatMap(x=>x.gear.filter(e=>e.magic).map(e=>e.magic)));
+      return magic.list.filter(i=>!used.has(i.id)).map(i=>({...i,points:magicPrice(u,i.id)})).filter(i=>i.points!==null);
+    }
+    return {units,upgrades,accepts,magicFor,pending:upgrades.reduce((n,u)=>n+u.left,0)};
   }
   function review(list) {
     const a = army(list);
@@ -139,6 +155,10 @@ function createRules(data) {
         if(e.upgrade!==undefined){
           check(e.item===undefined&&e.points===undefined);
           return {...target,upgrade:string(e.upgrade)};
+        }
+        if(e.magic!==undefined){
+          check(e.item===undefined&&Object.hasOwn(magic.byId,e.magic));
+          return {...target,magic:e.magic};
         }
         const item=string(e.item);
         check(item.length>0);

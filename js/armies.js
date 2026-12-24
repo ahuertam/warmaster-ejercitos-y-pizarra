@@ -236,36 +236,54 @@ $("list-import").onchange=async e=>{
     openList(list);dirty=true;notify("Lista importada. Guárdala para conservarla.");
   }catch{notify("Archivo no válido. Comprueba el ejército, el formato y las cantidades.")}
 };
+const magicName=item=>english?item.en:item.es+" ("+item.en+")";
 function renderEquipment(){
-  const {units,upgrades,accepts}=rules.roster(current);
+  const {units,upgrades,accepts,magicFor}=rules.roster(current);
   const source=$("equip-source"),target=$("equip-target");
+  const previous=source.value;
   source.replaceChildren();
   upgrades.forEach(({row,left},i)=>{
     if(left)source.add(new Option(listLabel(row.nombre)+" · "+row.puntos+" pts · ×"+left,i));
   });
+  // Objetos mágicos que todavía tienen algún portador posible.
+  const kinds={standard:"Estandartes mágicos",weapon:"Armas mágicas",device:"Artefactos"};
+  for(const [kind,title] of Object.entries(kinds)){
+    const group=document.createElement("optgroup");group.label=tr(title);
+    for(const item of MAGIC.list.filter(i=>i.kind===kind&&units.some(u=>magicFor(u).some(m=>m.id===i.id))))
+      group.append(new Option(magicName(item),"magic:"+item.id));
+    if(group.children.length)source.append(group);
+  }
   source.add(new Option(tr("Objeto personalizado"),"item"));
+  if([...source.options].some(o=>o.value===previous))source.value=previous;
   source.onchange=()=>{
-    const custom=source.value==="item";
+    const custom=source.value==="item",magicId=source.value.startsWith("magic:")?source.value.slice(6):null;
     $("equip-custom").hidden=$("item-name").disabled=$("item-cost").disabled=!custom;
+    const item=magicId&&MAGIC.byId[magicId];
+    $("equip-effect").hidden=!item;
+    $("equip-effect").textContent=item?(english?item.fxEn:item.fx):"";
     target.replaceChildren();
     units.forEach((unit,i)=>{
-      if(accepts(unit,upgrades[source.value]))target.add(new Option(listLabel(unit.row.nombre)+" · "+unit.copy,i));
+      if(magicId){
+        const offer=magicFor(unit).find(m=>m.id===magicId);
+        if(offer)target.add(new Option(listLabel(unit.row.nombre)+" · "+unit.copy+" · "+offer.points+" pts",i));
+      }else if(accepts(unit,upgrades[source.value]))target.add(new Option(listLabel(unit.row.nombre)+" · "+unit.copy,i));
     });
     $("equip-form").querySelector("button").disabled=!target.length;
     if(!target.length)target.add(new Option(tr("Sin portadores disponibles"),""));
   };
   source.onchange();
   $("equip-list").innerHTML=(current.equipment||[]).map((e,i)=>
-    `<li><span>${esc(listLabel(e.unit))} · ${e.copy}<small>${esc(e.upgrade?listLabel(e.upgrade):e.item)} · ${e.points??upgrades.find(u=>u.row.nombre===e.upgrade).row.puntos} pts</small></span><button data-unequip="${i}">${tr("Quitar")}</button></li>`).join("");
+    `<li><span>${esc(listLabel(e.unit))} · ${e.copy}<small>${esc(e.upgrade?listLabel(e.upgrade):e.magic?magicName(MAGIC.byId[e.magic]):e.item)} · ${e.points??upgrades.find(u=>u.row.nombre===e.upgrade).row.puntos} pts</small></span><button data-unequip="${i}">${tr("Quitar")}</button></li>`).join("");
 }
 $("equip-open").onclick=()=>{renderEquipment();$("equip-dialog").showModal()};
 $("equip-form").onsubmit=e=>{
   e.preventDefault();
   const {units,upgrades}=rules.roster(current);
-  const target=units[+$("equip-target").value],source=upgrades[$("equip-source").value];
+  const value=$("equip-source").value,target=units[+$("equip-target").value],source=upgrades[value];
   if(!target)return;
   const entry={unit:target.row.nombre,copy:target.copy};
-  if(source)entry.upgrade=source.row.nombre;
+  if(value.startsWith("magic:"))entry.magic=value.slice(6);
+  else if(source)entry.upgrade=source.row.nombre;
   else Object.assign(entry,{item:$("item-name").value.trim(),points:+$("item-cost").value});
   try{
     current.equipment=rules.read({...current,equipment:[...(current.equipment||[]),entry]}).equipment;

@@ -11,18 +11,27 @@ module.exports=async function equipment(browser,url){
   for(const name of ["Héroe","Héroe","Grifo"])await click('[aria-label="Añadir '+name+'"]');
   await click("#equip-open");
   await page.selectOption("#equip-target","1");await click("#equip-form button");
-  await page.selectOption("#equip-target","1");
+  await page.selectOption("#equip-source","item");await page.selectOption("#equip-target","1");
   await page.fill("#item-name","Anillo");await page.fill("#item-cost","15");
   await click("#equip-form button");
   assert.equal(await page.locator("#equip-list li").count(),2);
+  // Objeto mágico: las coronas son solo del general, la espada cuesta 10 y desaparece al asignarla.
+  assert.equal(await page.locator('#equip-source option[value="magic:crown-of-command"]').count(),0);
+  await page.selectOption("#equip-source","magic:sword-of-might");
+  assert.match(await page.textContent("#equip-effect"),/\+1 ataque a una peana/);
+  assert.deepEqual(await page.$$eval("#equip-target option",o=>o.map(x=>x.textContent)),["Héroe · 1 · 10 pts","Héroe · 2 · 10 pts"]);
+  await click("#equip-form button");
+  assert.equal(await page.locator('#equip-source option[value="magic:sword-of-might"]').count(),0);
+  assert.match(await page.textContent("#equip-list"),/Espada de poder \(Sword of Might\) · 10 pts/);
   if(process.env.WM_PREVIEW)await page.screenshot({path:process.env.WM_PREVIEW+"gear.png"});
   await click("#equip-dialog [data-close]");
-  assert.match(await page.textContent("#list-total"),/255/);
+  assert.match(await page.textContent("#list-total"),/265/);
   await click("#list-save");await click("#list-new");await click("#saved-open");await click("[data-load]");
   await click("#list-to-board");await click("#blue");await click("#fit");
   const deployed=await state();
   assert.equal(deployed.pieces.length,2);
-  assert.deepEqual(deployed.pieces.map(p=>p.gear.length),[0,2]);
+  assert.deepEqual(deployed.pieces.map(p=>p.gear.length),[1,2]);
+  assert.deepEqual(deployed.pieces[0].gear[0],{name:"Espada de poder",en:"Sword of Might",points:10,magic:"sword-of-might"});
   await page.locator(".piece").nth(1).click();await click("[data-panel=piece]");
   assert.match(await page.textContent("#unit-gear"),/175 pts/);
   await click("#casualty");await click("#score-open");
@@ -41,6 +50,7 @@ module.exports=async function equipment(browser,url){
   const copy=await state();
   assert.equal(copy.bonus.b,20);
   assert.equal(copy.pieces[1].gear[0].name,"Grifo");
+  assert.equal(copy.pieces[0].gear[0].magic,"sword-of-might");
   assert.deepEqual(errors,[]);
   await page.close();console.log("Equipo, portadores y puntuación OK");
 };
