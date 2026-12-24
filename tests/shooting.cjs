@@ -43,8 +43,17 @@ module.exports=async function shooting(browser,url){
   assert.ok(await page.isHidden("#spell-attacks"));
   await page.selectOption("#spell-name","2");await tap('[data-id="target"]');
   assert.ok(await page.isHidden("#spell-note"));
-  await tap("#spell-cast");await tap("#cast-confirm");await page.evaluate(()=>hideRoll());
-  assert.match(await page.textContent("#roll-summary"),/Encantamiento extraño/);
+  // Con un herrero rúnico rival, el diálogo avisa y el resultado ofrece la dispersión.
+  await page.evaluate(()=>{board.pieces.push(mkPiece({id:"rune",army:"dwarfs",tipo:"Héroe",label:"Herrero rúnico",x:110,y:10,side:"b",character:true}));renderBoard(false)});
+  await tap("#spell-cast");
+  assert.match(await page.textContent("#cast-check"),/disipar con 4\+/);
+  await tap("#cast-confirm");
+  await page.waitForSelector("#dispel-roll",{state:"visible"});
+  await tap("#dispel-roll");await page.evaluate(()=>hideRoll());
+  assert.equal(await page.evaluate(()=>board.rolls[0].topic),"dispel");
+  assert.match(await page.evaluate(()=>describeRoll(board.rolls[0])),/^Dispersión · \d \/ 4\+ · /);
+  await page.evaluate(()=>{board.rolls.shift();board.pieces=board.pieces.filter(p=>p.id!=="rune");renderBoard(false)});
+  assert.match(await page.evaluate(()=>describeRoll(board.rolls[0])),/Encantamiento extraño/);
   await tap("#spell-note");
   const note=await page.evaluate(()=>board.notes.at(-1));
   assert.match(note.text,/^Encantamiento extraño \(Weird Enchantment\) → .* · Retirar al terminar el turno rival$/);

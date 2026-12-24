@@ -8,9 +8,17 @@ const activeSpell=()=>spellArmy().hechizos[+$("spell-name").value];
 // Nombre en español con el original entre paréntesis. En inglés, el original de la ficha.
 const spellName=s=>{const es=SPELLS[s.id]?.es;return english||!es||es===s.nombre?s.nombre:es+" ("+s.nombre+")"};
 // Un dispersor rival: herrero rúnico enano o shugenja de Nippon en el bando contrario.
-const dispeller=side=>board.pieces.some(p=>p.side&&p.side!==side&&(p.army==="dwarfs"&&/Runesmith|Herrero/i.test(p.label+" "+(p.stats?.en||""))||
+const canDispel=side=>board.pieces.some(p=>p.side===side&&(p.army==="dwarfs"&&/Runesmith|Herrero/i.test(p.label+" "+(p.stats?.en||""))||
   p.army==="nippon"&&/Shugenja/i.test(p.label+" "+(p.stats?.en||""))));
+const dispeller=side=>battle.sides.some(s=>s!==side&&canDispel(s));
 let castStart=null;
+// Una unidad solo puede verse afectada una vez por turno por el mismo hechizo.
+function repeatedSpell(){
+  if(!aim?.label||!battle.started(board))return false;
+  const round="R"+board.turn.round+" ";
+  return board.rolls.some(d=>d.spell?.id===activeSpell().id&&d.success&&d.context?.startsWith(round)&&
+    d.context.includes(battle.names[board.turn.active])&&d.spell.to.startsWith(aim.label+" ("));
+}
 // Último lanzamiento propio de este hechizo desde que se abrió la plantilla.
 function lastCast(){
   for(const d of board.rolls){
@@ -229,7 +237,8 @@ $("spell-cast").onclick=()=>{
   $("cast-title").textContent=activeSpell().nombre+" · "+activeSpell().tirada;
   $("cast-route").textContent=pendingCast.from+" → "+pendingCast.to;
   $("cast-check").textContent=(origin?.kind==="unit"&&origin.tipo!=="Hechicero"?tr("Verifica que puede lanzar este hechizo.")+" ":"")+$("tool-help").textContent+
-    (dispeller(origin?.side)?" · "+tr("El rival puede disipar con 4+ si el lanzador está a 50 cm o menos."):"");
+    (dispeller(origin?.side)?" · "+tr("El rival puede disipar con 4+ si el lanzador está a 50 cm o menos."):"")+
+    (repeatedSpell()?" · "+tr("Esta unidad ya ha recibido este hechizo en el turno."):"");
   $("cast-dialog").showModal();
 };
 $("cast-confirm").onclick=()=>{
@@ -254,7 +263,7 @@ function spellOverlay(help) {
   $("spell-cast").textContent=tr("Lanzar")+" · 1D6 · "+s.tirada;
   $("spell-cast").disabled=!ready;
   const fx=SPELLS[s.id],cast=lastCast();
-  $("spell-effect").textContent=english?"":fx?.fx||"";
+  $("spell-effect").textContent=(english?fx?.en:fx?.fx)||"";
   $("spell-attacks").hidden=!(fx?.attacks&&cast?.success);
   if(fx?.attacks)$("spell-attacks").textContent=tr("Ataques")+" "+fx.attacks+"D6 · 4+";
   $("spell-note").hidden=!(fx?.until&&cast?.success);

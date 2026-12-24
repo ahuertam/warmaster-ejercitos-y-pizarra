@@ -42,21 +42,29 @@ journal=(()=>{
     }
     controls();
   }
-  function append(b,events){
-    // Otra pestaña puede haber añadido entradas al mismo informe. Se conservan.
+  // Otra pestaña puede haber añadido entradas al mismo informe. El evento storage solo llega
+  // de otras pestañas: hasta entonces no hace falta releer ni comparar el informe guardado.
+  let foreign=false,count=0;
+  const tab=Math.random().toString(36).slice(2,8);
+  const entryKey=e=>e.id??JSON.stringify(e);
+  addEventListener("storage",e=>{if(e.key===key||e.key===null)foreign=true});
+  function merge(){
     const saved=store.get(key,null);
     // Si otra pestaña empezó un informe nuevo, esta lo continúa en lugar de sustituirlo.
     if(Number.isFinite(saved?.id)&&saved.id>(log.id||0)&&Array.isArray(saved.entries)&&Array.isArray(saved.scores))
       log={...saved,entries:saved.entries.slice()};
     else if(log.started&&saved?.started===log.started&&Array.isArray(saved.entries)){
-      const known=new Set(saved.entries.map(e=>JSON.stringify(e)));
-      log.entries=[...saved.entries,...log.entries.filter(e=>!known.has(JSON.stringify(e)))];
+      const known=new Set(saved.entries.map(entryKey));
+      log.entries=[...saved.entries,...log.entries.filter(e=>!known.has(entryKey(e)))];
     }
+  }
+  function append(b,events){
+    if(foreign){merge();foreign=false}
     log.name=b.nombre||scenarioText(b.sceneName,"nombre",inEnglish())||word("Batalla");
     log.scores=scores(b);
     log.roster=roster(b);
     log.scene=[scenarioText(b.sceneName,"nombre",inEnglish()),b.w+" × "+b.h+" cm"].filter(Boolean).join(" · ");
-    log.entries.push({time:when(),stage:stage(b.turn),events});
+    log.entries.push({id:tab+"-"+(++count),time:when(),stage:stage(b.turn),events});
     log.updated=Date.now();
     write();
   }

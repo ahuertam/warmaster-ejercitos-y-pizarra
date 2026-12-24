@@ -1,0 +1,14 @@
+{
+  "name": "warmaster-pizarra-dev",
+  "private": true,
+  "description": "Herramientas de desarrollo. El cliente publicado no necesita dependencias.",
+  "scripts": {
+    "test": "npm run test:unit && npm run test:server && npm run test:browser",
+    "test:unit": "node --test tests/*.test.js",
+    "test:server": "npm test --prefix server",
+    "test:browser": "node tests/browser.cjs",
+    "sw": "node scripts/sw-version.cjs",
+    "postinstall": "npm install --prefix server"
+  },
+  "devDependencies": {"playwright": "1.61.1"}
+}

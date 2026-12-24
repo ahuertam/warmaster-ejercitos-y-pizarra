@@ -132,3 +132,17 @@ test("infiltración, emboscada y tablas de pifia y salida según las reglas",()=
   assert.match(assist.incidentResult({kind:"exit",lost:1},6)[2],/puede mover con normalidad/);
   assert.equal(assist.incidentResult({kind:"exit",lost:2},2)[2],"Baja");
 });
+
+test("tablas especiales: gigante, tanque de vapor y cohete de muerte",()=>{
+  const assist=require("../js/assist.js"),archive=require("../js/archive.js")(data);
+  const giant={kind:"unit",id:"g",label:"Gigante"};
+  for(const kind of ["giant","steam","rocket"]){
+    const event=assist.incident(giant,kind);
+    for(let face=1;face<=6;face++)assert.ok(assist.incidentResult(event,face)[1],kind+face);
+  }
+  assert.match(assist.incidentResult({kind:"steam"},6)[1],/6 ataques/);
+  const board={nombre:"P",w:180,h:120,fallen:[],turn:{starter:"a",active:"a",round:1,phase:0,orders:[],passed:0},pieces:[],rolls:[{cuando:"1",dados:[3],objetivo:4,incident:{kind:"giant",unit:"g",actor:"G",lost:0}},
+    {cuando:"2",dados:[5],objetivo:4,topic:"dispel"}]};
+  const read=archive.read({format:"warmaster-battle",version:1,board});
+  assert.equal(read.rolls[0].incident.kind,"giant");assert.equal(read.rolls[1].topic,"dispel");
+});

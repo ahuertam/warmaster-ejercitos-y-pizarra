@@ -43,6 +43,10 @@ module.exports=async function testDuel(browser,url){
     await a.fill("#room-url","ws://127.0.0.1:"+server.address().port+"/rooms");
     await click(a,"#room-start");await a.waitForSelector("#room-link");
     await b.goto(await a.inputValue("#room-link"));await click(b,"#room-start");
+    // La solicitud de plaza usa el mismo aviso que las propuestas.
+    await a.waitForSelector("#proposal-yes",{state:"visible"});
+    assert.match(await a.textContent("#proposal-text"),/Admitir a /);
+    await click(a,"#proposal-yes");
     await synced(0);await click(a,"#room-dialog [data-close]");
     for(const p of clients){
       if(p===b){await click(b,"#tab-board")}
@@ -108,8 +112,23 @@ module.exports=async function testDuel(browser,url){
     // El apoyo queda pegado detrás del atacante, que ha avanzado 20 cm.
     assert.equal(at(charged,"a2").y,52);assert.equal(at(charged,"a2").x,120);
     // El móvil responde a la propuesta desde el aviso: acepta deshacer y rechaza rehacer.
-    await b.evaluate(()=>{window.manualProposals=true;document.getElementById("size-dialog").showModal()});
+    // Deshacer y rehacer la jugada propia sin acción del rival posterior no piden aprobación.
+    await b.evaluate(()=>{window.manualProposals=true});
+    await step(()=>click(a,"#undo"));
+    assert.ok(await b.isHidden("#proposal"));
+    assert.equal(at((await data(b)).pieces,"a1").y,at(start.pieces,"a1").y);
+    await step(()=>click(a,"#redo"));
+    assert.equal(at((await data(b)).pieces,"a1").y,50);
+    // Tras una tirada del rival, sí.
+    const rivalRoll=async()=>{await click(b,"[data-panel=dice]");await step(()=>click(b,"#dice-roll"));await b.evaluate(()=>hideRoll())};
+    await rivalRoll();
+    await b.evaluate(()=>document.getElementById("size-dialog").showModal());
     await click(a,"#undo");
+    // Quien propone ve la cuenta atrás y puede retirar la propuesta.
+    await a.waitForSelector("#proposal",{state:"visible"});
+    assert.match(await a.textContent("#proposal-title"),/Tu propuesta/);
+    assert.ok(await a.isHidden("#proposal-yes"));
+    assert.equal(await a.textContent("#proposal-no"),"Retirar");
     await b.waitForSelector("#proposal",{state:"visible"});
     assert.match(await b.textContent("#proposal-text"),/Deshacer|Undo/);
     assert.ok(+(await b.textContent("#proposal-time")).split(" ")[0]>20);
@@ -124,15 +143,23 @@ module.exports=async function testDuel(browser,url){
     assert.ok(await b.isHidden("#proposal"));
     await b.evaluate(()=>document.getElementById("size-dialog").close());
     for(const id of ["a1","a2","b1"])assert.deepEqual(at((await data(b)).pieces,id),at(start.pieces,id));
+    await rivalRoll();
     await click(a,"#redo");await b.waitForSelector("#proposal",{state:"visible"});
-    await click(b,"#proposal-no");
+    // Escape rechaza desde el teclado.
+    await b.keyboard.press("Escape");
     await a.waitForFunction(()=>document.querySelector("#room-message").textContent==="Cambio cancelado");
-    assert.ok(await b.isHidden("#proposal"));
+    assert.ok(await b.isHidden("#proposal"));assert.ok(await a.isHidden("#proposal"));
+    // El rechazo conserva el historial de quien propuso: puede repetir la propuesta y retirarla.
+    assert.ok(await a.isEnabled("#redo"));
+    await click(a,"#redo");await b.waitForSelector("#proposal",{state:"visible"});
+    await click(a,"#proposal-no");
+    await b.waitForSelector("#proposal",{state:"hidden"});
+    await a.waitForFunction(()=>!document.getElementById("redo").disabled&&document.getElementById("proposal").hidden);
     assert.deepEqual(await data(a),await data(b));
     assert.equal(at((await data(a)).pieces,"a1").y,at(start.pieces,"a1").y);
 
     // Movimiento por orden: giro, cambio de formación y arrastre comparten el saldo.
-    const agreed=act=>step(async()=>{await act();await b.waitForSelector("#proposal",{state:"visible"});await click(b,"#proposal-yes")});
+    const agreed=step;
     const spent=async()=>{
       const [x,y]=[await data(a),await data(b)].map(d=>at(d.pieces,"m1").spent);
       assert.equal(x,y);return x;

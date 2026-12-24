@@ -219,3 +219,11 @@ test("disparo e incidencias identifican a la unidad del jugador",()=>{
   assert.equal(saved.shot.save,true);assert.equal(saved.shot.armour,5);assert.equal(saved.dados.length,fired.exitos);
   assert.throws(()=>play(savedRoom,"a",save),"una sola armadura por disparo");
 });
+test("deshacer la jugada propia solo pide aprobación si el rival actuó después",()=>{
+  const board=clean(start()),piece={...board.pieces.find(p=>p.id==="u0")};
+  piece.x+=1;
+  const undo={type:"patch",put:[piece],remove:[],reason:"undo",rev:0};
+  assert.equal(play({board,rev:0,actor:"a"},"a",undo).agreement,"");
+  assert.equal(play({board,rev:0,actor:"b"},"a",undo).agreement,"Deshacer o rehacer un movimiento");
+  assert.equal(play({board,rev:0},"a",undo).agreement,"Deshacer o rehacer un movimiento");
+});

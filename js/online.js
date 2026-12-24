@@ -153,13 +153,14 @@ online=(()=>{
       $("room-url").value="";
     }
   }
-  // La propuesta del rival se responde desde un aviso que no detiene la mesa.
-  // El servidor la cancela a los 30 s. La resuelve una revisión nueva o la cancelación.
-  // Un error por intentar otra acción mientras tanto no la retira.
-  let proposal=null,proposalTimer;
+  // Un aviso que no detiene la mesa para tres casos: la propuesta del rival (30 s, Aceptar o
+  // Rechazar), la espera de quien propone (cuenta atrás y Retirar) y la solicitud de plaza.
+  // Una revisión nueva o la cancelación resuelven las propuestas. Un error por intentar otra
+  // acción mientras tanto no las retira. Los textos se traducen en cada segundo.
+  let proposal=null,proposalTimer,stable=null;
   function hideProposal(){
     clearInterval(proposalTimer);proposal=null;
-    $("proposal").hidden=true;
+    $("proposal").hidden=true;$("proposal-text").textContent="";
     document.body.append($("proposal"));
   }
   // Fuera de un diálogo modal abierto todo queda inerte. El aviso se aloja en el diálogo superior.
@@ -168,31 +169,58 @@ online=(()=>{
     const host=open||document.body;
     if($("proposal").parentNode!==host)host.append($("proposal"));
   }
-  function showProposal(m){
+  const setText=(id,text)=>{if($(id).textContent!==text)$(id).textContent=text};
+  function banner(p){
     hideProposal();
-    proposal={op:m.op,until:Date.now()+30000};
-    $("proposal-text").textContent=m.reason;
+    proposal=p;
+    $("proposal").hidden=false;
     const tick=()=>{
-      const left=Math.max(0,Math.ceil((proposal.until-Date.now())/1000));
-      $("proposal-time").textContent=left+" s";
-      if(!left)return hideProposal();
+      if(proposal!==p)return;
+      const left=p.until?Math.max(0,Math.ceil((p.until-Date.now())/1000)):null;
+      if(left===0)return hideProposal();
       placeProposal();
+      setText("proposal-title",tr(p.title));
+      // Región viva: solo se reescribe si cambia, para no repetir el anuncio cada segundo.
+      setText("proposal-text",p.text());
+      $("proposal-yes").hidden=!p.yes;
+      setText("proposal-no",tr(p.yes?"Rechazar":"Retirar"));
+      setText("proposal-yes",tr("Aceptar"));
+      $("proposal-time").hidden=left===null;
+      if(left!==null)setText("proposal-time",left+" s");
     };
     tick();proposalTimer=setInterval(tick,1000);
-    $("proposal").hidden=false;
+  }
+  const reasonText=m=>()=>Object.hasOwn(assists.messages,m.code)?tr(assists.messages[m.code]):m.reason;
+  function showProposal(m){
+    banner({kind:"proposal",title:"Propuesta del rival",text:reasonText(m),until:Date.now()+30000,
+      yes:()=>transmit({type:"decide",op:m.op,yes:true}),no:()=>transmit({type:"decide",op:m.op,yes:false})});
+  }
+  function showWaiting(m){
+    banner({kind:"waiting",title:"Tu propuesta",text:()=>(m.reason?reasonText(m)()+" · ":"")+tr("Esperando la aprobación del otro jugador…"),
+      until:Date.now()+(m.left||30000),no:()=>transmit({type:"decide",op:m.op,yes:false})});
+  }
+  function showRequest(m){
+    banner({kind:"request",title:"Solicitud de plaza",text:()=>tr("¿Admitir a ")+m.name+tr(" en tu mesa?"),
+      yes:()=>transmit({type:"admit",request:m.request,yes:true}),no:()=>transmit({type:"admit",request:m.request,yes:false})});
   }
   function decide(yes){
-    if(!proposal)return;
-    transmit({type:"decide",op:proposal.op,yes});
+    const p=proposal;
+    if(!p)return;
     hideProposal();
+    (yes?p.yes:p.no)?.();
   }
   document.addEventListener("close",()=>{if(proposal)placeProposal()},true);
+  // Escape rechaza o retira sin mover el foco. Dentro de un diálogo, no lo cierra.
+  document.addEventListener("keydown",e=>{
+    if(!proposal||e.key!=="Escape")return;
+    e.preventDefault();e.stopImmediatePropagation();decide(false);
+  },true);
   $("proposal-yes").onclick=()=>decide(true);
   $("proposal-no").onclick=()=>decide(false);
   function showState(m){
     const opening=!!m.welcome;
     if(m.rev<rev&&!opening)return;
-    if(opening||m.rev>rev||m.cancelled||m.message==="Cambio cancelado")hideProposal();
+    if(proposal?.kind!=="request"&&(opening||m.rev>rev||m.cancelled||m.message==="Cambio cancelado"))hideProposal();
     const next=clean(m.board);
     if(opening){
       if(!state.active){journal?.restart("Conexión a la sala");original=structuredClone(board)}
@@ -211,7 +239,9 @@ online=(()=>{
     if(state.secret&&!m.secret){moves.clear();resetSelection()}
     state.secret=m.secret||null;
     rev=m.rev;base=next;
-    if(m.message){moves.clear();state.intent=null}
+    // Un rechazo o un error devuelve la mesa a la última revisión y el historial de deshacer a
+    // su copia de entonces, así se puede repetir la propuesta.
+    if(m.message){stable?moves.restore(stable):moves.clear();state.intent=null}
     if(m.actor&&m.actor!==state.side){
       for(const id of ["order-dialog","ranks-dialog","shot-dialog","cast-dialog","reform-dialog","size-dialog","scenes-dialog"])$(id).close();
     }
@@ -221,6 +251,7 @@ online=(()=>{
     }
     journal?.observe(base);
     install(base);controls();
+    stable=moves.snapshot();
     if(opening)setZoom(1);
     const last=m.action?m.action.player+" · "+tr(m.action.verb):tr(m.last);
     message(tr("Acción ")+rev+" · "+last);
@@ -235,8 +266,8 @@ online=(()=>{
     if(m.kind==="end"){
       end();notify(m.message);return;
     }
-    if(m.kind==="waiting")return warn("Esperando la aprobación del otro jugador…");
-    if(m.kind==="request")return transmit({type:"admit",request:m.request,yes:confirm(tr("¿Admitir a ")+m.name+tr(" en tu mesa?"))});
+    if(m.kind==="waiting")return showWaiting(m);
+    if(m.kind==="request")return showRequest(m);
     if(m.kind==="proposal")return showProposal(m);
     if(m.kind==="invite"){invite=m.invite;controls()}
     if(m.kind==="status"){

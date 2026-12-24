@@ -202,7 +202,7 @@ function createArchive(data) {
     if(d.incident){
       const {kind,unit,actor,lost}=d.incident;
       check(dados.length===1&&!d.shot&&!d.topic);
-      info.incident={kind:one(kind,["home","blunder","exit"]),unit:id(unit),actor:text(actor),lost:integer(lost,0,3)};
+      info.incident={kind:one(kind,["home","blunder","exit","giant","steam","rocket"]),unit:id(unit),actor:text(actor),lost:integer(lost,0,3)};
     }
     if(d.shot){
       const {source,target,from,to,range,distance,armour,save,variable,attacks}=d.shot;
@@ -217,7 +217,7 @@ function createArchive(data) {
       info.drive={unit:id(unit),actor:text(actor),ignored:integer(ignored,0,2),full:integer(full,0,1000)};
     }
     if(["attack","save"].includes(d.topic))info.topic=d.topic;
-    if(d.topic==="zone"&&dados.length===1)info.topic="zone";
+    if(["zone","dispel"].includes(d.topic)&&dados.length===1)info.topic=d.topic;
     const objetivo=integer(d.objetivo,2,6);
     return {...info,objetivo,exitos:dados.filter(n=>n>=objetivo).length};
   }

@@ -422,6 +422,9 @@
         <option value="home">Regreso de voladores</option>
         <option value="blunder">Pifia de héroe o hechicero</option>
         <option value="exit">Salida de mesa</option>
+        <option value="giant">Gigante descontrolado</option>
+        <option value="steam">Avería del tanque de vapor</option>
+        <option value="rocket">Fallo del cohete de muerte</option>
       </select></label>
       <p id="event-advice" class="hint"></p>
       <button id="event-roll">Tirar 1D6</button>
@@ -741,6 +744,7 @@
     <div id="roll-faces" aria-hidden="true"></div>
     <div id="roll-summary" role="status"></div>
     <button id="defend-save" hidden></button>
+    <button id="dispel-roll" hidden>Disipar · 1D6 · 4+</button>
     <button id="finish-roll">Omitir animación</button>
   </div>
 </div>
@@ -793,11 +797,11 @@
   <button id="cast-confirm" class="primary">Tirar</button>
 </dialog>
 <div id="toast" role="status" hidden></div>
-<div id="proposal" role="alertdialog" aria-labelledby="proposal-title" aria-describedby="proposal-text" hidden>
+<div id="proposal" role="region" aria-labelledby="proposal-title" hidden>
   <strong id="proposal-title">Propuesta del rival</strong>
-  <p id="proposal-text"></p>
+  <p id="proposal-text" aria-live="assertive" aria-atomic="true"></p>
   <div class="row"><span id="proposal-time" class="badge"></span>
-    <button id="proposal-no">Rechazar</button><button id="proposal-yes" class="primary">Aceptar</button></div>
+    <button id="proposal-no" aria-keyshortcuts="Escape">Rechazar</button><button id="proposal-yes" class="primary">Aceptar</button></div>
 </div>
 <script src="js/data.js"></script>
 <script src="js/rules.js"></script>

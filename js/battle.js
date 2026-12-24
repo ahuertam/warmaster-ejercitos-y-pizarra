@@ -241,7 +241,10 @@ const battle = (() => {
           if(stack[i].some(change=>ids.has(change.id)))stack.splice(i,1);
       }
     }
-    return {pose,record,recordGroup,apply,forget,clear(){past.length=future.length=0},
+    // Copia del historial para recuperarlo si el rival rechaza un cambio.
+    const snapshot=()=>structuredClone({past,future});
+    function restore(s){past.splice(0,past.length,...structuredClone(s.past));future.splice(0,future.length,...structuredClone(s.future))}
+    return {pose,record,recordGroup,apply,forget,snapshot,restore,clear(){past.length=future.length=0},
       get canUndo(){return past.length>0},get canRedo(){return future.length>0}};
   }
 

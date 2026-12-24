@@ -49,7 +49,7 @@ function roll(board,side,d){
     }
     const dados=Array.from({length:d.count},random);
     result={dados,objetivo:d.target,...(d.shot?{shot:d.shot}:{}),
-      ...(d.drive?{drive:{unit:d.drive.unit,actor:board.pieces.find(p=>p.id===d.drive.unit).label,ignored:d.drive.ignored,full:d.drive.full}}:{}),...(["attack","save"].includes(d.topic)?{topic:d.topic}:d.topic==="zone"&&d.count===1?{topic:"zone"}:{})};
+      ...(d.drive?{drive:{unit:d.drive.unit,actor:board.pieces.find(p=>p.id===d.drive.unit).label,ignored:d.drive.ignored,full:d.drive.full}}:{}),...(["attack","save"].includes(d.topic)?{topic:d.topic}:["zone","dispel"].includes(d.topic)&&d.count===1?{topic:d.topic}:{})};
     if(d.incident){
       const p=board.pieces.find(p=>p.id===d.incident.unit);
       check(d.count===1&&!d.shot&&!d.topic&&p?.side===side);
@@ -78,12 +78,13 @@ function roll(board,side,d){
   board.rolls.length=Math.min(50,board.rolls.length);
 }
 // Cambios de edición y despliegue. Una operación especial requiere acuerdo de ambos jugadores.
-function patch(board,side,d,host){
+function patch(board,side,d,host,actor){
   check(Array.isArray(d.put)&&Array.isArray(d.remove)&&d.put.length+d.remove.length<=2000);
   const old=new Map(board.pieces.map(p=>[p.id,p]));
   const ids=new Set([...d.remove,...d.put.map(p=>p.id)]);
   check(ids.size===d.put.length+d.remove.length&&d.remove.every(id=>old.has(id)));
-  let agreement=d.reason==="undo"?"Deshacer o rehacer un movimiento":"";
+  // Deshacer la jugada propia no requiere aprobación si el rival no ha actuado después.
+  let agreement=d.reason==="undo"&&actor!==side?"Deshacer o rehacer un movimiento":"";
   const enemy=side==="a"?"b":"a";
   const foreign=p=>p?.kind==="unit"&&p.side===enemy;
   for(const p of d.put){
@@ -142,7 +143,7 @@ function play(room,side,d){
       if(d.action==="start")agreement="Comenzar la batalla con el bando "+battle.names[d.side];
     }
     else if(["dice","order","spell"].includes(d.type))roll(b,side,d);
-    else if(d.type==="patch")agreement=patch(b,side,d,room.host);
+    else if(d.type==="patch")agreement=patch(b,side,d,room.host,room.actor);
     else if(d.type==="phase"||d.type==="pass"){
       check(side===b.turn.active,"Es el turno del rival");
       check(actions.apply(b,actions.event(b,d.type,d)));

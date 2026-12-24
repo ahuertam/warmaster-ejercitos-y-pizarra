@@ -71,6 +71,10 @@ function shotPlan(){
   if(profile.armour==="ignore")warnings.push(tr("Sin tirada de armadura"));
   else if(profile.armour===1)warnings.push(tr("Armadura del blanco −1"));
   if(profile.hit)warnings.push(tr("+1 al impactar"));
+  // Armas especiales: el cálculo cubre el blanco; los jugadores aplican el resto.
+  if(["Cannon","Galloper Guns"].includes(name))warnings.push(tr("Rebote: 2 ataques al blanco, +1 por cada otra peana suya en los 5 cm siguientes y 1 por peana de otra unidad. Contra una carga, metralla: 2 ataques con armadura."));
+  if(["Bolt Thrower","Elven Bolt Thrower","Spear Chukka","Bone Thrower"].includes(name))warnings.push(tr("Ensarte: 2 ataques, +1 si otra peana de la misma unidad está en la línea y 1 a otra unidad en la línea."));
+  if(/Dragon/.test(name||""))warnings.push(tr("Aliento: solo si el personaje está unido a una unidad que no combate."));
   if(!usable.length)warnings.push(gap>range?tr("Fuera de alcance"):tr("Sin visión frontal detectada"));
   if(aim.character||[origin,aim].some(p=>p.status==="En combate"))warnings.push(tr("Comprueba si se puede disparar en combate o contra personajes."));
   const closer=board.pieces.find(p=>p!==aim&&battle.eligible(p)&&p.side!==origin.side&&
@@ -124,10 +128,23 @@ function shotOverlay(help){
   if(last){
     const hits=last.shot.save?last.dados.length-last.exitos:last.exitos;
     const health=parseInt((profileOf(aim).unit||aim.stats)?.impactos,10);
-    help.textContent=hits+" "+tr("impactos")+(save?" · "+tr("Pendiente de armadura"):
+    help.textContent=[...misfire(last),hits+" "+tr("impactos")].join(" · ")+(save?" · "+tr("Pendiente de armadura"):
       health?" · "+tr("Peanas")+" −"+Math.min(aim.stands||3,Math.floor(hits/health))+" · "+tr("Restantes")+" "+hits%health:"");
   }else help.textContent=plan.warnings.join(" · ")||tr("Verde indica alcance y visión. Revisa las excepciones antes de tirar.");
   return svg;
+}
+// Fallos según las fichas: Helblaster por unos al impactar, cañón de llamas por dobles,
+// cohete de muerte por un 1 en la cantidad y cañón de disformidad por dobles unos.
+function misfire(last){
+  if(last.shot.save)return [];
+  const name=shootingProfile(origin).name,ones=last.dados.filter(n=>n===1).length,a=last.shot.attacks||[];
+  if(name==="Helblaster"&&ones>=4)return [tr("¡Bum! Retira la peana. Sin impactos, salvo 6 contra una carga.")];
+  if(name==="Helblaster"&&ones===3)return [tr("Encasquillado: sin impactos este turno.")];
+  if(name==="Flame Cannon"&&a.length===2&&a[0]===a[1])return [tr(["Explota y queda destruido. Sin ataques.","2D6+4 ataques y queda destruido.",
+    "6 ataques. En adelante dispara con 1D6.","No dispara este turno.","10 ataques.","1D6+12 ataques."][a[0]-1])];
+  if(name==="Death Rocket"&&a.includes(1))return [tr("Fallo: tira en Incidencias · Fallo del cohete de muerte.")];
+  if(name==="Warp Lightning-Cannon"&&ones>=2)return [tr("Dobles unos: la unidad queda confundida.")];
+  return [];
 }
 let shotPreview;
 $("shot-review").onclick=()=>{

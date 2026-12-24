@@ -137,6 +137,7 @@ function createServer({origins=[],dir=null,now=Date.now,maxRooms=100}={}){
     const next={...prev,rev,updated:now(),board:result.board,last:prev.names[s.side]+" · "+labels[d.type],
       seen:[...prev.seen,d.op].slice(-256),changed:{...prev.changed}};
     next.action={player:prev.names[s.side],verb:labels[d.type]};
+    next.actor=s.side;
     if(result.reveal){delete next.action;delete next.plans;next.last="Despliegue revelado"}
     if(d.type==="move"){
       const p=next.board.pieces.find(p=>p.id===d.id);
@@ -211,7 +212,9 @@ function createServer({origins=[],dir=null,now=Date.now,maxRooms=100}={}){
     }
     if(d.type==="decide"){
       const p=r.proposal;
-      if(!p||s===p.s||d.op!==p.d.op)return;
+      if(!p||d.op!==p.d.op)return;
+      // Quien propone puede retirar su propuesta, pero no aprobarla.
+      if(s===p.s){if(!d.yes)cancel(r);return}
       if(!d.yes||now()>p.until)return cancel(r);
       r.proposal=null;return commit(r,p.s,p.d,p.result);
     }
@@ -243,7 +246,7 @@ function createServer({origins=[],dir=null,now=Date.now,maxRooms=100}={}){
       if(!peer)throw new Error("Espera a que vuelva el rival");
       r.proposal={s,d,result,until:now()+30000};
       send(peer,{kind:"proposal",op:d.op,reason:result.agreement});
-      send(s,{kind:"waiting"});return;
+      send(s,{kind:"waiting",op:d.op,reason:result.agreement,left:30000});return;
     }
     commit(r,s,d,result);
   }

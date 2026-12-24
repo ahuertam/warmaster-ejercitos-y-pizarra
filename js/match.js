@@ -280,6 +280,7 @@ function describeRoll(d,inEnglish=english) {
       translate("Aleja la unidad del tirador más cercano sin cambiar la formación",inEnglish)].filter(Boolean).join(" · ");
   }
   if(d.topic==="zone")return translate("Desempate de zonas",inEnglish)+" · "+d.dados[0];
+  if(d.topic==="dispel")return translate("Dispersión",inEnglish)+" · "+d.dados[0]+" / 4+ · "+translate(d.dados[0]>=4?"Hechizo disipado":"No se disipa",inEnglish);
   if(d.spell){
     const {army,id,modifier}=d.spell;
     const name=(!inEnglish&&typeof SPELLS!=="undefined"&&SPELLS[id]?.es)||DATA.ejercitos.find(a=>a.slug===army)?.hechizos.find(h=>h.id===id)?.nombre||id;
@@ -310,6 +311,16 @@ function displayRoll(d,mine=true) {
   const target=d.shot&&board.pieces.find(p=>p.id===d.shot.target);
   const defend=online?.active&&target?.side===online.side&&!d.shot.save&&d.exitos>0&&d.shot.armour&&board.rolls[0]===d;
   $("defend-save").hidden=!defend;
+  // Dispersión con 4+ (herrero rúnico o shugenja a 50 cm) tras un hechizo con éxito.
+  const caster=online?.active?(mine?online.side:battle.sides.find(s=>s!==online.side)):origin?.side;
+  const dispelSide=caster&&battle.sides.find(s=>s!==caster);
+  const dispel=d.spell&&d.success&&board.rolls[0]===d&&dispelSide&&(!online?.active||dispelSide===online.side)&&canDispel(dispelSide);
+  $("dispel-roll").hidden=!dispel;
+  $("dispel-roll").onclick=()=>{
+    hideRoll();
+    if(online?.active)return online.send({type:"dice",count:1,target:4,topic:"dispel"});
+    const dados=dice(1);recordRoll({dados,objetivo:4,exitos:Number(dados[0]>=4),topic:"dispel"});
+  };
   if(defend){
     $("defend-save").textContent=tr("Tirar mi armadura")+" · "+d.exitos+"D6 · "+d.shot.armour+"+";
     $("defend-save").onclick=()=>{hideRoll();online.send({type:"dice",count:d.exitos,target:d.shot.armour,shot:{...d.shot,save:true}})};
@@ -572,6 +583,9 @@ function eventOptions(){
   $("event-advice").textContent=kind==="exit"?tr("Si se retira de un combate es baja directa. En otro caso resta las peanas perdidas.")+
       (p?.tipo==="General"?" "+tr("Si el general sale y no regresa de inmediato, la batalla termina."):p?.character?" "+tr("Un personaje unido corre la suerte de su unidad."):""):
     kind==="blunder"?tr("Tras doble seis de héroe o hechicero. El general detiene el movimiento sin tirar aquí."):
+    kind==="giant"?tr("Tras una orden fallida al gigante. En una brigada, cada gigante tira por separado."):
+    kind==="steam"?tr("Tras un doble seis en la orden: falla, no mueve y no se tira la pifia. También con el general."):
+    kind==="rocket"?tr("Si la tirada de cantidad del cohete de muerte es un 1."):
     (assists.HOMING.includes(unitType)?tr("Regresa siempre al inicio de la fase de mando, sin orden."):tr("Antes de las órdenes, sin combate y a más de 20 cm de todo personaje aliado."))+" "+
     tr("No puede terminar en contacto con el enemigo.")+(p&&!flyer?" "+tr("Comprueba que la unidad vuela."):"")+" "+leaders.join(" / ");
 }

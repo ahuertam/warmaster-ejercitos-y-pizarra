@@ -162,11 +162,29 @@ const assists=(()=>{
       nearby:spec.nearby,dense:spec.dense,warnings:spec.warnings};
   }
   function incident(p,kind){
-    if(!p||p.kind!=="unit"||!["home","blunder","exit"].includes(kind))throw new Error("Acción inválida");
+    if(!p||p.kind!=="unit"||!["home","blunder","exit","giant","steam","rocket"].includes(kind))throw new Error("Acción inválida");
     return {kind,unit:p.id,actor:p.label,lost:p.character?0:(p.initial||p.stands||3)-(p.stands||3)};
   }
   function incidentResult(event,face){
     if(event.kind==="home")return ["Regreso de voladores",face*10+" cm"];
+    // Tablas especiales de las fichas de ejército (2.26).
+    if(event.kind==="giant")return ["Gigante descontrolado",[
+      "Se queda quieto. No mueve ni combate.",
+      "Avanza en línea recta hacia el borde más cercano y carga contra lo que encuentre. Mantiene la posición si gana.",
+      "Lanza algo a la unidad visible más cercana a 1D6×5 cm: 3 ataques.",
+      "Avanza recto a paso completo. Carga al enemigo, atraviesa a los aliados y los confunde. Se detiene si no puede pasar.",
+      "Avanza hacia el enemigo visible más cercano, atravesando y confundiendo a los aliados. Sin enemigo visible, no hace nada.",
+      "Carga a doble movimiento al enemigo visible más cercano y dobla sus ataques en el primer asalto. Sin enemigo visible, no hace nada."][face-1]];
+    if(event.kind==="steam")return ["Avería del tanque de vapor",[
+      "Destruido. Retíralo como baja.",
+      "Averiado. No vuelve a mover; si se le obliga, queda destruido. Puede disparar y combatir.",
+      "Atascado. Este turno no mueve ni dispara.",
+      "Comandante abatido. No mueve este turno y sufre −1 al mando el resto de la partida.",
+      "Parada momentánea. No mueve este turno.",
+      "Sobrepresión. No mueve este turno y dispara con 6 ataques."][face-1]];
+    if(event.kind==="rocket")return ["Fallo del cohete de muerte",
+      face===1?"¡Bum! El cohete explota.":face<=3?"Fallido. Un solo ataque.":
+      face<=5?"Se pasa: 1D6 ataques contra la primera unidad más allá del blanco. Un 1 ya no repite el fallo.":"2D6 ataques en lugar de 1D6."];
     if(event.kind==="blunder")return ["Pifia de héroe o hechicero",
       face===1?"El personaje sufre −1 al mando el resto de la batalla. La unidad no mueve más esta fase.":
       face<=3?"Si hay un enemigo visible a un paso completo, la unidad se aleja fuera de su alcance. En otro caso, alto.":
