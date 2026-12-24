@@ -36,8 +36,10 @@ function roll(board,side,d){
         // Ataques de un hechizo: los fija la ficha y exigen un lanzamiento propio con éxito.
         if(d.shot.spell!==undefined){
           const fx=SPELLS[d.shot.spell],cast=board.rolls.find(r=>r.spell);
+          const since=board.rolls.slice(0,board.rolls.indexOf(cast));
           check(fx?.attacks&&d.count===fx.attacks&&d.shot.variable===undefined&&cast?.spell.id===d.shot.spell&&cast.success&&
-            String(cast.context).includes(battle.names[side]));
+            String(cast.context).includes(battle.names[side])&&
+            !since.some(r=>r.shot?.spell===d.shot.spell&&!r.shot.save&&r.shot.target===target.id));
         }
       }
       d.shot={...d.shot,from:shooter.label,to:target.label};

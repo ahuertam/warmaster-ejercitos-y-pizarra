@@ -57,7 +57,10 @@ function shotPlan(){
   const gap=Math.min(...stands.map(s=>s.gap));
   const usable=stands.filter(s=>s.line);
   const profile=shootingProfile(origin),{name,attacks}=profile;
-  const dice=profile.variable?usable.length:usable.reduce((n,s)=>n+profile.per(s.gap),0);
+  // Rebote y ensarte: el recorrido de cada proyectil fija los ataques contra el blanco.
+  const kind=/bounce/.test(profile.ranged||"")?"bounce":/skewer/.test(profile.ranged||"")?"skewer":null;
+  const paths=kind?usable.map(s=>assists.trajectory(geometry,board,s.a,s.b,aim,kind)):[];
+  const dice=profile.variable?usable.length:kind?paths.reduce((n,t)=>n+t.attacks,0):usable.reduce((n,s)=>n+profile.per(s.gap),0);
   const u=profileOf(aim).unit||aim.stats;
   let armour=parseInt(u?.armadura,10)||0;
   if(armour&&profile.armour===1)armour++;
@@ -72,8 +75,13 @@ function shotPlan(){
   else if(profile.armour===1)warnings.push(tr("Armadura del blanco −1"));
   if(profile.hit)warnings.push(tr("+1 al impactar"));
   // Armas especiales: el cálculo cubre el blanco; los jugadores aplican el resto.
-  if(["Cannon","Galloper Guns"].includes(name))warnings.push(tr("Rebote: 2 ataques al blanco, +1 por cada otra peana suya en los 5 cm siguientes y 1 por peana de otra unidad. Contra una carga, metralla: 2 ataques con armadura."));
-  if(["Bolt Thrower","Elven Bolt Thrower","Spear Chukka","Bone Thrower"].includes(name))warnings.push(tr("Ensarte: 2 ataques, +1 si otra peana de la misma unidad está en la línea y 1 a otra unidad en la línea."));
+  if(kind){
+    warnings.push(tr(kind==="bounce"?"Rebote":"Ensarte")+" · "+paths.map(t=>t.attacks).join(" + ")+" "+tr("ataques al blanco"));
+    const others={};
+    for(const t of paths)for(const [id,n] of Object.entries(t.others))others[id]=(others[id]||0)+n;
+    for(const [id,n] of Object.entries(others))warnings.push(tr("También")+" "+n+" "+tr(n===1?"ataque a":"ataques a")+" "+pieceLabel(board.pieces.find(p=>p.id===id))+" · "+tr("tíralos aparte"));
+    if(kind==="bounce")warnings.push(tr("Contra una carga, metralla: 2 ataques con armadura."));
+  }
   if(/Dragon/.test(name||""))warnings.push(tr("Aliento: solo si el personaje está unido a una unidad que no combate."));
   if(!usable.length)warnings.push(gap>range?tr("Fuera de alcance"):tr("Sin visión frontal detectada"));
   if(aim.character||[origin,aim].some(p=>p.status==="En combate"))warnings.push(tr("Comprueba si se puede disparar en combate o contra personajes."));
@@ -81,7 +89,7 @@ function shotPlan(){
   const closer=board.pieces.find(p=>p!==aim&&battle.eligible(p)&&p.side!==origin.side&&p.status!=="En combate"&&
     geometry.separation(origin,p)<gap-1e-6&&assists.volley(geometry,board,origin,p,range,omni).some(s=>s.line));
   if(closer)warnings.push(tr("Enemigo visible más cercano")+" · "+pieceLabel(closer));
-  return {gap,range,stands,usable,dice,armour,warnings,variable:profile.variable,hit:Math.max(2,Math.min(6,cover+profile.hit))};
+  return {gap,range,stands,usable,dice,armour,warnings,paths,variable:profile.variable,hit:Math.max(2,Math.min(6,cover+profile.hit))};
 }
 // Los disparos de otras unidades, también del rival, no cierran la secuencia. Un nuevo
 // disparo de la misma unidad contra otro blanco sí la cierra.
@@ -134,6 +142,7 @@ function shotOverlay(help){
     const color=s.line?"#72edb1":"#ff7666";
     svg+=line(s.line?.from||s.a,s.line?.to||s.b,color,.35)+polygon(geometry.corners(s.a),color);
   }
+  for(const t of plan.paths)svg+=line(t.from,t.to,"#ffd36e",.5)+t.crossed.map(s=>polygon(geometry.corners(s),"#ffd36e")).join("");
   $("shot-summary").textContent+=" · "+cm(plan.gap)+" · "+plan.usable.length+"/"+plan.stands.length+" "+tr("Peanas")+" · "+
     (plan.variable?plan.dice+"×"+plan.variable:plan.dice+"D6");
   const last=lastShot(),save=last&&!last.shot.save&&last.exitos>0&&last.shot.armour;

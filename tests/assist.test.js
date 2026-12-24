@@ -162,3 +162,18 @@ test("apoyos por contacto: infantería detrás o al lado, sin confusión ni cont
   // Apoyo del defensor desde detrás.
   assert.deepEqual(assist.supports(geo,{pieces:[a1,b1,u("b2","b",60,46,180)]},a1),{a:0,b:3});
 });
+
+test("rebote del cañón y ensarte del lanzavirotes según el recorrido",()=>{
+  const assist=require("../js/assist.js");
+  const u=(id,side,x,y,rot,extra={})=>({kind:"unit",id,side,x,y,rot,tipo:"Infantería",stands:3,front:4,formation:"line",...extra});
+  const gun=u("g","a",60,80,0,{tipo:"Artillería",stands:1}),a=geo.stands(gun)[0];
+  const col=u("t","b",60,40,0,{formation:"column"}),first=geo.stands(col).find(s=>s.y===42);
+  assert.equal(assist.trajectory(geo,{pieces:[gun,col]},a,first,col,"bounce").attacks,4,"atraviesa dos peanas más");
+  assert.equal(assist.trajectory(geo,{pieces:[gun,col]},a,first,col,"skewer").attacks,3,"ensarte: una peana más");
+  const line=u("t","b",60,40,0);
+  assert.equal(assist.trajectory(geo,{pieces:[gun,line]},a,geo.stands(line)[1],line,"bounce").attacks,2);
+  // Una unidad detrás del blanco recibe 1 ataque por peana atravesada.
+  const back=u("r","b",60,37,0);
+  const hit=assist.trajectory(geo,{pieces:[gun,line,back]},a,geo.stands(line)[1],line,"bounce");
+  assert.deepEqual(hit.others,{r:1});
+});

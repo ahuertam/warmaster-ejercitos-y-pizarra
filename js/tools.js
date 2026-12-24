@@ -12,6 +12,15 @@ const canDispel=side=>board.pieces.some(p=>p.side===side&&(p.army==="dwarfs"&&/R
   p.army==="nippon"&&/Shugenja/i.test(p.label+" "+(p.stats?.en||""))));
 const dispeller=side=>battle.sides.some(s=>s!==side&&canDispel(s));
 let castStart=null;
+// Cada hechicero lanza un hechizo por fase de disparo. Tras Teletransporte con éxito puede lanzar
+// otro distinto. Los objetos mágicos quedan a criterio de los jugadores.
+function castAgain(){
+  if(!origin?.label||!battle.started(board))return false;
+  const own=board.rolls.filter(d=>d.spell&&d.context===currentContext()&&d.spell.from.startsWith(origin.label+" ("));
+  if(!own.length)return false;
+  return !(own.length===1&&own[0].spell.id==="teleport"&&own[0].success&&activeSpell().id!=="teleport");
+}
+const currentContext=()=>{const t=board.turn;return `R${t.round} · ${battle.names[t.active]} · ${battle.phases[t.phase]}`};
 // Una unidad solo puede verse afectada una vez por turno por el mismo hechizo.
 function repeatedSpell(){
   if(!aim?.label||!battle.started(board))return false;
@@ -44,18 +53,44 @@ function loadSpells(slug) {
 }
 $("spell-army").onchange=()=>{manualSpell=true;loadSpells($("spell-army").value);aim=null;castStart=rollMark();renderBoard(false)};
 $("spell-name").onchange=()=>{manualSpell=true;aim=null;castStart=rollMark();renderBoard(false)};
-// Contra una unidad enemiga, los ataques del hechizo siguen el flujo del disparo: impactos,
-// armadura (salvo los que la ignoran) y retroceso si la ficha lo admite.
+// Final del rayo: su longitud desde el lanzador hacia el punto elegido.
+function beamEnd(s){
+  const dir=aim||geometry.world({...origin,rot:origin.rot||0},0,-s.alcance);
+  const d=geometry.distance(origin,dir);
+  return d?{x:origin.x+(dir.x-origin.x)*s.alcance/d,y:origin.y+(dir.y-origin.y)*s.alcance/d}:null;
+}
+// Unidades que alcanza un hechizo de daño: las que cruza el rayo, los enemigos del área o el blanco.
+function spellTargets(s){
+  if(!origin)return [];
+  if(s.forma==="Rayo"){
+    const end=beamEnd(s);
+    return end?board.pieces.filter(p=>p.kind==="unit"&&p!==origin&&geometry.crosses(origin,end,p,1e-6)):[];
+  }
+  if(s.forma==="Área")return board.pieces.filter(p=>p.kind==="unit"&&p!==origin&&p.side!==origin.side&&geometry.edgeDistance(origin,p)<=s.alcance);
+  return aim?.kind==="unit"?[aim]:[];
+}
+// Unidades enemigas aún sin tirar tras el último lanzamiento con éxito, y aliadas alcanzadas.
+function spellQueue(){
+  const s=activeSpell(),cast=lastCast();
+  if(!SPELLS[s.id]?.attacks||!cast?.success)return null;
+  const done=new Set(board.rolls.slice(0,board.rolls.indexOf(cast)).filter(d=>d.shot?.spell===s.id&&!d.shot.save).map(d=>d.shot.target));
+  const hit=spellTargets(s).filter(p=>!done.has(p.id));
+  const enemy=p=>p.side&&origin?.side&&p.side!==origin.side&&origin.kind==="unit";
+  return {enemies:hit.filter(enemy),friends:hit.filter(p=>!enemy(p)),done:done.size};
+}
+// Contra unidades enemigas, los ataques del hechizo siguen el flujo del disparo: impactos,
+// armadura (salvo los que la ignoran) y retroceso si la ficha lo admite. Rayos y áreas se
+// resuelven unidad a unidad. Sin blanco enemigo, se tiran como dados sueltos.
 $("spell-attacks").onclick=()=>{
-  const s=activeSpell(),fx=SPELLS[s.id];
-  if(!fx?.attacks||!lastCast()?.success)return;
-  castStart=rollMark();
-  if(origin?.kind==="unit"&&aim?.kind==="unit"&&aim.side&&origin.side&&aim.side!==origin.side){
-    const u=profileOf(aim).unit||aim.stats,save=parseInt(u?.armadura,10)||0;
-    const cover=s.id==="hail-of-destruction"||!["Infantería","Artillería"].includes(aim.tipo)?4:aim.fortified?6:aim.defended?5:4;
-    shoot(fx.attacks,cover,{source:origin.id,target:aim.id,from:origin.label,to:aim.label,range:Math.max(1,Math.min(360,s.alcance||1)),
-      distance:Math.min(500,geometry.separation(origin,aim)),armour:fx.armour==="ignore"||save>6?0:save,save:false,spell:s.id});
-  }else{$("dice-target").value=4;roll(fx.attacks)}
+  const s=activeSpell(),fx=SPELLS[s.id],queue=spellQueue();
+  if(!queue)return;
+  const target=queue.enemies[0];
+  if(target){
+    const u=profileOf(target).unit||target.stats,save=parseInt(u?.armadura,10)||0;
+    const cover=s.id==="hail-of-destruction"||!["Infantería","Artillería"].includes(target.tipo)?4:target.fortified?6:target.defended?5:4;
+    shoot(fx.attacks,cover,{source:origin.id,target:target.id,from:origin.label,to:target.label,range:Math.max(1,Math.min(360,s.alcance||1)),
+      distance:Math.min(500,geometry.separation(origin,target)),armour:fx.armour==="ignore"||save>6?0:save,save:false,spell:s.id});
+  }else{castStart=rollMark();$("dice-target").value=4;roll(fx.attacks)}
   renderBoard(false);
 };
 $("spell-note").onclick=()=>{
@@ -252,7 +287,8 @@ $("spell-cast").onclick=()=>{
   $("cast-route").textContent=pendingCast.from+" → "+pendingCast.to;
   $("cast-check").textContent=(origin?.kind==="unit"&&origin.tipo!=="Hechicero"?tr("Verifica que puede lanzar este hechizo.")+" ":"")+$("tool-help").textContent+
     (dispeller(origin?.side)?" · "+tr("El rival puede disipar con 4+ si el lanzador está a 50 cm o menos."):"")+
-    (repeatedSpell()?" · "+tr("Esta unidad ya ha recibido este hechizo en el turno."):"");
+    (repeatedSpell()?" · "+tr("Esta unidad ya ha recibido este hechizo en el turno."):"")+
+    (castAgain()?" · "+tr("Este hechicero ya ha lanzado un hechizo en la fase. Solo Teletransporte u objetos mágicos permiten otro."):"");
   $("cast-dialog").showModal();
 };
 $("cast-confirm").onclick=()=>{
@@ -278,8 +314,11 @@ function spellOverlay(help) {
   $("spell-cast").disabled=!ready;
   const fx=SPELLS[s.id],cast=lastCast();
   $("spell-effect").textContent=(english?fx?.en:fx?.fx)||"";
-  $("spell-attacks").hidden=!(fx?.attacks&&cast?.success);
-  if(fx?.attacks)$("spell-attacks").textContent=tr("Ataques")+" "+fx.attacks+"D6 · 4+";
+  const queue=spellQueue(),next=queue?.enemies[0];
+  // Tras resolver todos los blancos enemigos ya no queda nada que tirar.
+  $("spell-attacks").hidden=!queue||!next&&queue.done>0;
+  if(fx?.attacks)$("spell-attacks").textContent=tr("Ataques")+" "+fx.attacks+"D6 · 4+"+(next&&queue.enemies.length+queue.done>1?" · "+pieceLabel(next):"");
+  if(queue?.friends.length)$("spell-effect").textContent+=" "+tr("También alcanza a")+" "+queue.friends.map(p=>pieceLabel(p)).join(", ")+". "+tr("Tira sus ataques con Dados.");
   $("spell-note").hidden=!(fx?.until&&cast?.success);
   $("reset-tool").hidden=true;
   if(s.forma==="Sin plantilla"){help.textContent=tr("Este efecto no requiere medir distancias.");return ""}
@@ -292,10 +331,8 @@ function spellOverlay(help) {
   }
   if(r)svg+=ring(origin,r,s.forma==="Área");
   if(s.forma==="Rayo"){
-    const dir=aim||geometry.world({...origin,rot:origin.rot||0},0,-r);
-    const d=geometry.distance(origin,dir);
-    if(!d){help.textContent=tr("Elige otra dirección.");return svg}
-    const end={x:origin.x+(dir.x-origin.x)*r/d,y:origin.y+(dir.y-origin.y)*r/d};
+    const end=beamEnd(s);
+    if(!end){help.textContent=tr("Elige otra dirección.");return svg}
     svg+=line(origin,end,"#fcdda2",.7)+dot(end);
     const crossed=board.pieces.filter(p=>p.kind==="unit"&&p!==origin&&geometry.crosses(origin,end,p,1e-6));
     for(const p of crossed)svg+=outline(p,"#ffda88");

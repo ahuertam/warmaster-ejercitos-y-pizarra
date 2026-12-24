@@ -21,6 +21,7 @@ const assert=require("node:assert/strict"),fs=require("fs"),http=require("http")
  const url="http://127.0.0.1:"+server.address().port+root;
  await require("./shooting.cjs")(browser,url);
  await require("./milestones.cjs")(browser,url);
+ await require("./magic.cjs")(browser,url);
  await require("./language.cjs")(browser,url);
  await require("./session.cjs")(browser,url);
  await require("./terrain.cjs")(browser,url);

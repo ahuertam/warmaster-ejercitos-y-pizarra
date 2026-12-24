@@ -263,6 +263,7 @@ test("ataques de un hechizo como disparo: cantidad fija y lanzamiento propio pre
   const roll=play(room,"a",bolt).board.rolls[0];
   assert.equal(roll.shot.spell,"death-bolt");assert.equal(roll.dados.length,3);
   assert.throws(()=>play(room,"a",{...bolt,count:6}),"la ficha fija 3 ataques");
+  assert.throws(()=>play({...room,board:play(room,"a",bolt).board},"a",bolt),"un solo ataque por blanco y lanzamiento");
   assert.throws(()=>play({board:base,rev:0},"a",bolt),"sin lanzamiento previo");
   assert.throws(()=>play(room,"a",{...bolt,shot:{...bolt.shot,spell:"foot-of-gork"}}));
 });

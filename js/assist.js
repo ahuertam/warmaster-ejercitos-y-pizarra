@@ -112,6 +112,29 @@ const assists=(()=>{
     }
     return count;
   }
+  // Rebote del cañón y ensarte del lanzavirotes (Artillería y máquinas). El proyectil golpea el
+  // punto más cercano de la peana blanco, la atraviesa y, en el rebote, sigue 5 cm más. Ataques:
+  // 2 al blanco, +1 por cada otra peana suya en el recorrido y 1 por peana de otra unidad.
+  // El ensarte alcanza como mucho una peana más, en contacto con la primera.
+  function trajectory(geo,board,a,b,target,kind){
+    const c=geo.local(b,a),clamp=(v,r)=>Math.max(-r,Math.min(r,v));
+    const hit=geo.world(b,clamp(c.x,b.w/2),clamp(c.y,b.h/2));
+    let dx=hit.x-a.x,dy=hit.y-a.y;const len=Math.hypot(dx,dy)||1;dx/=len;dy/=len;
+    const inside=p=>{const l=geo.local(b,p);return Math.abs(l.x)<=b.w/2+1e-9&&Math.abs(l.y)<=b.h/2+1e-9};
+    let t=0;
+    while(t<20&&inside({x:hit.x+dx*(t+.02),y:hit.y+dy*(t+.02)}))t+=.02;
+    const exit={x:hit.x+dx*t,y:hit.y+dy*t};
+    const reach=kind==="bounce"?5:Math.hypot(b.w,b.h)*2;
+    const end={x:exit.x+dx*reach,y:exit.y+dy*reach};
+    const along=s=>(s.x-exit.x)*dx+(s.y-exit.y)*dy;
+    let crossed=board.pieces.filter(p=>p.kind==="unit"&&!p.character).flatMap(u=>geo.stands(u).map(s=>({...s,unit:u})))
+      .filter(s=>!(s.unit.id===target.id&&s.i===b.i)&&geo.crosses(exit,end,s)).sort((x,y)=>along(x)-along(y));
+    if(kind==="skewer")crossed=crossed.filter(s=>geo.separation(s,b)<1e-6).slice(0,1);
+    const others={};
+    for(const s of crossed)if(s.unit.id!==target.id)others[s.unit.id]=(others[s.unit.id]||0)+1;
+    return {from:hit,to:kind==="bounce"?end:crossed[0]?{x:crossed[0].x,y:crossed[0].y}:exit,
+      attacks:2+crossed.filter(s=>s.unit.id===target.id).length,others,crossed};
+  }
   function volley(geo,board,shooter,target,range,omni){
     const from=geo.stands(shooter),to=geo.stands(target);
     const obstacles=board.pieces.filter(p=>p!==shooter&&p!==target&&(
@@ -220,6 +243,6 @@ const assists=(()=>{
       score<=2?"Reserva. Repite al inicio del próximo turno propio.":
       score<=4?"Regresa al mismo punto del borde sin mover más este turno.":"Regresa al mismo punto del borde. Al inicio del turno puede mover con normalidad."];
   }
-  return {cast,scouting,infiltrates,HOMING,shooting,variableAttacks,driveBack,driveDice,combat,outcome,supports,volley,messages,codes,command,incident,incidentResult};
+  return {cast,scouting,infiltrates,HOMING,shooting,variableAttacks,driveBack,driveDice,combat,outcome,supports,trajectory,volley,messages,codes,command,incident,incidentResult};
 })();
 if(typeof module!=="undefined")module.exports=assists;

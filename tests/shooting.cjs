@@ -75,12 +75,38 @@ module.exports=async function shooting(browser,url){
   // Al volver a abrir la plantilla, un lanzamiento anterior no reactiva los botones.
   await page.selectOption("#spell-name","0");
   assert.ok(await page.isHidden("#spell-attacks"),"un lanzamiento anterior no vuelve a tirar ataques");
+  // Un rayo que cruza dos unidades enemigas se resuelve unidad a unidad.
+  await page.evaluate(()=>{hideRoll();Math.random=()=>.99;
+    board.pieces=board.pieces.filter(p=>p.id==="bows");
+    board.pieces.push(mkPiece({id:"e1",army:"empire",tipo:"Infantería",label:"Primera",x:60,y:44,stands:3,side:"b",rot:180}),
+      mkPiece({id:"e2",army:"empire",tipo:"Infantería",label:"Segunda",x:60,y:34,stands:3,side:"b",rot:180}));
+    origin=board.pieces.find(p=>p.id==="bows");aim=null;renderBoard(false)});
+  await page.selectOption("#spell-name","0");await tap('[data-id="e1"]');
+  await tap("#spell-cast");await tap("#cast-confirm");await page.evaluate(()=>hideRoll());
+  assert.match(await page.textContent("#spell-attacks"),/ · Primera/);
+  await tap("#spell-attacks");await page.evaluate(()=>hideRoll());
+  assert.match(await page.textContent("#spell-attacks"),/ · Segunda/);
+  await tap("#spell-attacks");await page.evaluate(()=>hideRoll());
+  assert.deepEqual(await page.evaluate(()=>board.rolls.filter(d=>d.shot?.spell).slice(0,2).map(d=>d.shot.target)),["e2","e1"]);
+  assert.ok(await page.isHidden("#spell-attacks"));
   await tap("#spell-cancel");
   assert.equal(await page.evaluate(()=>selected),"bows");
   await page.setViewportSize({width:320,height:568});
   await tap('[data-id="bows"]');
   await shot("profile-320");
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  // Cañón contra una columna: el rebote atraviesa las tres peanas.
+  await page.setViewportSize({width:375,height:812});
+  await page.evaluate(()=>{hideRoll();loadBoard({w:120,h:90,nombre:"Rebote",pieces:[
+    mkPiece({id:"gun",army:"empire",tipo:"Artillería",label:"Cañón",x:60,y:70,stands:2,initial:2}),
+    mkPiece({id:"col",army:"empire",tipo:"Infantería",label:"Alabarderos",x:60,y:40,stands:3,side:"b",formation:"column"})]})});
+  await tap('[data-id="gun"]');await tap("#shoot-open");await tap('[data-id="col"]');
+  assert.match(await page.textContent("#tool-help"),/Rebote · /);
+  assert.ok(await page.locator('#overlay path[stroke="#ffd36e"]').count()>0,"se dibuja el recorrido");
+  await tap("#shot-review");
+  const dice=+await page.inputValue("#shot-dice");
+  assert.ok(dice>=4,"2 ataques más al menos una peana atravesada · "+dice);
+  await page.evaluate(()=>document.getElementById("shot-dialog").close());await tap("#shot-close");
   // Disparo, armadura y retroceso con dados fijados: tres 6, ninguna salvación y retroceso de 18 cm.
   await page.setViewportSize({width:375,height:812});
   await page.evaluate(()=>{hideRoll();loadBoard({w:120,h:90,nombre:"Retroceso",pieces:[
