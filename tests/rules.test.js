@@ -185,3 +185,46 @@ test("una formación en L mantiene libre el hueco para medir, atravesar y contac
   assert.deepEqual(g.travel(p,{...p,y:30}).map(t=>t.cm),[10,10,10]);
   assert.equal(g.parts({...p,rot:45}).length,3);
 });
+
+test("cargas: empate con 1D6, borde bloqueado, filas escalonadas y evasión entre aliados",()=>{
+  const U=(x,y,rot=0,o={})=>({kind:"unit",x,y,rot,side:"a",stands:3,tipo:"Infantería",...o});
+  // Atacante sobre la diagonal entre el frente y el flanco.
+  const target=U(60,30,180,{side:"b"}),diagonal=U(51.17157287525381,33.82842712474619,45,{stands:1});
+  const tie={w:180,h:120,pieces:[diagonal,target]};
+  assert.match(g.chargePlan(tie,diagonal,target,30).reason,/Empate/);
+  assert.equal(g.chargePlan(tie,diagonal,target,30,-1,{die:3}).zone.name,"Frente");
+  assert.equal(g.chargePlan(tie,diagonal,target,30,-1,{die:4}).zone.name,"Flanco derecho");
+  assert.equal(g.chargePlan(tie,diagonal,target,30,-1,{die:4}).reason,"");
+  // Otra peana del mismo borde solo si el jugador confirma que la más cercana está bloqueada.
+  const side=U(70,50),board={w:180,h:120,pieces:[side,target]};
+  assert.equal(g.chargePlan(board,side,target,30).b.i,0);
+  assert.match(g.chargePlan(board,side,target,30,2).reason,/más cercana/);
+  assert.equal(g.chargePlan(board,side,target,30,2,{blocked:true}).reason,"");
+  // Hueco de dos peanas entre rocas: la línea no cabe y la columna sí.
+  const pair=U(60,30,180,{side:"b",stands:2}),rock=x=>({kind:"terrain",terrain:"Rocas",x,y:32,w:12,h:2,rot:0,shape:"rect"});
+  const gap={w:180,h:120,pieces:[U(60,45),pair,rock(50),rock(70)]};
+  assert.match(g.chargePlan(gap,gap.pieces[0],pair,30).reason,/terreno/);
+  const staggered=g.chargePlan(gap,gap.pieces[0],pair,30,-1,{stagger:true});
+  assert.equal(staggered.reason,"");assert.equal(staggered.pose.formation,"custom");
+  // La evasión atraviesa una unidad propia solo con la opción de confusión.
+  const evader=U(60,60),charger=U(60,45,180,{side:"b"}),ally=U(60,66);
+  const crowd={w:180,h:120,pieces:[evader,charger,ally]};
+  assert.match(g.evadePlan(crowd,evader,charger,10).reason,/interfiere/);
+  const burst=g.evadePlan(crowd,evader,charger,10,true);
+  assert.equal(burst.reason,"");assert.deepEqual(burst.through,[ally]);
+});
+
+test("terreno por tipo de tropa y visibilidad de 2 cm en bosques",()=>{
+  const t=(terrain,o={})=>({kind:"terrain",terrain,x:0,y:0,w:10,h:4,rot:0,shape:"rect",...o});
+  const cases={Infantería:[1,1,1,1,1,0],Caballería:[1,0,1,1,1,0],Monstruo:[1,0,1,1,1,0],Carro:[1,0,0,0,1,0],Artillería:[1,0,0,0,1,0],Máquina:[1,0,0,0,1,0]};
+  const kinds=[t("Colina"),t("Bosque"),t("Río"),t("Muro"),t("Casa"),t("Río",{impassable:true})];
+  for(const [tipo,expected] of Object.entries(cases))
+    assert.deepEqual(kinds.map(k=>+g.crossable(k,{tipo})),expected,tipo);
+  assert.equal(g.crossable(t("Rocas"),{tipo:"Infantería"}),false);
+  const wood=t("Bosque",{w:20,h:20});
+  assert.equal(g.blocksSight({x:0,y:-9},{x:0,y:-12},wood),false,"a 1 cm del borde ve hacia fuera");
+  assert.equal(g.blocksSight({x:0,y:-5},{x:0,y:-12},wood),true,"a 5 cm del borde no ve");
+  assert.equal(g.blocksSight({x:0,y:0},{x:1.5,y:0},wood),false,"dentro ve hasta 2 cm");
+  assert.equal(g.blocksSight({x:0,y:0},{x:3,y:0},wood),true);
+  assert.equal(g.blocksSight({x:0,y:-12},{x:0,y:12},wood),true,"no se ve a través");
+});

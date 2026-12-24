@@ -71,6 +71,21 @@ module.exports=async function testCharges(browser,url){
       await tap("#charge-go");
       assert.equal((await pieces())[0].formation,"line");
       await tap("#undo");assert.deepEqual(await pieces(),column);
+      // Sin espacio para la línea, la ayuda propone filas escalonadas sin activarlas.
+      await page.evaluate(()=>loadBoard({w:180,h:120,nombre:"Hueco",pieces:[
+        mkPiece({id:"a1",x:60,y:45,tipo:"Infantería",stands:3}),
+        mkPiece({id:"b1",x:60,y:30,side:"b",rot:180,tipo:"Infantería",stands:2}),
+        mkPiece({kind:"terrain",terrain:"Rocas",label:"Rocas",id:"r1",x:50,y:32,w:12,h:2,shape:"rect"}),
+        mkPiece({kind:"terrain",terrain:"Rocas",label:"Rocas",id:"r2",x:70,y:32,w:12,h:2,shape:"rect"})
+      ]}));
+      await tap("[data-tool=charge]");await tap('[data-id="a1"]');await tap('[data-id="b1"]');
+      await page.fill("#pace","30");
+      const cost=await page.evaluate(()=>{const t=performance.now();for(let i=0;i<5;i++)chargeAlternatives();return (performance.now()-t)/5});
+      assert.ok(cost<150,"alternativas en "+cost+" ms");
+      assert.match(await page.textContent("#tool-help"),/Prueba en Opciones: Filas escalonadas/);
+      assert.ok(await page.isHidden("#charge-go"));
+      await tap("#charge-detail");await page.check("#stagger");await tap("#maneuver-dialog .primary[data-close]");
+      assert.ok(await page.isVisible("#charge-go"),await page.textContent("#tool-help"));
     }
     assert.deepEqual(errors,[]);
     await page.close();

@@ -331,6 +331,16 @@ $("charge-go").onclick=()=>{
   openPanel("piece",false);
   renderBoard();
 };
+// Si la carga no es posible, prueba cada opción del diálogo sin activarla y sugiere
+// las que la resolverían. El jugador decide; Mover sigue disponible.
+const chargeOptions=[["stagger","Filas escalonadas"],["slide","Contacto desplazado"],["pinned","Objetivo fijado"],["blocked","Borde más próximo bloqueado"]];
+function chargeAlternatives(){
+  if(mode()==="evade"||!attacker||!enemy)return [];
+  const base={first:+$("first-stand").value,pinned:$("pinned-edge").checked,stagger:$("stagger").checked,slide:$("slide-edge").checked,blocked:$("blocked-edge").checked,die:zoneDie};
+  const plan=opt=>geometry.chargePlan(board,attacker,enemy,pace(),+$("defender").value,opt);
+  if(!plan(base).reason)return [];
+  return chargeOptions.filter(([key])=>!base[key]&&!plan({...base,[key]:true}).reason).map(([,label])=>tr(label));
+}
 function chargeOverlay(help) {
   $("charge-detail").disabled=!attacker;
   $("ignore-fort").parentElement.hidden=mode()==="order"||!attacker||!board.pieces.some(p=>
@@ -367,6 +377,7 @@ function chargeOverlay(help) {
   if(result.support)svg+=outline(result.support.dest,"#afcfff")+line(result.support.unit,result.support.dest,"#afcfff");
   const shooters=result.contacts.filter(p=>(profileOf(p).unit?.ataques||p.stats?.ataques||"").includes("/"));
   const extra=result.contacts.filter(t=>t!==enemy);
+  const alternatives=reason?chargeAlternatives():[];
   svg+=`<g stroke-dasharray="1 .6">${line(result.a,dest,color,.45)}</g>`;
   if(los)svg+=line(los.from,los.to,"#bcf7ff",.2);
   help.textContent=[reason||tr("Carga en alcance"),`${cm(longest)} / ${pace()} cm`,
@@ -378,6 +389,7 @@ function chargeOverlay(help) {
     zone.i%4?tr("Revisar envolvente tras los disparos"):null,
     result.offset?tr("Desplazamiento")+" "+cm(result.offset):null,
     result.support?tr("Apoyo de infantería")+" "+cm(result.support.length):null,
+    reason&&alternatives.length?tr("Prueba en Opciones")+": "+alternatives.join(", "):null,
     reason?tr("Usa Mover para resolverlo a mano."):tr("Verifica la visión y el paso de las peanas.")].filter(Boolean).join(" · ");
   return svg;
 }

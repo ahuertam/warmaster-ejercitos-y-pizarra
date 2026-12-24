@@ -341,11 +341,21 @@ const geometry = (()=>{
     return board.pieces.filter(p=>p!==attacker&&p!==enemy&&
       (p.kind==="terrain"||p.kind==="unit"&&!p.character));
   }
+  // Terreno por tipo de tropa según Warmaster Revolution (Movimiento · Terreno).
+  // Colinas, caminos, puentes, cultivos y poblaciones admiten a todos. Bosques y huertos,
+  // solo a la infantería. Ríos vadeables y muros, a infantería, caballería y monstruos.
+  // Un río marcado como infranqueable equivale a un río profundo. Rocas y Otro se revisan a mano.
+  function crossable(t,unit){
+    if(t.impassable)return false;
+    if(["Carretera","Puente","Colina","Trigal","Casa","Granja","Edificio"].includes(t.terrain))return true;
+    if(["Bosque","Huerto"].includes(t.terrain))return unit.tipo==="Infantería";
+    if(["Río","Muro"].includes(t.terrain))return ["Infantería","Caballería","Monstruo"].includes(unit.tipo);
+    return false;
+  }
   function routeIssue(board,end,paths,others,flying=false){
     if(!fits(end,board,true))return "La formación saldría de la mesa";
     for(const p of others){
-      if(p.kind==="terrain"&&!p.impassable&&(["Carretera","Puente","Colina","Trigal","Casa","Granja","Edificio"].includes(p.terrain)||
-        end.tipo==="Infantería"&&["Bosque","Huerto"].includes(p.terrain)))continue;
+      if(p.kind==="terrain"&&crossable(p,end))continue;
       if(flying&&p.kind==="terrain"&&!p.impassable&&p.terrain!=="Bosque")continue;
       if(overlap(end,p)||!flying&&paths.some(path=>sweeps(path,p)))
         return p.kind==="terrain"?"Revisa el terreno en la trayectoria":"Otra unidad interfiere con la formación";
@@ -469,6 +479,6 @@ const geometry = (()=>{
     return {pose,paths,reason,longest:cm,through};
   }
   return {sight,routeIssue,blocksSight,ranks,trace,fits,fitGroup,rotateGroup,lineUp,resize,dims,world,local,stands,corners,contour,constrain,pointDistance,distance,sector,separation,overlap,crosses,charge,chargePlan,initiativeTargets,evadePlan,sweeps,
-    validLayout,parts,edgeDistance,travel,stride,baseFormat};
+    validLayout,parts,edgeDistance,travel,stride,crossable,baseFormat};
 })();
 if(typeof module!=="undefined")module.exports=geometry;
