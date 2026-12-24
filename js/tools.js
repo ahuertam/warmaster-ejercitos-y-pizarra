@@ -44,10 +44,19 @@ function loadSpells(slug) {
 }
 $("spell-army").onchange=()=>{manualSpell=true;loadSpells($("spell-army").value);aim=null;castStart=rollMark();renderBoard(false)};
 $("spell-name").onchange=()=>{manualSpell=true;aim=null;castStart=rollMark();renderBoard(false)};
+// Contra una unidad enemiga, los ataques del hechizo siguen el flujo del disparo: impactos,
+// armadura (salvo los que la ignoran) y retroceso si la ficha lo admite.
 $("spell-attacks").onclick=()=>{
-  const fx=SPELLS[activeSpell().id];
+  const s=activeSpell(),fx=SPELLS[s.id];
   if(!fx?.attacks||!lastCast()?.success)return;
-  $("dice-target").value=4;roll(fx.attacks);castStart=rollMark();renderBoard(false);
+  castStart=rollMark();
+  if(origin?.kind==="unit"&&aim?.kind==="unit"&&aim.side&&origin.side&&aim.side!==origin.side){
+    const u=profileOf(aim).unit||aim.stats,save=parseInt(u?.armadura,10)||0;
+    const cover=s.id==="hail-of-destruction"||!["Infantería","Artillería"].includes(aim.tipo)?4:aim.fortified?6:aim.defended?5:4;
+    shoot(fx.attacks,cover,{source:origin.id,target:aim.id,from:origin.label,to:aim.label,range:Math.max(1,Math.min(360,s.alcance||1)),
+      distance:Math.min(500,geometry.separation(origin,aim)),armour:fx.armour==="ignore"||save>6?0:save,save:false,spell:s.id});
+  }else{$("dice-target").value=4;roll(fx.attacks)}
+  renderBoard(false);
 };
 $("spell-note").onclick=()=>{
   const s=activeSpell(),fx=SPELLS[s.id],cast=lastCast();

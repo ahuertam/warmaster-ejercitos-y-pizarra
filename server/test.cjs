@@ -255,3 +255,14 @@ test("armadura de ataques variables, dispersión validada y número de tirada ac
   const huge={...room,board:{...base,rolls:[{...cast,n:Number.MAX_SAFE_INTEGER-1}]}};
   assert.ok(play(huge,"a",{type:"dice",count:1,target:4,rev:0}).board.rolls[0].n<Number.MAX_SAFE_INTEGER);
 });
+test("ataques de un hechizo como disparo: cantidad fija y lanzamiento propio previo",()=>{
+  const base=clean(start());
+  const cast={cuando:"1",context:"R1 · Azul · Disparo",dados:[6],objetivo:4,exitos:1,success:true,spell:{army:"tomb-kings",id:"death-bolt",modifier:0,from:"A",to:"B"}};
+  const room={board:{...base,rolls:[cast]},rev:0};
+  const bolt={type:"dice",count:3,target:4,shot:{source:"u0",target:"u51",range:30,distance:20,armour:0,save:false,spell:"death-bolt"},rev:0};
+  const roll=play(room,"a",bolt).board.rolls[0];
+  assert.equal(roll.shot.spell,"death-bolt");assert.equal(roll.dados.length,3);
+  assert.throws(()=>play(room,"a",{...bolt,count:6}),"la ficha fija 3 ataques");
+  assert.throws(()=>play({board:base,rev:0},"a",bolt),"sin lanzamiento previo");
+  assert.throws(()=>play(room,"a",{...bolt,shot:{...bolt.shot,spell:"foot-of-gork"}}));
+});

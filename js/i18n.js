@@ -134,6 +134,8 @@ const englishUI={
   "Armadura del blanco −1": "Target armour −1",
   "+1 al impactar": "+1 to hit",
   "Retroceso": "Drive back",
+  "Contar apoyos en la mesa": "Count supports on the table",
+  "tiradores": "shooters",
   "Esperando a que el anfitrión te admita…": "Waiting for the host to admit you…",
   "Solicitud enviada": "Request sent",
   "El invitado ha retirado su solicitud.": "The guest withdrew the request.",

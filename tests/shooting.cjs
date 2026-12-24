@@ -38,8 +38,22 @@ module.exports=async function shooting(browser,url){
   await page.evaluate(()=>hideRoll());
   // Tras un lanzamiento con éxito: ataques del hechizo y recordatorio de los efectos que duran.
   assert.equal(await page.textContent("#spell-attacks"),"Ataques 3D6 · 4+");
-  await tap("#spell-attacks");await page.evaluate(()=>hideRoll());
-  assert.deepEqual(await page.evaluate(()=>[board.rolls[0].dados.length,board.rolls[0].objetivo]),[3,4]);
+  await tap("#spell-attacks");
+  // Contra una unidad enemiga, el hechizo sigue el flujo del disparo: armadura y retroceso.
+  assert.equal(await page.evaluate(()=>board.rolls[0].shot?.spell),"ball-of-flame");
+  assert.match(await page.textContent("#roll-summary"),/^Disparo · Bola de fuego · /);
+  const armour=await page.evaluate(()=>board.rolls[0].shot.armour);
+  if(armour){
+    assert.match(await page.textContent("#defend-save"),/^Tirar armadura · 3D6/);
+    await page.evaluate(()=>{Math.random=()=>0});await tap("#defend-save");
+  }
+  await page.waitForSelector("#spell-drive",{state:"visible"});
+  assert.equal(await page.textContent("#spell-drive"),"Retroceso 3D6");
+  await tap("#spell-drive");
+  assert.equal(await page.evaluate(()=>board.rolls[0].drive?.unit),"target");
+  assert.ok(await page.isHidden("#spell-drive"));
+  await page.evaluate(()=>{hideRoll();Math.random=()=>.99});
+  assert.deepEqual(await page.evaluate(()=>{const d=board.rolls.find(r=>r.shot?.spell&&!r.shot.save);return [d.dados.length,d.objetivo]}),[3,4]);
   assert.ok(await page.isHidden("#spell-attacks"));
   await page.selectOption("#spell-name","2");await tap('[data-id="target"]');
   assert.ok(await page.isHidden("#spell-note"));

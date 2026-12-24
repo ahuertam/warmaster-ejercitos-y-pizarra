@@ -267,8 +267,9 @@ function describeRoll(d,inEnglish=english) {
   if(d.incident)return [d.incident.actor,"D6 · "+d.dados[0],...assists.incidentResult(d.incident,d.dados[0])]
     .map((text,i)=>i>1?translate(text,inEnglish):text).join(" · ");
   if(d.shot){
-    const {from,to,save,distance,variable,attacks}=d.shot;
-    return translate(save?"Armadura":"Disparo",inEnglish)+" · "+from+" → "+to+" · "+cm(distance)+
+    const {from,to,save,distance,variable,attacks,spell}=d.shot;
+    const magic=spell&&((!inEnglish&&SPELLS[spell]?.es)||DATA.ejercitos.flatMap(a=>a.hechizos||[]).find(h=>h.id===spell)?.nombre||spell);
+    return translate(save?"Armadura":"Disparo",inEnglish)+(magic?" · "+magic:"")+" · "+from+" → "+to+" · "+cm(distance)+
       (attacks?" · "+variable+" ["+attacks.join(", ")+"] = "+d.dados.length:"")+
       " · "+d.exitos+"/"+d.dados.length+" (≥"+d.objetivo+")";
   }
@@ -309,8 +310,15 @@ function displayRoll(d,mine=true) {
   $("roll-summary").textContent=describeRoll(d);
   // En una sala, el dueño del blanco puede tirar su armadura desde su propio cliente.
   const target=d.shot&&board.pieces.find(p=>p.id===d.shot.target);
-  const defend=online?.active&&target?.side===online.side&&!d.shot.save&&d.exitos>0&&d.shot.armour&&board.rolls[0]===d;
+  // Fuera de la sala, los hechizos de daño también tiran aquí su armadura y su retroceso.
+  const owner=online?.active&&target?.side===online.side;
+  const defend=target&&!d.shot.save&&d.exitos>0&&d.shot.armour&&board.rolls[0]===d&&
+    (online?.active?owner||d.shot.spell&&mine:!!d.shot.spell);
   $("defend-save").hidden=!defend;
+  if(defend){
+    $("defend-save").textContent=tr(owner?"Tirar mi armadura":"Tirar armadura")+" · "+d.exitos+"D6 · "+d.shot.armour+"+";
+    $("defend-save").onclick=()=>{hideRoll();shoot(d.exitos,d.shot.armour,{...d.shot,save:true})};
+  }
   // Dispersión con 4+ (herrero rúnico o shugenja a 50 cm) tras un hechizo con éxito.
   const caster=online?.active?(mine?online.side:battle.sides.find(s=>s!==online.side)):origin?.side;
   const dispelSide=caster&&battle.sides.find(s=>s!==caster);
@@ -321,9 +329,18 @@ function displayRoll(d,mine=true) {
     if(online?.active)return online.send({type:"dice",count:1,target:4,topic:"dispel"});
     const dados=dice(1);recordRoll({dados,objetivo:4,exitos:Number(dados[0]>=4),topic:"dispel"});
   };
-  if(defend){
-    $("defend-save").textContent=tr("Tirar mi armadura")+" · "+d.exitos+"D6 · "+d.shot.armour+"+";
-    $("defend-save").onclick=()=>{hideRoll();online.send({type:"dice",count:d.exitos,target:d.shot.armour,shot:{...d.shot,save:true}})};
+  // Retroceso de un hechizo de daño, sumado con los disparos de la fase contra el mismo blanco.
+  const resolved=d.shot&&(d.shot.save||!d.shot.armour);
+  const push=d.shot?.spell&&resolved&&target&&board.rolls[0]===d&&(!online?.active||target.side!==online.side)?drivePlan(d,target):null;
+  $("spell-drive").hidden=!push?.count;
+  if(push?.count){
+    $("spell-drive").textContent=tr("Retroceso")+" "+push.count+"D6";
+    $("spell-drive").onclick=()=>{
+      hideRoll();
+      const drive={unit:target.id,actor:target.label,ignored:push.ignored,full:battle.paces(target,board.turn).full||0};
+      if(online?.active)return online.send({type:"dice",count:push.count,target:6,drive});
+      const dados=dice(push.count);recordRoll({dados,objetivo:6,exitos:dados.filter(n=>n===6).length,drive});
+    };
   }
   layer.classList.toggle("rolling",animate);
   layer.hidden=false;
@@ -542,6 +559,15 @@ function combatSummary(){
   return calc;
 }
 $("combat-helper").ontoggle=combatOptions;
+// Cuenta las peanas de apoyo del combate del atacante elegido. Los valores se pueden corregir.
+$("fight-supports").onclick=()=>{
+  const p=board.pieces.find(q=>q.id===$("fight-unit").value);
+  if(!p)return;
+  const count=assists.supports(geometry,board,p);
+  $("fight-support").value=count[p.side];
+  $("fight-rival-support").value=count[p.side==="a"?"b":"a"];
+  $("fight-support").dispatchEvent(new Event("input",{bubbles:true}));
+};
 $("combat-helper").oninput=e=>{
   if(["fight-unit","fight-target"].includes(e.target.id)){
     loadFighter(e.target.id);combatOptions();

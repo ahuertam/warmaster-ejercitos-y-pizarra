@@ -209,7 +209,8 @@ function createArchive(data) {
       info.shot={source:id(source),target:id(target),from:text(from),to:text(to),range:integer(range,1,360),
         distance:number(distance,0,500),armour:one(armour,[0,2,3,4,5,6]),save:bool(save),
         ...(variable!==undefined?{variable:one(variable,["D6","2D6"])}:{}),
-        ...(attacks!==undefined?{attacks:list(attacks,20,v=>integer(v,1,6))}:{})};
+        ...(attacks!==undefined?{attacks:list(attacks,20,v=>integer(v,1,6))}:{}),
+        ...(d.shot.spell!==undefined?{spell:id(d.shot.spell)}:{})};
     }
     if(d.drive){
       const {unit,actor,ignored,full}=d.drive;

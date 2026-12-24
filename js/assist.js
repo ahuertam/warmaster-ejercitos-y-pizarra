@@ -86,6 +86,32 @@ const assists=(()=>{
     return {mine,rival,difference,winner:mine>rival?"ours":mine<rival?"theirs":"draw",
       retreat:difference?Math.max(1,Math.ceil(difference/Math.max(1,losers))):0};
   }
+  // Apoyos de un combate según la regla de Combate: solo infantería, peana exactamente detrás o
+  // al lado de una peana que combate por su frente, con la misma orientación, sin tocar enemigos
+  // y de una unidad no confundida. Cada peana de apoyo suma +1 una sola vez.
+  function supports(geo,board,start){
+    const units=board.pieces.filter(p=>p.kind==="unit"&&!p.character&&p.side);
+    const all=units.flatMap(u=>geo.stands(u).map(s=>({...s,unit:u})));
+    const touch=(a,b)=>geo.separation(a,b)<1e-6;
+    const enemies=s=>all.filter(e=>e.unit.side!==s.unit.side&&touch(s,e));
+    // Combate: unidades enlazadas por contactos con el enemigo desde la unidad elegida.
+    const engaged=new Set([start]);
+    for(const u of engaged)for(const s of all.filter(s=>s.unit===u))for(const e of enemies(s))engaged.add(e.unit);
+    const near=(v,t)=>Math.abs(v-t)<.5;
+    const fighting=all.filter(s=>engaged.has(s.unit)&&s.unit.tipo==="Infantería"&&enemies(s).some(e=>{
+      const l=geo.local(s,e);
+      return l.y<0&&Math.abs(l.x)<(s.w+e.w)/2-1e-6;
+    }));
+    const count={a:0,b:0},used=new Set();
+    for(const t of all){
+      if(t.unit.tipo!=="Infantería"||t.unit.status==="Confundida"||used.has(t)||enemies(t).length)continue;
+      if(fighting.some(s=>s!==t&&s.unit.side===t.unit.side&&Math.abs(((t.rot-s.rot)%360+540)%360-180)<1&&(()=>{
+        const l=geo.local(s,t);
+        return near(l.x,0)&&near(l.y,(s.h+t.h)/2)||near(l.y,0)&&near(Math.abs(l.x),(s.w+t.w)/2);
+      })())){used.add(t);count[t.unit.side]++}
+    }
+    return count;
+  }
   function volley(geo,board,shooter,target,range,omni){
     const from=geo.stands(shooter),to=geo.stands(target);
     const obstacles=board.pieces.filter(p=>p!==shooter&&p!==target&&(
@@ -194,6 +220,6 @@ const assists=(()=>{
       score<=2?"Reserva. Repite al inicio del próximo turno propio.":
       score<=4?"Regresa al mismo punto del borde sin mover más este turno.":"Regresa al mismo punto del borde. Al inicio del turno puede mover con normalidad."];
   }
-  return {cast,scouting,infiltrates,HOMING,shooting,variableAttacks,driveBack,driveDice,combat,outcome,volley,messages,codes,command,incident,incidentResult};
+  return {cast,scouting,infiltrates,HOMING,shooting,variableAttacks,driveBack,driveDice,combat,outcome,supports,volley,messages,codes,command,incident,incidentResult};
 })();
 if(typeof module!=="undefined")module.exports=assists;

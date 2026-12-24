@@ -3,6 +3,7 @@ const crypto=require("node:crypto");
 const data=require("../data/armies.json");
 const archive=require("../js/archive")(data);
 const assists=require("../js/assist");
+const SPELLS=require("../js/spells");
 const battle=require("../js/battle");
 const geo=require("../js/geometry");
 const deployment=require("../js/deployment");
@@ -30,7 +31,15 @@ function roll(board,side,d){
         check([shooter.side,target.side].includes(side)&&prev&&!prev.shot.save&&prev.shot.target===target.id&&
           prev.exitos===d.count&&prev.shot.armour===d.target);
         d.shot={...prev.shot,save:true};
-      }else check(shooter.side===side);
+      }else{
+        check(shooter.side===side);
+        // Ataques de un hechizo: los fija la ficha y exigen un lanzamiento propio con éxito.
+        if(d.shot.spell!==undefined){
+          const fx=SPELLS[d.shot.spell],cast=board.rolls.find(r=>r.spell);
+          check(fx?.attacks&&d.count===fx.attacks&&d.shot.variable===undefined&&cast?.spell.id===d.shot.spell&&cast.success&&
+            String(cast.context).includes(battle.names[side]));
+        }
+      }
       d.shot={...d.shot,from:shooter.label,to:target.label};
       delete d.shot.attacks;
       // Ataques variables: count son las peanas que disparan. El servidor tira la cantidad.

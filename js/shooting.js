@@ -77,7 +77,8 @@ function shotPlan(){
   if(/Dragon/.test(name||""))warnings.push(tr("Aliento: solo si el personaje está unido a una unidad que no combate."));
   if(!usable.length)warnings.push(gap>range?tr("Fuera de alcance"):tr("Sin visión frontal detectada"));
   if(aim.character||[origin,aim].some(p=>p.status==="En combate"))warnings.push(tr("Comprueba si se puede disparar en combate o contra personajes."));
-  const closer=board.pieces.find(p=>p!==aim&&battle.eligible(p)&&p.side!==origin.side&&
+  // Las unidades en combate no son blancos válidos. Con dos igual de cerca, elige el jugador.
+  const closer=board.pieces.find(p=>p!==aim&&battle.eligible(p)&&p.side!==origin.side&&p.status!=="En combate"&&
     geometry.separation(origin,p)<gap-1e-6&&assists.volley(geometry,board,origin,p,range,omni).some(s=>s.line));
   if(closer)warnings.push(tr("Enemigo visible más cercano")+" · "+pieceLabel(closer));
   return {gap,range,stands,usable,dice,armour,warnings,variable:profile.variable,hit:Math.max(2,Math.min(6,cover+profile.hit))};
@@ -86,11 +87,27 @@ function shotPlan(){
 // disparo de la misma unidad contra otro blanco sí la cierra.
 // Impactos que quedan tras la armadura y dados de retroceso pendientes. No hay retroceso
 // contra una unidad que carga ni si ya se ha tirado para este disparo.
-function drivePlan(last){
-  const hits=last.shot.save?last.dados.length-last.exitos:last.exitos;
-  const done=board.rolls.slice(0,board.rolls.indexOf(last)).some(d=>d.drive?.unit===aim?.id);
-  if(!hits||done||aim?.maneuver&&aim.maneuver!=="evade")return null;
-  return {hits,...assists.driveDice(hits,aim)};
+// El retroceso se calcula una vez por blanco con los impactos de todos los tiradores de la fase,
+// tras la armadura. Se detiene en el último retroceso ya tirado contra ese blanco.
+function driveTotal(target,ref){
+  const newest=new Map();let pending=0;
+  for(const d of board.rolls){
+    if(d.drive?.unit===target||d.context!==ref.context)break;
+    if(d.shot?.target===target&&!newest.has(d.shot.source))newest.set(d.shot.source,d);
+  }
+  let hits=0;
+  for(const d of newest.values()){
+    if(d.shot.spell&&SPELLS[d.shot.spell]?.drive===false)continue;
+    if(!d.shot.save&&d.shot.armour&&d.exitos)pending++;
+    else hits+=d.shot.save?d.dados.length-d.exitos:d.exitos;
+  }
+  return {hits,pending,sources:newest.size};
+}
+function drivePlan(last,target=aim){
+  if(!target||target.maneuver&&target.maneuver!=="evade")return null;
+  const {hits,pending,sources}=driveTotal(target.id,last);
+  if(!hits||pending)return null;
+  return {hits,sources,...assists.driveDice(hits,target)};
 }
 function lastShot(){
   for(const d of board.rolls){
@@ -124,7 +141,7 @@ function shotOverlay(help){
   $("shot-again").hidden=!save;
   const drive=last&&!save?drivePlan(last):null;
   $("shot-drive").hidden=!drive?.count;
-  if(drive?.count)$("shot-drive").textContent=tr("Retroceso")+" "+drive.count+"D6";
+  if(drive?.count)$("shot-drive").textContent=tr("Retroceso")+" "+drive.count+"D6"+(drive.sources>1?" · "+drive.sources+" "+tr("tiradores"):"");
   if(last){
     const hits=last.shot.save?last.dados.length-last.exitos:last.exitos;
     const health=parseInt((profileOf(aim).unit||aim.stats)?.impactos,10);

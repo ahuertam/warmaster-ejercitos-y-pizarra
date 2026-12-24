@@ -146,3 +146,19 @@ test("tablas especiales: gigante, tanque de vapor y cohete de muerte",()=>{
   const read=archive.read({format:"warmaster-battle",version:1,board});
   assert.equal(read.rolls[0].incident.kind,"giant");assert.equal(read.rolls[1].topic,"dispel");
 });
+
+test("apoyos por contacto: infantería detrás o al lado, sin confusión ni contacto enemigo",()=>{
+  const assist=require("../js/assist.js");
+  const u=(id,side,x,y,rot,extra={})=>({kind:"unit",id,side,x,y,rot,tipo:"Infantería",stands:3,front:4,formation:"line",...extra});
+  const a1=u("a1","a",60,50,0),b1=u("b1","b",60,48,180),a2=u("a2","a",60,52,0);
+  assert.deepEqual(assist.supports(geo,{pieces:[a1,b1,a2]},a1),{a:3,b:0});
+  assert.deepEqual(assist.supports(geo,{pieces:[a1,b1,{...a2,status:"Confundida"}]},a1),{a:0,b:0});
+  assert.deepEqual(assist.supports(geo,{pieces:[a1,b1,{...a2,tipo:"Caballería"}]},a1),{a:0,b:0});
+  assert.deepEqual(assist.supports(geo,{pieces:[a1,b1,{...a2,rot:90}]},a1),{a:0,b:0},"misma orientación");
+  // Una peana al lado del extremo de la línea también apoya si no toca al enemigo, ni por la esquina.
+  const narrow=u("b1","b",60,48,180,{stands:2});
+  assert.deepEqual(assist.supports(geo,{pieces:[a1,narrow,u("a3","a",68,50,0,{stands:1})]},a1),{a:1,b:0});
+  assert.deepEqual(assist.supports(geo,{pieces:[a1,b1,u("a3","a",68,50,0,{stands:1})]},a1),{a:0,b:0},"esquina con el enemigo");
+  // Apoyo del defensor desde detrás.
+  assert.deepEqual(assist.supports(geo,{pieces:[a1,b1,u("b2","b",60,46,180)]},a1),{a:0,b:3});
+});
