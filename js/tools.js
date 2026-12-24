@@ -468,7 +468,8 @@ function chargeOverlay(help) {
     svg+=line(pt,geometry.world({...pt,rot:b.rot},sx*320,sy*320),"#fce5ac",.23);
   }
   svg+=polygon(geometry.corners(b),"#ffcc7e");
-  for(const path of paths)svg+=polygon(geometry.corners(path.to),color)+line(path.from,path.to,color,.14);
+  for(const path of paths)svg+=polygon(geometry.corners(path.to),color)+(path.via?
+    polygon(geometry.corners(path.via),color)+line(path.from,path.via,color,.14)+line(path.via,path.to,color,.14):line(path.from,path.to,color,.14));
   if(result.support)svg+=outline(result.support.dest,"#afcfff")+line(result.support.unit,result.support.dest,"#afcfff");
   const shooters=result.contacts.filter(p=>(profileOf(p).unit?.ataques||p.stats?.ataques||"").includes("/"));
   const extra=result.contacts.filter(t=>t!==enemy);
@@ -483,6 +484,7 @@ function chargeOverlay(help) {
     shooters.length?tr("Revisar disparo defensivo")+": "+shooters.map(p=>pieceLabel(p)).join(", "):null,
     zone.i%4?tr("Revisar envolvente tras los disparos"):null,
     result.offset?tr("Desplazamiento")+" "+cm(result.offset):null,
+    result.bent?tr("Rodeo")+" · "+result.bent+" "+tr("Peanas"):null,
     result.support?tr("Apoyo de infantería")+" "+cm(result.support.length):null,
     reason&&alternatives.length?tr("Prueba en Opciones")+": "+alternatives.join(", "):null,
     reason?tr("Usa Mover para resolverlo a mano."):tr("Verifica la visión y el paso de las peanas.")].filter(Boolean).join(" · ");
@@ -626,7 +628,7 @@ function maneuverAdvice(){
   const plan=currentCharge();
   $("zone-roll").hidden=!plan?.zone?.tie;
   $("maneuver-advice").textContent=[$("tool-help").textContent,
-    plan?.paths.map(p=>(p.from.i+1)+" → "+cm(p.cm)).join(" / "),
+    plan?.paths.map(p=>(p.from.i+1)+(p.via?" ↱ ":" → ")+cm(p.cm)).join(" / "),
     zoneDie?tr("Desempate de zonas")+" · "+zoneDie:null].filter(Boolean).join(" · ");
 }
 $("maneuver-dialog").onchange=()=>{renderBoard(false);maneuverAdvice()};

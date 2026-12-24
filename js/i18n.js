@@ -134,6 +134,7 @@ const englishUI={
   "Armadura del blanco −1": "Target armour −1",
   "+1 al impactar": "+1 to hit",
   "Retroceso": "Drive back",
+  "Rodeo": "Detour",
   "No hay espacio para envolver": "No room to envelop",
   "Contacto por una esquina": "Corner contact",
   "Todas las peanas ya tocan al enemigo": "Every stand already touches the enemy",

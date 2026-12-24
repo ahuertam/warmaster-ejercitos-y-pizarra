@@ -86,6 +86,16 @@ module.exports=async function testCharges(browser,url){
       assert.ok(await page.isHidden("#charge-go"));
       await tap("#charge-detail");await page.check("#stagger");await tap("#maneuver-dialog .primary[data-close]");
       assert.ok(await page.isVisible("#charge-go"),await page.textContent("#tool-help"));
+      // Rocas profundas: las peanas laterales solo entran en el paso con un rodeo.
+      await page.evaluate(()=>{for(const id of ["r1","r2"])Object.assign(board.pieces.find(p=>p.id===id),{y:40,h:14,w:20});
+        board.pieces.find(p=>p.id==="r1").x=47.5;board.pieces.find(p=>p.id==="r2").x=72.5;
+        Object.assign(board.pieces.find(p=>p.id==="a1"),{y:50,tipo:"Caballería"});Object.assign(board.pieces.find(p=>p.id==="b1"),{y:28,stands:3,initial:3});renderBoard(false)});
+      const slow=await page.evaluate(()=>{const t=performance.now();for(let i=0;i<5;i++)currentCharge();return (performance.now()-t)/5});
+      assert.ok(slow<150,"carga con rodeo en "+slow+" ms");
+      assert.match(await page.textContent("#tool-help"),/Rodeo · 2 Peanas/);
+      assert.equal(await page.evaluate(()=>currentCharge().paths.filter(p=>p.via).length),2);
+      await tap("#charge-go");
+      assert.equal(await page.evaluate(()=>board.pieces.find(p=>p.id==="a1").formation),"custom");
     }
     assert.deepEqual(errors,[]);
     await page.close();

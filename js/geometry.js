@@ -359,15 +359,37 @@ const geometry = (()=>{
     if(["Río","Muro"].includes(t.terrain))return ["Infantería","Caballería","Monstruo"].includes(unit.tipo);
     return false;
   }
-  function routeIssue(board,end,paths,others,flying=false){
+  // Con pace, una peana cuya recta choca puede entrar en un hueco estrecho con un rodeo:
+  // primero se coloca detrás de su puesto final y después avanza recta. Sustituye ese
+  // trayecto en paths por {from,via,to,cm}. Sin pace, solo se admiten rectas.
+  function routeIssue(board,end,paths,others,flying=false,pace=0){
     if(!fits(end,board,true))return "La formación saldría de la mesa";
-    for(const p of others){
-      if(p.kind==="terrain"&&crossable(p,end))continue;
-      if(flying&&p.kind==="terrain"&&!p.impassable&&p.terrain!=="Bosque")continue;
-      if(overlap(end,p)||!flying&&paths.some(path=>sweeps(path,p)))
-        return p.kind==="terrain"?"Revisa el terreno en la trayectoria":"Otra unidad interfiere con la formación";
+    const blockers=others.filter(p=>!(p.kind==="terrain"&&crossable(p,end))&&
+      !(flying&&p.kind==="terrain"&&!p.impassable&&p.terrain!=="Bosque"));
+    const message=p=>p.kind==="terrain"?"Revisa el terreno en la trayectoria":"Otra unidad interfiere con la formación";
+    for(const p of blockers)if(overlap(end,p))return message(p);
+    if(flying)return "";
+    for(const [i,path] of paths.entries()){
+      const hit=blockers.find(p=>sweeps(path,p));
+      if(!hit)continue;
+      const bent=pace?detour(board,path,blockers,pace):null;
+      if(!bent)return message(hit);
+      paths[i]=bent;
     }
     return "";
+  }
+  const leg=(a,b)=>{const B=corners(b);return Math.max(...corners(a).map((pt,j)=>distance(pt,B[j])))};
+  function detour(board,{from,to},blockers,pace){
+    let best=null;
+    for(let d=.5;d<=pace;d+=.5){
+      const via={...to,...world(to,0,d),rot:to.rot};
+      const cm=leg(from,via)+leg(via,to);
+      if(cm>pace+epsilon)break;
+      if(!fits({...via,kind:"terrain",shape:"rect",w:via.w,h:via.h},board,true))continue;
+      if(blockers.some(p=>overlap(via,p)||sweeps({from,to:via},p)||sweeps({from:via,to},p)))continue;
+      if(!best||cm<best.cm-epsilon)best={from,via,to,cm};
+    }
+    return best;
   }
   // Cuánto frente, incluidas las esquinas, toca realmente el borde rival.
   function frontage(line,target){
@@ -482,13 +504,14 @@ const geometry = (()=>{
       });
       const longest=Math.max(...paths.map(p=>p.cm));
       const issue=reason||(longest>pace+epsilon?"Formación fuera de alcance":
-        overlap(end,enemy)?"Revisa el espacio de contacto":routeIssue(board,end,paths,others,flying));
+        overlap(end,enemy)?"Revisa el espacio de contacto":routeIssue(board,end,paths,others,flying,pace));
       const contact=p=>stands(end).reduce((sum,s)=>sum+frontage({...s,kind:"terrain",shape:"rect"},p),0);
+      const bent=paths.filter(p=>p.via).length;
       const target=contact(enemy);
       const extra=others.reduce((sum,p)=>sum+(p.kind==="unit"&&p.side===enemy.side?contact(p):0),0);
-      return {pose,paths,longest,reason:issue,target,extra,offset};
+      return {pose,paths,longest:Math.max(...paths.map(p=>p.cm)),reason:issue,target,extra,offset,bent};
     })));
-    options.sort((a,b)=>Number(!!a.reason)-Number(!!b.reason)||Math.abs(a.offset)-Math.abs(b.offset)||b.target-a.target||b.extra-a.extra||Number(a.pose.formation==="custom")-Number(b.pose.formation==="custom")||a.longest-b.longest);
+    options.sort((a,b)=>Number(!!a.reason)-Number(!!b.reason)||Math.abs(a.offset)-Math.abs(b.offset)||b.target-a.target||b.extra-a.extra||Number(a.pose.formation==="custom")-Number(b.pose.formation==="custom")||a.bent-b.bent||a.longest-b.longest);
     const chosen=options[0],end={...attacker,...chosen.pose};
     const contacts=board.pieces.filter(t=>t.kind==="unit"&&!t.character&&t.side===enemy.side&&separation(end,t)<epsilon);
     return {...result,...chosen,contacts,dest:{...dest,...world(dest,chosen.offset,0)}};

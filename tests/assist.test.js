@@ -195,3 +195,23 @@ test("envolvente: las peanas sueltas giran y tocan frente y retaguardia; se guar
   assert.equal(back.formation,"posed");assert.deepEqual(back.poses,r.unit.poses);
   assert.throws(()=>archive.read(JSON.parse(archive.write({...board,pieces:[{...r.unit,poses:r.unit.poses.slice(1)}]}))));
 });
+
+test("carga por un hueco estrecho: las peanas laterales entran con un rodeo dentro del paso",()=>{
+  const geo=require("../js/geometry.js");
+  const u=(id,side,x,y,rot,extra={})=>({kind:"unit",id,side,x,y,rot,tipo:"Caballería",stands:3,front:4,formation:"line",...extra});
+  const rock=(id,x)=>({kind:"terrain",id,terrain:"Rocas",shape:"rect",x,y:40,w:20,h:6,rot:0,side:"n"});
+  const enemy=u("e","b",60,28,180,{tipo:"Infantería"}),att=u("a","a",60,50,0);
+  const board={w:120,h:90,pieces:[enemy,att,rock("r1",47.5),rock("r2",72.5)]};
+  assert.ok(geo.chargePlan(board,att,enemy,30,-1,{}).reason,"en línea no cabe");
+  const plan=geo.chargePlan(board,att,enemy,30,-1,{stagger:true});
+  assert.equal(plan.reason,"");assert.equal(plan.bent,2);
+  for(const p of plan.paths.filter(q=>q.via)){
+    assert.ok(p.cm<=30);
+    assert.ok(board.pieces.slice(2).every(r=>!geo.overlap(p.via,r)),"el punto de paso no pisa las rocas");
+  }
+  // El rodeo nunca mide menos que la recta de esa peana.
+  for(const p of plan.paths.filter(q=>q.via)){
+    const B=geo.corners(p.to);
+    assert.ok(p.cm>=Math.max(...geo.corners(p.from).map((pt,j)=>geo.distance(pt,B[j])))-1e-9);
+  }
+});
