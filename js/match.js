@@ -282,7 +282,7 @@ function describeRoll(d,inEnglish=english) {
   if(d.topic==="zone")return translate("Desempate de zonas",inEnglish)+" · "+d.dados[0];
   if(d.spell){
     const {army,id,modifier}=d.spell;
-    const name=DATA.ejercitos.find(a=>a.slug===army)?.hechizos.find(h=>h.id===id)?.nombre||id;
+    const name=(!inEnglish&&typeof SPELLS!=="undefined"&&SPELLS[id]?.es)||DATA.ejercitos.find(a=>a.slug===army)?.hechizos.find(h=>h.id===id)?.nombre||id;
     const result=d.success?(inEnglish?"Cast · check dispel":"Lanzado · revisar dispersión"):(inEnglish?"Failed":"Fallido");
     return name+" · "+d.dados[0]+(modifier>=0?" + ":" − ")+Math.abs(modifier)+" / "+d.objetivo+"+ · "+result;
   }
@@ -513,6 +513,10 @@ function combatSummary(){
   $("save-roll").disabled=!+$("fight-save").value||!+$("fight-hits").value;
   $("fight-loss").textContent=calc.unblocked+" "+tr("impactos")+" · "+calc.lost+" "+tr("Peanas")+" · "+tr("Restantes")+" "+calc.left;
   $("fight-retreat").textContent=tr("Retirada")+" · "+calc.retreat+" cm";
+  const result=assists.outcome({dealt:numeric("fight-dealt",0,100),taken:numeric("fight-taken",0,100),
+    ours:numeric("fight-support",0,40),theirs:numeric("fight-rival-support",0,40),losers:numeric("fight-losers",1,100)});
+  $("fight-outcome").textContent=result.mine+" − "+result.rival+" · "+tr(result.winner==="draw"?"Empate: ambos bandos retroceden.":
+    result.winner==="ours"?"Gana el atacante.":"Gana el defensor.")+(result.difference?" "+tr("El vencedor puede perseguir a paso completo con +1 ataque, retroceder hasta 3D6 cm o mantenerse. Si destruye al enemigo, puede avanzar 20 cm. La infantería no persigue a caballería ni carros; la artillería y las unidades fortificadas no persiguen."):"");
   return calc;
 }
 $("combat-helper").ontoggle=combatOptions;
@@ -521,6 +525,11 @@ $("combat-helper").oninput=e=>{
     loadFighter(e.target.id);combatOptions();
   }
   if(["fight-save","fight-hits"].includes(e.target.id))$("fight-stopped").value=0;
+  if(["fight-save","fight-hits","fight-stopped"].includes(e.target.id))$("fight-dealt").value=combatSummary().unblocked;
+  // La diferencia con apoyos se calcula sola, aunque se puede corregir a mano.
+  if(["fight-dealt","fight-taken","fight-support","fight-rival-support","fight-save","fight-hits","fight-stopped"].includes(e.target.id))
+    $("fight-diff").value=assists.outcome({dealt:numeric("fight-dealt",0,100),taken:numeric("fight-taken",0,100),
+      ours:numeric("fight-support",0,40),theirs:numeric("fight-rival-support",0,40)}).difference;
   combatSummary();
 };
 function combatResult(d){
@@ -528,7 +537,8 @@ function combatResult(d){
     $("fight-hits").value=d.exitos;
     $("fight-stopped").value=0;
   }else $("fight-stopped").value=d.exitos;
-  combatSummary();
+  $("fight-dealt").value=combatSummary().unblocked;
+  $("fight-dealt").dispatchEvent(new Event("input",{bubbles:true}));
 }
 $("fight-roll").onclick=()=>{
   $("dice-target").value=numeric("fight-threshold",2,6);

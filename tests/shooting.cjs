@@ -30,9 +30,25 @@ module.exports=async function shooting(browser,url){
   await tap("#magic-open");
   await tap('[data-id="target"]');
   assert.equal(await page.isEnabled("#spell-cast"),true);
+  assert.match(await page.textContent("#spell-name option:checked"),/^Bola de fuego \(Ball of Flame\)/);
+  assert.match(await page.textContent("#spell-effect"),/3 ataques de disparo/);
+  await page.evaluate(()=>{Math.random=()=>.99});
   await tap("#spell-cast");await tap("#cast-confirm");
   assert.equal(await page.evaluate(()=>board.rolls[0].spell.from.startsWith("Ballesteros")),true);
   await page.evaluate(()=>hideRoll());
+  // Tras un lanzamiento con éxito: ataques del hechizo y recordatorio de los efectos que duran.
+  assert.equal(await page.textContent("#spell-attacks"),"Ataques 3D6 · 4+");
+  await tap("#spell-attacks");await page.evaluate(()=>hideRoll());
+  assert.deepEqual(await page.evaluate(()=>[board.rolls[0].dados.length,board.rolls[0].objetivo]),[3,4]);
+  assert.ok(await page.isHidden("#spell-attacks"));
+  await page.selectOption("#spell-name","2");await tap('[data-id="target"]');
+  assert.ok(await page.isHidden("#spell-note"));
+  await tap("#spell-cast");await tap("#cast-confirm");await page.evaluate(()=>hideRoll());
+  assert.match(await page.textContent("#roll-summary"),/Encantamiento extraño/);
+  await tap("#spell-note");
+  const note=await page.evaluate(()=>board.notes.at(-1));
+  assert.match(note.text,/^Encantamiento extraño \(Weird Enchantment\) → .* · Retirar al terminar el turno rival$/);
+  assert.notEqual(note.due,null);assert.ok(await page.isHidden("#spell-note"));
   await tap("#spell-cancel");
   assert.equal(await page.evaluate(()=>selected),"bows");
   await page.setViewportSize({width:320,height:568});

@@ -47,6 +47,10 @@ module.exports=async function milestones(browser,url){
   await click("[data-panel=dice]");await click("#combat-helper summary");
   await page.fill("#fight-diff","5");await page.fill("#fight-losers","2");
   assert.match(await page.textContent("#fight-retreat"),/3 cm/);
+  await page.fill("#fight-dealt","4");await page.fill("#fight-taken","3");await page.fill("#fight-support","2");
+  assert.equal(await page.inputValue("#fight-diff"),"3","la diferencia suma los apoyos");
+  assert.match(await page.textContent("#fight-outcome"),/^6 − 3 · Gana el atacante\. El vencedor puede perseguir/);
+  assert.match(await page.textContent("#fight-retreat"),/2 cm/);
   await click("#fight-roll");await page.evaluate(()=>hideRoll());
   assert.equal(await page.evaluate(()=>board.rolls[0].topic),"attack");
   await click('[data-panel=table]');await page.selectOption("#new-terrain","Carretera");

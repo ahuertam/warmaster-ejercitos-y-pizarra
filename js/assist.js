@@ -69,6 +69,13 @@ const assists=(()=>{
     return {dice:Math.min(100,Math.max(1,stands*(attacks+bonus))),unblocked,
       lost:Math.floor(unblocked/health),left:unblocked%health,retreat:Math.ceil(difference/losers)};
   }
+  // Resultado de un asalto: impactos causados más apoyos de cada bando. La retirada se reparte
+  // entre las unidades derrotadas, redondeando hacia arriba y con un mínimo de 1 cm.
+  function outcome({dealt,taken,ours=0,theirs=0,losers=1}){
+    const mine=dealt+ours,rival=taken+theirs,difference=Math.abs(mine-rival);
+    return {mine,rival,difference,winner:mine>rival?"ours":mine<rival?"theirs":"draw",
+      retreat:difference?Math.max(1,Math.ceil(difference/Math.max(1,losers))):0};
+  }
   function volley(geo,board,shooter,target,range,omni){
     const from=geo.stands(shooter),to=geo.stands(target);
     const obstacles=board.pieces.filter(p=>p!==shooter&&p!==target&&(
@@ -159,6 +166,6 @@ const assists=(()=>{
       score<=2?"Reserva. Repite al inicio del próximo turno propio.":
       score<=4?"Regresa al mismo borde sin mover más este turno.":"Regresa al mismo borde conservando la orientación."];
   }
-  return {cast,scouting,shooting,variableAttacks,driveBack,driveDice,combat,volley,messages,codes,command,incident,incidentResult};
+  return {cast,scouting,shooting,variableAttacks,driveBack,driveDice,combat,outcome,volley,messages,codes,command,incident,incidentResult};
 })();
 if(typeof module!=="undefined")module.exports=assists;

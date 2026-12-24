@@ -106,3 +106,19 @@ test("disparo por ejército: alcance, 360°, armadura, impacto, ataques variable
   assert.deepEqual(driveBack([6,4],15),{total:10,confused:true,rout:false});
   assert.equal(driveBack([5,6,6],15).rout,true);
 });
+
+test("resultado del combate con apoyos y efectos de todos los hechizos",()=>{
+  const assist=require("../js/assist.js"),SPELLS=require("../js/spells.js"),data=require("../data/armies.json");
+  assert.deepEqual(assist.outcome({dealt:4,taken:3,ours:2,theirs:0,losers:2}),{mine:6,rival:3,difference:3,winner:"ours",retreat:2});
+  assert.equal(assist.outcome({dealt:2,taken:2}).winner,"draw");
+  assert.equal(assist.outcome({dealt:2,taken:2}).retreat,0);
+  assert.equal(assist.outcome({dealt:1,taken:4,losers:5}).retreat,1);
+  for(const army of data.ejercitos)for(const s of army.hechizos||[]){
+    const fx=SPELLS[s.id];
+    assert.ok(fx?.es&&fx.fx,s.id);
+    assert.ok(fx.until===undefined||["turn","next","note"].includes(fx.until),s.id);
+    assert.ok(fx.attacks===undefined||fx.attacks>0&&fx.attacks<=6,s.id);
+  }
+  assert.equal(SPELLS["death-bolt"].armour,"ignore");
+  assert.equal(SPELLS["weird-enchantment"].until,"next");
+});
