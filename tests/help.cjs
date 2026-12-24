@@ -68,6 +68,17 @@ module.exports=async(browser,url)=>{
   await page.click("#music-quick");
   await page.waitForFunction(()=>$("music-quick").getAttribute("aria-pressed")==="false");
   assert.deepEqual(await page.evaluate(()=>[music.paused,$("music-quick").getAttribute("aria-pressed"),store.get("wm-music")]),[true,"false",false]);
+  // En la pizarra del móvil, Opciones sigue en la cabecera y da acceso a sonido, ayuda y listas.
+  await page.setViewportSize({width:390,height:844});
+  await page.click("#tab-board");
+  assert.ok(await page.isVisible("#options-open")&&await page.isVisible("#music-quick"));
+  await page.click("#options-open");
+  for(const id of ["music-toggle","music-volume","music-track","dice-sound","animate-roll","options-help","options-lists"])
+    assert.ok(await page.isVisible("#"+id),id);
+  await page.click("#options-help");
+  await page.waitForSelector("#help-dialog[open]");
+  assert.equal(await page.evaluate(()=>$("options-dialog").open),false);
+  await page.click("#help-dialog [data-close]");
   assert.deepEqual(errors,[]);
   await page.close();
   console.log("Monturas en lista y mesa, ayuda de uso y música OK");

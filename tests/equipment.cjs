@@ -26,7 +26,7 @@ module.exports=async function equipment(browser,url){
   if(process.env.WM_PREVIEW)await page.screenshot({path:process.env.WM_PREVIEW+"gear.png"});
   await click("#equip-dialog [data-close]");
   assert.match(await page.textContent("#list-total"),/265/);
-  await click("#list-save");await click("#list-new");await click("#saved-open");await click("[data-load]");
+  await click("#list-save");await click("#list-new");await click("#options-open");await click("#options-lists");await click("[data-load]");
   await click("#list-to-board");await click("#blue");await click("#fit");
   const deployed=await state();
   assert.equal(deployed.pieces.length,2);

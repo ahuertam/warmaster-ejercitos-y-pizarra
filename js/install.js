@@ -50,3 +50,19 @@ document.addEventListener("click",e=>{
 // Hasta la primera consulta, el botón de ayuda se resalta.
 $("help-open").classList.toggle("fresh",!store.get("wm-help-seen",false));
 $("help-dialog").addEventListener("close",()=>{store.set("wm-help-seen",true);$("help-open").classList.remove("fresh")});
+
+// Opciones: sonido, música, animación y accesos que en el móvil no caben en la cabecera.
+function renderOptions(){
+  $("options-language").textContent=english?"Español":"English";
+  $("options-install").hidden=$("install").hidden;
+}
+document.addEventListener("click",e=>{
+  if(!e.target.closest("[data-options]"))return;
+  renderOptions();
+  if(!$("options-dialog").open)$("options-dialog").showModal();
+});
+const fromOptions=action=>()=>{$("options-dialog").close();action()};
+$("options-help").onclick=fromOptions(()=>$("help-open").click());
+$("options-lists").onclick=fromOptions(()=>$("saved-open").click());
+$("options-install").onclick=fromOptions(()=>$("install").click());
+$("options-language").onclick=()=>{$("language").click();renderOptions()};

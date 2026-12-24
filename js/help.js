@@ -7,7 +7,7 @@ const HELP={
       "La aplicación tiene dos pestañas: <b>Ejércitos</b>, para preparar la lista, y <b>Pizarra</b>, para jugar en una mesa a escala.",
       "Recorrido básico: elige el ejército y los puntos → añade unidades desde el catálogo → <b>Añadir mínimos</b> si faltan obligatorias → asigna monturas y objetos → <b>Guardar lista</b> → <b>Desplegar</b> en tu bando.",
       "Todo se guarda en este navegador. Exporta las listas y las partidas antes de cambiar de dispositivo o de dirección web.",
-      "La bandera de arriba a la derecha cambia el idioma sin recargar. El botón ♪ pone o quita la música de batalla, que suena en bucle; la pista y el volumen se eligen en <b>Pizarra → Dados</b>."]},
+      "La bandera de arriba a la derecha cambia el idioma sin recargar. El botón ♪ pone o quita la música de batalla, que suena en bucle; la pista y el volumen, el sonido de los dados y la animación de las tiradas están en <b>⚙ Opciones</b>, que también da acceso a la ayuda, a <b>Mis listas</b> y a instalar la aplicación desde el móvil."]},
     {id:"armies",title:"Preparar la lista",body:[
       "Pulsa una unidad del catálogo para añadirla y usa − y + para ajustar la cantidad. El contador muestra los puntos libres y los avisos de mínimos, máximos y cupos compartidos.",
       "<b>Ruptura</b> indica cuántas unidades puedes perder antes de que el ejército se retire.",
@@ -54,7 +54,7 @@ const HELP={
       "The app has two tabs: <b>Armies</b>, to build your list, and <b>Tabletop</b>, to play on a scaled table.",
       "Basic flow: choose the army and points → add units from the catalogue → <b>Add minimum units</b> if required units are missing → assign mounts and items → <b>Save list</b> → <b>Deploy</b> on your side.",
       "Everything is saved in this browser. Export lists and battles before switching device or web address.",
-      "The flag in the top right switches language without reloading. The ♪ button turns the battle music on or off; it plays on a loop, and the track and volume are chosen in <b>Tabletop → Dice</b>."]},
+      "The flag in the top right switches language without reloading. The ♪ button turns the battle music on or off; it plays on a loop, and the track and volume, dice sound and roll animation are in <b>⚙ Options</b>, which also opens the help, <b>My lists</b> and app install on a phone."]},
     {id:"armies",title:"Building a list",body:[
       "Tap a catalogue unit to add it and use − and + to adjust. The counter shows the points left and warnings for minimums, maximums and shared allowances.",
       "<b>Break point</b> shows how many units you can lose before the army withdraws.",

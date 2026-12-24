@@ -19,6 +19,7 @@
     </nav>
     <div class="row right">
       <button id="music-quick" aria-pressed="false" aria-label="Activar música" title="Activar música"><span aria-hidden="true">♪</span></button>
+      <button id="options-open" data-options aria-label="Opciones: sonido, música y más" title="Opciones: sonido, música y más"><span aria-hidden="true">⚙</span></button>
       <button id="help-open" aria-label="Ayuda de uso" title="Ayuda de uso"><span aria-hidden="true">?</span> Ayuda</button>
       <button id="saved-open" aria-label="Mis listas" title="Mis listas" data-icon="folder">Mis listas</button>
       <button id="install" data-icon="pc" aria-label="Instalar en este equipo" title="Instalar en este equipo"></button>
@@ -479,18 +480,7 @@
       <button data-dice="6">6 dados</button>
       <button data-dice="12">12 dados</button>
     </div>
-    <label class="inline"><input id="animate-roll" type="checkbox" checked> Animar tiradas</label>
-    <label class="inline"><input id="dice-sound" type="checkbox" checked> Sonido de dados</label>
-    <h3>Música de batalla</h3>
-    <label>Pista<select id="music-track">
-      <option value="fortis">Fortis In Tenebris</option>
-      <option value="fortis-v2">Fortis In Tenebris v2</option>
-    </select></label>
-    <div class="row sound-controls">
-      <button id="music-toggle" aria-pressed="false">Activar música</button>
-      <input id="music-volume" type="range" min="0" max="100" value="28" aria-label="Volumen de música">
-    </div>
-    <audio id="music" preload="none" loop></audio>
+    <button id="options-from-dice" class="options-link" data-options>♪ Sonido, música y animación</button>
     <div id="dice-result" class="dice"></div>
     <div class="row wrap"><h3>Historial</h3><button id="dice-clear">Limpiar historial</button></div>
     <ul id="dice-history" class="units"></ul>
@@ -683,6 +673,29 @@
     <p>La sala caduca tras siete días sin jugadas. Guarda una copia en Archivo antes de salir si quieres conservarla.</p>
     <div class="row wrap"><button id="room-share">Mostrar plantilla o medida</button><button id="room-flip">Girar mi vista 180°</button></div>
     <div class="row wrap"><button id="room-local">Continuar en local</button><button id="room-leave">Salir</button><button id="room-close">Cerrar sala</button></div>
+  </div>
+</dialog>
+<dialog id="options-dialog" aria-labelledby="options-title">
+  <div class="heading"><h2 id="options-title">Opciones</h2><button data-close aria-label="Cerrar" data-icon="close"></button></div>
+  <h3>Música de batalla</h3>
+  <label>Pista<select id="music-track">
+    <option value="fortis">Fortis In Tenebris</option>
+    <option value="fortis-v2">Fortis In Tenebris v2</option>
+  </select></label>
+  <div class="row sound-controls">
+    <button id="music-toggle" aria-pressed="false">Activar música</button>
+    <input id="music-volume" type="range" min="0" max="100" value="28" aria-label="Volumen de música">
+  </div>
+  <audio id="music" preload="none" loop></audio>
+  <h3>Dados</h3>
+  <label class="inline"><input id="dice-sound" type="checkbox" checked> Sonido de dados</label>
+  <label class="inline"><input id="animate-roll" type="checkbox" checked> Animar tiradas</label>
+  <h3>Aplicación</h3>
+  <div class="options-actions">
+    <button id="options-help"><span aria-hidden="true">?</span> Ayuda de uso</button>
+    <button id="options-lists" data-icon="folder">Mis listas</button>
+    <button id="options-install" data-icon="pc">Instalar aplicación</button>
+    <button id="options-language">English</button>
   </div>
 </dialog>
 <dialog id="help-dialog" aria-labelledby="help-title">

@@ -35,15 +35,18 @@ module.exports=async function testSession(browser,url){
   const file=await png;
   assert.match(file.suggestedFilename(),/T\d\d-\d\d-\d\d\.png$/);
   assert.ok(fs.statSync(await file.path()).size>3000);
-  await click("[data-panel=dice]");await click("#music-toggle");
+  // Sonido y música viven en Opciones; el panel Dados lleva a ellas.
+  await click("[data-panel=dice]");await click("#options-from-dice");await click("#music-toggle");
   const audio=async name=>page.waitForFunction(name=>{
     const a=document.getElementById("music");
     return a.currentSrc.endsWith(name+".mp3")&&!a.paused&&a.currentTime>0;
   },name,{timeout:20000});
   await audio("fortis");await page.selectOption("#music-track","fortis-v2");await audio("fortis-v2");
   await click("#music-toggle");assert.ok(await page.locator("#music").evaluate(m=>m.paused));
+  await click("#options-dialog [data-close]");
   await click("#dice-roll");await page.waitForFunction(()=>diceContext?.state==="running");
-  await click("#finish-roll");if(await page.isVisible("#finish-roll"))await click("#finish-roll");await click("#dice-sound");
+  await click("#finish-roll");if(await page.isVisible("#finish-roll"))await click("#finish-roll");
+  await click("#options-open");await click("#dice-sound");await click("#options-dialog [data-close]");
   await click("#pass-turn");await click("[data-panel=archive]");
   await click("#report-on");await click("#report-view");await shot("informe","#report-dialog");
   const text=await page.textContent("#report-content");
@@ -52,9 +55,10 @@ module.exports=async function testSession(browser,url){
   const html=fs.readFileSync(await (await download).path(),"utf8");
   assert.match(html,/&lt;norte&gt;/);assert.doesNotMatch(html,/<norte>/);
   await page.context().setOffline(true);await page.reload();await click("#tab-board");
-  await click("[data-panel=dice]");assert.ok(!await page.isChecked("#dice-sound"));
+  await click("#options-open");assert.ok(!await page.isChecked("#dice-sound"));
   assert.equal(await page.inputValue("#music-track"),"fortis-v2");
   await click("#music-toggle");await audio("fortis-v2");await click("#music-toggle");
+  await click("#options-dialog [data-close]");
   await click("[data-panel=archive]");await click("#report-view");
   assert.equal(await page.textContent("#report-content"),text);
   await click("#report-dialog [data-close]");

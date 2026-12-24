@@ -187,7 +187,7 @@ Las ayudas no resuelven todas las excepciones del reglamento. Conservad el movim
 
 ### Sonido y música
 
-En **Dados** marca o desmarca **Sonido de dados**. La animación es independiente. En **Música de batalla**, elige una de las dos versiones de *Fortis In Tenebris*, pulsa **Activar música** y ajusta el volumen. Al acabar una pista comienza la otra. **Pausar música** silencia el fondo. Al recargar se mantienen la pista elegida y el volumen, y el reproductor espera a que lo inicies.
+Pulsa **⚙ Opciones** en la cabecera (o **♪ Sonido, música y animación** en **Dados**) para marcar o desmarcar **Sonido de dados** y **Animar tiradas**. En **Música de batalla**, elige una de las dos versiones de *Fortis In Tenebris*, pulsa **Activar música** y ajusta el volumen. La pista elegida se repite en bucle. El botón **♪** de la cabecera la pone o la quita desde cualquier pantalla, también en el móvil. Al recargar se mantienen la pista, el volumen y la preferencia, y la música vuelve a sonar con tu primer toque en la página.
 
 ![Controles de dados, sonido, pista y volumen en móvil](capturas/sonido.png)
 

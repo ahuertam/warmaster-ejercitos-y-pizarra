@@ -4,7 +4,7 @@ Herramienta independiente para construir listas y jugar con dos bandos en una me
 
 **[Tutorial con capturas](docs/TUTORIAL.md)** · [English guide](docs/TUTORIAL.en.md) · [Pendientes por prioridad](pendings.md) · [Invitar a otro jugador](docs/TUTORIAL.md#conectar-a-dos-jugadores) · [Dibujar un río o una carretera](docs/TUTORIAL.md#dibujar-un-río-o-un-camino)
 
-**Música** · El botón ♪ de la cabecera pone o quita la música de batalla, que suena en bucle; la pista y el volumen se eligen en **Dados**.
+**Música** · El botón ♪ de la cabecera pone o quita la música de batalla, que suena en bucle; la pista, el volumen, el sonido de los dados y la animación de las tiradas están en **⚙ Opciones**, junto con la ayuda, **Mis listas** e instalar la aplicación (en el móvil, la cabecera solo muestra ♪, ⚙, la ayuda y el idioma).
 
 **Ayuda** · El botón **? Ayuda** de la cabecera explica el uso por secciones: lista, monturas, pizarra, turno y, sobre todo, la partida en sala como anfitrión o invitado. Los botones «?» de la sala y de las mejoras abren su sección.
 

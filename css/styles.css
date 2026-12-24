@@ -248,7 +248,9 @@ input[type=color]{height:44px}
   #view-board #panels button{flex-direction:row;gap:6px;min-height:43px}
   #drawer{display:none;position:absolute;top:100%;right:0;width:min(380px,100%);max-height:70dvh;border-radius:12px;box-shadow:0 18px 40px #000b}
   #dock.open #drawer{display:block}
-  #close-drawer{position:sticky;display:flex;float:right;top:8px;right:9px;min-height:35px;z-index:1}
+  /* Franja fija con el botón de cerrar: el contenido pasa por debajo en lugar de quedar tapado a medias. */
+  #close-drawer{position:sticky;display:flex;top:0;z-index:2;width:100%;justify-content:flex-end;min-height:38px;padding:4px 10px;border:0;border-radius:12px 12px 0 0;background:var(--card);box-shadow:0 6px 8px -6px #000a}
+  #view-board #drawer .card{padding-top:4px}
   #view-board .modes button{flex-direction:column;min-height:54px;padding:6px 2px;font-size:12px}
   #view-board .modes{gap:4px}
   #view-board #spell-options label{flex:1 1 124px}
@@ -450,9 +452,9 @@ input[type=color]{height:44px}
   #view-board #panels .icon{width:19px;height:19px}
   #view-board #dock:not(.open) #panels button.active{background:#24282e;border-color:#3c4047;color:var(--ink)}
   #view-board #drawer{top:auto;bottom:100%;border:1px solid #49484a;max-height:70dvh;border-radius:16px 16px 0 0;background:var(--card);box-shadow:0 -16px 36px #0007}
-  #view-board #drawer .card{padding:16px;border:0;box-shadow:none}
-  #view-board #drawer h2{padding-right:42px}
-  #view-board #close-drawer{width:42px;min-height:42px;top:7px;right:7px;margin-left:4px}
+  #view-board #drawer .card{padding:4px 16px 16px;border:0;box-shadow:none}
+  #view-board #drawer h2{padding-right:0}
+  #view-board #close-drawer{width:100%;min-height:42px;top:0;margin:0}
   #view-board #drawer input:not([type=checkbox]),#view-board #drawer select{font-size:16px}
   #view-board #drawer button{min-height:42px}
   #view-board #matchbar{padding:0;margin:0;border:0;gap:4px}
@@ -705,13 +707,16 @@ html[lang=es] #language .flag-es,html[lang=en] #language .flag-en{display:none}
 @media(max-width:680px){html[lang=en] #view-board #fit:before{content:"Fit · "}}
 @media(max-width:980px){
   .playing .bar .right{display:flex;order:4}
-  .playing .bar .right button:not(#language):not(#music-quick){display:none}
+  .playing .bar .right button:not(#language):not(#music-quick):not(#options-open){display:none}
+  .playing #options-open{min-height:34px;padding:5px 8px}
   .playing #music-quick{min-height:34px;padding:5px 8px}
   .playing #language{min-height:34px;padding:5px 8px}
 }
 @media(max-width:560px){
   .bar .right #saved-open{font-size:0;gap:0;width:38px}
   .bar .right #help-open{font-size:0;gap:0;width:38px;padding:7px}
+  /* En el móvil, Mis listas e Instalar pasan al diálogo de opciones. */
+  .bar .right #saved-open,.bar .right #install{display:none}
   .bar .right #help-open span{font-size:1rem}
   #language span{display:none}
   #language{min-width:40px;padding:7px}
@@ -720,8 +725,7 @@ html[lang=es] #language .flag-es,html[lang=en] #language .flag-en{display:none}
   .bar h1{gap:4px;font-size:14px}
   .bar h1 img{width:25px}
   .bar .right{gap:4px}
-  .bar .right #help-open,.bar .right #saved-open,.bar .right #music-quick,#language{width:33px;min-width:33px;padding:5px}
-  .bar .right #install{display:none}
+  .bar .right #help-open,.bar .right #options-open,.bar .right #music-quick,#language{width:33px;min-width:33px;padding:5px}
   .playing .bar{gap:5px}
 }
 
@@ -843,3 +847,8 @@ body.wide-table #view-board{margin:0}
 #music-quick{min-width:38px;justify-content:center;font-size:1.1rem}
 #music-quick.active{color:var(--gold);border-color:#826743;background:#3a3125}
 .catalog-row .stat small{display:block;font-size:.68rem;opacity:.75;line-height:1.1}
+#options-open{min-width:38px;justify-content:center;font-size:1.1rem}
+#options-dialog h3{margin:14px 0 6px}
+#options-dialog .inline{display:flex;margin:6px 0}
+.options-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.options-link{width:100%;margin:8px 0}
