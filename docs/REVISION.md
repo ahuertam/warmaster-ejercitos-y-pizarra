@@ -71,6 +71,28 @@ Revisión de los cambios de disparo, magia, combate, exploración, propuestas e 
 - Los objetos mágicos siguen la sección [Magia](https://warmaster.info/en/revolution/rules/magic) del reglamento 2.1.0. Los estandartes graduados se asignan por ataques: superior con 4 o más, mayor con 3 y menor con 2. La página habla de «5+ ataques al cargar» para el superior, así que la equivalencia queda a revisión. Los voladores identificados (Birdmen, Tengu) se excluyen por nombre. La lista valida el portador, el coste, el máximo de un objeto por portador y de uno de cada por ejército. El formato guardado solo admite identificadores del catálogo.
 - Al probarlo apareció un error anterior: el aviso de fuego defensivo en la sala buscaba `maneuver==="charge"`, pero la carga marca `order` o `initiative`, así que nunca saltaba. Corregido.
 
+### Quinta pasada · 24 de diciembre de 2026
+
+Revisión adversarial de c09ffe6…0df8549 con dos revisores independientes. Se reprodujeron los fallos con guiones y se corrigieron:
+
+| Hallazgo | Corrección |
+| --- | --- |
+| El servidor anotaba el contexto con el bando que tira. Las armaduras del defensor cortaban la suma del retroceso. | El contexto usa el bando activo, igual que el cliente. |
+| Los ataques de un hechizo de un solo blanco se podían aplicar a varias unidades, también reapuntando en el cliente. | El lanzamiento fija lanzador, blanco y final del rayo. El cliente usa esos datos y el servidor exige el blanco fijado, el rayo o el área. |
+| El servidor aceptaba ataques tras una dispersión con éxito, de otra fase, desde otro lanzador, a 2+ o sin la armadura del perfil. | Se rechazan esos casos. La armadura la fija el perfil o es 0 si el hechizo la ignora. Solo lanza el bando activo. |
+| En rayos y áreas se perdía la armadura del primer blanco al tirar el segundo. | El botón espera a la armadura pendiente y el servidor la busca por tirador y blanco. |
+| La mayoría de lanzavirotes había perdido el ensarte. | Se reconocen también por nombre. |
+| El aviso de segundo hechizo confundía hechiceros con el mismo nombre, y los personajes contaban como blancos de un hechizo. | El lanzamiento guarda el identificador del lanzador y los personajes no son blancos. |
+| La dispersión no exigía dispersor ni se cerraba tras los ataques. | El servidor exige herrero rúnico o shugenja y la rechaza tras los ataques del hechizo. |
+| Una orden fallida a varias unidades con un infiltrado dejaba una brigada en Reservas. El servidor la rechazaba y se podía repetir hasta acertar. | La infiltración solo cuenta con una unidad; la orden múltiple se rechaza y la unidad devuelta se separa de la brigada. |
+| Un parche podía marcar cualquier unidad como infiltrada y la marca no caducaba. | Solo al desplegar desde las propias reservas, en el propio turno, una unidad que infiltra y que no haya fallado ese turno. La marca se borra al pasar el turno. |
+| La envolvente confundía un contacto frontal con uno de flanco y podía pisar sus propias peanas. Junto al borde, su caja empujaba la unidad contra el enemigo. | El lado se deduce de la peana apoyada y el frontal se rechaza. Se comprueban terreno, borde y peanas propias, y la unidad se recentra. |
+| Las posiciones por peana admitían ±200 cm y cambiar la formación fuera de turno no pedía aprobación. | ±20 cm, peanas dentro de la mesa y sin solaparse. Cambiar formación, peanas o frente fuera de turno cuenta como movimiento. |
+| Las alfombras mágicas y otros voladores de caballería o infantería podían llevar objetos. | Se excluyen. |
+| El rodeo multiplicaba por 3 a 5 el coste de planificar la carga. | Solo se busca si ninguna recta vale, para 8 candidatas y obstáculos cercanos. Queda en torno a 1,4 veces en la mesa de 80 unidades. |
+
+Quedan a criterio de los jugadores: el grado superior de los estandartes (4 ataques de perfil frente a «5 al cargar»), si los hechizos aplican la cobertura y retomar ataques pendientes tras salir de Magia.
+
 ## Perfil móvil, ayudas y planes privados · 23 de diciembre de 2026
 
 | Prueba | Resultado y límite |

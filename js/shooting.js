@@ -58,7 +58,8 @@ function shotPlan(){
   const usable=stands.filter(s=>s.line);
   const profile=shootingProfile(origin),{name,attacks}=profile;
   // Rebote y ensarte: el recorrido de cada proyectil fija los ataques contra el blanco.
-  const kind=/bounce/.test(profile.ranged||"")?"bounce":/skewer/.test(profile.ranged||"")?"skewer":null;
+  const skewer=/skewer/.test(profile.ranged||"")||["Bolt Thrower","Elven Bolt Thrower","Bone Thrower","Spear Chukka","Triple Bows"].includes(name);
+  const kind=/bounce/.test(profile.ranged||"")?"bounce":skewer?"skewer":null;
   const paths=kind?usable.map(s=>assists.trajectory(geometry,board,s.a,s.b,aim,kind)):[];
   const dice=profile.variable?usable.length:kind?paths.reduce((n,t)=>n+t.attacks,0):usable.reduce((n,s)=>n+profile.per(s.gap),0);
   const u=profileOf(aim).unit||aim.stats;

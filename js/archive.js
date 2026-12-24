@@ -18,7 +18,7 @@ function createArchive(data) {
   }
   // Posición de cada peana en la unidad (cm) y giro relativo (grados).
   function poses(value,n){
-    const out=list(value,4,q=>({x:number(q?.x,-200,200),y:number(q?.y,-200,200),r:number(q?.r,-360,360)}));
+    const out=list(value,4,q=>({x:number(q?.x,-20,20),y:number(q?.y,-20,20),r:number(q?.r,-360,360)}));
     check(out.length===n);
     return out;
   }
@@ -134,6 +134,12 @@ function createArchive(data) {
     const pieces=list(raw.pieces,1000,piece),fallen=list(raw.fallen,1000,piece);
     check(fallen.every(p=>p.kind==="unit"&&p.side!=="n"));
     check(pieces.every(p=>p.x<=w&&p.y<=h));
+    // Formación envolvente: cada peana dentro de la mesa y sin solaparse con las demás.
+    check(pieces.every(p=>{
+      if(p.formation!=="posed")return true;
+      const parts=geo.stands(p);
+      return parts.every((s,i)=>geo.fits(s,{w,h},true)&&parts.slice(i+1).every(q=>!geo.overlap(s,q)));
+    }));
     check(pieces.every(p=>p.kind!=="terrain"||geo.fits(p,{w,h},true)));
     const reserves=list(raw.reserves??[],1000,piece);
     check(reserves.every(p=>p.kind==="unit"&&p.side!=="n"&&!p.brigade));

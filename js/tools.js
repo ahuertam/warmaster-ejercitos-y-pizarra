@@ -16,7 +16,8 @@ let castStart=null;
 // otro distinto. Los objetos mágicos quedan a criterio de los jugadores.
 function castAgain(){
   if(!origin?.label||!battle.started(board))return false;
-  const own=board.rolls.filter(d=>d.spell&&d.context===currentContext()&&d.spell.from.startsWith(origin.label+" ("));
+  const own=board.rolls.filter(d=>d.spell&&d.context===currentContext()&&
+    (d.spell.caster?d.spell.caster===origin.id:d.spell.from.startsWith(origin.label+" (")));
   if(!own.length)return false;
   return !(own.length===1&&own[0].spell.id==="teleport"&&own[0].success&&activeSpell().id!=="teleport");
 }
@@ -60,36 +61,45 @@ function beamEnd(s){
   return d?{x:origin.x+(dir.x-origin.x)*s.alcance/d,y:origin.y+(dir.y-origin.y)*s.alcance/d}:null;
 }
 // Unidades que alcanza un hechizo de daño: las que cruza el rayo, los enemigos del área o el blanco.
-function spellTargets(s){
-  if(!origin)return [];
+// Con un lanzamiento hecho se usan el lanzador, el blanco y el rayo fijados en él; los personajes no cuentan.
+function spellTargets(s,cast=null){
+  const fixed=cast?.spell,caster=fixed?.caster?board.pieces.find(p=>p.id===fixed.caster):origin;
+  if(!caster)return [];
+  const troop=p=>p.kind==="unit"&&!p.character&&p!==caster;
   if(s.forma==="Rayo"){
-    const end=beamEnd(s);
-    return end?board.pieces.filter(p=>p.kind==="unit"&&p!==origin&&geometry.crosses(origin,end,p,1e-6)):[];
+    const end=fixed?.end||(caster===origin?beamEnd(s):null);
+    return end?board.pieces.filter(p=>troop(p)&&geometry.crosses(caster,end,p,1e-6)):[];
   }
-  if(s.forma==="Área")return board.pieces.filter(p=>p.kind==="unit"&&p!==origin&&p.side!==origin.side&&geometry.edgeDistance(origin,p)<=s.alcance);
-  return aim?.kind==="unit"?[aim]:[];
+  if(s.forma==="Área")return board.pieces.filter(p=>troop(p)&&p.side!==caster.side&&geometry.edgeDistance(caster,p)<=s.alcance);
+  const target=fixed?.target?board.pieces.find(p=>p.id===fixed.target):fixed?null:aim;
+  return target?.kind==="unit"&&!target.character?[target]:[];
 }
 // Unidades enemigas aún sin tirar tras el último lanzamiento con éxito, y aliadas alcanzadas.
 function spellQueue(){
   const s=activeSpell(),cast=lastCast();
   if(!SPELLS[s.id]?.attacks||!cast?.success)return null;
-  const done=new Set(board.rolls.slice(0,board.rolls.indexOf(cast)).filter(d=>d.shot?.spell===s.id&&!d.shot.save).map(d=>d.shot.target));
-  const hit=spellTargets(s).filter(p=>!done.has(p.id));
-  const enemy=p=>p.side&&origin?.side&&p.side!==origin.side&&origin.kind==="unit";
-  return {enemies:hit.filter(enemy),friends:hit.filter(p=>!enemy(p)),done:done.size};
+  const since=board.rolls.slice(0,board.rolls.indexOf(cast));
+  const done=new Set(since.filter(d=>d.shot?.spell===s.id&&!d.shot.save).map(d=>d.shot.target));
+  // Armadura pendiente del último blanco: hay que tirarla antes de pasar al siguiente.
+  const last=since.find(d=>d.shot?.spell===s.id);
+  const waiting=!!(last&&!last.shot.save&&last.shot.armour&&last.exitos);
+  const caster=cast.spell.caster?board.pieces.find(p=>p.id===cast.spell.caster):origin;
+  const hit=spellTargets(s,cast).filter(p=>!done.has(p.id));
+  const enemy=p=>p.side&&caster?.side&&p.side!==caster.side&&caster.kind==="unit";
+  return {enemies:hit.filter(enemy),friends:hit.filter(p=>!enemy(p)),done:done.size,waiting,caster};
 }
 // Contra unidades enemigas, los ataques del hechizo siguen el flujo del disparo: impactos,
 // armadura (salvo los que la ignoran) y retroceso si la ficha lo admite. Rayos y áreas se
 // resuelven unidad a unidad. Sin blanco enemigo, se tiran como dados sueltos.
 $("spell-attacks").onclick=()=>{
   const s=activeSpell(),fx=SPELLS[s.id],queue=spellQueue();
-  if(!queue)return;
-  const target=queue.enemies[0];
-  if(target){
+  if(!queue||queue.waiting)return;
+  const target=queue.enemies[0],caster=queue.caster;
+  if(target&&caster){
     const u=profileOf(target).unit||target.stats,save=parseInt(u?.armadura,10)||0;
     const cover=s.id==="hail-of-destruction"||!["Infantería","Artillería"].includes(target.tipo)?4:target.fortified?6:target.defended?5:4;
-    shoot(fx.attacks,cover,{source:origin.id,target:target.id,from:origin.label,to:target.label,range:Math.max(1,Math.min(360,s.alcance||1)),
-      distance:Math.min(500,geometry.separation(origin,target)),armour:fx.armour==="ignore"||save>6?0:save,save:false,spell:s.id});
+    shoot(fx.attacks,cover,{source:caster.id,target:target.id,from:caster.label,to:target.label,range:Math.max(1,Math.min(360,s.alcance||1)),
+      distance:Math.min(500,geometry.separation(caster,target)),armour:fx.armour==="ignore"||save>6?0:save,save:false,spell:s.id});
   }else{castStart=rollMark();$("dice-target").value=4;roll(fx.attacks)}
   renderBoard(false);
 };
@@ -276,7 +286,9 @@ $("spell-back").onclick=()=>{
 $("spell-cancel").onclick=()=>document.querySelector('[data-tool="move"]').click();
 const castPoint=p=>p?(p.label?p.label+" ":"")+"("+p.x.toFixed(1)+", "+p.y.toFixed(1)+") cm":"—";
 function castRequest(){
-  return {army:spellArmy().slug,id:activeSpell().id,from:castPoint(origin),to:castPoint(aim),modifier:$("cast-mod").valueAsNumber};
+  const s=activeSpell(),end=s.forma==="Rayo"&&origin?beamEnd(s):null;
+  return {army:spellArmy().slug,id:s.id,from:castPoint(origin),to:castPoint(aim),modifier:$("cast-mod").valueAsNumber,
+    ...(origin?.id?{caster:origin.id}:{}),...(aim?.kind==="unit"?{target:aim.id}:{}),...(end?{end}:{})};
 }
 let pendingCast;
 $("spell-cast").onclick=()=>{
@@ -295,7 +307,8 @@ $("cast-confirm").onclick=()=>{
   if(!$("cast-mod").reportValidity())return;
   $("cast-dialog").close();
   const spell=castRequest();
-  if(tool!=="spell"||!castReady(activeSpell())||spell.from!==pendingCast.from||spell.to!==pendingCast.to)return notify("La pieza ha cambiado.");
+  if(tool!=="spell"||!castReady(activeSpell())||spell.from!==pendingCast.from||spell.to!==pendingCast.to||
+    spell.caster!==pendingCast.caster||spell.target!==pendingCast.target)return notify("La pieza ha cambiado.");
   castStart=rollMark();
   if(online?.active)return online.send({type:"spell",spell});
   recordRoll(assists.cast(DATA,spell,dice(1)[0]));
@@ -316,7 +329,7 @@ function spellOverlay(help) {
   $("spell-effect").textContent=(english?fx?.en:fx?.fx)||"";
   const queue=spellQueue(),next=queue?.enemies[0];
   // Tras resolver todos los blancos enemigos ya no queda nada que tirar.
-  $("spell-attacks").hidden=!queue||!next&&queue.done>0;
+  $("spell-attacks").hidden=!queue||queue.waiting||!next&&queue.done>0;
   if(fx?.attacks)$("spell-attacks").textContent=tr("Ataques")+" "+fx.attacks+"D6 · 4+"+(next&&queue.enemies.length+queue.done>1?" · "+pieceLabel(next):"");
   if(queue?.friends.length)$("spell-effect").textContent+=" "+tr("También alcanza a")+" "+queue.friends.map(p=>pieceLabel(p)).join(", ")+". "+tr("Tira sus ataques con Dados.");
   $("spell-note").hidden=!(fx?.until&&cast?.success);

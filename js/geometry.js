@@ -378,10 +378,14 @@ const geometry = (()=>{
     }
     return "";
   }
+  const ROUTE=["Revisa el terreno en la trayectoria","Otra unidad interfiere con la formación"];
   const leg=(a,b)=>{const B=corners(b);return Math.max(...corners(a).map((pt,j)=>distance(pt,B[j])))};
-  function detour(board,{from,to},blockers,pace){
+  function detour(board,{from,to},all,pace){
     let best=null;
-    for(let d=.5;d<=pace;d+=.5){
+    // Solo los obstáculos al alcance de algún punto del rodeo.
+    const reach=pace+Math.max(from.w,from.h);
+    const blockers=all.filter(p=>Math.min(distance(p,from),distance(p,to))<=reach+Math.max(...dims(p)));
+    for(let d=1;d<=pace;d+=1){
       const via={...to,...world(to,0,d),rot:to.rot};
       const cm=leg(from,via)+leg(via,to);
       if(cm>pace+epsilon)break;
@@ -409,52 +413,73 @@ const geometry = (()=>{
   // de la carga. Devuelve la unidad con formación envolvente o un motivo si no se puede.
   function envelop(board,unit){
     const own=stands(unit),others=board.pieces.filter(p=>p.kind==="unit"&&p!==unit);
-    const enemyStands=others.filter(p=>p.side&&p.side!==unit.side&&!p.character).flatMap(p=>stands(p).map(s=>({...s,unit:p})));
+    const enemyStands=others.filter(p=>p.side&&p.side!=="n"&&p.side!==unit.side&&!p.character).flatMap(p=>stands(p).map(s=>({...s,unit:p})));
     const touching=s=>enemyStands.filter(e=>separation(s,e)<epsilon);
     const contact=own.filter(s=>touching(s).length);
     if(!contact.length)return {reason:"La unidad no está en contacto con el enemigo"};
     const loose=own.filter(s=>!touching(s).length);
     if(!loose.length)return {reason:"Todas las peanas ya tocan al enemigo"};
-    // Enemigo con más contactos y su caja en sus propios ejes.
+    // Enemigo con más contactos y su caja en sus propios ejes (frente hacia -y).
     const counts=new Map();
     for(const s of contact)for(const e of touching(s))counts.set(e.unit,(counts.get(e.unit)||0)+1);
     const enemy=[...counts].sort((a,b)=>b[1]-a[1])[0][0];
     const box=stands(enemy).flatMap(s=>corners(s)).map(pt=>local(enemy,pt));
     const minX=Math.min(...box.map(q=>q.x)),maxX=Math.max(...box.map(q=>q.x));
     const minY=Math.min(...box.map(q=>q.y)),maxY=Math.max(...box.map(q=>q.y));
-    const at=s=>local(enemy,s),c0=at(contact[0]);
-    const flank=c0.x<minX||c0.x>maxX;
-    if(!flank&&!(c0.y<minY||c0.y>maxY))return {reason:"Contacto por una esquina"};
+    // Lado tocado: el de la peana apoyada contra él con solape a lo largo del borde.
+    const sideOf=s=>{
+      const c=corners(s).map(pt=>local(enemy,pt)),xs=c.map(q=>q.x),ys=c.map(q=>q.y);
+      const along=(lo,hi,a,b)=>Math.min(hi,b)-Math.max(lo,a)>epsilon;
+      if(Math.max(...ys)<=minY+epsilon&&along(Math.min(...xs),Math.max(...xs),minX,maxX))return "front";
+      if(Math.min(...ys)>=maxY-epsilon&&along(Math.min(...xs),Math.max(...xs),minX,maxX))return "rear";
+      if(Math.max(...xs)<=minX+epsilon&&along(Math.min(...ys),Math.max(...ys),minY,maxY))return "left";
+      if(Math.min(...xs)>=maxX-epsilon&&along(Math.min(...ys),Math.max(...ys),minY,maxY))return "right";
+      return null;
+    };
+    const sides=new Set(contact.filter(s=>touching(s).some(e=>e.unit===enemy)).map(sideOf).filter(Boolean));
+    if(sides.has("front"))return {reason:"Solo se envuelve tras cargar por el flanco o la retaguardia"};
+    if(!sides.size)return {reason:"Contacto por una esquina"};
+    const hit=sides.has("left")?"left":sides.has("right")?"right":"rear";
+    const flank=hit!=="rear";
+    const blockers=board.pieces.filter(p=>p!==unit&&p!==enemy&&(p.kind==="unit"&&!p.character||
+      p.kind==="terrain"&&(p.impassable||!crossable(p,unit))));
     const placed=new Map(),used={};
     const sorted=[...loose].sort((a,b)=>Math.min(...contact.map(c=>distance(a,c)))-Math.min(...contact.map(c=>distance(b,c))));
     for(const s of sorted){
-      const l=at(s),sw=s.w,sh=s.h;
+      const l=local(enemy,s),sw=s.w,sh=s.h;
       let edge,x,y,r;
       if(flank){
-        if(l.y>=minY&&l.y<=maxY)continue;
-        edge=l.y<minY?"front":"rear";
-        const k=used[edge]=(used[edge]??-1)+1,fromLeft=c0.x<minX;
+        edge=l.y<(minY+maxY)/2?"front":"rear";
+        const k=used[edge]??0,fromLeft=hit==="left";
         x=fromLeft?minX+sw/2+k*sw:maxX-sw/2-k*sw;
         if(x-sw/2<minX-epsilon||x+sw/2>maxX+epsilon)continue;
         y=edge==="front"?minY-sh/2:maxY+sh/2;r=edge==="front"?180:0;
       }else{
-        if(l.x>=minX&&l.x<=maxX)continue;
-        edge=l.x<minX?"left":"right";
-        const k=used[edge]=(used[edge]??-1)+1,fromFront=c0.y<minY;
-        y=fromFront?minY+sw/2+k*sw:maxY-sw/2-k*sw;
+        edge=l.x<(minX+maxX)/2?"left":"right";
+        const k=used[edge]??0;
+        y=maxY-sw/2-k*sw;
         if(y-sw/2<minY-epsilon||y+sw/2>maxY+epsilon)continue;
         x=edge==="left"?minX-sh/2:maxX+sh/2;r=edge==="left"?90:-90;
       }
-      const pos=world(enemy,x,y),stand={...pos,rot:enemy.rot+r,w:sw,h:sh};
-      if(others.some(p=>p!==enemy&&overlap(stand,p))||[...placed.values()].some(q=>overlap(stand,q)))continue;
-      placed.set(s.i,stand);
+      const stand={...world(enemy,x,y),rot:enemy.rot+r,w:sw,h:sh};
+      // Ni otras piezas ni terreno que no pueda pisar, dentro de la mesa y sin pisar sus propias peanas.
+      const mine=own.filter(q=>q!==s&&!placed.has(q.i));
+      if(!fits(stand,board,true)||blockers.some(p=>overlap(stand,p))||
+        [...placed.values(),...mine].some(q=>overlap(stand,q)))continue;
+      placed.set(s.i,stand);used[edge]=(used[edge]??0)+1;
     }
     if(!placed.size)return {reason:"No hay espacio para envolver"};
-    const poses=own.map(s=>{
-      const q=placed.get(s.i)||s,l=local(unit,q);
-      return {x:+l.x.toFixed(4),y:+l.y.toFixed(4),r:+((((q.rot-unit.rot)%360)+540)%360-180).toFixed(4)};
+    // Se recentra la unidad en la caja real de sus peanas para que dims y constrain no la desplacen.
+    const final=own.map(s=>placed.get(s.i)||s);
+    const pts=final.flatMap(q=>corners(q)).map(pt=>local(unit,pt));
+    const cx=(Math.min(...pts.map(q=>q.x))+Math.max(...pts.map(q=>q.x)))/2,cy=(Math.min(...pts.map(q=>q.y))+Math.max(...pts.map(q=>q.y)))/2;
+    const centre={...unit,...world(unit,cx,cy)};
+    const poses=final.map(q=>{
+      const l=local(centre,q);
+      const n=v=>+v.toFixed(4)+0;
+      return {x:n(l.x),y:n(l.y),r:n((((q.rot-unit.rot)%360)+540)%360-180)};
     });
-    return {unit:{...unit,formation:"posed",poses},moved:placed.size,
+    return {unit:{...centre,formation:"posed",poses},moved:placed.size,
       travel:Math.max(...[...placed].map(([i,q])=>Math.max(...corners(own[i]).map((pt,j)=>distance(pt,corners(q)[j])))))};
   }
   function chargePlan(board,attacker,enemy,pace,manual=-1,opt={}){
@@ -504,13 +529,22 @@ const geometry = (()=>{
       });
       const longest=Math.max(...paths.map(p=>p.cm));
       const issue=reason||(longest>pace+epsilon?"Formación fuera de alcance":
-        overlap(end,enemy)?"Revisa el espacio de contacto":routeIssue(board,end,paths,others,flying,pace));
+        overlap(end,enemy)?"Revisa el espacio de contacto":routeIssue(board,end,paths,others,flying));
       const contact=p=>stands(end).reduce((sum,s)=>sum+frontage({...s,kind:"terrain",shape:"rect"},p),0);
       const bent=paths.filter(p=>p.via).length;
       const target=contact(enemy);
       const extra=others.reduce((sum,p)=>sum+(p.kind==="unit"&&p.side===enemy.side?contact(p):0),0);
-      return {pose,paths,longest:Math.max(...paths.map(p=>p.cm)),reason:issue,target,extra,offset,bent};
+      return {pose,paths,longest:Math.max(...paths.map(p=>p.cm)),reason:issue,target,extra,offset,bent,end,route:issue&&!reason&&ROUTE.includes(issue)};
     })));
+    // Rodeos: solo si ninguna colocación en recta es válida, y para las mejores candidatas.
+    if(!flying&&options.every(o=>o.reason)){
+      const ranked=options.filter(o=>o.route).sort((a,b)=>Math.abs(a.offset)-Math.abs(b.offset)||b.target-a.target).slice(0,8);
+      for(const o of ranked){
+        const paths=o.paths.map(p=>({...p}));
+        if(routeIssue(board,o.end,paths,others,false,pace))continue;
+        Object.assign(o,{paths,reason:"",bent:paths.filter(p=>p.via).length,longest:Math.max(...paths.map(p=>p.cm))});
+      }
+    }
     options.sort((a,b)=>Number(!!a.reason)-Number(!!b.reason)||Math.abs(a.offset)-Math.abs(b.offset)||b.target-a.target||b.extra-a.extra||Number(a.pose.formation==="custom")-Number(b.pose.formation==="custom")||a.bent-b.bent||a.longest-b.longest);
     const chosen=options[0],end={...attacker,...chosen.pose};
     const contacts=board.pieces.filter(t=>t.kind==="unit"&&!t.character&&t.side===enemy.side&&separation(end,t)<epsilon);

@@ -546,7 +546,7 @@ $("fortified").onchange=e=>{const p=selPiece();if(p){p.fortified=e.target.checke
 $("defended").onchange=e=>{const p=selPiece();if(p){p.defended=e.target.checked;renderBoard()}};
 $("piece-status").onchange=e=>{const p=selPiece();if(p){p.status=e.target.value;renderBoard()}};
 $("rotation").onchange=e=>{const p=selPiece();if(p){turnPiece(p,+e.target.value||0)}};
-$("piece-front").onchange=e=>{const p=selPiece();if(p){p.front=+e.target.value;renderBoard()}};
+$("piece-front").onchange=e=>{const p=selPiece();if(p){if(p.formation==="posed"){moves.forget([p]);regularize(p)}p.front=+e.target.value;renderBoard()}};
 $("piece-count").onchange=e=>{const p=selPiece();if(p){moves.forget([p]);regularize(p);delete p.supportLost;p.stands=p.initial=+e.target.value;renderBoard()}};
 const rotate=d=>{const p=selPiece();if(p){turnPiece(p,p.rot+d)}};
 $("piece-rot-l").onclick=()=>rotate(-15);$("piece-rot-r").onclick=()=>rotate(15);$("piece-rot-45").onclick=()=>rotate(45);

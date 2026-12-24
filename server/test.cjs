@@ -117,6 +117,36 @@ test("orden de infiltración: alcance a toda la mesa y vuelta a reservas si fall
   const plain=clean(board);delete plain.pieces[49].infiltrating;
   assert.throws(()=>play({board:plain,rev:0},"a",{...d,base:9}),/avisos/);
 });
+test("la marca de infiltración no se falsifica y la orden múltiple con un infiltrado se rechaza",()=>{
+  const board=clean(start());
+  Object.assign(board.pieces[0],{character:true,tipo:"Héroe",mando:"8"});
+  // Un parche que marca como infiltrada una unidad ya desplegada se rechaza.
+  const forged={...board.pieces[49],infiltrating:true};
+  assert.throws(()=>play({board,rev:0},"a",{type:"patch",rev:0,put:[forged],remove:[]}),/Infiltración/);
+  // Desde las propias reservas, unos Montaraces enanos sí pueden llegar marcados.
+  const ranger={id:"rg",kind:"unit",x:100,y:100,rot:0,formation:"line",label:"Montaraces",tipo:"Infantería",army:"dwarfs",side:"a",stands:3,initial:3,points:110};
+  const withReserve=clean({...board,reserves:[ranger]});
+  const deployed=play({board:withReserve,rev:0},"a",{type:"patch",rev:0,put:[{...ranger,infiltrating:true}],remove:[],meta:{reserves:[]}});
+  assert.equal(deployed.board.pieces.find(p=>p.id==="rg").infiltrating,true);
+  // Fuera de turno o con una unidad que no infiltra, no.
+  assert.throws(()=>play({board:withReserve,rev:0},"b",{type:"patch",rev:0,put:[{...ranger,side:"b",infiltrating:true}],remove:[],meta:{reserves:[ranger]}}));
+  // La orden a dos unidades con un infiltrado se rechaza aunque se confirmen los avisos.
+  const two=deployed.board;
+  assert.throws(()=>play({board:two,rev:0},"a",{type:"order",rev:0,leader:"u0",ids:["rg","u1"],base:8,adjustment:0,override:true}),/sola unidad/);
+  // Tras fallar la infiltración, no se vuelve a intentar en el mismo turno.
+  const failed=clean({...withReserve,turn:{...withReserve.turn,orders:[{leader:"u0",units:["rg"],side:"a",general:false,success:false,doubleSix:false}]}});
+  assert.throws(()=>play({board:failed,rev:0},"a",{type:"patch",rev:0,put:[{...ranger,infiltrating:true}],remove:[],meta:{reserves:[]}}),/Infiltración/);
+  // Al pasar el turno la marca desaparece.
+  const passed=play({board:two,rev:0},"a",{type:"pass",rev:0}).board;
+  assert.equal(passed.pieces.find(p=>p.id==="rg").infiltrating,undefined);
+});
+test("cambiar la formación o las peanas fuera de turno requiere aprobación",()=>{
+  const board=clean(start());
+  const unit=board.pieces[50];
+  const posed={...unit,formation:"posed",poses:[{x:-4,y:0,r:0},{x:0,y:0,r:0},{x:4,y:0,r:90}]};
+  assert.equal(play({board,rev:0},"b",{type:"patch",rev:0,put:[posed],remove:[]}).agreement,"Mover tropas fuera de turno");
+  assert.throws(()=>play({board,rev:0},"b",{type:"patch",rev:0,put:[{...posed,poses:[{x:-150,y:0,r:0},{x:0,y:0,r:0},{x:4,y:0,r:90}]}],remove:[]}));
+});
 const real=process.env.WM_SOAK==="1";
 test("100 piezas, dos clientes y 30 minutos "+(real?"reales":"simulados"),async t=>{
   let time=Date.now();
@@ -257,22 +287,25 @@ test("armadura de ataques variables, dispersión validada y número de tirada ac
   const saved=play(shotRoom,"b",{type:"dice",count:fired.exitos,target:5,shot:{...fired.shot,save:true},rev:0}).board.rolls[0];
   assert.equal(saved.dados.length,fired.exitos);
   // Dispersión: solo tras un hechizo con éxito del rival, a 4+ y una vez.
-  const cast={cuando:"1",context:"R1 · Azul · Disparo",dados:[6],objetivo:5,exitos:1,success:true,spell:{army:"empire",id:"ball-of-flame",modifier:0,from:"A",to:"B"}};
-  const castRoom={...room,board:{...base,rolls:[cast]}};
+  const cast={cuando:"1",context:"R1 · Azul · Mando e iniciativa",dados:[6],objetivo:5,exitos:1,success:true,spell:{army:"empire",id:"ball-of-flame",modifier:0,from:"A",to:"B"}};
+  // Sin herrero rúnico ni shugenja en el bando rojo no se puede dispersar.
+  assert.throws(()=>play({...room,board:{...base,rolls:[cast]}},"b",{type:"dice",count:1,target:4,topic:"dispel",rev:0}));
+  const pieces=base.pieces.map(p=>p.id==="u60"?{...p,army:"dwarfs",label:"Herrero rúnico"}:p);
+  const castRoom={...room,board:{...base,pieces,rolls:[cast]}};
   const dispel={type:"dice",count:1,target:4,topic:"dispel",rev:0};
   const done=play(castRoom,"b",dispel).board;
   assert.equal(done.rolls[0].topic,"dispel");
   assert.throws(()=>play(castRoom,"a",dispel),"el lanzador no dispersa");
   assert.throws(()=>play(castRoom,"b",{...dispel,target:2}));
   assert.throws(()=>play({...room,board:done},"b",dispel),"una vez por hechizo");
-  assert.throws(()=>play(room,"b",dispel),"sin hechizo previo");
+  assert.throws(()=>play({...room,board:{...base,pieces}},"b",dispel),"sin hechizo previo");
   // Un número de tirada enorme en una mesa importada no bloquea las tiradas.
   const huge={...room,board:{...base,rolls:[{...cast,n:Number.MAX_SAFE_INTEGER-1}]}};
   assert.ok(play(huge,"a",{type:"dice",count:1,target:4,rev:0}).board.rolls[0].n<Number.MAX_SAFE_INTEGER);
 });
 test("ataques de un hechizo como disparo: cantidad fija y lanzamiento propio previo",()=>{
   const base=clean(start());
-  const cast={cuando:"1",context:"R1 · Azul · Disparo",dados:[6],objetivo:4,exitos:1,success:true,spell:{army:"tomb-kings",id:"death-bolt",modifier:0,from:"A",to:"B"}};
+  const cast={cuando:"1",context:"R1 · Azul · Mando e iniciativa",dados:[6],objetivo:4,exitos:1,success:true,spell:{army:"tomb-kings",id:"death-bolt",modifier:0,from:"A",to:"B",caster:"u0",target:"u51"}};
   const room={board:{...base,rolls:[cast]},rev:0};
   const bolt={type:"dice",count:3,target:4,shot:{source:"u0",target:"u51",range:30,distance:20,armour:0,save:false,spell:"death-bolt"},rev:0};
   const roll=play(room,"a",bolt).board.rolls[0];
@@ -281,4 +314,23 @@ test("ataques de un hechizo como disparo: cantidad fija y lanzamiento propio pre
   assert.throws(()=>play({...room,board:play(room,"a",bolt).board},"a",bolt),"un solo ataque por blanco y lanzamiento");
   assert.throws(()=>play({board:base,rev:0},"a",bolt),"sin lanzamiento previo");
   assert.throws(()=>play(room,"a",{...bolt,shot:{...bolt.shot,spell:"foot-of-gork"}}));
+  // Un hechizo de un solo blanco no se aplica a otra unidad, ni desde otro lanzador, ni a 2+.
+  assert.throws(()=>play(room,"a",{...bolt,shot:{...bolt.shot,target:"u52"}}),/blanco/);
+  assert.throws(()=>play(room,"a",{...bolt,shot:{...bolt.shot,source:"u1"}}));
+  assert.throws(()=>play(room,"a",{...bolt,target:2}));
+  // Tras una dispersión con éxito o en otra fase, los ataques ya no valen.
+  const dispelled={cuando:"2",context:cast.context,dados:[5],objetivo:4,exitos:1,topic:"dispel"};
+  assert.throws(()=>play({...room,board:{...base,rolls:[dispelled,cast]}},"a",bolt));
+  assert.throws(()=>play({...room,board:{...base,rolls:[{...cast,context:"R1 · Azul · Combate"}]}},"a",bolt));
+  // Rayo de muerte ignora la armadura: no se acepta otra. Bola de fuego usa la del perfil.
+  const listed=base.pieces.map(p=>p.id==="u51"?{...p,army:"empire",label:"Caballeros",tipo:"Caballería"}:p);
+  const knights={...room,board:{...base,pieces:listed,rolls:[cast]}};
+  assert.throws(()=>play(knights,"a",{...bolt,shot:{...bolt.shot,armour:4}}),/Armadura/);
+  const flame={...cast,spell:{...cast.spell,army:"empire",id:"ball-of-flame",end:{x:36,y:83}}};
+  const ball={...bolt,shot:{...bolt.shot,spell:"ball-of-flame"}};
+  const burning={...room,board:{...base,pieces:listed,rolls:[flame]}};
+  assert.throws(()=>play(burning,"a",{...ball,shot:{...ball.shot,armour:0}}),/Armadura/);
+  assert.equal(play(burning,"a",{...ball,shot:{...ball.shot,armour:4}}).board.rolls[0].shot.armour,4);
+  assert.throws(()=>play(burning,"a",{...ball,shot:{...ball.shot,armour:4,target:"u59"}}),/rayo/);
+  // La armadura del primer blanco se puede tirar aunque el lanzador ya haya disparado a otro.
 });

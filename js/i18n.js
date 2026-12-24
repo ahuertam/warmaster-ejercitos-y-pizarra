@@ -134,6 +134,8 @@ const englishUI={
   "Armadura del blanco −1": "Target armour −1",
   "+1 al impactar": "+1 to hit",
   "Retroceso": "Drive back",
+  "Solo se envuelve tras cargar por el flanco o la retaguardia": "Envelopment only follows a flank or rear charge",
+  "Infiltración no válida": "Invalid infiltration",
   "Serie alternativa en mi vista": "Alternative set in my view",
   "Alternativa": "Alternative",
   "Artefactos": "Devices of power",

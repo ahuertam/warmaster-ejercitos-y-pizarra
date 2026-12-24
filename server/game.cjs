@@ -14,10 +14,31 @@ function check(ok,msg="Acción no válida"){if(!ok)throw new Error(msg)}
 const integer=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max;
 const random=()=>crypto.randomInt(1,7);
 const preparing=b=>b.setup&&!b.turn.passed&&!b.turn.phase&&!b.turn.orders.length;
+// El contexto es el del turno (bando activo), igual que en el cliente, tire quien tire.
+const context=t=>"R"+t.round+" · "+battle.names[t.active]+" · "+battle.phases[t.phase];
+// Armadura de catálogo de una pieza, o null si es una pieza manual.
+function armourOf(p){
+  const army=data.ejercitos.find(a=>a.slug===p.army);
+  const u=army?.unidades.find(u=>u.nombre===p.label&&u.tipo===p.tipo)||(army&&data.renombre.find(u=>u.nombre===p.label&&u.tipo===p.tipo));
+  if(!u)return null;
+  const n=parseInt(u.armadura,10);
+  return n>=1&&n<=6?n:0;
+}
+// Dispersores: herrero rúnico enano o shugenja de Nippon.
+const canDispel=(board,side)=>board.pieces.some(p=>p.side===side&&(p.army==="dwarfs"&&/Runesmith|Herrero/i.test(p.label)||
+  p.army==="nippon"&&/Shugenja/i.test(p.label)));
+const dispelled=rolls=>rolls.some(r=>r.topic==="dispel"&&r.dados[0]>=4);
 function roll(board,side,d){
   const t=board.turn;
   let result;
-  if(d.type==="spell")result=assists.cast(data,d.spell,random());
+  if(d.type==="spell"){
+    check(t.active===side,"Solo el bando activo lanza hechizos");
+    if(d.spell?.caster!==undefined){
+      const caster=board.pieces.find(p=>p.id===d.spell.caster);
+      check(caster?.side===side);
+    }
+    result=assists.cast(data,d.spell,random());
+  }
   else if(d.type==="dice"){
     check(integer(d.count,1,100)&&integer(d.target,2,6));
     if(d.shot){
@@ -27,19 +48,28 @@ function roll(board,side,d){
       if(d.shot.save){
         // La armadura la puede tirar cualquiera de los dos bandos, una sola vez y con los
         // impactos y la dificultad del último disparo de esa unidad.
-        const prev=board.rolls.find(r=>r.shot?.source===shooter.id);
+        const prev=board.rolls.find(r=>r.shot?.source===shooter.id&&r.shot.target===target.id);
         check([shooter.side,target.side].includes(side)&&prev&&!prev.shot.save&&prev.shot.target===target.id&&
           prev.exitos===d.count&&prev.shot.armour===d.target);
         d.shot={...prev.shot,save:true};
       }else{
         check(shooter.side===side);
         // Ataques de un hechizo: los fija la ficha y exigen un lanzamiento propio con éxito.
+        // El lanzamiento debe ser de esta fase, del mismo lanzador, sin dispersar, y el blanco
+        // el fijado (Objetivo), cruzado por el rayo fijado (Rayo) o dentro del área (Área).
         if(d.shot.spell!==undefined){
           const fx=SPELLS[d.shot.spell],cast=board.rolls.find(r=>r.spell);
           const since=board.rolls.slice(0,board.rolls.indexOf(cast));
+          const spell=cast&&data.ejercitos.find(a=>a.slug===cast.spell.army)?.hechizos.find(s=>s.id===cast.spell.id);
           check(fx?.attacks&&d.count===fx.attacks&&d.shot.variable===undefined&&cast?.spell.id===d.shot.spell&&cast.success&&
-            String(cast.context).includes(battle.names[side])&&
-            !since.some(r=>r.shot?.spell===d.shot.spell&&!r.shot.save&&r.shot.target===target.id));
+            cast.context===context(t)&&cast.spell.caster===shooter.id&&!dispelled(since)&&
+            !target.character&&integer(d.target,4,6)&&
+            !since.some(r=>r.shot?.spell===d.shot.spell&&!r.shot.save&&r.shot.target===target.id),"Ataques del hechizo no válidos");
+          if(spell?.forma==="Rayo")check(cast.spell.end&&geo.crosses(shooter,cast.spell.end,target,1e-6),"Fuera del rayo");
+          else if(spell?.forma==="Área")check(geo.edgeDistance(shooter,target)<=spell.alcance+1e-6,"Fuera del área");
+          else check(cast.spell.target===target.id,"El blanco no es el del lanzamiento");
+          const armour=armourOf(target);
+          check(d.shot.armour===(fx.armour==="ignore"?0:armour??d.shot.armour),"Armadura no válida");
         }
       }
       d.shot={...d.shot,from:shooter.label,to:target.label};
@@ -58,7 +88,8 @@ function roll(board,side,d){
       // Dispersión: 1D6 a 4+ del bando contrario al lanzador, una vez por hechizo con éxito.
       const i=board.rolls.findIndex(r=>r.spell||r.topic==="dispel"),cast=board.rolls[i];
       check(d.count===1&&d.target===4&&!d.shot&&!d.drive&&!d.incident&&cast?.spell&&cast.success&&
-        !String(cast.context).includes(battle.names[side]));
+        !String(cast.context).includes(battle.names[side])&&canDispel(board,side)&&
+        !board.rolls.slice(0,i).some(r=>r.shot?.spell),"Dispersión no válida");
     }
     if(d.drive){
       const p=board.pieces.find(p=>p.id===d.drive.unit);
@@ -81,6 +112,7 @@ function roll(board,side,d){
     check(targets.length===d.ids.length&&t.orders.length<1000);
     const spec=battle.order(geo,board,leader,targets,{base:d.base,dense:!!d.dense,adjustment:d.adjustment});
     check(!spec.warnings.length||d.override===true,"Revisa los avisos de mando");
+    check(targets.length===1||!targets.some(p=>p.infiltrating),"La infiltración se ordena a una sola unidad.");
     const dados=[random(),random()];
     const outcome=battle.resolve(dados,spec.total,leader.tipo,spec.repeats);
     t.start??=battle.orderStart(board);
@@ -94,7 +126,7 @@ function roll(board,side,d){
       "Orden "+(spec.repeats+1),spec.distance.toFixed(1)+" cm",...spec.warnings].join(" · "),dados,objetivo:spec.total,...outcome};
   }
   // Número creciente, acotado para que una mesa importada no lo agote.
-  board.rolls.unshift({...result,n:Math.max(Date.now(),Math.min(board.rolls[0]?.n||0,Date.now()+864e5)+1),cuando:new Date().toISOString().slice(11,19)+" UTC",context:"R"+t.round+" · "+battle.names[side]+" · "+battle.phases[t.phase]});
+  board.rolls.unshift({...result,n:Math.max(Date.now(),Math.min(board.rolls[0]?.n||0,Date.now()+864e5)+1),cuando:new Date().toISOString().slice(11,19)+" UTC",context:context(t)});
   board.rolls.length=Math.min(50,board.rolls.length);
 }
 // Cambios de edición y despliegue. Una operación especial requiere acuerdo de ambos jugadores.
@@ -117,8 +149,16 @@ function patch(board,side,d,host,streak){
       check(!board.terrainLocked,"Desbloquea la escenografía");
       agreement="Cambiar la escenografía";
     }
-    if(was?.kind==="unit"&&board.turn.active!==side&&!preparing(board)&&(was.x!==p.x||was.y!==p.y||was.rot!==p.rot))
+    const shape=q=>JSON.stringify([q.formation,q.layout,q.poses,q.stands,q.front]);
+    if(was?.kind==="unit"&&board.turn.active!==side&&!preparing(board)&&(was.x!==p.x||was.y!==p.y||was.rot!==p.rot||shape(was)!==shape(p)))
       agreement="Mover tropas fuera de turno";
+    if(p.infiltrating&&!was?.infiltrating){
+      const reserve=(board.reserves||[]).find(q=>q.id===p.id&&q.side===side);
+      const army=data.ejercitos.find(a=>a.slug===p.army);
+      const profile=army?.unidades.find(u=>u.nombre===p.label&&u.tipo===p.tipo);
+      check(!was&&reserve&&board.turn.active===side&&assists.infiltrates(profile,p.army)==="infiltrate"&&
+        !board.turn.orders.some(o=>o.units.includes(p.id)&&!o.success),"Infiltración no válida");
+    }
   }
   for(const id of d.remove){
     check(!foreign(old.get(id)),"Solo puedes retirar tus tropas");

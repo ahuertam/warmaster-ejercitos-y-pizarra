@@ -182,14 +182,24 @@ test("envolvente: las peanas sueltas giran y tocan frente y retaguardia; se guar
   const geo=require("../js/geometry.js"),archive=require("../js/archive.js")(require("../data/armies.json"));
   const u=(id,side,x,y,rot)=>({kind:"unit",id,side,x,y,rot,tipo:"Infantería",stands:3,initial:3,front:4,formation:"line",label:id,army:"empire",points:45});
   const enemy=u("e","b",60,50,0),att=u("a","a",53,50,90);
-  const r=geo.envelop({pieces:[enemy,att]},att);
+  const r=geo.envelop({w:120,h:90,pieces:[enemy,att]},att);
   assert.equal(r.moved,2);
   for(const s of geo.stands(r.unit))assert.ok(geo.separation(s,enemy)<1e-6,"cada peana toca");
   assert.equal(geo.overlap(r.unit,enemy),false);
   assert.deepEqual(geo.stands(r.unit).map(s=>((s.rot%360)+360)%360),[180,90,0]);
   // Sin contacto no hay envolvente; si ya tocan todas, tampoco.
-  assert.ok(geo.envelop({pieces:[enemy,{...att,x:40}]},{...att,x:40}).reason);
-  assert.ok(geo.envelop({pieces:[enemy,r.unit]},r.unit).reason);
+  assert.ok(geo.envelop({w:120,h:90,pieces:[enemy,{...att,x:40}]},{...att,x:40}).reason);
+  assert.ok(geo.envelop({w:120,h:90,pieces:[enemy,r.unit]},r.unit).reason);
+  // Contacto frontal con una peana que sobresale de la esquina: no hay envolvente.
+  const foe=u("f","b",90,60,0),front={...u("c","a",97,58,180)};
+  assert.match(geo.envelop({w:180,h:120,pieces:[foe,front]},front).reason||"",/flanco o la retaguardia/);
+  // Junto al borde de la mesa, constrain no desplaza la unidad envolvente contra el enemigo.
+  const edge=u("g","b",170,100,0),side=u("s","a",177,100,-90),table={w:180,h:120,pieces:[edge,side]};
+  const wrapped=geo.envelop(table,side).unit;
+  if(wrapped){const moved={...wrapped};geo.constrain(moved,table);
+    assert.deepEqual([moved.x,moved.y],[wrapped.x,wrapped.y]);assert.equal(geo.overlap(moved,edge),false)}
+  assert.throws(()=>archive.read(JSON.parse(archive.write({w:120,h:90,nombre:"E",fallen:[],rolls:[],turn:require("../js/battle.js").firstTurn(),
+    pieces:[enemy,{...r.unit,poses:r.unit.poses.map((q,i)=>i?q:{...q,x:-150})}]}))),"una peana lejos del centro");
   const board={w:120,h:90,nombre:"E",fallen:[],rolls:[],turn:require("../js/battle.js").firstTurn(),pieces:[enemy,r.unit]};
   const back=archive.read(JSON.parse(archive.write(board))).pieces.find(p=>p.id==="a");
   assert.equal(back.formation,"posed");assert.deepEqual(back.poses,r.unit.poses);

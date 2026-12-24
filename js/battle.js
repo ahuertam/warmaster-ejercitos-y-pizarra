@@ -144,7 +144,8 @@ const battle = (() => {
   // Orden de infiltración (Rangers y equivalentes): cualquier personaje, con alcance a toda la
   // mesa. Se aplican la distancia y el enemigo cercano, pero no el terreno denso.
   function order(geo,board,leader,targets,{base,dense,adjustment}) {
-    const infiltrating=targets.some(t=>t.infiltrating);
+    // Solo cuenta como infiltración la orden a una única unidad infiltrada.
+    const infiltrating=targets.length===1&&!!targets[0].infiltrating;
     if(infiltrating)dense=false;
     const log=board.turn.orders;
     const side=leader.side;
@@ -161,7 +162,7 @@ const battle = (() => {
     const warnings=[];
     if(started(board) && board.turn.active!==side)warnings.push("Es el turno del otro bando.");
     if(board.turn.phase!==0)warnings.push("Fuera de la fase de mando.");
-    if(infiltrating&&targets.length>1)warnings.push("La infiltración se ordena a una sola unidad.");
+    if(targets.length>1&&targets.some(t=>t.infiltrating))warnings.push("La infiltración se ordena a una sola unidad.");
     if(!infiltrating&&distance>range(leader.tipo)+1e-8)warnings.push("Fuera del alcance de mando.");
     if(!infiltrating&&targets.some(t=>t.pace===100&&commandDistance(geo,leader,t)>20+1e-8))
       warnings.push("El mando de voladores exige estar a 20 cm o menos.");
@@ -189,10 +190,12 @@ const battle = (() => {
   // Tras la orden: con éxito la unidad queda desplegada; si falla, vuelve a Reservas.
   function infiltrate(board,targets,success){
     const back=[];
+    const alone=targets.length===1;
     for(const t of targets){
       if(!t.infiltrating)continue;
       delete t.infiltrating;
-      if(success)continue;
+      if(success||!alone)continue;
+      detach(board,t);
       board.pieces=board.pieces.filter(p=>p!==t);
       (board.reserves??=[]).push(t);back.push(t);
     }

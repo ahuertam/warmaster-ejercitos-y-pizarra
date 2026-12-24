@@ -84,6 +84,9 @@ module.exports=async function shooting(browser,url){
   await page.selectOption("#spell-name","0");await tap('[data-id="e1"]');
   await tap("#spell-cast");await tap("#cast-confirm");await page.evaluate(()=>hideRoll());
   assert.match(await page.textContent("#spell-attacks"),/ · Primera/);
+  // Señalar otra unidad tras lanzar no cambia el rayo ya fijado.
+  await page.evaluate(()=>{aim=mkPiece({id:"far",army:"empire",tipo:"Infantería",x:5,y:85,side:"b"});renderBoard(false)});
+  assert.equal(await page.evaluate(()=>spellQueue().enemies.map(p=>p.id).join()),"e1,e2");
   await tap("#spell-attacks");await page.evaluate(()=>hideRoll());
   assert.match(await page.textContent("#spell-attacks"),/ · Segunda/);
   await tap("#spell-attacks");await page.evaluate(()=>hideRoll());

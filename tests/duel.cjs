@@ -92,13 +92,14 @@ module.exports=async function testDuel(browser,url){
     }
     await click(a,"#shot-close");
 
-    // Magia desde la unidad roja del móvil y salida de mesa.
+    // Magia desde la unidad azul (solo lanza el bando activo) y salida de mesa en el móvil rojo.
+    await a.evaluate(()=>hideRoll());
+    await click(a,"[data-tool=move]");await click(a,'#board [data-id="bows"] .body');
+    await click(a,"#magic-open");await click(a,'#board [data-id="target"] .body');
+    await click(a,"#spell-cast");await step(()=>click(a,"#cast-confirm"));
+    assert.match((await data(b)).rolls[0].spell.from,/^Ballesteros/);
+    await a.evaluate(()=>hideRoll());await click(a,"#spell-cancel");
     await b.evaluate(()=>hideRoll());
-    await click(b,"[data-tool=move]");await click(b,'#board [data-id="target"] .body');
-    await click(b,"#magic-open");await click(b,'#board [data-id="bows"] .body');
-    await click(b,"#spell-cast");await step(()=>click(b,"#cast-confirm"));
-    assert.match((await data(a)).rolls[0].spell.from,/^Alabarderos/);
-    await b.evaluate(()=>hideRoll());await click(b,"#spell-cancel");
     await click(b,"[data-panel=dice]");
     await b.evaluate(()=>{document.getElementById("event-helper").open=true});
     await b.selectOption("#event-unit","target");await b.selectOption("#event-kind","exit");

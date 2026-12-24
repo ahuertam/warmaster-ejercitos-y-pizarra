@@ -3,7 +3,8 @@
 // Cada unidad de infantería, caballería o carros y cada personaje puede llevar un objeto.
 // Cada objeto aparece una sola vez por ejército. cost(perfil) devuelve los puntos o null si no puede llevarlo.
 const MAGIC=(()=>{
-  const FLYING=["Birdmen","Birdmen of Catrazza","Tengu"];
+  // Voladores de tipo infantería o caballería (el resto son monstruos o máquinas, ya excluidos).
+  const FLYING=["Birdmen","Birdmen of Catrazza","Tengu","Magic Carpets","Valkyries","Warhawk Riders","Giant Eagles","Pegasus Knights","Dragon Rider","Terradons","Carrion","Fell Bats","Harpies","Daemon Flyers"];
   const CHARACTERS=["General","Héroe","Hechicero"];
   const attacks=p=>parseInt(String(p.ataques||"").replace(/^\+/,""),10)||0;
   const armour=p=>{const m=String(p.armadura||"").match(/^(\d)\+/);return m?+m[1]:0};

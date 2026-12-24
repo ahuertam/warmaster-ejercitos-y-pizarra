@@ -2,14 +2,18 @@
 // Cálculos compartidos por el navegador, el lector de partidas y las salas.
 const assists=(()=>{
   function cast(data,request,die){
-    const {army,id,modifier,from,to}=request;
+    const {army,id,modifier,from,to,caster,target,end}=request;
     const spell=data.ejercitos.find(a=>a.slug===army)?.hechizos.find(s=>s.id===id);
+    const key=v=>v===undefined||typeof v==="string"&&/^[\w-]{1,80}$/.test(v);
+    const spot=v=>v===undefined||v&&typeof v==="object"&&[v.x,v.y].every(n=>Number.isFinite(n)&&Math.abs(n)<=1000);
     if(!spell||!Number.isInteger(modifier)||Math.abs(modifier)>12||
-      ![from,to].every(v=>typeof v==="string"&&v.length<=220&&v.trim())||
+      ![from,to].every(v=>typeof v==="string"&&v.length<=220&&v.trim())||!key(caster)||!key(target)||!spot(end)||
       !Number.isInteger(die)||die<1||die>6)throw new Error("Hechizo no válido");
     const objetivo=parseInt(spell.tirada,10);
     const success=die===6||die!==1&&die+modifier>=objetivo;
-    return {spell:{army,id,modifier,from,to},dados:[die],objetivo,exitos:Number(success),success};
+    // Lanzador, blanco y final del rayo quedan fijados: los ataques del hechizo no pueden cambiar de blanco.
+    const fixed={...(caster?{caster}:{}),...(target?{target}:{}),...(end?{end:{x:+end.x.toFixed(3),y:+end.y.toFixed(3)}}:{})};
+    return {spell:{army,id,modifier,from,to,...fixed},dados:[die],objetivo,exitos:Number(success),success};
   }
   function scouting(p,profile,army){
     const type=profile?.en;

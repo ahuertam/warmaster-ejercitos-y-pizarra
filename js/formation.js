@@ -69,7 +69,7 @@ $("piece-envelop").onclick=()=>{
   const p=selPiece(),result=p&&geometry.envelop(board,p);
   if(!result?.unit)return notify(result?.reason||"La pieza ha cambiado.");
   const entry={p,before:{...moves.pose(p),maneuver:p.maneuver,formation:p.formation,layout:p.layout,poses:p.poses}};
-  Object.assign(p,{formation:"posed",poses:result.unit.poses});delete p.layout;
+  Object.assign(p,{formation:"posed",poses:result.unit.poses,x:result.unit.x,y:result.unit.y});delete p.layout;
   moves.recordGroup([entry]);renderBoard();
   notify(tr("Envolvente")+" · "+result.moved+" "+tr("Peanas")+" · "+cm(result.travel)+". "+tr("Comprueba que les queda movimiento de la carga."));
 };
