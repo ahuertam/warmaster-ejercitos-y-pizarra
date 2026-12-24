@@ -145,6 +145,8 @@ online=(()=>{
     controls();dialog.close();
     hideProposal();
     if(copy)loadBoard(copy);
+    else if(state.resuming)journal?.resume();
+    state.resuming=false;
     if(external){
       external=null;history.replaceState(null,"",location.href.split("#")[0]);
       $("room-host").hidden=false;$("room-url").readOnly=false;$("room-start").textContent=tr("Crear sesión");
@@ -152,7 +154,8 @@ online=(()=>{
     }
   }
   // La propuesta del rival se responde desde un aviso que no detiene la mesa.
-  // El servidor la cancela a los 30 s. Cualquier estado nuevo la resuelve.
+  // El servidor la cancela a los 30 s. La resuelve una revisión nueva o la cancelación.
+  // Un error por intentar otra acción mientras tanto no la retira.
   let proposal=null,proposalTimer;
   function hideProposal(){
     clearInterval(proposalTimer);proposal=null;
@@ -183,15 +186,17 @@ online=(()=>{
     transmit({type:"decide",op:proposal.op,yes});
     hideProposal();
   }
+  document.addEventListener("close",()=>{if(proposal)placeProposal()},true);
   $("proposal-yes").onclick=()=>decide(true);
   $("proposal-no").onclick=()=>decide(false);
   function showState(m){
     const opening=!!m.welcome;
     if(m.rev<rev&&!opening)return;
-    hideProposal();
+    if(opening||m.rev>rev||m.cancelled||m.message==="Cambio cancelado")hideProposal();
     const next=clean(m.board);
     if(opening){
       if(!state.active){journal?.restart("Conexión a la sala");original=structuredClone(board)}
+      state.resuming=false;
       state.active=true;connected=true;state.side=m.welcome.side;
       credentials={...m.welcome,url:socket.url};
       invite=credentials.invite;
@@ -349,7 +354,7 @@ online=(()=>{
   }
   window.addEventListener("hashchange",invitation);
   if(!invitation()){
-    try{credentials=JSON.parse(sessionStorage.getItem(key));if(credentials)resume()}catch{credentials=null}
+    try{credentials=JSON.parse(sessionStorage.getItem(key));if(credentials){state.resuming=true;resume()}}catch{credentials=null}
   }
   return state;
 })();

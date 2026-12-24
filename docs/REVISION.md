@@ -31,6 +31,16 @@ Se buscaron fallos que cambien el resultado de una jugada o desincronicen a los 
 | Cambiar de idioma con un aviso visible | **Abierto, menor.** El motivo de la propuesta conserva el idioma en que llegó. |
 | Solicitud de plaza del invitado | **Abierto, menor.** Sigue usando un `confirm` nativo. Ocurre antes de empezar la partida. |
 
+### Tercera pasada · 24 de diciembre de 2026
+
+| Caso adverso | Resultado |
+| --- | --- |
+| El invitado mueve o tira mientras decide una propuesta | **Corregido.** El servidor responde con un error en forma de estado y el aviso desaparecía. El rival esperaba 30 s a la cancelación. Ahora solo retiran el aviso una revisión nueva, la apertura de la sala o la cancelación, que el servidor marca con `cancelled`. |
+| Cerrar el diálogo que aloja el aviso | **Corregido.** El aviso quedaba oculto hasta un segundo. Ahora vuelve a la página al cerrarse el diálogo. |
+| Recargar dentro de una sala con el informe activo | **Corregido.** Se anotaba la mesa local guardada, con otra ronda y otro marcador, antes de la de la sala. Ahora la grabación espera a la sala. Si la sala ya no existe, se reanuda en local. |
+| Empezar un informe nuevo en una pestaña con otra abierta | **Corregido.** La pestaña antigua sustituía el informe nuevo al anotar. Cada informe tiene ahora un identificador numérico y la pestaña antigua continúa el más reciente. La fecha de inicio era un texto local y no servía para ordenar. |
+| Abrir la aplicación días después con la grabación activa | **Corregido.** Se habría seguido grabando otra partida en el mismo informe. La reanudación automática solo actúa si el informe se actualizó en las últimas 12 horas. |
+
 **Alcance.** La reconexión se simula cerrando el socket con el modo sin red. No mide latencia ni redes distintas. Playwright no figura como dependencia del proyecto. Las pruebas de navegador necesitan `NODE_PATH` y `CHROMIUM_PATH` en este equipo. La versión de `sw.js` se actualiza a mano. Hoy incluye todos los scripts de `index.html`.
 
 ## Perfil móvil, ayudas y planes privados · 23 de diciembre de 2026

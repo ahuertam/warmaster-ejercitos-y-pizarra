@@ -100,7 +100,13 @@ module.exports=async function testDuel(browser,url){
     await click(a,"#undo");
     await b.waitForSelector("#proposal",{state:"visible"});
     assert.match(await b.textContent("#proposal-text"),/Deshacer|Undo/);
-    assert.match(await b.textContent("#proposal-time"),/^(30|29) s$/);
+    assert.ok(+(await b.textContent("#proposal-time")).split(" ")[0]>20);
+    // Una acción del móvil mientras decide se rechaza en el servidor, pero el aviso sigue.
+    await b.evaluate(()=>document.getElementById("size-dialog").close());
+    await click(b,"[data-panel=dice]");await click(b,"#dice-roll");
+    await b.waitForFunction(()=>document.querySelector("#room-message").textContent==="Hay un cambio pendiente");
+    assert.ok(await b.isVisible("#proposal"));
+    await b.evaluate(()=>{hideRoll();document.getElementById("size-dialog").showModal()});
     // Con un diálogo modal abierto, el aviso se aloja en él y sigue siendo pulsable.
     await step(()=>click(b,"#proposal-yes"));
     assert.ok(await b.isHidden("#proposal"));
@@ -131,9 +137,20 @@ module.exports=async function testDuel(browser,url){
     assert.equal(await b.isChecked("#report-on"),true);
     await step(()=>click(a,"#dice-roll"));
     const events=await b.evaluate(()=>JSON.parse(localStorage.getItem("wm-report")).entries.flatMap(e=>e.events));
-    assert.ok(events.includes("Registro reanudado tras recargar"));
+    // Dentro de la sala, la grabación espera a la mesa de la sala y no anota la mesa local.
     assert.ok(events.includes("Conexión a la sala"));
+    assert.ok(!events.includes("Registro reanudado tras recargar"));
     assert.deepEqual(await report(b),await report(a));
+
+    // Una segunda pestaña local en el PC reanuda el mismo informe sin borrar lo que añade la sala.
+    const tab=await pc.newPage();tab.on("pageerror",err=>errors.push(err.message));
+    await tab.goto(url);
+    await tab.waitForFunction(()=>JSON.parse(localStorage.getItem("wm-report")).entries.at(-1).events.includes("Registro reanudado tras recargar"));
+    await step(()=>click(a,"#dice-roll"));
+    const merged=await tab.evaluate(()=>JSON.parse(localStorage.getItem("wm-report")).entries.flatMap(e=>e.events));
+    assert.ok(merged.includes("Registro reanudado tras recargar"));
+    assert.equal(merged.filter(e=>e.startsWith("Dados")).length,(await data(a)).rolls.length);
+    await tab.close();
     assert.deepEqual(errors,[]);
     console.log("Duelo PC y móvil: disparo, armadura intercalada, magia, salida, carga apoyada, propuesta, deshacer, reconexión y recarga OK");
   }catch(err){

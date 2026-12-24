@@ -95,7 +95,7 @@ function createServer({origins=[],dir=null,now=Date.now,maxRooms=100}={}){
   }
   function cancel(r){
     r.proposal=null;
-    for(const s of all(r))state(r,s,{message:"Cambio cancelado"});
+    for(const s of all(r))state(r,s,{message:"Cambio cancelado",cancelled:true});
   }
   function enter(s,d){
     const alias=String(d.name||"").trim().slice(0,32)||"Jugador";

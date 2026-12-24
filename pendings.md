@@ -33,6 +33,10 @@ Detalle en la [revisión adversarial](docs/REVISION.md#partida-entre-dos-jugador
 - [x] **Propuestas sin `confirm`.** Mostrar las propuestas del rival en un aviso no bloqueante con **Aceptar**, **Rechazar** y la cuenta atrás. No interrumpir un arrastre.
 - [ ] **Armadura al reabrir el disparo.** Recuperar la armadura pendiente de la unidad al volver a abrir **Disparar**.
 - [ ] **Solicitud de plaza sin `confirm`.** Usar el mismo aviso para admitir al invitado y traducir el motivo al cambiar de idioma.
+- [ ] **Deshacer tras un rechazo.** Conservar el historial de deshacer de quien propuso el cambio si el rival lo rechaza, para poder repetir la propuesta.
+- [ ] **Espera visible para quien propone.** Mostrar la cuenta atrás también a quien propone y permitirle retirar la propuesta.
+- [ ] **Aviso accesible.** Anunciar la propuesta a los lectores de pantalla, permitir responder con el teclado y usar Escape para rechazar sin quitar el foco de la mesa.
+- [ ] **Informe en partidas largas.** Cada anotación lee y compara el informe completo para unir pestañas. Usar identificadores por entrada o sincronizar con el evento `storage`.
 - [ ] **Deshacer sin aprobación.** Valorar que deshacer la última jugada propia, si el rival no ha actuado después, no requiera aprobación.
 - [ ] **Hechizos en español.** Añadir el nombre traducido de los 96 hechizos y usarlo en la plantilla, el historial y el informe.
 - [ ] **Marca de disparo.** Guardar el inicio del disparo con un identificador de tirada estable en lugar de comparar el contenido. Probar el vaciado del historial durante un disparo.

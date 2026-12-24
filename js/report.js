@@ -45,7 +45,10 @@ journal=(()=>{
   function append(b,events){
     // Otra pestaña puede haber añadido entradas al mismo informe. Se conservan.
     const saved=store.get(key,null);
-    if(log.started&&saved?.started===log.started&&Array.isArray(saved.entries)){
+    // Si otra pestaña empezó un informe nuevo, esta lo continúa en lugar de sustituirlo.
+    if(Number.isFinite(saved?.id)&&saved.id>(log.id||0)&&Array.isArray(saved.entries)&&Array.isArray(saved.scores))
+      log={...saved,entries:saved.entries.slice()};
+    else if(log.started&&saved?.started===log.started&&Array.isArray(saved.entries)){
       const known=new Set(saved.entries.map(e=>JSON.stringify(e)));
       log.entries=[...saved.entries,...log.entries.filter(e=>!known.has(JSON.stringify(e)))];
     }
@@ -54,13 +57,14 @@ journal=(()=>{
     log.roster=roster(b);
     log.scene=[scenarioText(b.sceneName,"nombre",inEnglish()),b.w+" × "+b.h+" cm"].filter(Boolean).join(" · ");
     log.entries.push({time:when(),stage:stage(b.turn),events});
+    log.updated=Date.now();
     write();
   }
   function begin(fresh){
     if(fresh&&log&&!confirm(tr("¿Sustituir el informe actual? Descárgalo antes si quieres conservarlo.")))return;
     if(fresh||!log){
       log={lang:english?"en":"es",entries:[]};
-      log.started=when();
+      log.started=when();log.id=Date.now();
     }
     previous=structuredClone(board);
     log.recording=true;
@@ -75,16 +79,17 @@ journal=(()=>{
   }
   // La próxima mesa observada sustituye a la anterior sin compararlas, por ejemplo
   // al pasar de la mesa local a una sala. Así no se anotan diferencias que nadie ha jugado.
+  // Tras recargar dentro de una sala, la grabación espera a la mesa de la sala.
   function restart(note){
-    if(previous)rebase=note;
+    if(previous||log?.recording&&Date.now()-(log.updated||0)<12*3600000)rebase=note;
   }
   function observe(b){
-    if(!previous)return;
     if(rebase){
       const note=rebase;
       rebase=null;previous=structuredClone(b);
       return append(b,[word(note)]);
     }
+    if(!previous)return;
     const a=previous,events=[];
     const prior=new Map(a.pieces.map(p=>[p.id,p]));
     const pieces=new Map(b.pieces.map(p=>[p.id,p]));
@@ -158,11 +163,13 @@ journal=(()=>{
     $("report-dialog").showModal();$("report-dialog").scrollTop=0;
   };
   // Una grabación activa continúa tras recargar, cuando ya se han cargado los escenarios.
-  if(log?.recording)document.addEventListener("DOMContentLoaded",()=>{
-    if(previous||!log?.recording)return;
+  // Solo se reanuda una grabación reciente. Una partida de otro día queda en pausa.
+  function resume(){
+    if(previous||rebase||!log?.recording||!(Date.now()-(log.updated||0)<12*3600000))return;
     previous=structuredClone(board);
     append(board,[word("Registro reanudado tras recargar")]);
-  });
+  }
+  document.addEventListener("DOMContentLoaded",()=>{if(!online?.resuming)resume()});
   controls();
-  return {observe,pause,restart,controls};
+  return {observe,pause,restart,resume,controls};
 })();

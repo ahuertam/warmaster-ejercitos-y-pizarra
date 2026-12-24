@@ -81,7 +81,8 @@ test("salas persistentes, invitaciones de un uso, reserva, concurrencia, accione
   b.send({type:"replace",rev:5,op:"hhhhhhhh",board});
   const proposal=await a.read("proposal");
   a.send({type:"decide",op:proposal.op,yes:false});
-  assert.equal((await b.read("state")).rev,5);
+  const cancelled=await b.read("state");
+  assert.equal(cancelled.rev,5);assert.equal(cancelled.cancelled,true);
   server.stop();await once(server,"close");
   server=await launch(opts);
   const resumed=await connect(server);
