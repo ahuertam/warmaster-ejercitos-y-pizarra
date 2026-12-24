@@ -267,9 +267,17 @@ function describeRoll(d,inEnglish=english) {
   if(d.incident)return [d.incident.actor,"D6 · "+d.dados[0],...assists.incidentResult(d.incident,d.dados[0])]
     .map((text,i)=>i>1?translate(text,inEnglish):text).join(" · ");
   if(d.shot){
-    const {from,to,save,distance}=d.shot;
+    const {from,to,save,distance,variable,attacks}=d.shot;
     return translate(save?"Armadura":"Disparo",inEnglish)+" · "+from+" → "+to+" · "+cm(distance)+
+      (attacks?" · "+variable+" ["+attacks.join(", ")+"] = "+d.dados.length:"")+
       " · "+d.exitos+"/"+d.dados.length+" (≥"+d.objetivo+")";
+  }
+  if(d.drive){
+    const r=assists.driveBack(d.dados,d.drive.full);
+    return [translate("Retroceso",inEnglish),d.drive.actor,cm(r.total),
+      d.drive.ignored?translate("Impactos ignorados",inEnglish)+" "+d.drive.ignored:null,
+      r.confused?translate("Confundida",inEnglish):null,r.rout?translate("Desbandada",inEnglish):null,
+      translate("Aleja la unidad del tirador más cercano sin cambiar la formación",inEnglish)].filter(Boolean).join(" · ");
   }
   if(d.topic==="zone")return translate("Desempate de zonas",inEnglish)+" · "+d.dados[0];
   if(d.spell){

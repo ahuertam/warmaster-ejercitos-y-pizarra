@@ -1,7 +1,7 @@
 const test=require("node:test");
 const assert=require("node:assert/strict");
 const data=require("../data/armies.json");
-const {cast,scouting}=require("../js/assist");
+const {cast,scouting,shooting,variableAttacks,driveBack,driveDice}=require("../js/assist");
 const geo=require("../js/geometry");
 const battle=require("../js/battle");
 const archive=require("../js/archive")(data);
@@ -75,4 +75,34 @@ test("distancia por orden, deshacer y reinicio al pasar turno",()=>{
   moves.apply(board,true);assert.equal(p.spent,11);
   assert.ok(actions.apply(board,actions.event(board,"pass")));
   assert.equal(p.spent,undefined);
+});
+
+test("disparo por ejército: alcance, 360°, armadura, impacto, ataques variables y retroceso",()=>{
+  const r=(army,name,attacks="3/1")=>shooting(army,name,attacks);
+  assert.equal(r("tomb-kings","Bone Thrower","1/2").range,40);
+  assert.equal(r("chaos-dwarfs","Earthshaker Cannon","1/3").range,60);
+  assert.equal(r("orcs","Goblins","2/1").range,15);
+  assert.equal(r("beastmen","Ungor").range,15);
+  assert.equal(r("albion","Slingers","2/1").range,30);
+  assert.equal(r("bretonnia","Trebuchet","1/4").range,80);
+  assert.equal(r("dwarfs","Gyrocopter","1/3").omni,true);
+  assert.equal(r("kislev","War Wagon","4/4").omni,true);
+  assert.equal(r("empire","Crossbowmen").omni,false);
+  assert.equal(r("dwarfs","Handgunners").armour,1);
+  assert.equal(r("empire","Cannon","1/2+bounce").armour,"ignore");
+  assert.equal(r("goblins","Doom Diver","1/3").armour,0);
+  assert.equal(r("high-elves","Archers").hit,-1);
+  assert.equal(r("empire","Archers").hit,0,"solo arqueros élficos");
+  const helblaster=r("empire","Helblaster","1/8–4–2");
+  assert.deepEqual([5,15,25].map(helblaster.per),[8,4,2]);
+  const repeating=r("dark-elves","Crossbowmen","3/2");
+  assert.deepEqual([10,15,20].map(repeating.per),[2,2,1]);
+  assert.equal(r("dwarfs","Flame Cannon","1/2D6").variable,"2D6");
+  assert.equal(r("cathay","Rocket Launcher","1/1D6").variable,"D6");
+  const rolls=[3,5,2,6];let i=0;
+  assert.deepEqual(variableAttacks("2D6",()=>rolls[i++],2),{faces:[3,5,2,6],count:16});
+  assert.deepEqual(driveDice(3,{defended:true}),{ignored:1,count:2});
+  assert.deepEqual(driveDice(1,{fortified:true}),{ignored:1,count:0});
+  assert.deepEqual(driveBack([6,4],15),{total:10,confused:true,rout:false});
+  assert.equal(driveBack([5,6,6],15).rout,true);
 });

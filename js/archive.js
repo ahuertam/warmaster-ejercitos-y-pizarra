@@ -84,6 +84,7 @@ function createArchive(data) {
       if(p.spent!==undefined)out.spent=number(p.spent,0,1000000);
       out.pace=integer(p.pace??20,1,200);
       if(p.fortified!==undefined)out.fortified=bool(p.fortified);
+      if(p.defended!==undefined)out.defended=bool(p.defended);
       if(p.maneuver!==undefined)out.maneuver=one(p.maneuver,["order","initiative","evade"]);
       if(p.reaction!==undefined)out.reaction=one(p.reaction,["undead","frenzy"]);
       if(p.army){check(armies.has(p.army));out.army=p.army}
@@ -202,9 +203,16 @@ function createArchive(data) {
       info.incident={kind:one(kind,["home","blunder","exit"]),unit:id(unit),actor:text(actor),lost:integer(lost,0,3)};
     }
     if(d.shot){
-      const {source,target,from,to,range,distance,armour,save}=d.shot;
+      const {source,target,from,to,range,distance,armour,save,variable,attacks}=d.shot;
       info.shot={source:id(source),target:id(target),from:text(from),to:text(to),range:integer(range,1,360),
-        distance:number(distance,0,500),armour:one(armour,[0,2,3,4,5,6]),save:bool(save)};
+        distance:number(distance,0,500),armour:one(armour,[0,2,3,4,5,6]),save:bool(save),
+        ...(variable!==undefined?{variable:one(variable,["D6","2D6"])}:{}),
+        ...(attacks!==undefined?{attacks:list(attacks,20,v=>integer(v,1,6))}:{})};
+    }
+    if(d.drive){
+      const {unit,actor,ignored,full}=d.drive;
+      check(!d.shot&&!d.topic&&!d.incident);
+      info.drive={unit:id(unit),actor:text(actor),ignored:integer(ignored,0,2),full:integer(full,0,1000)};
     }
     if(["attack","save"].includes(d.topic))info.topic=d.topic;
     if(d.topic==="zone"&&dados.length===1)info.topic="zone";

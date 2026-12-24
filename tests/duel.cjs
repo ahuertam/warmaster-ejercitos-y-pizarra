@@ -68,6 +68,14 @@ module.exports=async function testDuel(browser,url){
     await step(()=>click(a,"#shot-review"));
     const save=(await data(b)).rolls[0];
     assert.equal(save.shot.save,true);assert.equal(save.dados.length,shot.exitos);assert.equal(save.objetivo,6);
+    // Si quedan impactos tras la armadura, el retroceso se tira en el servidor.
+    if(save.dados.length>save.exitos){
+      await a.waitForSelector("#shot-drive",{state:"visible"});
+      await step(()=>click(a,"#shot-drive"));
+      const back=(await data(b)).rolls[0];
+      assert.equal(back.drive.unit,"target");assert.equal(back.dados.length,save.dados.length-save.exitos);
+      assert.ok(await a.isHidden("#shot-drive"));
+    }
     await click(a,"#shot-close");
 
     // Magia desde la unidad roja del móvil y salida de mesa.

@@ -2,15 +2,8 @@
 // Los perfiles describen ataques cuerpo a cuerpo / a distancia. Las excepciones
 // de arma y escenario siempre se pueden corregir antes de tirar.
 function shootingProfile(p){
-  const u=profileOf(p).unit||p.stats;
-  const name=u?.en,attacks=u?.ataques?.split("/")[1];
-  const skirmish=["Pistoliers","Light Cavalry","Hobgoblins","Hobgoblin Wolf Riders","Gutter Runners","Ninja",
-    "Desert Riders","Magic Carpets","Horse Archers","Cossacks","Skinks","Salamanders","Terradons","Stegadon",
-    "Centigors","Chaos Spawn","Hu Cavalry","Wolf Riders","Warhawk Riders"].includes(name);
-  const range=skirmish||["Blunderbusses","Leadbelchers","Gnoblars","Slingers"].includes(name)?15:
-    /Dragon|War Hydra/.test(name)?20:/Galloper Guns/.test(name)?40:
-    ["Cannon","Skull Chukka","Rock Lobber","Doom Diver"].includes(name)?60:name==="Trebuchet"?80:30;
-  return {range,attacks,name,omni:skirmish||name==="Steam Tank"};
+  const {army,unit}=profileOf(p),u=unit||p.stats;
+  return {...assists.shooting(army?.slug||p.army,u?.en,u?.ataques),attacks:u?.ataques?.split("/")[1],name:u?.en};
 }
 // Marca la tirada más reciente al empezar. Solo cuentan los disparos posteriores,
 // aunque el rival tire entre los impactos y la armadura.
@@ -49,24 +42,38 @@ function shotPlan(){
   const stands=assists.volley(geometry,board,origin,aim,range,omni);
   const gap=Math.min(...stands.map(s=>s.gap));
   const usable=stands.filter(s=>s.line);
-  const {name,attacks}=shootingProfile(origin);
-  const dice=usable.reduce((n,s)=>n+(name==="Helblaster"?(s.gap<=10?8:s.gap<=20?4:2):parseInt(attacks,10)||1),0);
+  const profile=shootingProfile(origin),{name,attacks}=profile;
+  const dice=profile.variable?usable.length:usable.reduce((n,s)=>n+profile.per(s.gap),0);
   const u=profileOf(aim).unit||aim.stats;
   let armour=parseInt(u?.armadura,10)||0;
-  if(armour&&["Handgunners","Helblaster","Steam Tank"].includes(name))armour++;
-  if(armour>6||["Cannon","Skull Chukka","Rock Lobber"].includes(name))armour=0;
+  if(armour&&profile.armour===1)armour++;
+  if(armour>6||profile.armour==="ignore")armour=0;
+  // Solo la infantería y la artillería se benefician de una posición defendida o fortificada.
+  const cover=["Infantería","Artillería"].includes(aim.tipo)?(aim.fortified?(["Cannon","Galloper Guns"].includes(name)?5:6):aim.defended?5:4):4;
   const warnings=[];
   if(!attacks)warnings.push(tr("Sin ataque a distancia en el perfil. Revisa la excepción."));
-  else if(!/^\d+$/.test(attacks))warnings.push(tr("Ataque especial")+" · "+attacks);
+  else if(profile.variable)warnings.push(tr("Ataques variables")+" · "+profile.variable+" "+tr("por peana"));
+  else if(!/^\d+$/.test(attacks)&&name!=="Helblaster")warnings.push(tr("Ataque especial")+" · "+attacks);
+  if(profile.armour==="ignore")warnings.push(tr("Sin tirada de armadura"));
+  else if(profile.armour===1)warnings.push(tr("Armadura del blanco −1"));
+  if(profile.hit)warnings.push(tr("+1 al impactar"));
   if(!usable.length)warnings.push(gap>range?tr("Fuera de alcance"):tr("Sin visión frontal detectada"));
   if(aim.character||[origin,aim].some(p=>p.status==="En combate"))warnings.push(tr("Comprueba si se puede disparar en combate o contra personajes."));
   const closer=board.pieces.find(p=>p!==aim&&battle.eligible(p)&&p.side!==origin.side&&
     geometry.separation(origin,p)<gap-1e-6&&assists.volley(geometry,board,origin,p,range,omni).some(s=>s.line));
   if(closer)warnings.push(tr("Enemigo visible más cercano")+" · "+pieceLabel(closer));
-  return {gap,range,stands,usable,dice,armour,warnings,hit:aim.fortified?(name==="Cannon"?5:6):4};
+  return {gap,range,stands,usable,dice,armour,warnings,variable:profile.variable,hit:Math.max(2,Math.min(6,cover+profile.hit))};
 }
 // Los disparos de otras unidades, también del rival, no cierran la secuencia. Un nuevo
 // disparo de la misma unidad contra otro blanco sí la cierra.
+// Impactos que quedan tras la armadura y dados de retroceso pendientes. No hay retroceso
+// contra una unidad que carga ni si ya se ha tirado para este disparo.
+function drivePlan(last){
+  const hits=last.shot.save?last.dados.length-last.exitos:last.exitos;
+  const done=board.rolls.slice(0,board.rolls.indexOf(last)).some(d=>d.drive?.unit===aim?.id);
+  if(!hits||done||aim?.maneuver&&aim.maneuver!=="evade")return null;
+  return {hits,...assists.driveDice(hits,aim)};
+}
 function lastShot(){
   for(const d of board.rolls){
     if(JSON.stringify(d)===shotStart)return null;
@@ -92,10 +99,14 @@ function shotOverlay(help){
     const color=s.line?"#72edb1":"#ff7666";
     svg+=line(s.line?.from||s.a,s.line?.to||s.b,color,.35)+polygon(geometry.corners(s.a),color);
   }
-  $("shot-summary").textContent+=" · "+cm(plan.gap)+" · "+plan.usable.length+"/"+plan.stands.length+" "+tr("Peanas")+" · "+plan.dice+"D6";
+  $("shot-summary").textContent+=" · "+cm(plan.gap)+" · "+plan.usable.length+"/"+plan.stands.length+" "+tr("Peanas")+" · "+
+    (plan.variable?plan.dice+"×"+plan.variable:plan.dice+"D6");
   const last=lastShot(),save=last&&!last.shot.save&&last.exitos>0&&last.shot.armour;
   $("shot-review").textContent=save?tr("Armadura")+" "+save+"+":tr("Disparar");
   $("shot-again").hidden=!save;
+  const drive=last&&!save?drivePlan(last):null;
+  $("shot-drive").hidden=!drive?.count;
+  if(drive?.count)$("shot-drive").textContent=tr("Retroceso")+" "+drive.count+"D6";
   if(last){
     const hits=last.shot.save?last.dados.length-last.exitos:last.exitos;
     const health=parseInt((profileOf(aim).unit||aim.stats)?.impactos,10);
@@ -120,17 +131,31 @@ $("shot-review").onclick=()=>{
   $("shot-dialog").showModal();
 };
 $("shot-again").onclick=()=>{shotStart=shotMark();renderBoard(false)};
+$("shot-drive").onclick=()=>{
+  const last=lastShot(),plan=last&&drivePlan(last);
+  if(!plan?.count)return;
+  const drive={unit:aim.id,actor:aim.label,ignored:plan.ignored,full:battle.paces(aim,board.turn).full||0};
+  if(online?.active)return online.send({type:"dice",count:plan.count,target:6,drive});
+  const dados=dice(plan.count);
+  recordRoll({dados,objetivo:6,exitos:dados.filter(n=>n===6).length,drive});
+  renderBoard(false);
+};
 $("shot-fire").onclick=()=>{
   if(!$("shot-dice").reportValidity()||!$("shot-hit").reportValidity())return;
   $("shot-dialog").close();
   const plan=shotPlan();
   if(!plan||shotPreview!==JSON.stringify([origin,aim,plan]))return notify("La pieza ha cambiado.");
   shoot(+$("shot-dice").value,+$("shot-hit").value,{source:origin.id,target:aim.id,from:origin.label,to:aim.label,
-    range:plan.range,distance:plan.gap,armour:+$("shot-armour").value,save:false});
+    range:plan.range,distance:plan.gap,armour:+$("shot-armour").value,save:false,...(plan.variable?{variable:plan.variable}:{})});
 };
+// Con ataques variables, count indica las peanas que disparan y se tira antes la cantidad.
 function shoot(count,target,shot){
   shotStart=null;
   if(online?.active)return online.send({type:"dice",count,target,shot});
+  if(shot.variable&&!shot.save){
+    const amount=assists.variableAttacks(shot.variable,()=>dice(1)[0],count);
+    shot={...shot,attacks:amount.faces};count=amount.count;
+  }
   const dados=dice(count);
   recordRoll({dados,objetivo:target,exitos:dados.filter(n=>n>=target).length,shot});
 }

@@ -466,6 +466,8 @@ function renderPiecePanel(){
   $("impassable").checked=!!p.impassable;
   $("fortified").checked=!!p.fortified;
   $("fortified").parentElement.hidden=!!p.character;
+  $("defended").checked=!!p.defended;
+  $("defended").parentElement.hidden=!!p.character;
   $("terrain-controls").hidden=!isTerrain;
   $("quick-label").textContent=pieceLabel(p);
   $("piece-kind").parentElement.hidden=p.kind!=="unit";
@@ -540,6 +542,7 @@ $("piece-formation").onchange=e=>{
   reformPiece(p,q=>{regularize(q);q.formation=e.target.value});renderBoard();
 };
 $("fortified").onchange=e=>{const p=selPiece();if(p){p.fortified=e.target.checked;renderBoard()}};
+$("defended").onchange=e=>{const p=selPiece();if(p){p.defended=e.target.checked;renderBoard()}};
 $("piece-status").onchange=e=>{const p=selPiece();if(p){p.status=e.target.value;renderBoard()}};
 $("rotation").onchange=e=>{const p=selPiece();if(p){turnPiece(p,+e.target.value||0)}};
 $("piece-front").onchange=e=>{const p=selPiece();if(p){p.front=+e.target.value;renderBoard()}};

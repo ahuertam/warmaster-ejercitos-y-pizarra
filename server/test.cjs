@@ -198,4 +198,16 @@ test("disparo e incidencias identifican a la unidad del jugador",()=>{
   const incident={type:"dice",count:1,target:4,incident:{unit:"u1",kind:"exit",actor:"Falso",lost:4},rev:0};
   assert.deepEqual(play(room,"a",incident).board.rolls[0].incident,{unit:"u1",kind:"exit",actor:"Tropa",lost:0});
   assert.throws(()=>play(room,"b",incident));
+  // Ataques variables: el servidor tira la cantidad (2D6 por peana) y luego los ataques.
+  const flame={...action,count:1,shot:{...action.shot,variable:"2D6",attacks:[6,6]}};
+  const variable=play(room,"a",flame).board.rolls[0];
+  assert.equal(variable.shot.attacks.length,2);
+  assert.equal(variable.dados.length,variable.shot.attacks[0]+variable.shot.attacks[1]);
+  assert.throws(()=>play(room,"a",{...flame,shot:{...flame.shot,variable:"3D6"}}));
+  // Retroceso: solo contra una unidad rival, con 6 como objetivo.
+  const drive={type:"dice",count:2,target:6,drive:{unit:"u51",actor:"Falso",ignored:1,full:20},rev:0};
+  const back=play(room,"a",drive).board.rolls[0];
+  assert.deepEqual(back.drive,{unit:"u51",actor:"Tropa",ignored:1,full:20});
+  assert.throws(()=>play(room,"a",{...drive,drive:{...drive.drive,unit:"u1"}}));
+  assert.throws(()=>play(room,"a",{...drive,target:4}));
 });

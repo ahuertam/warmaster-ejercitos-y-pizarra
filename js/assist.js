@@ -24,6 +24,46 @@ const assists=(()=>{
        p.tipo==="Caballería"&&["–","5+"].includes(profile?.armadura))return 1;
     return 0;
   }
+  // Disparo según Warmaster Revolution: reglas de Disparo, Artillería y máquinas y las
+  // reglas especiales de cada ejército (2.26). Los jugadores pueden corregir cada valor.
+  const SKIRMISH=["Pistoliers","Light Cavalry","Hobgoblins","Hobgoblin Wolf Riders","Gutter Runners","Ninja",
+    "Desert Riders","Magic Carpets","Horse Archers","Cossacks","Skinks","Salamanders","Terradons","Stegadon",
+    "Centigors","Chaos Spawn","Hu Cavalry","Wolf Riders","Warhawk Riders"];
+  const SHORT=["Blunderbusses","Leadbelchers","Gnoblars","Goblins","Ungor"];
+  const BOLT=["Bone Thrower","Elven Bolt Thrower","Warp Lightning-Cannon","Spear Chukka","Bolt Thrower","Triple Bows","Galloper Guns"];
+  const SIXTY=["Cannon","Skull Chukka","Rock Lobber","Doom Diver","Earthshaker Cannon","Death Rocket","Rocket Launcher","Scrap Launcher"];
+  const PIERCING=["Handgunners","Helblaster","Steam Tank","Gyrocopter","Jezzails","Red Guard","War Wagon","Blunderbusses",
+    "Waywatchers","Handguns","Ashigaru Teppo","Leadbelchers","Death Rocket","Rocket Launcher"];
+  const NO_SAVE=["Cannon","Galloper Guns","Skull Chukka","Rock Lobber","Earthshaker Cannon","Scrap Launcher","Trebuchet",
+    "Bone Thrower","Spear Chukka","Bolt Thrower","Triple Bows"];
+  const STEADY=["Archers","Glade Guard","Waywatchers"];
+  function shooting(army,name,attacks=""){
+    const ranged=String(attacks).split("/")[1];
+    const variable=/^(2?)D6$/i.exec(String(ranged||"").replace(/^1(?=D6)/i,""))?.[0].toUpperCase()||null;
+    const range=SKIRMISH.includes(name)||SHORT.includes(name)?15:/Dragon|War Hydra/.test(name)?20:
+      BOLT.includes(name)?40:SIXTY.includes(name)?60:name==="Trebuchet"?80:30;
+    const repeating=army==="dark-elves"&&["Crossbowmen","Dark Riders"].includes(name);
+    const steady=STEADY.includes(name)&&["high-elves","wood-elves"].includes(army);
+    // Ataques por peana a una distancia dada.
+    const per=gap=>name==="Helblaster"?(gap<=10?8:gap<=20?4:2):repeating?(gap<=15?2:1):variable?0:parseInt(ranged,10)||1;
+    return {range,omni:SKIRMISH.includes(name)||["Steam Tank","Gyrocopter","War Wagon"].includes(name),
+      armour:NO_SAVE.includes(name)?"ignore":PIERCING.includes(name)?1:0,hit:steady?-1:0,variable,repeating,per,ranged};
+  }
+  // Ataques variables: se tiran primero los dados de cantidad y después los ataques.
+  function variableAttacks(variable,random,groups=1){
+    const faces=Array.from({length:(variable==="2D6"?2:1)*Math.max(1,Math.min(10,groups))},random);
+    return {faces,count:Math.max(1,Math.min(100,faces.reduce((a,b)=>a+b,0)))};
+  }
+  // Retroceso: 1D6 por impacto. Defendida ignora el primero y fortificada los dos primeros,
+  // así que se tiran solo los impactos restantes. Un 6 confunde. Superar el paso completo desbanda.
+  function driveBack(faces,full=0){
+    const total=faces.reduce((a,b)=>a+b,0);
+    return {total,confused:faces.includes(6),rout:full>0&&total>full};
+  }
+  function driveDice(hits,target){
+    const ignored=target?.fortified?2:target?.defended?1:0;
+    return {ignored:Math.min(ignored,hits),count:Math.max(0,hits-ignored)};
+  }
   function combat({stands,attacks,bonus,hits,saves,health,difference,losers}){
     const unblocked=Math.max(0,hits-saves);
     return {dice:Math.min(100,Math.max(1,stands*(attacks+bonus))),unblocked,
@@ -119,6 +159,6 @@ const assists=(()=>{
       score<=2?"Reserva. Repite al inicio del próximo turno propio.":
       score<=4?"Regresa al mismo borde sin mover más este turno.":"Regresa al mismo borde conservando la orientación."];
   }
-  return {cast,scouting,combat,volley,messages,codes,command,incident,incidentResult};
+  return {cast,scouting,shooting,variableAttacks,driveBack,driveDice,combat,volley,messages,codes,command,incident,incidentResult};
 })();
 if(typeof module!=="undefined")module.exports=assists;

@@ -24,9 +24,24 @@ function roll(board,side,d){
       const target=board.pieces.find(p=>p.id===d.shot.target);
       check(shooter?.kind==="unit"&&shooter.side===side&&target?.kind==="unit"&&target.side!==side);
       d.shot={...d.shot,from:shooter.label,to:target.label};
+      delete d.shot.attacks;
+      // Ataques variables: count son las peanas que disparan. El servidor tira la cantidad.
+      if(d.shot.variable!==undefined){
+        check(["D6","2D6"].includes(d.shot.variable)&&d.count<=10);
+        if(!d.shot.save){
+          const amount=assists.variableAttacks(d.shot.variable,random,d.count);
+          d.shot.attacks=amount.faces;d.count=amount.count;
+        }
+      }
+    }
+    if(d.drive){
+      const p=board.pieces.find(p=>p.id===d.drive.unit);
+      check(p?.kind==="unit"&&p.side!==side&&d.target===6&&!d.shot&&!d.topic&&!d.incident&&
+        integer(d.drive.ignored,0,2)&&integer(d.drive.full,0,1000));
     }
     const dados=Array.from({length:d.count},random);
-    result={dados,objetivo:d.target,...(d.shot?{shot:d.shot}:{}),...(["attack","save"].includes(d.topic)?{topic:d.topic}:d.topic==="zone"&&d.count===1?{topic:"zone"}:{})};
+    result={dados,objetivo:d.target,...(d.shot?{shot:d.shot}:{}),
+      ...(d.drive?{drive:{unit:d.drive.unit,actor:board.pieces.find(p=>p.id===d.drive.unit).label,ignored:d.drive.ignored,full:d.drive.full}}:{}),...(["attack","save"].includes(d.topic)?{topic:d.topic}:d.topic==="zone"&&d.count===1?{topic:"zone"}:{})};
     if(d.incident){
       const p=board.pieces.find(p=>p.id===d.incident.unit);
       check(d.count===1&&!d.shot&&!d.topic&&p?.side===side);

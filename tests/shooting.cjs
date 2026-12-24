@@ -39,6 +39,21 @@ module.exports=async function shooting(browser,url){
   await tap('[data-id="bows"]');
   await shot("profile-320");
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  // Disparo, armadura y retroceso con dados fijados: tres 6, ninguna salvación y retroceso de 18 cm.
+  await page.setViewportSize({width:375,height:812});
+  await page.evaluate(()=>{hideRoll();loadBoard({w:120,h:90,nombre:"Retroceso",pieces:[
+    mkPiece({id:"bows",army:"empire",tipo:"Infantería",label:"Ballesteros",x:60,y:57,stands:3}),
+    mkPiece({id:"target",army:"empire",tipo:"Infantería",label:"Alabarderos",x:60,y:29,stands:3,side:"b",rot:180,defended:true})]})});
+  await tap('[data-id="bows"]');await tap("#shoot-open");await tap('[data-id="target"]');
+  await tap("#shot-review");assert.equal(await page.inputValue("#shot-hit"),"5","posición defendida");
+  await page.evaluate(()=>{Math.random=()=>.99});await tap("#shot-fire");await page.evaluate(()=>hideRoll());
+  await page.evaluate(()=>{Math.random=()=>0});await tap("#shot-review");await page.evaluate(()=>hideRoll());
+  assert.equal(await page.textContent("#shot-drive"),"Retroceso 2D6","la posición defendida ignora un impacto");
+  await page.evaluate(()=>{Math.random=()=>.99});await tap("#shot-drive");await page.evaluate(()=>hideRoll());
+  const back=await page.evaluate(()=>board.rolls[0]);
+  assert.deepEqual(back.drive,{unit:"target",actor:"Alabarderos",ignored:1,full:back.drive.full});
+  assert.match(await page.textContent("#dice-result"),/Retroceso · Alabarderos · 12(\.0)? cm · Impactos ignorados 1 · Confundida/);
+  assert.ok(await page.isHidden("#shot-drive"),"un solo retroceso por disparo");
   assert.deepEqual(errors,[]);
   await page.close();
   console.log("Perfil táctil, disparo por peana y magia desde la unidad OK");

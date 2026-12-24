@@ -46,7 +46,7 @@ La partida conserva el nombre y coste del equipo. Las peanas de apoyo compatible
 
 Con **Mover**, toca una peana. En móvil aparece una franja con el perfil, los puntos y los accesos **Disparar** y **Magia**. Toca el nombre para ampliar los atributos. El botón ⛶ amplía la pizarra con sus herramientas.
 
-- **Disparar** permite elegir al enemigo en la mesa o en la lista, revisar alcance, visión por peana, dados, dificultad y armadura y tirar. Ajusta manualmente las excepciones según [Disparo](https://warmaster.info/en/revolution/rules/shooting).
+- **Disparar** permite elegir al enemigo en la mesa o en la lista, revisar alcance, visión por peana, dados, dificultad y armadura y tirar. Los alcances, la visión de 360°, la armadura −1 o sin tirada, el +1 de los arqueros élficos, las ballestas de repetición y los ataques variables siguen las fichas de cada ejército. Marca **En posición defendida** o **fortificada** en **Pieza** para la infantería y la artillería. Tras la armadura, **Retroceso** tira 1D6 por impacto, descuenta los que ignora la posición y avisa de confusión o desbandada. Desplaza la unidad a mano. Ajusta las excepciones según [Disparo](https://warmaster.info/en/revolution/rules/shooting).
 - **Magia** parte de la unidad elegida. Elige el hechizo, marca el objetivo si se pide y pulsa **Lanzar** para revisar el ajuste y tirar. Se permite usar cualquier origen para representar excepciones. Comprobad quién puede lanzar y resolved la dispersión y el efecto aparte.
 - **Dados** incluye ayudas para combate, regreso de voladores, pifias y salidas. Las bajas y movimientos quedan en manos de los jugadores. Véase el [ejemplo en móvil](docs/TUTORIAL.md#disparar-y-lanzar-magia).
 

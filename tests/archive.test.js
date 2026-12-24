@@ -179,3 +179,15 @@ test("trazado continuo, color y paisaje sobreviven a los dos archivos y se valid
   assert.throws(()=>archive.readScene({...scene,groundColor:"red"}));
   assert.throws(()=>archive.readScene({...scene,landscape:"desconocido"}));
 });
+
+test("conserva posición defendida, ataques variables y retroceso",()=>{
+  const board={nombre:"Prueba",w:180,h:120,fallen:[],turn:{starter:"a",active:"a",round:1,phase:0,orders:[],passed:0},
+    pieces:[{kind:"unit",id:"u1",label:"A",side:"a",x:20,y:20,rot:0,formation:"line",status:"",hits:0,defended:true}],
+    rolls:[{cuando:"10:00",dados:[3,4],objetivo:6,drive:{unit:"u1",actor:"A",ignored:1,full:20}},
+      {cuando:"09:59",dados:[4,4,5],objetivo:4,shot:{source:"u1",target:"u1",from:"A",to:"A",range:30,distance:10,armour:0,save:false,variable:"D6",attacks:[3]}}]};
+  const read=archive.read({format:"warmaster-battle",version:1,board});
+  assert.equal(read.pieces[0].defended,true);
+  assert.deepEqual(read.rolls[0].drive,board.rolls[0].drive);
+  assert.deepEqual(read.rolls[1].shot.attacks,[3]);
+  assert.throws(()=>archive.read({format:"warmaster-battle",version:1,board:{...board,rolls:[{...board.rolls[0],drive:{...board.rolls[0].drive,ignored:3}}]}}));
+});
