@@ -4,6 +4,8 @@ Herramienta independiente para construir listas y jugar con dos bandos en una me
 
 **[Tutorial con capturas](docs/TUTORIAL.md)** · [English guide](docs/TUTORIAL.en.md) · [Pendientes por prioridad](pendings.md) · [Invitar a otro jugador](docs/TUTORIAL.md#conectar-a-dos-jugadores) · [Dibujar un río o una carretera](docs/TUTORIAL.md#dibujar-un-río-o-un-camino)
 
+**Ayuda** · El botón **? Ayuda** de la cabecera explica el uso por secciones: lista, monturas, pizarra, turno y, sobre todo, la partida en sala como anfitrión o invitado. Los botones «?» de la sala y de las mejoras abren su sección.
+
 **Español / English** · Pulsa la bandera de arriba a la derecha para cambiar el idioma de la aplicación sin recargar. **Select the flag in the top right to switch to English.** Each player can choose their own language in the same room. [Guía de idioma](docs/TUTORIAL.md#cambiar-el-idioma).
 
 ## Abrir e instalar
@@ -29,7 +31,7 @@ Los 25 ejércitos, 369 perfiles, 24 regimientos de renombre y los datos de magia
 
 ### Monturas, apoyos y objetos
 
-Añade la mejora desde el catálogo y pulsa **Mejoras y objetos**. Elige el portador por nombre y número de copia. Los objetos mágicos del reglamento aparecen agrupados en estandartes, armas y artefactos. Solo se ofrecen a los portadores válidos, con el coste que les corresponde según ataques, armadura o impactos. Cada unidad o personaje lleva uno y cada objeto aparece una vez por ejército. Los objetos personalizados se añaden con nombre y coste desde ese mismo panel. Los puntos de una mejora ya incluida en la lista se cuentan una sola vez. Al desplegar se avisa de las mejoras sin portador. Las restricciones particulares de cada ejército requieren revisión del jugador.
+Las monturas se eligen en **Monturas de personajes**, bajo la lista: cada General, Héroe o Hechicero tiene un selector con las monturas que su ficha de ejército le permite (por ejemplo, el Altar de guerra del Imperio es solo para el Hechicero y pide Flagelantes). En la pizarra, el panel **Pieza** de un personaje también permite cambiarla y el personaje se dibuja montado. Para apoyos y otras mejoras, añade la mejora desde el catálogo y pulsa **Mejoras y objetos**. Elige el portador por nombre y número de copia. Los objetos mágicos del reglamento aparecen agrupados en estandartes, armas y artefactos. Solo se ofrecen a los portadores válidos, con el coste que les corresponde según ataques, armadura o impactos. Cada unidad o personaje lleva uno y cada objeto aparece una vez por ejército. Los objetos personalizados se añaden con nombre y coste desde ese mismo panel. Los puntos de una mejora ya incluida en la lista se cuentan una sola vez. Al desplegar se avisa de las mejoras sin portador. Las restricciones particulares de cada ejército requieren revisión del jugador.
 
 La partida conserva el nombre y coste del equipo. Las peanas de apoyo compatibles se incorporan a la formación del portador. Si la baja de un apoyo está exenta de penalización de mando, marca la excepción en **Pieza** después de restar la peana. Consulta como ejemplo los [hostigadores del Imperio](https://warmaster.info/en/revolution/armies/empire).
 

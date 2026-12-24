@@ -18,6 +18,7 @@
       <button id="tab-board" class="tab" aria-pressed="false" data-icon="map">Pizarra</button>
     </nav>
     <div class="row right">
+      <button id="help-open" aria-label="Ayuda de uso" title="Ayuda de uso"><span aria-hidden="true">?</span> Ayuda</button>
       <button id="saved-open" aria-label="Mis listas" title="Mis listas" data-icon="folder">Mis listas</button>
       <button id="install" data-icon="pc" aria-label="Instalar en este equipo" title="Instalar en este equipo"></button>
       <button id="language" type="button" lang="en" aria-label="Switch to English" title="Switch to English">
@@ -85,6 +86,10 @@
         <progress id="progress" value="0" max="2000" aria-label="Puntos utilizados"></progress>
       </div>
       <ul id="list-units" class="units"></ul>
+      <div id="list-mounts" hidden>
+        <h3>Monturas de personajes <button class="help-link" data-help="mounts" aria-label="Ayuda de monturas y objetos" title="Ayuda de monturas y objetos">?</button></h3>
+        <ul id="mount-rows"></ul>
+      </div>
       <button id="equip-open" data-icon="star">Mejoras y objetos</button>
       <p class="hint" id="equip-summary"></p>
       <div id="list-warnings" aria-live="polite"></div>
@@ -346,6 +351,7 @@
     <div id="unit-record" hidden>
       <button id="reserve-unit">Dejar en reserva</button>
       <label class="inline"><input id="defended" type="checkbox"> En posición defendida</label>
+      <label id="mount-field" hidden>Montura<select id="piece-mount"></select></label>
       <label class="inline"><input id="fortified" type="checkbox"> En posición fortificada</label>
       <button id="reform-open" data-icon="brigade">Reformar por peanas</button>
       <button id="piece-envelop" hidden>Envolver</button>
@@ -570,7 +576,7 @@
   <div class="row"><button data-close>Cancelar</button><button id="reform-save" class="primary">Aplicar formación</button></div>
 </dialog>
 <dialog id="equip-dialog">
-  <div class="heading"><h2 data-icon="star">Mejoras y objetos</h2><button data-close aria-label="Cerrar" data-icon="close"></button></div>
+  <div class="heading"><h2 data-icon="star">Mejoras y objetos</h2><button class="help-link" data-help="mounts" aria-label="Ayuda de monturas y objetos" title="Ayuda de monturas y objetos">?</button><button data-close aria-label="Cerrar" data-icon="close"></button></div>
   <p>Selecciona una mejora de la lista, un objeto mágico o anota un objeto con su coste. Cada unidad o personaje lleva un objeto mágico y cada uno aparece una vez por ejército.</p>
   <form id="equip-form">
     <label>Mejora disponible<select id="equip-source"></select></label>
@@ -652,7 +658,7 @@
   <p>También puedes abrir el archivo index.html directamente con la carpeta de la app en tu PC. Cada origen y navegador tiene sus propias listas. Usa Exportar e Importar para trasladarlas.</p>
 </dialog>
 <dialog id="room-dialog">
-  <div class="heading"><h2>Partida en línea</h2><button data-close aria-label="Cerrar" data-icon="close"></button></div>
+  <div class="heading"><h2>Partida en línea</h2><button class="help-link" data-help="room" aria-label="Cómo funciona la sala" title="Cómo funciona la sala">?</button><button data-close aria-label="Cerrar" data-icon="close"></button></div>
   <p id="room-message" role="status"></p>
   <div id="room-entry">
     <label>Tu alias<input id="room-name" maxlength="32" placeholder="Jugador"></label>
@@ -677,6 +683,11 @@
     <div class="row wrap"><button id="room-share">Mostrar plantilla o medida</button><button id="room-flip">Girar mi vista 180°</button></div>
     <div class="row wrap"><button id="room-local">Continuar en local</button><button id="room-leave">Salir</button><button id="room-close">Cerrar sala</button></div>
   </div>
+</dialog>
+<dialog id="help-dialog" aria-labelledby="help-title">
+  <div class="heading"><h2 id="help-title">Ayuda de uso</h2><button data-close aria-label="Cerrar" data-icon="close"></button></div>
+  <nav id="help-nav" class="row wrap" aria-label="Secciones de la ayuda"></nav>
+  <div id="help-content"></div>
 </dialog>
 <dialog id="archive-dialog">
   <div class="heading"><h2 data-icon="folder">Abrir partida</h2><button data-close aria-label="Cerrar" data-icon="close"></button></div>
@@ -810,6 +821,7 @@
 </div>
 <script src="js/data.js"></script>
 <script src="js/items.js"></script>
+<script src="js/help.js"></script>
 <script src="js/rules.js"></script>
 <script src="js/icons.js"></script>
 <script src="js/geometry.js"></script>

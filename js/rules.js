@@ -17,7 +17,43 @@ function createRules(data) {
     Warhounds: ["Zealots", "Halberdiers", "Crossbowmen", "Handgunners", "Flagellants"],
     Wardancers: ["Glade Guard", "Eternal Guard"]
   };
+  // Quién puede montar cada montura o carro de mando, por ejército (nombres ingleses de la lista).
+  // null: cualquier personaje. Fuente: fichas de ejército de Warmaster Revolution 2.26.
+  const RIDERS = {
+    "empire/Griffon":["General","Hero","Wizard"],"empire/War Altar":["Wizard"],
+    "tomb-kings/Zombie Dragon":["Tomb King","Liche Priest"],"tomb-kings/Liche Chariot":["Tomb King","Liche Priest"],
+    "chaos/Chaos Dragon":["General","Hero","Sorcerer"],"chaos/Chariot":["General","Hero","Sorcerer"],
+    "orcs/Wyvern":null,"orcs/Chariot":null,
+    "high-elves/Giant Eagle":null,"high-elves/Dragon":null,"high-elves/Chariot":null,
+    "skaven/Rat Ogre-Bodyguard":null,
+    "lizardmen/Stegadon Mount":["Slann Mage Palanquin"],"lizardmen/Carnosaur":["Saurus Hero"],
+    "bretonnia/Unicorn":["Enchantress"],"bretonnia/Pegasus":["General","Hero","Enchantress"],"bretonnia/Hippogriff":["General","Hero"],
+    "kislev/Bear":null,"kislev/Yozhin":["Shaman"],
+    "dark-elves/Manticore":null,"dark-elves/Chariot":null,"dark-elves/Cauldron of Blood":["Sorceress"],
+    "daemons/Chariot":null,
+    "vampire-counts/Winged Nightmare":null,"vampire-counts/Black Coach":["Vampire Lord","Vampire"],
+    "araby/Flying Carpet":null,"araby/Elephant":null,"araby/Djinn":["Wizard"],
+    "dogs-of-war/Griffon":["General","Hero","Paymaster","Wizard"],"dogs-of-war/Pay Wagon":["Paymaster"],
+    "ogre-kingdoms/Bull Rhinox":null,
+    "albion/Giant Eagle":["Druid"],"albion/Chariot":["General","Hero","Druid"],
+    "goblins/Wolf Chariot":null,"goblins/Wyvern":null,
+    "witch-hunters/War Altar":["Warrior Priest"],
+    "chaos-dwarfs/Great Taurus":null,"chaos-dwarfs/Lammasu":["Sorcerer","General"],
+    "wood-elves/Giant Stag":["General","Noble","Spellweaver"],"wood-elves/Unicorn":["Spellweaver"],
+    "wood-elves/Warhawk":["General","Noble","Spellweaver"],"wood-elves/Forest Dragon":["General","Noble","Spellweaver"],
+    "beastmen/Tuskgor Chariot":["Beastlord","Wargor"],"norse/Horn of Resounding":["Shaman"],
+    "cathay/Chariot":null,"cathay/Celestial Dragon":["Sorcerer"],"cathay/Tiger":["General","Hero"],"cathay/Qilin":["Sorcerer"],
+    "nippon/Tatsu":null
+  };
+  // Monturas que exigen otra unidad en la lista.
+  const NEEDS = {"empire/War Altar":"Flagellants","witch-hunters/War Altar":"Flagellants","dark-elves/Cauldron of Blood":"Witch Elves"};
+  const isMount = p => !!p && (p.tipo.startsWith("Montura") || p.tipo === "Carro de mando");
   const army = list => data.ejercitos.find(a => a.nombre === list.ejercito);
+  function canRide(slug, rider, mount) {
+    if (!["General","Héroe","Hechicero"].includes(rider?.tipo)) return false;
+    const allowed = RIDERS[slug+"/"+mount.en];
+    return !allowed || !rider.en || allowed.includes(rider.en);
+  }
   const total = list => list.unidades.reduce((s,u) => s + u.puntos * u.cantidad, 0)
     +(list.equipment||[]).reduce((s,e)=>s+(e.item||e.magic?e.points||0:0),0);
   const count = list => list.unidades.reduce((s,u) => s + u.cantidad, 0);
@@ -53,7 +89,7 @@ function createRules(data) {
       if(!upgrade)return true;
       const {tipo,en}=upgrade.profile;
       const mount=tipo.startsWith("Montura")||tipo==="Carro de mando";
-      if(mount)return ["General","Héroe","Hechicero"].includes(u.row.tipo)&&!u.gear.some(e=>e.mount);
+      if(mount)return canRide(army(list)?.slug,u.profile||u.row,upgrade.profile)&&!u.gear.some(e=>e.mount);
       if(Object.hasOwn(supports,en))return supports[en].includes(u.profile?.en)&&!u.gear.some(e=>e.support);
       return true;
     }
@@ -112,6 +148,13 @@ function createRules(data) {
       if (Object.hasOwn(supports,u.en) && n > supports[u.en].reduce((s,k) => s+byName(k),0))
         warnings.push(`${u.nombre} · faltan unidades a las que asignar peanas.`);
     }
+    for (const [key,need] of Object.entries(NEEDS)) {
+      const [slug,en] = key.split("/");
+      if (a?.slug===slug && byName(en) && !byName(need)) {
+        const mount = units.find(u=>u.en===en), required = units.find(u=>u.en===need);
+        warnings.push(`${mount?.nombre||en} · necesita ${required?.nombre||need}.`);
+      }
+    }
     if (a?.slug === "chaos-dwarfs" && byName("Earthshaker Cannon")+byName("Death Rocket")>Math.max(1,blocks))
       warnings.push("Cañones estremecedores y cohetes comparten el máximo.");
     const hired = units.filter(u=>u.renombre).reduce((s,u)=>s+qty(u),0);
@@ -168,6 +211,11 @@ function createRules(data) {
     }
     return list;
   }
-  return {army, total, count, catalog, group, limits, review, read, roster};
+  // Monturas del ejército que puede llevar un personaje de la lista.
+  function mountsFor(list, rider) {
+    const a = army(list);
+    return (a?.unidades||[]).filter(u => isMount(u) && canRide(a.slug, rider, u));
+  }
+  return {army, total, count, catalog, group, limits, review, read, roster, mountsFor, canRide, isMount};
 }
 if (typeof module !== "undefined") module.exports = createRules;

@@ -1,0 +1,98 @@
+"use strict";
+// Ayuda de uso integrada. Cada sección tiene un identificador para abrirla desde los botones «?».
+// El texto describe la interfaz actual; al cambiar un botón, actualiza aquí su nombre.
+const HELP={
+  es:[
+    {id:"start",title:"Primeros pasos",body:[
+      "La aplicación tiene dos pestañas: <b>Ejércitos</b>, para preparar la lista, y <b>Pizarra</b>, para jugar en una mesa a escala.",
+      "Recorrido básico: elige el ejército y los puntos → añade unidades desde el catálogo → <b>Añadir mínimos</b> si faltan obligatorias → asigna monturas y objetos → <b>Guardar lista</b> → <b>Desplegar</b> en tu bando.",
+      "Todo se guarda en este navegador. Exporta las listas y las partidas antes de cambiar de dispositivo o de dirección web.",
+      "La bandera de arriba a la derecha cambia el idioma sin recargar."]},
+    {id:"armies",title:"Preparar la lista",body:[
+      "Pulsa una unidad del catálogo para añadirla y usa − y + para ajustar la cantidad. El contador muestra los puntos libres y los avisos de mínimos, máximos y cupos compartidos.",
+      "<b>Ruptura</b> indica cuántas unidades puedes perder antes de que el ejército se retire.",
+      "Los apoyos (por ejemplo, hostigadores) se añaden como mejora y se asignan a una unidad que los admita."]},
+    {id:"mounts",title:"Monturas y objetos mágicos",body:[
+      "<b>Monturas</b>: debajo de la lista aparece cada General, Héroe o Hechicero con un selector de montura. Elige el grifo, el dragón, el carro, etc. La montura se añade a la lista con su coste y queda asignada a ese personaje. «Sin montura» la quita.",
+      "Solo se ofrecen las monturas que ese personaje puede llevar según su ejército. Por ejemplo, en el Imperio, el Altar de guerra es solo para el Hechicero y necesita Flagelantes. Cada personaje lleva una montura.",
+      "En la <b>Pizarra</b>, el panel <b>Pieza</b> de un personaje también tiene <b>Montura</b>, para cambiarla durante la partida. El personaje se dibuja montado y su coste se actualiza.",
+      "<b>Mejoras y objetos</b> asigna el resto: apoyos, objetos mágicos del reglamento (uno por unidad o personaje, uno de cada por ejército) y objetos personalizados con su coste."]},
+    {id:"board",title:"Jugar en la pizarra",body:[
+      "Herramientas de la barra: <b>Mover</b> (arrastra; muestra los centímetros y el saldo de la orden), <b>Medir</b>, <b>Cargas</b> (propone la línea de batalla y comprueba alcance, visión y terreno), <b>Brigada</b> y <b>Hechizos</b>.",
+      "Toca una unidad para abrir su ficha: <b>Dar orden</b>, <b>Disparar</b>, <b>Magia</b>, perfil, <b>Dar de baja</b> o <b>Dejar en reserva</b>.",
+      "Paneles: <b>Pieza</b> (datos, formación, montura, aspecto), <b>Mesa</b> (tamaño, terreno, rejilla, despliegue), <b>Dados</b> (tiradas, combate y sucesos) y <b>Archivo</b> (guardar, exportar, jugar en línea).",
+      "↶ y ↷ deshacen y rehacen movimientos. <b>Partida</b> muestra puntos, bajas y notas. Si una ayuda automática no encaja con una situación, mueve a mano con <b>Mover</b>: la pizarra no bloquea el arbitraje de los jugadores."]},
+    {id:"turn",title:"Turno, fases y órdenes",body:[
+      "El selector de fase sigue el orden Mando e iniciativa → Disparo y magia → Combate. <b>Pasar turno</b> entrega la mesa al otro bando.",
+      "<b>Dar orden</b> calcula el mando con la distancia, los enemigos cercanos y las órdenes repetidas, y tira 2D6. En brigada, selecciona las unidades con <b>Brigada</b> y pulsa <b>Dar orden</b>.",
+      "<b>Disparar</b> cuenta las peanas que ven al blanco, aplica la cobertura y guía la armadura y el retroceso. <b>Magia</b> comprueba alcance y forma del hechizo, avisa de la dispersión y tira sus ataques.",
+      "En <b>Dados → Combate</b>, la ayuda suma impactos, apoyos y bonificaciones y propone el resultado."]},
+    {id:"room",title:"Partida en sala (anfitrión)",body:[
+      "Una sala conecta dos dispositivos con la misma mesa. Hace falta un <b>servidor de salas</b>: en casa, ejecuta <code>npm ci --prefix server</code> una vez y luego <code>npm run lan --prefix server</code> en el PC, y abre la dirección que muestra la consola. Fuera de casa necesitas un servidor con dirección <code>wss://</code>.",
+      "1. Prepara la mesa (o marca <b>Crear con mesa vacía</b>). 2. En <b>Pizarra → Archivo → Jugar en línea</b>, escribe tu alias y elige tu bando. 3. Pulsa <b>Crear sesión</b>.",
+      "4. Pulsa <b>Copiar enlace</b> y envíalo en privado. La invitación sirve una vez y caduca en 15 minutos; <b>Revocar y renovar</b> genera otra.",
+      "5. Cuando el invitado pida la plaza aparece un aviso: pulsa <b>Aceptar</b>. 6. Cada jugador despliega su lista en su bando desde <b>Ejércitos → Desplegar</b>.",
+      "<b>Despliegue secreto</b> (al crear la sesión) oculta las tropas de cada bando hasta que ambos pulsan <b>Confirmar plan</b>."]},
+    {id:"room-guest",title:"Partida en sala (invitado)",body:[
+      "Abre el enlace recibido. Revisa que el servidor sea el correcto, escribe tu alias y solicita la plaza. Espera a que el anfitrión acepte: verás un aviso de espera.",
+      "Si se corta la red, no cierres la pestaña: la aplicación recupera la plaza y la mesa al volver. Recargar también sirve; cerrar la pestaña puede hacerte perder la plaza."]},
+    {id:"room-rules",title:"Reglas de la sala",body:[
+      "Cada jugador mueve solo sus tropas. El bando activo controla la fase, el turno y las órdenes. <b>El servidor tira todos los dados</b> y ambos veis la misma tirada.",
+      "Algunas acciones necesitan que el rival las acepte: mover terreno, mover tropas fuera de turno, sustituir la mesa, cambiar el paisaje o deshacer algo que ya vio el rival. Aparece un aviso con 30 segundos para <b>Aceptar</b> o <b>Rechazar</b> (Escape rechaza). Quien propone puede retirarlo.",
+      "Deshacer tus propios movimientos antes de que el rival actúe no necesita aprobación.",
+      "El defensor puede tirar su propia armadura cuando le disparan. Solo el bando activo lanza hechizos; el rival tira la dispersión si tiene herrero rúnico o shugenja.",
+      "El botón con tu bando y la revisión, arriba, muestra los participantes y la última acción. <b>Mostrar plantilla o medida</b> enseña una guía al rival unos segundos. <b>Girar mi vista 180°</b> solo cambia tu cámara.",
+      "<b>Continuar en local</b> guarda una copia independiente. <b>Salir</b> vuelve a tu mesa local. <b>Cerrar sala</b> la elimina para los dos. La sala caduca tras siete días sin jugadas."]},
+    {id:"files",title:"Guardar, exportar y escenarios",body:[
+      "<b>Archivo → Guardar</b> conserva la partida en este navegador. <b>Exportar JSON</b> crea un fichero para otro dispositivo; impórtalo desde el mismo panel.",
+      "Exportar SVG o PNG guarda una imagen de la mesa. El informe de batalla resume tiradas, órdenes y bajas.",
+      "<b>Mesa</b> tiene escenarios, terreno, paisajes y la <b>Guía de despliegue</b> opcional."]}
+  ],
+  en:[
+    {id:"start",title:"Getting started",body:[
+      "The app has two tabs: <b>Armies</b>, to build your list, and <b>Tabletop</b>, to play on a scaled table.",
+      "Basic flow: choose the army and points → add units from the catalogue → <b>Add minimum units</b> if required units are missing → assign mounts and items → <b>Save list</b> → <b>Deploy</b> on your side.",
+      "Everything is saved in this browser. Export lists and battles before switching device or web address.",
+      "The flag in the top right switches language without reloading."]},
+    {id:"armies",title:"Building a list",body:[
+      "Tap a catalogue unit to add it and use − and + to adjust. The counter shows the points left and warnings for minimums, maximums and shared allowances.",
+      "<b>Break point</b> shows how many units you can lose before the army withdraws.",
+      "Supports (for example skirmishers) are added as an upgrade and assigned to a unit that accepts them."]},
+    {id:"mounts",title:"Mounts and magic items",body:[
+      "<b>Mounts</b>: under the list each General, Hero or Wizard has a mount selector. Pick the griffon, dragon, chariot, etc. The mount is added to the list with its cost and assigned to that character. “No mount” removes it.",
+      "Only the mounts that character may ride in its army are offered. For example, in the Empire the War Altar is for the Wizard only and needs Flagellants. Each character rides one mount.",
+      "On the <b>Tabletop</b>, a character's <b>Piece</b> panel also has <b>Mount</b>, to change it during the battle. The character is drawn mounted and its cost is updated.",
+      "<b>Upgrades and items</b> assigns the rest: supports, rulebook magic items (one per unit or character, one of each per army) and custom items with their cost."]},
+    {id:"board",title:"Playing on the board",body:[
+      "Toolbar: <b>Move</b> (drag; shows centimetres and the order allowance), <b>Measure</b>, <b>Charges</b> (proposes the battle line and checks range, sight and terrain), <b>Brigade</b> and <b>Spells</b>.",
+      "Tap a unit to open its card: <b>Issue order</b>, <b>Shoot</b>, <b>Magic</b>, profile, <b>Remove as casualty</b> or <b>Place in reserve</b>.",
+      "Panels: <b>Piece</b> (data, formation, mount, look), <b>Table</b> (size, terrain, grid, deployment), <b>Dice</b> (rolls, combat and events) and <b>Files</b> (save, export, play online).",
+      "↶ and ↷ undo and redo moves. <b>Game</b> shows points, casualties and notes. If an automatic helper doesn't fit a situation, move by hand with <b>Move</b>: the board never blocks the players' judgement."]},
+    {id:"turn",title:"Turn, phases and orders",body:[
+      "The phase selector follows Command and initiative → Shooting and magic → Combat. <b>End turn</b> hands the table to the other side.",
+      "<b>Issue order</b> works out Command with distance, nearby enemies and repeated orders, and rolls 2D6. For a brigade, select the units with <b>Brigade</b> and press <b>Issue order</b>.",
+      "<b>Shoot</b> counts the stands that see the target, applies cover and guides armour and drive back. <b>Magic</b> checks the spell's range and shape, warns about dispels and rolls its attacks.",
+      "In <b>Dice → Combat</b>, the helper adds hits, supports and bonuses and suggests the result."]},
+    {id:"room",title:"Online room (host)",body:[
+      "A room links two devices to the same table. It needs a <b>room server</b>: at home, run <code>npm ci --prefix server</code> once and then <code>npm run lan --prefix server</code> on the PC, and open the address shown in the console. Across networks you need a server with a <code>wss://</code> address.",
+      "1. Prepare the table (or tick <b>Start with an empty table</b>). 2. In <b>Tabletop → Files → Play online</b>, type your alias and choose your side. 3. Press <b>Create session</b>.",
+      "4. Press <b>Copy link</b> and send it privately. The invitation works once and expires in 15 minutes; <b>Revoke and renew</b> makes a new one.",
+      "5. When the guest asks for the seat a notice appears: press <b>Accept</b>. 6. Each player deploys their list on their side from <b>Armies → Deploy</b>.",
+      "<b>Secret deployment</b> (when creating the session) hides each side's troops until both press <b>Confirm plan</b>."]},
+    {id:"room-guest",title:"Online room (guest)",body:[
+      "Open the link you received. Check the server is right, type your alias and request the seat. Wait for the host to accept: you'll see a waiting notice.",
+      "If the network drops, don't close the tab: the app recovers your seat and the table when it comes back. Reloading also works; closing the tab may lose your seat."]},
+    {id:"room-rules",title:"Room rules",body:[
+      "Each player moves only their own troops. The active side controls phase, turn and orders. <b>The server rolls every die</b> and both of you see the same roll.",
+      "Some actions need the opponent's agreement: moving terrain, moving troops out of turn, replacing the table, changing the landscape or undoing something the opponent already saw. A notice gives 30 seconds to <b>Accept</b> or <b>Reject</b> (Escape rejects). The proposer can withdraw it.",
+      "Undoing your own moves before the opponent acts needs no approval.",
+      "The defender may roll their own armour when shot at. Only the active side casts spells; the opponent rolls the dispel if they have a Runesmith or Shugenja.",
+      "The button with your side and revision, at the top, shows the participants and the last action. <b>Share template or measurement</b> shows a guide to the opponent for a few seconds. <b>Rotate my view 180°</b> only changes your camera.",
+      "<b>Continue locally</b> saves an independent copy. <b>Leave</b> returns to your local table. <b>Close room</b> deletes it for both. The room expires after seven days without moves."]},
+    {id:"files",title:"Saving, exporting and scenarios",body:[
+      "<b>Files → Save</b> keeps the battle in this browser. <b>Export JSON</b> creates a file for another device; import it from the same panel.",
+      "Exporting SVG or PNG saves a picture of the table. The battle report summarises rolls, orders and casualties.",
+      "<b>Table</b> has scenarios, terrain, landscapes and the optional <b>Deployment guide</b>."]}
+  ]
+};
+if(typeof module!=="undefined")module.exports=HELP;

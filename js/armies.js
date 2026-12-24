@@ -171,11 +171,52 @@ function renderEditor() {
   $("list-break").textContent=tr("Ruptura")+" "+(threshold||"–")+" · "+countText(counted)+
     (army==="bretonnia"?" · "+tr("Solo caballeros"):army==="nippon"&&counted?" · Nippon +1":"");
   $("equip-open").disabled=!units.length;
+  renderMounts(units);
   $("equip-summary").textContent=[current.equipment?.length?current.equipment.length+(english?" assignments":" asignaciones"):"",
     pending?pending+(english?" unassigned upgrades":" mejoras sin asignar"):""].filter(Boolean).join(" · ");
   $("equip-summary").hidden=!$("equip-summary").textContent;
   if(key)document.querySelector(`[data-${key}="${focus.dataset[key]}"]`)?.focus({preventScroll:true});
 }
+// Montura de cada personaje: un selector por copia. Elegir añade la montura a la lista y la asigna.
+function renderMounts(units){
+  const riders=units.filter(u=>["General","Héroe","Hechicero"].includes(u.row.tipo));
+  const rows=riders.map(u=>{
+    const options=rules.mountsFor(current,u.profile||u.row);
+    if(!options.length)return "";
+    const now=u.gear.find(g=>g.mount)?.name||"";
+    return `<li><label>${esc(listLabel(u.row.nombre))} · ${u.copy}<select data-rider="${esc(u.row.nombre)}" data-copy="${u.copy}">
+      <option value="">${tr("Sin montura")}</option>${options.map(m=>`<option value="${esc(m.nombre)}" ${m.nombre===now?"selected":""}>${esc(listLabel(m.nombre))} · ${m.puntos} pts</option>`).join("")}
+      </select></label></li>`;
+  }).join("");
+  $("mount-rows").innerHTML=rows;
+  $("list-mounts").hidden=!rows;
+}
+function setMount(rider,copy,name){
+  const isMount=n=>rules.isMount(rules.catalog(current).find(u=>u.nombre===n));
+  const equipment=[...(current.equipment||[])];
+  const old=equipment.findIndex(e=>e.unit===rider&&e.copy===copy&&e.upgrade&&isMount(e.upgrade));
+  const rows=current.unidades.map(u=>({...u}));
+  if(old>=0){
+    const row=rows.find(u=>u.nombre===equipment[old].upgrade);
+    if(row)row.cantidad--;
+    equipment.splice(old,1);
+  }
+  if(name){
+    const profile=rules.catalog(current).find(u=>u.nombre===name);
+    const row=rows.find(u=>u.nombre===name);
+    if(row)row.cantidad++;else rows.push({nombre:profile.nombre,tipo:profile.tipo,puntos:profile.puntos,cantidad:1});
+    equipment.push({unit:rider,copy,upgrade:name});
+  }
+  try{
+    const next=rules.read({...current,unidades:rows.filter(u=>u.cantidad>0),equipment});
+    current.unidades=next.unidades;current.equipment=next.equipment;
+  }catch{return notify("Esa montura no está disponible para este personaje.")}
+  dirty=true;renderEditor();
+}
+$("mount-rows").onchange=e=>{
+  const sel=e.target.closest("select[data-rider]");
+  if(sel)setMount(sel.dataset.rider,+sel.dataset.copy,sel.value);
+};
 $("list-units").onclick=e=>{
   const btn=e.target.closest("button");
   if(!btn)return;

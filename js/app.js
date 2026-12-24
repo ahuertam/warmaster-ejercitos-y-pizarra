@@ -468,6 +468,7 @@ function renderPiecePanel(){
   $("fortified").parentElement.hidden=!!p.character;
   $("defended").checked=!!p.defended;
   $("defended").parentElement.hidden=!!p.character;
+  renderPieceMount(p);
   $("terrain-controls").hidden=!isTerrain;
   $("quick-label").textContent=pieceLabel(p);
   $("piece-kind").parentElement.hidden=p.kind!=="unit";
@@ -543,6 +544,29 @@ $("piece-formation").onchange=e=>{
   reformPiece(p,q=>{regularize(q);q.formation=e.target.value});renderBoard();
 };
 $("fortified").onchange=e=>{const p=selPiece();if(p){p.fortified=e.target.checked;renderBoard()}};
+// Montura de un personaje en la mesa: sustituye la anterior y actualiza coste y dibujo.
+function pieceMounts(p){
+  const army=DATA.ejercitos.find(a=>a.slug===p.army),rider=profileOf(p).unit;
+  if(!p.character||!army||!rider)return [];
+  return army.unidades.filter(u=>rules.isMount(u)&&rules.canRide(army.slug,rider,u));
+}
+function renderPieceMount(p){
+  const options=pieceMounts(p);
+  $("mount-field").hidden=!options.length;
+  if(!options.length)return;
+  const now=p.gear?.find(g=>g.mount)?.name||"";
+  $("piece-mount").innerHTML=`<option value="">${tr("Sin montura")}</option>`+
+    options.map(m=>`<option value="${esc(m.nombre)}">${esc(english?m.en:m.nombre)} · ${m.puntos} pts</option>`).join("");
+  $("piece-mount").value=now;
+}
+$("piece-mount").onchange=e=>{
+  const p=selPiece();if(!p)return;
+  const mount=pieceMounts(p).find(m=>m.nombre===e.target.value);
+  p.gear=(p.gear||[]).filter(g=>!g.mount);
+  if(mount)p.gear.push({name:mount.nombre,points:mount.puntos,mount:true});
+  if(!p.gear.length)delete p.gear;
+  renderBoard();
+};
 $("defended").onchange=e=>{const p=selPiece();if(p){p.defended=e.target.checked;renderBoard()}};
 $("piece-status").onchange=e=>{const p=selPiece();if(p){p.status=e.target.value;renderBoard()}};
 $("rotation").onchange=e=>{const p=selPiece();if(p){turnPiece(p,+e.target.value||0)}};

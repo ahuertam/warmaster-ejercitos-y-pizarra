@@ -255,3 +255,21 @@ test("objetos mágicos: portador, coste por perfil, uno por portador y uno de ca
   assert.throws(()=>rules.read({...elves,equipment:[{unit:elves.unidades[0].nombre,copy:1,magic:"orb-of-majesty"}]}));
   assert.equal(rules.read({...elves,equipment:[{unit:elves.unidades[0].nombre,copy:1,magic:"helm-of-dominion"}]}).equipment[0].points,40);
 });
+
+test("monturas: cada personaje solo puede llevar las de su ejército que le permite la ficha",()=>{
+  const l=list(2000);
+  add(l,"General",1);add(l,"Hero",1);add(l,"Wizard",1);
+  const names=en=>rules.mountsFor(l,profile(l,en)).map(u=>u.en);
+  assert.deepEqual(names("Wizard"),["Griffon","War Altar"]);
+  assert.deepEqual(names("Hero"),["Griffon"],"el altar es solo del hechicero");
+  add(l,"War Altar",1);
+  assert.throws(()=>rules.read({...l,equipment:[{unit:"Héroe",copy:1,upgrade:"Altar de guerra"}]}));
+  const ok=rules.read({...l,equipment:[{unit:"Hechicero",copy:1,upgrade:"Altar de guerra"}]});
+  assert.ok(rules.review(ok).warnings.some(w=>/necesita Flagelantes/.test(w)));
+  add(ok,"Flagellants",1);
+  assert.ok(!rules.review(ok).warnings.some(w=>/necesita/.test(w)));
+  // Hombres Lagarto: el carnosaurio solo para el héroe saurio.
+  const lz=list(2000,"Hombres Lagarto");
+  assert.deepEqual(rules.mountsFor(lz,profile(lz,"Saurus Hero")).map(u=>u.en),["Carnosaur"]);
+  assert.deepEqual(rules.mountsFor(lz,profile(lz,"Skink Hero")).map(u=>u.en),[]);
+});
