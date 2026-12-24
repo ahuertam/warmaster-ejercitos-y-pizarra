@@ -56,6 +56,10 @@ module.exports=async function testDuel(browser,url){
     await click(a,"#shot-review");await a.fill("#shot-dice","30");await step(()=>click(a,"#shot-fire"));
     const shot=(await data(a)).rolls[0];
     assert.equal(shot.shot.source,"bows");assert.ok(shot.exitos>0);
+    // El dueño del blanco ve la opción de tirar su armadura; aquí la tira el tirador.
+    await b.waitForSelector("#defend-save",{state:"visible"});
+    assert.equal(await b.textContent("#defend-save"),"Tirar mi armadura · "+shot.exitos+"D6 · 6+");
+    assert.ok(await a.isHidden("#defend-save"));
     await click(b,"[data-panel=dice]");await step(()=>click(b,"#dice-roll"));
     // El rival dispara también con otra unidad antes de la armadura.
     await b.evaluate(()=>hideRoll());

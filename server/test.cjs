@@ -210,4 +210,12 @@ test("disparo e incidencias identifican a la unidad del jugador",()=>{
   assert.deepEqual(back.drive,{unit:"u51",actor:"Tropa",ignored:1,full:20});
   assert.throws(()=>play(room,"a",{...drive,drive:{...drive.drive,unit:"u1"}}));
   assert.throws(()=>play(room,"a",{...drive,target:4}));
+  // Armadura: la tira el dueño del blanco, una sola vez y con los impactos del último disparo.
+  const shotRoom={...room,board:play(room,"a",{...action,count:12,target:2}).board},fired=shotRoom.board.rolls[0];
+  const save={type:"dice",count:fired.exitos,target:5,shot:{...fired.shot,save:true,armour:2},rev:0};
+  assert.throws(()=>play(shotRoom,"b",{...save,count:fired.exitos+1}));
+  assert.throws(()=>play(shotRoom,"b",{...save,target:4}));
+  const savedRoom={...room,board:play(shotRoom,"b",save).board},saved=savedRoom.board.rolls[0];
+  assert.equal(saved.shot.save,true);assert.equal(saved.shot.armour,5);assert.equal(saved.dados.length,fired.exitos);
+  assert.throws(()=>play(savedRoom,"a",save),"una sola armadura por disparo");
 });

@@ -306,6 +306,14 @@ function displayRoll(d,mine=true) {
   $("roll-faces").innerHTML=d.dados.map((value,i)=>die(value,d.order||d.spell?d.success:value>=d.objetivo,i)).join("");
   $("roll-faces").classList.toggle("many",d.dados.length>12);
   $("roll-summary").textContent=describeRoll(d);
+  // En una sala, el dueño del blanco puede tirar su armadura desde su propio cliente.
+  const target=d.shot&&board.pieces.find(p=>p.id===d.shot.target);
+  const defend=online?.active&&target?.side===online.side&&!d.shot.save&&d.exitos>0&&d.shot.armour&&board.rolls[0]===d;
+  $("defend-save").hidden=!defend;
+  if(defend){
+    $("defend-save").textContent=tr("Tirar mi armadura")+" · "+d.exitos+"D6 · "+d.shot.armour+"+";
+    $("defend-save").onclick=()=>{hideRoll();online.send({type:"dice",count:d.exitos,target:d.shot.armour,shot:{...d.shot,save:true}})};
+  }
   layer.classList.toggle("rolling",animate);
   layer.hidden=false;
   $("finish-roll").textContent=tr(animate?"Omitir animación":"Cerrar");
@@ -320,9 +328,12 @@ function renderDice() {
     <strong>${esc(describeRoll(d))}</strong>${d.spell?`<small>${esc(d.spell.from)} → ${esc(d.spell.to)}</small>`:d.note?`<small>${esc(orderNote(d))}</small>`:""}</span></li>`).join("")
     ||"<li>"+tr("Sin tiradas todavía.")+"</li>";
 }
+// Las tiradas llevan un número creciente aunque se vacíe el historial. Sirve de marca estable.
+const rollMark=()=>board.rolls[0]?.n||0;
+const nextRoll=rolls=>Math.max(Date.now(),(rolls[0]?.n||0)+1);
 function recordRoll(roll) {
   const t=board.turn;
-  const d={...roll,cuando:new Date().toLocaleTimeString("es-ES"),
+  const d={...roll,n:nextRoll(board.rolls),cuando:new Date().toLocaleTimeString("es-ES"),
     context:battle.started(board)?`R${t.round} · ${battle.names[t.active]} · ${battle.phases[t.phase]}`:""};
   board.rolls.unshift(d);
   board.rolls=board.rolls.slice(0,50);
@@ -557,9 +568,12 @@ function eventOptions(){
   $("event-roll").disabled=!field.value;
   const p=pool.find(p=>p.id===field.value),kind=$("event-kind").value;
   const leaders=p?battle.troops(board,p.side).filter(t=>t.character).map(t=>pieceLabel(t)+" · "+cm(battle.commandDistance(geometry,t,p))):[];
-  $("event-advice").textContent=kind==="exit"?tr("Si se retira de un combate es baja directa. En otro caso resta las peanas perdidas."):
+  const unitType=p&&profileOf(p).unit?.en,flyer=p?.pace===100;
+  $("event-advice").textContent=kind==="exit"?tr("Si se retira de un combate es baja directa. En otro caso resta las peanas perdidas.")+
+      (p?.tipo==="General"?" "+tr("Si el general sale y no regresa de inmediato, la batalla termina."):p?.character?" "+tr("Un personaje unido corre la suerte de su unidad."):""):
     kind==="blunder"?tr("Tras doble seis de héroe o hechicero. El general detiene el movimiento sin tirar aquí."):
-    tr("Antes de las órdenes, sin combate y a más de 20 cm de todo personaje aliado.")+" "+leaders.join(" / ");
+    (assists.HOMING.includes(unitType)?tr("Regresa siempre al inicio de la fase de mando, sin orden."):tr("Antes de las órdenes, sin combate y a más de 20 cm de todo personaje aliado."))+" "+
+    tr("No puede terminar en contacto con el enemigo.")+(p&&!flyer?" "+tr("Comprueba que la unidad vuela."):"")+" "+leaders.join(" / ");
 }
 $("event-helper").ontoggle=()=>{
   if(!$("event-helper").open)return;

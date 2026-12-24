@@ -24,6 +24,16 @@ const assists=(()=>{
        p.tipo==="Caballería"&&["–","5+"].includes(profile?.armadura))return 1;
     return 0;
   }
+  // Unidades que no se colocan al explorar: infiltradores (Rangers y equivalentes) y emboscados
+  // de los hombres bestia. Siguen sumando sus puntos de exploración.
+  function infiltrates(profile,army){
+    const type=profile?.en;
+    if(["Rangers","Gutter Runners","Gorgers","Waywatchers","Ninja"].includes(type))return "infiltrate";
+    if(army==="beastmen"&&["Gor","Ungor"].includes(type))return "ambush";
+    return null;
+  }
+  // Voladores que regresan sin orden a cualquier distancia de un personaje.
+  const HOMING=["Carrion","Fell Bats"];
   // Disparo según Warmaster Revolution: reglas de Disparo, Artillería y máquinas y las
   // reglas especiales de cada ejército (2.26). Los jugadores pueden corregir cada valor.
   const SKIRMISH=["Pistoliers","Light Cavalry","Hobgoblins","Hobgoblin Wolf Riders","Gutter Runners","Ninja",
@@ -158,14 +168,14 @@ const assists=(()=>{
   function incidentResult(event,face){
     if(event.kind==="home")return ["Regreso de voladores",face*10+" cm"];
     if(event.kind==="blunder")return ["Pifia de héroe o hechicero",
-      face===1?"−1 al mando de una unidad para el resto de la batalla. Alto.":
-      face<=3?"Aléjate del enemigo visible a paso completo si está cerca. En otro caso, alto.":
+      face===1?"El personaje sufre −1 al mando el resto de la batalla. La unidad no mueve más esta fase.":
+      face<=3?"Si hay un enemigo visible a un paso completo, la unidad se aleja fuera de su alcance. En otro caso, alto.":
       face<=5?"Alto. Sin más órdenes esta fase.":"Avanza hacia el enemigo visible más cercano y carga si es posible."];
     const score=face-event.lost;
     return ["Salida de mesa",face+" − "+event.lost+" = "+score,score<=0?"Baja":
       score<=2?"Reserva. Repite al inicio del próximo turno propio.":
-      score<=4?"Regresa al mismo borde sin mover más este turno.":"Regresa al mismo borde conservando la orientación."];
+      score<=4?"Regresa al mismo punto del borde sin mover más este turno.":"Regresa al mismo punto del borde. Al inicio del turno puede mover con normalidad."];
   }
-  return {cast,scouting,shooting,variableAttacks,driveBack,driveDice,combat,outcome,volley,messages,codes,command,incident,incidentResult};
+  return {cast,scouting,infiltrates,HOMING,shooting,variableAttacks,driveBack,driveDice,combat,outcome,volley,messages,codes,command,incident,incidentResult};
 })();
 if(typeof module!=="undefined")module.exports=assists;

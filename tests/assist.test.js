@@ -122,3 +122,13 @@ test("resultado del combate con apoyos y efectos de todos los hechizos",()=>{
   assert.equal(SPELLS["death-bolt"].armour,"ignore");
   assert.equal(SPELLS["weird-enchantment"].until,"next");
 });
+
+test("infiltración, emboscada y tablas de pifia y salida según las reglas",()=>{
+  const assist=require("../js/assist.js");
+  assert.equal(assist.infiltrates({en:"Rangers"},"dwarfs"),"infiltrate");
+  assert.equal(assist.infiltrates({en:"Gor"},"beastmen"),"ambush");
+  assert.equal(assist.infiltrates({en:"Gor"},"chaos"),null);
+  assert.match(assist.incidentResult({kind:"blunder"},1)[1],/personaje sufre −1/);
+  assert.match(assist.incidentResult({kind:"exit",lost:1},6)[2],/puede mover con normalidad/);
+  assert.equal(assist.incidentResult({kind:"exit",lost:2},2)[2],"Baja");
+});

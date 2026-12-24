@@ -22,7 +22,15 @@ function roll(board,side,d){
     if(d.shot){
       const shooter=board.pieces.find(p=>p.id===d.shot.source);
       const target=board.pieces.find(p=>p.id===d.shot.target);
-      check(shooter?.kind==="unit"&&shooter.side===side&&target?.kind==="unit"&&target.side!==side);
+      check(shooter?.kind==="unit"&&target?.kind==="unit"&&shooter.side!==target.side);
+      if(d.shot.save){
+        // La armadura la puede tirar cualquiera de los dos bandos, una sola vez y con los
+        // impactos y la dificultad del último disparo de esa unidad.
+        const prev=board.rolls.find(r=>r.shot?.source===shooter.id);
+        check([shooter.side,target.side].includes(side)&&prev&&!prev.shot.save&&prev.shot.target===target.id&&
+          prev.exitos===d.count&&prev.shot.armour===d.target);
+        d.shot={...prev.shot,save:true};
+      }else check(shooter.side===side);
       d.shot={...d.shot,from:shooter.label,to:target.label};
       delete d.shot.attacks;
       // Ataques variables: count son las peanas que disparan. El servidor tira la cantidad.
@@ -66,7 +74,7 @@ function roll(board,side,d){
     result={order:true,actor:leader.label,command:assists.command(targets,spec),note:[targets.map(p=>p.label).join(", "),"Mando "+spec.base,
       "Orden "+(spec.repeats+1),spec.distance.toFixed(1)+" cm",...spec.warnings].join(" · "),dados,objetivo:spec.total,...outcome};
   }
-  board.rolls.unshift({...result,cuando:new Date().toISOString().slice(11,19)+" UTC",context:"R"+t.round+" · "+battle.names[side]+" · "+battle.phases[t.phase]});
+  board.rolls.unshift({...result,n:Math.max(Date.now(),(board.rolls[0]?.n||0)+1),cuando:new Date().toISOString().slice(11,19)+" UTC",context:"R"+t.round+" · "+battle.names[side]+" · "+battle.phases[t.phase]});
   board.rolls.length=Math.min(50,board.rolls.length);
 }
 // Cambios de edición y despliegue. Una operación especial requiere acuerdo de ambos jugadores.

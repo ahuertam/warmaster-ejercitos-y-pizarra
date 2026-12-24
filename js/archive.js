@@ -181,6 +181,8 @@ function createArchive(data) {
     const dados=list(d.dados,100,n=>integer(n,1,6));
     check(dados.length);
     const info={dados,cuando:text(d.cuando),context:text(d.context??"")};
+    // Número de tirada creciente: marca estable para disparos y hechizos en curso.
+    if(d.n!==undefined)info.n=integer(d.n,1,Number.MAX_SAFE_INTEGER);
     if(d.spell){
       check(!d.order&&dados.length===1);
       const helper=typeof module==="undefined"?assists:require("./assist");

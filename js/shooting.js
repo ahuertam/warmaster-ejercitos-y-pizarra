@@ -8,7 +8,7 @@ function shootingProfile(p){
 // Marca la tirada más reciente al empezar. Solo cuentan los disparos posteriores,
 // aunque el rival tire entre los impactos y la armadura.
 let shotStart=null;
-const shotMark=()=>JSON.stringify(board.rolls[0]??null);
+const shotMark=()=>rollMark();
 function beginShot(){
   const shooter=selPiece();
   if(shooter?.kind!=="unit")return;
@@ -16,9 +16,23 @@ function beginShot(){
   resetSelection("shoot");
   origin=shooter;
   shotStart=shotMark();
+  resumeShot(shooter);
   $("shot-range").value=profile.range;
   $("shot-omni").checked=profile.omni;
   renderBoard(false);
+}
+// Al reabrir Disparar se recupera el último disparo de la unidad si le falta la armadura
+// o el retroceso. Si no queda nada pendiente, se empieza de cero.
+function resumeShot(shooter){
+  const i=board.rolls.findIndex(d=>d.shot?.source===shooter.id);
+  const d=board.rolls[i],target=d&&board.pieces.find(p=>p.id===d.shot.target);
+  if(!target)return;
+  const first=d.shot.save?board.rolls.slice(i+1).find(x=>x.shot?.source===shooter.id&&!x.shot.save):d;
+  if(!first?.n||first.shot.target!==target.id)return;
+  aim=target;shotStart=first.n-1;
+  const last=lastShot();
+  if(last&&(!last.shot.save&&last.exitos&&last.shot.armour||drivePlan(last)?.count))return;
+  aim=null;shotStart=shotMark();
 }
 $("shoot-open").onclick=$("piece-shot").onclick=beginShot;
 $("magic-open").onclick=$("piece-cast").onclick=()=>document.querySelector('[data-tool="spell"]').click();
@@ -76,7 +90,7 @@ function drivePlan(last){
 }
 function lastShot(){
   for(const d of board.rolls){
-    if(JSON.stringify(d)===shotStart)return null;
+    if(shotStart!==null&&!(d.n>shotStart))return null;
     if(d.shot?.source===origin?.id)return d.shot.target===aim?.id?d:null;
   }
   return null;

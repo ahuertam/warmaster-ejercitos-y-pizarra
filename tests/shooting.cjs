@@ -63,6 +63,9 @@ module.exports=async function shooting(browser,url){
   await tap('[data-id="bows"]');await tap("#shoot-open");await tap('[data-id="target"]');
   await tap("#shot-review");assert.equal(await page.inputValue("#shot-hit"),"5","posición defendida");
   await page.evaluate(()=>{Math.random=()=>.99});await tap("#shot-fire");await page.evaluate(()=>hideRoll());
+  // Cerrar y reabrir Disparar conserva la armadura pendiente.
+  await tap("#shot-close");await tap('[data-id="bows"]');await tap("#shoot-open");
+  assert.match(await page.textContent("#shot-review"),/^Armadura/);
   await page.evaluate(()=>{Math.random=()=>0});await tap("#shot-review");await page.evaluate(()=>hideRoll());
   assert.equal(await page.textContent("#shot-drive"),"Retroceso 2D6","la posición defendida ignora un impacto");
   await page.evaluate(()=>{Math.random=()=>.99});await tap("#shot-drive");await page.evaluate(()=>hideRoll());

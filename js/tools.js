@@ -14,7 +14,7 @@ let castStart=null;
 // Último lanzamiento propio de este hechizo desde que se abrió la plantilla.
 function lastCast(){
   for(const d of board.rolls){
-    if(JSON.stringify(d)===castStart)return null;
+    if(castStart!==null&&!(d.n>castStart))return null;
     if(d.spell?.army===spellArmy().slug&&d.spell.id===activeSpell().id)return d;
   }
   return null;
@@ -36,14 +36,14 @@ $("spell-name").onchange=()=>{manualSpell=true;aim=null;castStart=null;renderBoa
 $("spell-attacks").onclick=()=>{
   const fx=SPELLS[activeSpell().id];
   if(!fx?.attacks||!lastCast()?.success)return;
-  $("dice-target").value=4;roll(fx.attacks);castStart=JSON.stringify(board.rolls[0]??null);renderBoard(false);
+  $("dice-target").value=4;roll(fx.attacks);castStart=rollMark();renderBoard(false);
 };
 $("spell-note").onclick=()=>{
   const s=activeSpell(),fx=SPELLS[s.id],cast=lastCast();
   if(!fx?.until||!cast?.success)return;
   const target=aim?.label?" → "+aim.label:"";
   dispatch("note",{text:(spellName(s)+target+" · "+(fx.remind||fx.fx)).slice(0,240),until:fx.until});
-  castStart=JSON.stringify(board.rolls[0]??null);
+  castStart=rollMark();
   renderBoard(false);renderScore();notify("Efecto anotado en Partida.");
 };
 for(const id of ["pace","sight","defender","ignore-fort"])$(id).oninput=()=>renderBoard(false);
@@ -237,7 +237,7 @@ $("cast-confirm").onclick=()=>{
   $("cast-dialog").close();
   const spell=castRequest();
   if(tool!=="spell"||!castReady(activeSpell())||spell.from!==pendingCast.from||spell.to!==pendingCast.to)return notify("La pieza ha cambiado.");
-  castStart=JSON.stringify(board.rolls[0]??null);
+  castStart=rollMark();
   if(online?.active)return online.send({type:"spell",spell});
   recordRoll(assists.cast(DATA,spell,dice(1)[0]));
   renderBoard(false);

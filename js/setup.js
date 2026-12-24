@@ -47,7 +47,8 @@ function openSetup(){
       $("scout-roster").append(title);
       for(const [i,p] of battle.troops(board,s).entries()){
         const label=document.createElement("label");
-        label.textContent=(i+1)+". "+pieceLabel(p);
+        const {unit,army}=profileOf(p),late=assists.infiltrates(unit,army?.slug||p.army);
+        label.textContent=(i+1)+". "+pieceLabel(p)+(late?" · "+tr(late==="ambush"?"Emboscada opcional: se declara y no se coloca ahora":"Infiltra: no se coloca ahora"):"");
         const select=document.createElement("select");
         select.dataset.unit=p.id;select.dataset.side=s;
         [tr("Sin asignar"),tr("1 · Patrulla"),tr("2 · Explorador"),tr("3 · Volador o especial")].forEach((text,n)=>select.add(new Option(text,n)));
