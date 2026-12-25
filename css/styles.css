@@ -128,7 +128,10 @@ footer a{color:inherit}
 dialog{color:var(--ink);width:min(540px,94%);max-height:85dvh}
 dialog::backdrop{background:#060809c9;backdrop-filter:blur(4px)}
 dialog p,dialog ul{margin:14px 0;color:#c9cdd3}
-#blue{background:#315c89}#red{background:#913b37}
+#blue{background:#315c89}#red{background:#913b37}#green{background:#2f6e3b}#purple{background:#62397f}
+/* Rejilla 2×2: cada equipo en una columna, el jefe arriba y su aliado debajo. */
+.deploy-sides{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.deploy-sides button{min-height:42px}
 #toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#f0d7b1;color:#251f17;padding:12px 17px;border-radius:8px;box-shadow:0 5px 25px #0007;z-index:5;pointer-events:none;width:max-content;max-width:90%}
 #proposal{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:6;width:max-content;max-width:min(92vw,420px);
   background:#f0d7b1;color:#251f17;padding:11px 14px;border-radius:8px;box-shadow:0 5px 25px #0007}
@@ -316,7 +319,6 @@ input[type=color]{height:44px}
 [data-side="b"]{color:#ffa996}
 [data-side="c"]{color:#9be0a5}
 [data-side="d"]{color:#d2b0ff}
-#deploy-dialog .ally{flex:1 1 45%}
 #moves{gap:4px}
 #view-board #moves button{font-size:20px;line-height:1;padding:4px 8px;min-width:36px}
 #view-board #pass-turn{flex-direction:row-reverse}

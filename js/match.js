@@ -6,7 +6,7 @@ const sideName=side=>tr(battle.names[side]||"Neutral");
 const teamName=side=>typeof playerSides==="function"?playerSides().filter(s=>battle.team(s)===side).map(sideName).join(" + ")||sideName(side):sideName(side);
 const numeric=(id,low,high)=>Math.max(low,Math.min(high,Math.trunc(+$(id).value)||0));
 const opponent=side=>side==="a"?"b":"a";
-const scoringUnit=p=>p?.kind==="unit" && battle.sides.includes(p.side);
+const scoringUnit=p=>p?.kind==="unit" && battle.players.includes(p.side);
 
 function initMatch() {
   moves.clear();
@@ -105,7 +105,7 @@ $("restore-turn").onclick=()=>{
 
 function renderMatch() {
   const turn=board.turn;
-  $("focus-side").hidden=!board.pieces.some(p=>p.kind==="unit"&&battle.sides.includes(p.side));
+  $("focus-side").hidden=!board.pieces.some(p=>p.kind==="unit"&&battle.players.includes(p.side));
   $("turn-controls").hidden=!battle.started(board);
   $("score-open").classList.toggle("withdraw",battle.sides.some(side=>battle.score(board,side).withdraw));
   $("score-open").classList.toggle("pending",board.notes?.some(n=>battle.due(turn,n))||false);
@@ -180,6 +180,8 @@ function renderScore() {
     const s=scores[side];
     const bonus=board.bonus?.[side]||0,base=scores[opponent(side)].conceded,goals=battle.objectives(board,side);
     $("bonus-"+side).value=bonus;
+    $("bonus-"+side+"-name").textContent=tr("PV de escenario")+" · "+teamName(side);
+    $("starter").options[side==="a"?0:1].textContent=teamName(side);
     return `<div data-side="${side}"><strong>${teamName(side)}</strong>
       <span>${tr("Ruptura")} · ${s.lost} / ${s.threshold||"–"} ${english?"losses":"bajas"}</span>
       <b>${base+bonus+goals} ${english?"VP":"PV"}</b>
@@ -532,7 +534,7 @@ function combatOptions(){
   const troops=board.pieces.filter(battle.eligible);
   for(const id of ["fight-unit","fight-target"]){
     const select=$(id),before=select.value;
-    const pool=troops.filter(p=>id==="fight-unit"||p.side!==troops.find(q=>q.id===$("fight-unit").value)?.side);
+    const pool=troops.filter(p=>id==="fight-unit"||!battle.allied(p.side,troops.find(q=>q.id===$("fight-unit").value)?.side??"n"));
     select.replaceChildren(...pool.map((p,i)=>new Option((i+1)+". "+pieceLabel(p)+" · "+sideName(p.side),p.id)));
     if(pool.some(p=>p.id===before))select.value=before;
     if(before!==select.value)loadFighter(id);

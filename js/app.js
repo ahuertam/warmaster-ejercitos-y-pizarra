@@ -193,7 +193,14 @@ function lengthwise(table){
 }
 function zonesSvg(table){
   const {w,h,pieces,sceneRef,setup}=table;
-  const band=(x,y,width,height,side)=>`<rect x="${x}" y="${y}" width="${width}" height="${height}" fill="${sideColor(side)}" opacity=".22"/>`;
+  const rect=(x,y,width,height,side)=>`<rect x="${x}" y="${y}" width="${width}" height="${height}" fill="${sideColor(side)}" opacity=".22"/>`;
+  // Con aliado, la franja del equipo se parte en dos mitades como en el despliegue automático.
+  const ally={a:"c",b:"d"},seats=battle.players.slice(0,table.players||2);
+  const band=(x,y,width,height,side)=>{
+    if(!seats.includes(ally[side]))return rect(x,y,width,height,side);
+    if(lengthwise(table))return rect(x,y,width,height/2,side)+rect(x,y+height/2,width,height/2,ally[side]);
+    return rect(x,y,width/2,height,side)+rect(x+width/2,y,width/2,height,ally[side]);
+  };
   let zones;
   if(lengthwise(table)){
     const montfort=sceneRef==="WM04";
@@ -492,7 +499,8 @@ function renderPiecePanel(){
   $("hits-value").textContent=`${p.hits} ${tr("impactos")}`;
   const isTerrain=p.kind==="terrain";
   $("objective-fields").hidden=p.kind!=="marker"||p.token!=="Objetivo";
-  $("objective-side").value=p.side;
+  // Los objetivos son del equipo: un marcador de Verde o Morado cuenta para Azul o Rojo.
+  $("objective-side").value=p.side==="n"?"n":battle.team(p.side);
   $("objective-points").value=p.reward||0;
   $("impassable").checked=!!p.impassable;
   $("fortified").checked=!!p.fortified;

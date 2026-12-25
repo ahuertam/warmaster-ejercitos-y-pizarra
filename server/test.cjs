@@ -278,6 +278,27 @@ test("sala de tres jugadores: plazas por equipo, tropas propias, turno compartid
   c.send({type:"pass",rev:2,op:"verde004"});
   assert.equal((await c.read("state")).board.turn.active,"b");
 });
+test("con aliados: cada jugador mueve y ordena solo lo suyo y el número de jugadores lo fija el anfitrión",()=>{
+  const board=clean({...start(),players:4});
+  board.pieces[0].side="c";board.pieces[60].side="d";
+  board.pieces.push({id:"lc",kind:"unit",character:true,tipo:"General",x:12,y:20,rot:0,formation:"line",label:"Jefe",side:"c"});
+  const room={board,rev:0,barrier:0,changed:{},host:"a",keys:{a:1,b:1,c:1}};
+  const move=(side,id)=>play(room,side,{type:"move",id,dx:1,dy:0,rev:0});
+  assert.equal(battle.eligible(board.pieces[0]),true);
+  assert.equal(move("c","u0").agreement,"");
+  for(const side of ["a","b","d"])assert.throws(()=>move(side,"u0"),/tus tropas/);
+  assert.throws(()=>move("c","u1"),/tus tropas/);
+  // Verde da órdenes a su tropa en el turno de su equipo; no a las de Azul.
+  const order={type:"order",leader:"lc",base:9,adjustment:0,ids:["u0"],rev:0,override:true};
+  assert.equal(play(room,"c",order).board.turn.orders.length,1);
+  assert.throws(()=>play(room,"c",{...order,ids:["u1"]}));
+  // Reducir jugadores con la plaza de Verde ocupada se rechaza; solo el anfitrión lo cambia.
+  const players=n=>({type:"patch",put:[],remove:[],meta:{players:n},rev:0});
+  assert.throws(()=>play(room,"a",players(2)),/plaza del aliado/);
+  assert.equal(play(room,"a",players(3)).agreement,"Cambiar el número de jugadores");
+  assert.throws(()=>play(room,"b",players(3)),/anfitrión/);
+  assert.throws(()=>play(room,"c",{type:"replace",board:{...board,players:undefined},rev:0}),/anfitrión/);
+});
 test("disparo e incidencias identifican a la unidad del jugador",()=>{
   const room={board:clean(start()),rev:0};
   const action={type:"dice",count:3,target:4,shot:{source:"u0",target:"u51",range:30,distance:23,armour:5,save:false,from:"Falso"},rev:0};

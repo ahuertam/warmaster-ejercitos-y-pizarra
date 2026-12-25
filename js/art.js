@@ -18,7 +18,7 @@ function addStyles(id,inherit){
 }
 addStyles("deploy-style","Mantener mi vista");
 addStyles("piece-style","Según el ejército");
-for(const side of battle.sides){
+for(const side of battle.players){
   addStyles("army-style-"+side,"General");
   $("army-style-"+side).onchange=e=>{
     setArmyStyle(side,e.target.value);
@@ -49,12 +49,14 @@ function modelOf(p){
 const artName=art=>(english?profiles.get(art.base||art.id)?.en||art.name:art.name)+(art.alt?" · "+tr("Alternativa"):"");
 function renderArtControls(){
   const p=selPiece();
-  for(const side of battle.sides){
+  for(const side of battle.players){
     const field=$("army-style-"+side);
+    // Verde y Morado solo aparecen cuando juegan.
+    field.closest("label").hidden=!playerSides().includes(side);
     field.value=looks["army:"+side]||"";
     field.options[0].textContent="General · "+shortStyle(artMode.value);
   }
-  $("style-unify").hidden=!battle.sides.some(side=>looks["army:"+side])&&
+  $("style-unify").hidden=!battle.players.some(side=>looks["army:"+side])&&
     !board.pieces.some(u=>looks["unit:"+u.id]);
   $("piece-appearance").hidden=p?.kind!=="unit";
   if(p?.kind!=="unit")return;
@@ -78,7 +80,7 @@ $("piece-art-reset").onclick=()=>{
   saveLooks();renderBoard(false);
 };
 $("style-unify").onclick=()=>{
-  for(const side of battle.sides)setLook("army:"+side,"");
+  for(const side of battle.players)setLook("army:"+side,"");
   for(const p of board.pieces)setLook("unit:"+p.id,"");
   saveLooks();renderBoard(false);
 };

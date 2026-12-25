@@ -335,3 +335,13 @@ test("hasta cuatro jugadores en dos equipos: aliados, turno compartido, puntuaci
   board.fallen.push({...green});
   assert.ok(battle.score(board,"a").conceded>=45);
 });
+
+test("las tropas de los aliados son elegibles, cargan en el turno de su equipo y forman brigada solo entre ellas",()=>{
+  const g1=unit("g1",30,20,"c"),g2=unit("g2",30,24,"c"),b1=unit("b1",60,20,"a");
+  const board={pieces:[g1,g2,b1],turn:battle.firstTurn()};
+  assert.ok(battle.eligible(g1));
+  assert.equal(battle.maneuverIssue(board,g1,"charge"),"");
+  assert.equal(battle.group(board,[g1,b1],"x"),false);
+  assert.equal(battle.group(board,[g1,g2],"x"),true);
+  assert.equal(battle.maneuverIssue({...board,turn:battle.nextTurn(board.turn)},g1,"charge"),"Es el turno del otro bando");
+});

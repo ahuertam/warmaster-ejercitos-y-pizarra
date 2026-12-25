@@ -31,7 +31,7 @@ const HELP={
       "Por defecto juegan dos. En <b>Pizarra → Mesa → Jugadores</b> puedes elegir 3 (Azul y Verde contra Rojo) o 4 (además Morado con Rojo).",
       "Los aliados forman equipo: comparten turno, zona de despliegue, puntuación y punto de ruptura. Un equipo se retira cuando caen todos sus generales.",
       "Cada jugador mueve, da órdenes y forma brigadas solo con su ejército. Al desplegar, el jefe ocupa una mitad de la franja de su equipo y el aliado la otra.",
-      "En sala, al aceptar a un invitado se genera otro enlace mientras queden plazas. Las acciones que piden acuerdo las aprueba un jugador del equipo rival."]},
+      "En sala, al aceptar a un invitado se genera otro enlace mientras queden plazas. Las acciones que piden acuerdo las aprueba un jugador del equipo rival (si aún no hay rival, el anfitrión). Para bajar el número de jugadores, retira antes la plaza del aliado."]},
     {id:"room",title:"Partida en sala (anfitrión)",body:[
       "Una sala conecta dos dispositivos con la misma mesa. Hace falta un <b>servidor de salas</b>: en casa, ejecuta <code>npm ci --prefix server</code> una vez y luego <code>npm run lan --prefix server</code> en el PC, y abre la dirección que muestra la consola. Fuera de casa necesitas un servidor con dirección <code>wss://</code>.",
       "1. Prepara la mesa (o marca <b>Crear con mesa vacía</b>). 2. En <b>Pizarra → Archivo → Jugar en línea</b>, escribe tu alias y elige tu bando. 3. Pulsa <b>Crear sesión</b>.",
@@ -83,7 +83,7 @@ const HELP={
       "Two players by default. In <b>Tabletop → Table → Players</b> choose 3 (Blue and Green vs Red) or 4 (Purple joins Red too).",
       "Allies form a team: they share the turn, deployment zone, score and break point. A team withdraws when all its generals fall.",
       "Each player moves, orders and brigades only their own army. When deploying, the leader takes one half of the team's strip and the ally the other.",
-      "In a room, admitting a guest makes a new link while seats remain. Actions that need agreement are approved by a player of the opposing team."]},
+      "In a room, admitting a guest makes a new link while seats remain. Actions that need agreement are approved by a player of the opposing team (the host while no rival is seated). To lower the number of players, remove the ally's seat first."]},
     {id:"room",title:"Online room (host)",body:[
       "A room links two devices to the same table. It needs a <b>room server</b>: at home, run <code>npm ci --prefix server</code> once and then <code>npm run lan --prefix server</code> on the PC, and open the address shown in the console. Across networks you need a server with a <code>wss://</code> address.",
       "1. Prepare the table (or tick <b>Start with an empty table</b>). 2. In <b>Tabletop → Files → Play online</b>, type your alias and choose your side. 3. Press <b>Create session</b>.",

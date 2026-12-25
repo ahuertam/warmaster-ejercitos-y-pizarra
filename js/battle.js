@@ -72,7 +72,7 @@ const battle = (() => {
   }
 
   function eligible(p) {
-    return p?.kind==="unit" && !p.character && sides.includes(p.side);
+    return p?.kind==="unit" && !p.character && players.includes(p.side);
   }
   function paces(p,turn){
     const full=p.character&&p.pace!==100?60:p.pace||20,flying=full===100;
@@ -89,7 +89,7 @@ const battle = (() => {
   function maneuverIssue(board,p,mode){
     const t=board.turn,init=mode!=="order";
     if(t.phase!==0)return "Fuera de la fase de mando e iniciativa";
-    if(t.active!==p.side)return "Es el turno del otro bando";
+    if(t.active!==team(p.side))return "Es el turno del otro bando";
     if(p.maneuver)return "La unidad ya cargó o evadió este turno";
     if(["En combate","Confundida"].includes(p.status))return "Unidad "+p.status.toLowerCase();
     if(init&&(t.orders.length||board.pieces.some(u=>u.maneuver==="order")))return "Ya se han dado órdenes este turno";

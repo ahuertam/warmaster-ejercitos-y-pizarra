@@ -128,7 +128,12 @@ online=(()=>{
     // En sala, cada jugador solo despliega en su propio bando.
     for(const [id,side] of [["blue","a"],["red","b"],["green","c"],["purple","d"]])$(id).disabled=active&&state.side!==side;
     $("room-start").disabled=false;
-    $("room-invite").hidden=!invite;
+    // El anfitrión puede abrir invitación mientras queden plazas (también tras ampliar la mesa).
+    const open=credentials?.host&&playerSides().some(x=>x!==state.side&&!guests.some(([k])=>k===x));
+    $("room-invite").hidden=!invite&&!open;
+    $("room-copy").disabled=!invite;
+    // Solo el anfitrión cambia el número de jugadores.
+    $("players").disabled=active&&!credentials?.host;
     // Con 3 o 4 jugadores puede haber invitados sentados y aún una invitación pendiente.
     $("room-remove").hidden=!credentials?.host||!guests.length;
     $("room-remove-field").hidden=$("room-remove").hidden||guests.length<2;

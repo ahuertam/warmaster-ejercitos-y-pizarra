@@ -8,7 +8,7 @@ function captureGroup(p) {
 
 function toggleDraft(p) {
   if(!p)return renderBoard(false);
-  if(!battle.eligible(p))return notify("Solo puedes seleccionar tropas azules o rojas.");
+  if(!battle.eligible(p))return notify("Solo puedes seleccionar tropas de un jugador, no personajes ni piezas neutrales.");
   const others=draft.filter(t=>t!==p);
   if(others.length!==draft.length)draft=others;
   else if(draft.length===4)return notify("La brigada admite cuatro unidades como máximo.");

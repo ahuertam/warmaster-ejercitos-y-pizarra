@@ -206,7 +206,12 @@ const assists=(()=>{
     "archive": "Datos de partida incompatibles.",
     "setup": "Revisa los datos del despliegue.",
     "startA": "Comenzar la batalla con el bando Azul",
-    "startB": "Comenzar la batalla con el bando Rojo"
+    "startB": "Comenzar la batalla con el bando Rojo",
+    "players": "Número de jugadores no válido",
+    "playersHost": "El anfitrión elige el número de jugadores",
+    "playersChange": "Cambiar el número de jugadores",
+    "playersSeat": "Retira antes la plaza del aliado",
+    "noSeat": "No quedan plazas"
   };
   const codes=new Map(Object.entries(messages).map(([code,text])=>[text,code]));
   function command(targets,spec){

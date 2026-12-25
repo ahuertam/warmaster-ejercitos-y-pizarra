@@ -261,6 +261,8 @@
       </select></label>
       <label data-side="a">Azul<select id="army-style-a" aria-label="Aspecto del ejército azul"></select></label>
       <label data-side="b">Rojo<select id="army-style-b" aria-label="Aspecto del ejército rojo"></select></label>
+      <label data-side="c" hidden>Verde<select id="army-style-c" aria-label="Aspecto del ejército verde"></select></label>
+      <label data-side="d" hidden>Morado<select id="army-style-d" aria-label="Aspecto del ejército morado"></select></label>
       <button id="style-unify" hidden>Usar el estilo general para todos</button>
       <p>Solo cambia tu vista. Para una unidad, abre Pieza.</p>
     </section>
@@ -605,8 +607,8 @@
   <label>Aspecto de este ejército en mi pantalla<select id="deploy-style"></select></label>
   <label class="inline"><input type="checkbox" id="setup-auto"> Abrir la guía cuando estén ambos bandos</label>
   <p class="hint">Puedes jugar directamente o activar la guía después en Mesa. Siempre podrás mover a mano.</p>
-  <div class="row wrap"><button id="blue">Azul · abajo</button><button id="red">Rojo · arriba</button>
-    <button id="green" class="ally" hidden>Verde · aliado de Azul</button><button id="purple" class="ally" hidden>Morado · aliado de Rojo</button></div>
+  <div class="deploy-sides"><button id="blue">Azul · abajo</button><button id="red">Rojo · arriba</button>
+    <button id="green" hidden>Verde · aliado de Azul</button><button id="purple" hidden>Morado · aliado de Rojo</button></div>
 </dialog>
 <dialog id="setup-dialog">
   <div class="heading"><h2>Despliegue</h2><button data-close aria-label="Cerrar" data-icon="close"></button></div>
@@ -738,8 +740,8 @@
   </div>
   <div id="score-results"></div>
   <div class="row" id="scenario-points">
-    <label>PV de escenario · Azul<input id="bonus-a" type="number" min="-99999" max="99999" step="1"></label>
-    <label>PV de escenario · Rojo<input id="bonus-b" type="number" min="-99999" max="99999" step="1"></label>
+    <label><span id="bonus-a-name">PV de escenario · Azul</span><input id="bonus-a" type="number" min="-99999" max="99999" step="1"></label>
+    <label><span id="bonus-b-name">PV de escenario · Rojo</span><input id="bonus-b" type="number" min="-99999" max="99999" step="1"></label>
   </div>
   <p class="hint">Las bajas cuentan para la ruptura. Los puntos de victoria incluyen el coste de las mejoras anotadas en cada pieza. Revisa las excepciones de facción y escenario.</p>
   <h3>Unidades y personajes retirados</h3>

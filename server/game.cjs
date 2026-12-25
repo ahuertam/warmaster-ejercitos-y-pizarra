@@ -130,7 +130,7 @@ function roll(board,side,d){
   board.rolls.length=Math.min(50,board.rolls.length);
 }
 // Cambios de edición y despliegue. Una operación especial requiere acuerdo de ambos jugadores.
-function patch(board,side,d,host,streak){
+function patch(board,side,d,host,streak,keys){
   check(Array.isArray(d.put)&&Array.isArray(d.remove)&&d.put.length+d.remove.length<=2000);
   const old=new Map(board.pieces.map(p=>[p.id,p]));
   const ids=new Set([...d.remove,...d.put.map(p=>p.id)]);
@@ -177,6 +177,7 @@ function patch(board,side,d,host,streak){
     if(k==="players"){
       check([2,3,4].includes(meta[k]),"Número de jugadores no válido");
       check(host===side,"El anfitrión elige el número de jugadores");
+      check(battle.players.slice(meta[k]).every(x=>!keys?.[x]),"Retira antes la plaza del aliado");
       agreement="Cambiar el número de jugadores";
       if(meta[k]===2){delete board.players;continue}
     }
@@ -202,7 +203,8 @@ function play(room,side,d){
   check(integer(d.rev,0,room.rev),"Revisión no válida");
   if(d.type==="move"){
     const p=b.pieces.find(p=>p.id===d.id);
-    check(p&&(!battle.eligible(p)&&!p.character||p.side===side),"Solo puedes mover tus tropas");
+    // Las tropas solo las mueve su dueño (tampoco el aliado); escenografía y marcadores, cualquiera.
+    check(p&&(p.kind!=="unit"||p.side===side||p.side==="n"),"Solo puedes mover tus tropas");
     check(d.rev>=room.barrier&&battle.members(b,p).every(q=>(room.changed[q.id]||0)<=d.rev),"La pieza ha cambiado");
     if(p.kind==="terrain")agreement="Mover escenografía";
     else if(p.kind==="unit"&&battle.team(side)!==b.turn.active&&battle.started(b)&&!preparing(b))agreement="Mover tropas fuera de turno";
@@ -216,7 +218,7 @@ function play(room,side,d){
       if(d.action==="start")agreement="Comenzar la batalla con el bando "+battle.names[d.side];
     }
     else if(["dice","order","spell"].includes(d.type))roll(b,side,d);
-    else if(d.type==="patch")agreement=patch(b,side,d,room.host,room.streak);
+    else if(d.type==="patch")agreement=patch(b,side,d,room.host,room.streak,room.keys);
     else if(d.type==="phase"||d.type==="pass"){
       check(battle.team(side)===b.turn.active,"Es el turno del rival");
       check(actions.apply(b,actions.event(b,d.type,d)));
@@ -226,6 +228,10 @@ function play(room,side,d){
         check(room.host===side&&!b.terrainLocked,"El anfitrión elige el paisaje con la escenografía desbloqueada");
       if(b.terrainLocked)check(next.terrainLocked&&eq(next.pieces.filter(p=>p.kind==="terrain"),b.pieces.filter(p=>p.kind==="terrain")),"Desbloquea la escenografía");
       check(eq(next.rolls,b.rolls),"Conserva las tiradas de la sala");
+      if((next.players||2)!==(b.players||2)){
+        check(room.host===side,"El anfitrión elige el número de jugadores");
+        check(battle.players.slice(next.players||2).every(x=>!room.keys?.[x]),"Retira antes la plaza del aliado");
+      }
       return {board:next,agreement:"Sustituir la mesa, incluidas las piezas y el turno"};
     }else check(false);
   }
