@@ -521,7 +521,7 @@ $("board-import").onchange=async e=>{
 $("archive-dialog").onclose=()=>{preview=null};
 $("archive-accept").onclick=()=>{
   if(!preview)return;
-  journal?.pause();
+  if(!soloMode)journal?.pause();
   if(!store.set("wm-board-current",preview))return;
   loadBoard(preview);
   $("archive-dialog").close();

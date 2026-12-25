@@ -502,12 +502,14 @@ const solo=(()=>{
           const canCharge=group.length===1&&chargeOf(board,u,B.paces(u,board.turn).charge,level);
           if(!canCharge&&group.length===1){
             const trial=structuredClone(board),tu=trial.pieces.find(x=>x.id===u.id);
+            tu.spent=0;
             if(!move(trial,tu,mission(trial,tu,level),()=>{},undefined,level))continue;
           }
           let gain=1;
           if(level==="general"){
             // Simula el movimiento y compara la mesa resultante.
             const copy=structuredClone(board),cu=copy.pieces.find(x=>x.id===u.id),cm=mission(copy,cu,level);
+            cu.spent=0;
             const before=evaluate(copy,B.team(seat));
             const c=chargeOf(copy,cu,B.paces(cu,copy.turn).charge,level);
             if(c&&worth(cu,c.e,level))gain=4;
@@ -534,6 +536,17 @@ const solo=(()=>{
         emit(leader.label+" ordena a "+group.map(p=>p.label).join(", ")+" · necesita "+spec.total+" · saca "+outcome.sum+
           (outcome.success?" · orden recibida.":" · "+outcome.result.toLowerCase()+"."),[leader.id,...group.map(p=>p.id)]);
         if(!outcome.success){
+          // Primer fallo de la tropa: medio paso, sin cargar.
+          if(/medio paso/i.test(outcome.result)){
+            const alive=group.filter(p=>board.pieces.includes(p));
+            const half=Math.min(...alive.map(p=>B.paces(p,t).move))/2;
+            const m=alive.length&&mission(board,alive[0],level);
+            if(alive.length===1)move(board,alive[0],m,emit,half,level);
+            else if(alive.length>1&&m){
+              const ends=approachGroup(board,alive,m.goal,half,m.stop);
+              if(ends)for(const end of ends){const p=alive.find(q=>q.id===end.id);p.spent=G.distance(p,end);Object.assign(p,{x:end.x,y:end.y})}
+            }
+          }
           // El fallo del general acaba las órdenes del bando; el de otro personaje, las suyas.
           if(leader.tipo==="General")return;
           break;
@@ -599,8 +612,6 @@ const solo=(()=>{
       if(wound(board,target,unsaved)){ctx.emit(target.label+" es destruida.",[]);continue}
       driveBack(board,target,u,unsaved,ctx.emit);
     }
-    // Los impactos que no completan una peana se descartan al acabar la fase.
-    for(const p of board.pieces)if(p.kind==="unit")p.hits=0;
   }
   const dispellers=(board,side)=>board.pieces.filter(p=>G.allied(p.side,side)&&(p.army==="dwarfs"&&/Runesmith|Herrero/i.test(p.label)||
     p.army==="nippon"&&/Shugenja/i.test(p.label)));
@@ -754,7 +765,13 @@ const solo=(()=>{
         if(phase===0){initiative(board,seat,ctx);orders(board,seat,ctx);placeCharacters(board,seat,ctx)}
         if(phase===1){shooting(board,seat,ctx);magic(board,seat,ctx)}
       }
-      if(phase===2&&mine.length)pending+=combat(board,ctx);
+      // Los impactos que no completan una peana se descartan al acabar la fase (tras todos los aliados).
+      if(phase===1)for(const p of board.pieces)if(p.kind==="unit")p.hits=0;
+      if(phase===2&&mine.length){
+        pending+=combat(board,ctx);
+        // Un aliado máquina no pasa el turno: su confusión se recupera al acabar su combate.
+        if(!pass)for(const p of board.pieces)if(p.kind==="unit"&&mine.includes(p.side)&&p.status==="Confundida")p.status="";
+      }
       if(steps)out.push({text:B.phases[phase],ids:[],phase:true,board:structuredClone(board)});
     }
     const over=result(board);

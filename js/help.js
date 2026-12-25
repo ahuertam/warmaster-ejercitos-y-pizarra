@@ -41,14 +41,17 @@ const HELP={
       "Los aliados forman equipo: comparten turno, zona de despliegue, puntuación y punto de ruptura. Un equipo se retira cuando caen todos sus generales.",
       "Cada jugador mueve, da órdenes y forma brigadas solo con su ejército. Al desplegar, el jefe ocupa una mitad de la franja de su equipo y el aliado la otra.",
       "En sala, al aceptar a un invitado se genera otro enlace mientras queden plazas. Las acciones que piden acuerdo las aprueba un jugador del equipo rival (si aún no hay rival, el anfitrión). Para bajar el número de jugadores, retira antes la plaza del aliado."]},
-    {id:"room",title:"Partida en sala (anfitrión)",body:[
-      "Una sala conecta dos dispositivos con la misma mesa. Hace falta un <b>servidor de salas</b>: en casa, ejecuta <code>npm ci --prefix server</code> una vez y luego <code>npm run lan --prefix server</code> en el PC, y abre la dirección que muestra la consola. Fuera de casa necesitas un servidor con dirección <code>wss://</code>.",
-      "1. Prepara la mesa (o marca <b>Crear con mesa vacía</b>). 2. En <b>Pizarra → Archivo → Jugar en línea</b>, escribe tu alias y elige tu bando. 3. Pulsa <b>Crear sesión</b>.",
-      "4. Pulsa <b>Copiar enlace</b> y envíalo en privado. La invitación sirve una vez y caduca en 15 minutos; <b>Revocar y renovar</b> genera otra.",
-      "5. Cuando el invitado pida la plaza aparece un aviso: pulsa <b>Aceptar</b>. 6. Cada jugador despliega su lista en su bando desde <b>Ejércitos → Desplegar</b>.",
-      "<b>Despliegue secreto</b> (al crear la sesión) oculta las tropas de cada bando hasta que ambos pulsan <b>Confirmar plan</b>."]},
-    {id:"room-guest",title:"Partida en sala (invitado)",body:[
-      "Abre el enlace recibido. Revisa que el servidor sea el correcto, escribe tu alias y solicita la plaza. Espera a que el anfitrión acepte: verás un aviso de espera.",
+    {id:"room",title:"Jugar en línea: qué necesitas",body:[
+      "Una sala conecta dos dispositivos a la misma mesa. Para ello hace falta un <b>servidor de salas</b>: un pequeño programa que arranca uno de los jugadores en su ordenador. La web publicada no lo incluye, por eso el campo <b>Servidor de salas</b> sale vacío.",
+      "<b>Misma wifi (lo más fácil).</b> 1. Instala <a href=\"https://nodejs.org/\" target=\"_blank\" rel=\"noopener\">Node.js ↗</a> (LTS) y descarga el proyecto de <a href=\"https://github.com/ahuertam/warmaster-ejercitos-y-pizarra\" target=\"_blank\" rel=\"noopener\">GitHub ↗</a> con <b>Code → Download ZIP</b>. 2. Abre una terminal en la carpeta y ejecuta una vez <code>npm ci --prefix server</code>. 3. Ejecuta <code>npm run lan --prefix server</code> y permite las conexiones en redes privadas si el sistema pregunta. 4. Abre la dirección que aparece (por ejemplo <code>http://192.168.1.20:8787</code>): el servidor ya viene rellenado.",
+      "Esa dirección es otro sitio para el navegador: tus listas y partidas de la web publicada no aparecen. Pásalas con <b>Mis listas → Exportar/Importar</b> y <b>Archivo → Exportar/Importar JSON</b>.",
+      "<b>Desde casas distintas.</b> Instalad los dos una VPN gratuita como <a href=\"https://tailscale.com/\" target=\"_blank\" rel=\"noopener\">Tailscale ↗</a>, comparte tu ordenador con el otro jugador y arranca <code>HOST=100.x.y.z npm run lan --prefix server</code> con tu dirección de la VPN (la consola la muestra). Otra opción es un servidor en Internet con dirección <code>wss://</code> (ver docs/SALAS.md).",
+      "<b>Crear la sala.</b> 1. Prepara la mesa o marca <b>Crear con mesa vacía</b>. 2. En <b>Pizarra → Archivo → Jugar en línea</b> escribe tu alias y elige bando. 3. Pulsa <b>Crear sesión</b> y luego <b>Copiar enlace</b>, y envíalo en privado (WhatsApp, correo…). 4. Cuando el otro pida la plaza, pulsa <b>Aceptar</b>. 5. Cada uno despliega desde <b>Ejércitos → Desplegar</b>.",
+      "La invitación sirve una vez y caduca en 15 minutos: <b>Revocar y renovar</b> crea otra. Con 3 o 4 jugadores se genera un enlace por plaza. <b>Despliegue secreto</b> oculta las tropas de cada bando hasta que ambos pulsan <b>Confirmar plan</b>.",
+      "<b>Si no conecta:</b> la terminal del servidor debe seguir abierta; los dos en la misma wifi (no la de invitados, que aísla los dispositivos) o en la misma VPN; el cortafuegos debe permitir Node; y la invitación debe ser reciente."]},
+    {id:"room-guest",title:"Unirse a una sala (invitado)",body:[
+      "No necesitas instalar nada: abre en el navegador el enlace que te envió el anfitrión, estando en su misma wifi (o en su VPN). El servidor viene dentro del enlace.",
+      "Escribe tu alias y pulsa <b>Solicitar plaza</b>. Espera a que el anfitrión acepte. Después despliega tu ejército desde <b>Ejércitos → Desplegar</b>; si tus listas están en otra dirección, impórtalas antes con <b>Mis listas → Importar</b>.",
       "Si se corta la red, no cierres la pestaña: la aplicación recupera la plaza y la mesa al volver. Recargar también sirve; cerrar la pestaña puede hacerte perder la plaza."]},
     {id:"room-rules",title:"Reglas de la sala",body:[
       "Cada jugador mueve solo sus tropas. El bando activo controla la fase, el turno y las órdenes. <b>El servidor tira todos los dados</b> y ambos veis la misma tirada.",
@@ -102,14 +105,17 @@ const HELP={
       "Allies form a team: they share the turn, deployment zone, score and break point. A team withdraws when all its generals fall.",
       "Each player moves, orders and brigades only their own army. When deploying, the leader takes one half of the team's strip and the ally the other.",
       "In a room, admitting a guest makes a new link while seats remain. Actions that need agreement are approved by a player of the opposing team (the host while no rival is seated). To lower the number of players, remove the ally's seat first."]},
-    {id:"room",title:"Online room (host)",body:[
-      "A room links two devices to the same table. It needs a <b>room server</b>: at home, run <code>npm ci --prefix server</code> once and then <code>npm run lan --prefix server</code> on the PC, and open the address shown in the console. Across networks you need a server with a <code>wss://</code> address.",
-      "1. Prepare the table (or tick <b>Start with an empty table</b>). 2. In <b>Tabletop → Files → Play online</b>, type your alias and choose your side. 3. Press <b>Create session</b>.",
-      "4. Press <b>Copy link</b> and send it privately. The invitation works once and expires in 15 minutes; <b>Revoke and renew</b> makes a new one.",
-      "5. When the guest asks for the seat a notice appears: press <b>Accept</b>. 6. Each player deploys their list on their side from <b>Armies → Deploy</b>.",
-      "<b>Secret deployment</b> (when creating the session) hides each side's troops until both press <b>Confirm plan</b>."]},
-    {id:"room-guest",title:"Online room (guest)",body:[
-      "Open the link you received. Check the server is right, type your alias and request the seat. Wait for the host to accept: you'll see a waiting notice.",
+    {id:"room",title:"Playing online: what you need",body:[
+      "A room links two devices to the same table. It needs a <b>room server</b>: a small program one of the players runs on their computer. The published website does not include one, which is why the <b>Room server</b> field is empty.",
+      "<b>Same Wi-Fi (easiest).</b> 1. Install <a href=\"https://nodejs.org/\" target=\"_blank\" rel=\"noopener\">Node.js ↗</a> (LTS) and download the project from <a href=\"https://github.com/ahuertam/warmaster-ejercitos-y-pizarra\" target=\"_blank\" rel=\"noopener\">GitHub ↗</a> with <b>Code → Download ZIP</b>. 2. Open a terminal in the folder and run <code>npm ci --prefix server</code> once. 3. Run <code>npm run lan --prefix server</code> and allow private-network connections if the system asks. 4. Open the address it prints (for example <code>http://192.168.1.20:8787</code>): the server is already filled in.",
+      "To the browser that address is a different site: your lists and games from the published website are not there. Move them with <b>My lists → Export/Import</b> and <b>Files → Export/Import JSON</b>.",
+      "<b>From different homes.</b> Both install a free VPN such as <a href=\"https://tailscale.com/\" target=\"_blank\" rel=\"noopener\">Tailscale ↗</a>, share your computer with the other player and run <code>HOST=100.x.y.z npm run lan --prefix server</code> with your VPN address (the console shows it). Another option is a server on the Internet with a <code>wss://</code> address (see docs/SALAS.md).",
+      "<b>Create the room.</b> 1. Prepare the table or tick <b>Start with an empty table</b>. 2. In <b>Tabletop → Files → Play online</b> type your nickname and choose a side. 3. Press <b>Create session</b>, then <b>Copy link</b>, and send it privately. 4. When the other player asks for the seat, press <b>Accept</b>. 5. Each player deploys from <b>Armies → Deploy</b>.",
+      "The invitation works once and expires in 15 minutes: <b>Revoke and renew</b> makes a new one. With 3 or 4 players there is one link per seat. <b>Secret deployment</b> hides each side's troops until both press <b>Confirm plan</b>.",
+      "<b>If it does not connect:</b> the server terminal must stay open; both on the same Wi-Fi (not a guest network, which isolates devices) or the same VPN; the firewall must allow Node; and the invitation must be recent."]},
+    {id:"room-guest",title:"Joining a room (guest)",body:[
+      "You don't need to install anything: open the link the host sent you in your browser, while on their Wi-Fi (or their VPN). The server comes inside the link.",
+      "Type your nickname and press <b>Request seat</b>. Wait for the host to accept. Then deploy your army from <b>Armies → Deploy</b>; if your lists are at another address, import them first with <b>My lists → Import</b>.",
       "If the network drops, don't close the tab: the app recovers your seat and the table when it comes back. Reloading also works; closing the tab may lose your seat."]},
     {id:"room-rules",title:"Room rules",body:[
       "Each player moves only their own troops. The active side controls phase, turn and orders. <b>The server rolls every die</b> and both of you see the same roll.",

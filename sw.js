@@ -1,11 +1,13 @@
-// recursos: 5c178196e37631ba
+// recursos: b4099805f351ec3f
 const prefix="warmaster-"+self.registration.scope+"-";
-const version=prefix+"2.26-73";
+const version=prefix+"2.26-75";
 const assets=["index.html","css/styles.css","js/data.js","js/items.js","js/help.js","js/rules.js","js/icons.js","js/geometry.js","js/formation.js","js/deployment.js","js/setup.js","js/miniatures.js","js/art.js",
   "js/i18n.js","js/app.js","js/session.js","js/report.js","js/terrain.js","js/actions.js","js/solo.js","js/challenges.js","js/solo-ui.js","js/solo-worker.js","js/battle.js","js/assist.js","js/spells.js","js/archive.js","js/match.js","js/armies.js","js/shooting.js","js/tools.js","js/brigades.js","js/scenarios.js","js/scenes.js","js/online.js","js/install.js","assets/crest.svg","assets/campana.jpg",
   "assets/icon-192.png","assets/icon-512.png","manifest.webmanifest"];
 self.addEventListener("install",event=>{
-  event.waitUntil(caches.open(version).then(cache=>cache.addAll(assets.map(path=>new Request(path,{cache:"reload"})))));
+  // La versión nueva entra en cuanto está descargada, sin esperar a cerrar todas las pestañas
+  // (en una app instalada en el móvil eso casi nunca ocurre); la página se recarga sola.
+  event.waitUntil(caches.open(version).then(cache=>cache.addAll(assets.map(path=>new Request(path,{cache:"reload"})))).then(()=>self.skipWaiting()));
 });
 self.addEventListener("activate",event=>{
   event.waitUntil((async()=>{

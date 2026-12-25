@@ -250,6 +250,8 @@ online=(()=>{
     if(!["request","guest"].includes(proposal?.kind)&&(opening||m.rev>rev||m.cancelled||m.message==="Cambio cancelado"))hideProposal();
     const next=clean(m.board);
     if(opening){
+      // Una sala siempre usa la mesa de Pizarra: si se entra desde Solo, se cambia antes de copiarla.
+      if(soloMode&&typeof soloUI!=="undefined")soloUI.swap(false);
       if(!state.active){journal?.restart("Conexión a la sala");original=structuredClone(board)}
       state.resuming=false;
       state.active=true;connected=true;state.side=m.welcome.side;
@@ -326,7 +328,7 @@ online=(()=>{
         if(state.active){cancelDrag();install(base)}
         message("Sin conexión. Reconectando…");
         retry=setTimeout(resume,1500);
-      }else message("No se pudo conectar. Comprueba el servidor y la invitación.");
+      }else message("No se pudo conectar con el servidor de salas. Comprueba que sigue arrancado, que estáis en la misma red y que la invitación no ha caducado.");
     };
   }
   function resume(){
@@ -402,14 +404,22 @@ online=(()=>{
         {w:board.w,h:board.h,pieces:[],fallen:[],rolls:[],turn:battle.firstTurn(),nombre:"Batalla"}:board)});
     }catch{message("Abre la app mediante HTTP local o HTTPS e indica una dirección de salas válida.")}
   };
-  $("room-open").onclick=$("room-status").onclick=()=>dialog.showModal();
+  $("room-open").onclick=$("room-status").onclick=()=>{hint();dialog.showModal()};
   dialog.addEventListener("close",()=>{if(!state.active&&!credentials){socket?.close();socket=null;controls()}});
   $("room-url").value=location.protocol==="http:"?"ws://"+location.host+"/rooms":"";
+  // Pista junto al servidor: servido por el propio servidor de salas, o una web sin él (Pages, archivo).
+  const served=location.protocol==="http:";
+  const hint=()=>{if(!$("room-url").readOnly)$("room-url-hint").textContent=tr(served?
+    "Rellenado con el servidor que sirve esta página. El otro jugador debe estar en la misma red.":
+    "Esta web no incluye servidor de salas. Arranca uno en tu ordenador (abre «Cómo conectar a dos jugadores» más abajo) o escribe la dirección wss:// de un servidor en Internet.")};
+  hint();
+  $("room-guide").open=!served;
   function invitation(){
     const params=new URLSearchParams(location.hash.slice(1));
     if(state.active||!params.get("mesa")||!params.get("invite"))return false;
     external={room:params.get("mesa"),invite:params.get("invite")};
     $("room-url").value=params.get("server")||"";$("room-url").readOnly=true;
+    $("room-url-hint").textContent=tr("El servidor viene en la invitación. Ábrela en la misma red que el anfitrión (o en su VPN).");
     $("room-host").hidden=true;$("room-start").textContent=tr("Solicitar plaza");
     message("Confirma que conoces al anfitrión y confías en el servidor antes de unirte.");
     dialog.showModal();

@@ -35,8 +35,18 @@ module.exports=async(browser,url)=>{
   await page.click("#pass-turn");
   await page.waitForFunction(()=>{const b=JSON.parse(localStorage.getItem("wm-board-solo"));return b.turn.active==="a"&&b.turn.round===2});
   assert.ok(await page.locator("#solo-undo").isVisible());
+  const played=await read("wm-board-solo");
   await page.click("#solo-undo");
-  assert.equal((await read("wm-board-solo")).turn.active,"b");
+  // Vuelve a tu turno, antes de pasar, con los controles activos.
+  const undone=await read("wm-board-solo");
+  assert.equal(undone.turn.active,"a");assert.equal(undone.turn.round,1);
+  assert.ok(await page.isEnabled("#pass-turn"));
+  // Al pasar de nuevo, la máquina repite exactamente el mismo turno.
+  await page.click("#pass-turn");
+  await page.waitForFunction(()=>{const b=JSON.parse(localStorage.getItem("wm-board-solo"));return b.turn.active==="a"&&b.turn.round===2});
+  const replay=await read("wm-board-solo");
+  assert.deepEqual(replay.pieces,played.pieces);
+  assert.deepEqual(replay.solo.log.map(l=>l.text),played.solo.log.map(l=>l.text));
   // Pizarra y Solo conservan cada una su mesa.
   await page.click("#tab-board");
   assert.ok(await page.locator("#solo-bar").isHidden());

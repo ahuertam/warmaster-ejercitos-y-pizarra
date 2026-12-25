@@ -3,7 +3,22 @@
 i18n.start();
 
 if(location.protocol!=="file:" && "serviceWorker" in navigator){
-  navigator.serviceWorker.register("./sw.js").catch(()=>notify("No se pudo preparar el modo sin conexión."));
+  // Al llegar una versión nueva se recarga la página; si hay un diálogo abierto, una sala o un
+  // turno de la máquina en marcha, se espera a que la página quede oculta para no interrumpir.
+  const hadController=!!navigator.serviceWorker.controller;
+  let pendingReload=false;
+  const calm=()=>!document.querySelector("dialog[open]")&&!online?.active&&!(typeof soloUI!=="undefined"&&soloUI.busy());
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{
+    if(!hadController||pendingReload)return;
+    pendingReload=true;
+    if(document.hidden||calm())location.reload();
+    else notify("Hay una versión nueva de la pizarra: se cargará al volver a abrirla.");
+  });
+  document.addEventListener("visibilitychange",()=>{if(document.hidden&&pendingReload)location.reload()});
+  navigator.serviceWorker.register("./sw.js").then(registration=>{
+    // Las apps instaladas siguen abiertas días: busca versiones nuevas al volver a ellas.
+    document.addEventListener("visibilitychange",()=>{if(!document.hidden)registration.update().catch(()=>{})});
+  }).catch(()=>notify("No se pudo preparar el modo sin conexión."));
 }
 let installPrompt;
 window.addEventListener("beforeinstallprompt",event=>{

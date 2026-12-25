@@ -726,12 +726,46 @@
   <div id="room-entry">
     <label>Tu alias<input id="room-name" maxlength="32" placeholder="Jugador"></label>
     <label>Servidor de salas<input id="room-url" placeholder="wss://tu-servidor/rooms" spellcheck="false"></label>
+    <p class="hint" id="room-url-hint"></p>
     <div id="room-host">
       <label>Tu bando<select id="room-side"><option value="a">Azul</option><option value="b">Rojo</option></select></label>
       <label class="inline"><input id="room-secret" type="checkbox"> Despliegue secreto</label>
       <p class="hint" id="secret-description" hidden>Se usarán solo el terreno y tus tropas. Despliega tu lista y confirma tu plan. Las tropas se revelan al confirmar ambos jugadores.</p>
       <label class="inline"><input id="room-empty" type="checkbox"> Crear con mesa vacía</label>
       <p>Se comparte una copia de la partida con el servidor elegido, incluidos dados y notas. Tus listas privadas permanecen en el dispositivo.</p>
+      <details class="room-guide" id="room-guide">
+        <summary>Cómo conectar a dos jugadores, paso a paso</summary>
+        <div data-lang="es">
+        <p>Hace falta un <b>servidor de salas</b> que conecte los dos dispositivos. Lo más sencillo es arrancarlo en un ordenador de casa y jugar en la misma wifi.</p>
+        <ol>
+          <li>En el ordenador, instala <a href="https://nodejs.org/" target="_blank" rel="noopener">Node.js ↗</a> (versión LTS) y descarga el proyecto desde <a href="https://github.com/ahuertam/warmaster-ejercitos-y-pizarra" target="_blank" rel="noopener">GitHub ↗</a> con <b>Code → Download ZIP</b>. Descomprímelo.</li>
+          <li>Abre una terminal en esa carpeta (en Windows, clic derecho en la carpeta → <b>Abrir en Terminal</b>; en Mac, arrastra la carpeta a Terminal tras escribir <code>cd </code>).</li>
+          <li>La primera vez, ejecuta <code>npm ci --prefix server</code>.</li>
+          <li>Ejecuta <code>npm run lan --prefix server</code>. Si el sistema pregunta, <b>permite las conexiones en redes privadas</b>. Deja la terminal abierta mientras jugáis.</li>
+          <li>Abre en ese ordenador la dirección que aparece (por ejemplo <code>http://192.168.1.20:8787</code>). Es esta misma pizarra con el servidor ya rellenado. Tus listas de otra dirección no están ahí: pásalas con <b>Mis listas → Exportar</b> e <b>Importar</b>.</li>
+          <li>Vuelve aquí, escribe tu alias, elige bando y pulsa <b>Crear sesión</b>. Pulsa <b>Copiar enlace</b> y envíaselo al otro jugador.</li>
+          <li>El otro jugador, <b>conectado a la misma wifi</b>, abre el enlace, escribe su alias y pulsa <b>Solicitar plaza</b>. Tú pulsas <b>Aceptar</b> en el aviso que te aparece.</li>
+          <li>Cada uno despliega su ejército desde <b>Ejércitos → Desplegar</b>. ¡A jugar!</li>
+        </ol>
+        <p><b>Desde casas distintas:</b> instalad los dos una VPN gratuita como <a href="https://tailscale.com/" target="_blank" rel="noopener">Tailscale ↗</a> y comparte tu ordenador con el otro jugador. Arranca el servidor con la dirección de la VPN: <code>HOST=100.x.y.z npm run lan --prefix server</code> (la consola lista las direcciones disponibles). Lo demás es igual. Otra opción es un servidor en Internet con dirección <code>wss://</code>: ver <a href="https://github.com/ahuertam/warmaster-ejercitos-y-pizarra/blob/main/docs/SALAS.md" target="_blank" rel="noopener">SALAS ↗</a>.</p>
+        <p><b>Si no conecta:</b> comprueba que la terminal sigue abierta, que los dos estáis en la misma wifi (no la de invitados), que el cortafuegos permite la conexión y que la invitación no tiene más de 15 minutos (<b>Revocar y renovar</b> crea otra).</p>
+        </div>
+        <div data-lang="en">
+        <p>You need a <b>room server</b> to connect both devices. The easiest way is to run it on a computer at home and play on the same Wi-Fi.</p>
+        <ol>
+          <li>On the computer, install <a href="https://nodejs.org/" target="_blank" rel="noopener">Node.js ↗</a> (LTS version) and download the project from <a href="https://github.com/ahuertam/warmaster-ejercitos-y-pizarra" target="_blank" rel="noopener">GitHub ↗</a> with <b>Code → Download ZIP</b>. Unzip it.</li>
+          <li>Open a terminal in that folder (on Windows, right-click the folder → <b>Open in Terminal</b>; on a Mac, type <code>cd </code> in Terminal and drag the folder onto it).</li>
+          <li>The first time, run <code>npm ci --prefix server</code>.</li>
+          <li>Run <code>npm run lan --prefix server</code>. If the system asks, <b>allow connections on private networks</b>. Keep the terminal open while you play.</li>
+          <li>On that computer, open the address it prints (for example <code>http://192.168.1.20:8787</code>). It is this same board with the server already filled in. Your lists from another address are not there: move them with <b>My lists → Export</b> and <b>Import</b>.</li>
+          <li>Come back here, type your nickname, choose a side and press <b>Create session</b>. Press <b>Copy link</b> and send it to the other player.</li>
+          <li>The other player, <b>on the same Wi-Fi</b>, opens the link, types a nickname and presses <b>Request seat</b>. You press <b>Accept</b> on the notice that appears.</li>
+          <li>Each player deploys their army from <b>Armies → Deploy</b>. Let battle commence!</li>
+        </ol>
+        <p><b>From different homes:</b> both install a free VPN such as <a href="https://tailscale.com/" target="_blank" rel="noopener">Tailscale ↗</a> and you share your computer with the other player. Start the server on the VPN address: <code>HOST=100.x.y.z npm run lan --prefix server</code> (the console lists the available addresses). The rest is the same. Another option is a server on the Internet with a <code>wss://</code> address: see <a href="https://github.com/ahuertam/warmaster-ejercitos-y-pizarra/blob/main/docs/SALAS.md" target="_blank" rel="noopener">SALAS ↗</a>.</p>
+        <p><b>If it does not connect:</b> check that the terminal is still open, that you are both on the same Wi-Fi (not a guest network), that the firewall allows the connection and that the invitation is less than 15 minutes old (<b>Revoke and renew</b> makes a new one).</p>
+        </div>
+      </details>
     </div>
     <button id="room-start" class="primary">Crear sesión</button>
   </div>

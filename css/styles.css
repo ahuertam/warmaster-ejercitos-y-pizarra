@@ -896,3 +896,9 @@ body.wide-table #view-board{margin:0}
 @media(min-width:791px) and (max-width:1120px){nav{gap:4px}}
 /* «Mis listas» e «Instalar» siguen en Opciones (⚙) cuando no caben. */
 @media(min-width:791px) and (max-width:960px){#saved-open,#install{display:none}}
+/* Textos largos con versión por idioma (guía de la sala). */
+html[lang=en] [data-lang=es],html:not([lang=en]) [data-lang=en]{display:none}
+.room-guide{margin:10px 0;border:1px solid #3c4047;border-radius:10px;padding:6px 12px}
+.room-guide summary{cursor:pointer;font-weight:600;color:var(--gold);padding:4px 0}
+.room-guide ol{padding-left:20px;margin:6px 0}.room-guide li{margin:5px 0}
+.room-guide code{font-size:.92em;background:#0005;padding:1px 4px;border-radius:4px;overflow-wrap:anywhere}

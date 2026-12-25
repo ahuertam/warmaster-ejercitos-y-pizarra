@@ -461,7 +461,7 @@ $("add-terrain").onclick=()=>{
 };
 $("board-clear").onclick=()=>{
   if(!confirm(board.terrainLocked?tr("¿Vaciar la mesa conservando la escenografía bloqueada?"):tr("¿Vaciar la pizarra?")))return;
-  journal?.pause();
+  if(!soloMode)journal?.pause();else soloUI.forget();
   board.pieces=board.pieces.filter(p=>board.terrainLocked&&p.kind==="terrain");
   if(!board.terrainLocked){delete board.sceneRef;delete board.sceneName;delete board.sceneNotes}
   board.fallen=[];delete board.reserves;delete board.bonus;delete board.notes;delete board.setup;resetMatch();resetSelection();renderBoard();
@@ -473,7 +473,8 @@ $("board-save").onclick=()=>{
   notify("Pizarra guardada en este navegador.");
 };
 function loadBoard(next) {
-  journal?.pause();
+  // En Solo, el acta de Pizarra sigue intacta y el deshacer de la máquina ya no aplica.
+  if(!soloMode)journal?.pause();else soloUI.forget();
   board=next;
   initMatch();
   $("board-name").value=board.nombre;

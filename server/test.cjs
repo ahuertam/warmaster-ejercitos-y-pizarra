@@ -401,3 +401,13 @@ test("ataques de un hechizo como disparo: cantidad fija y lanzamiento propio pre
   assert.throws(()=>play(burning,"a",{...ball,shot:{...ball.shot,armour:4,target:"u59"}}),/rayo/);
   // La armadura del primer blanco se puede tirar aunque el lanzador ya haya disparado a otro.
 });
+
+test("el modo de red privada admite la wifi y las VPN como Tailscale, pero no direcciones públicas",()=>{
+  const {privateAddress}=require("./lan.cjs");
+  assert.equal(privateAddress("192.168.1.20"),"lan");
+  assert.equal(privateAddress("10.0.0.5"),"lan");
+  assert.equal(privateAddress("172.20.3.4"),"lan");
+  assert.equal(privateAddress("100.101.102.103"),"vpn");
+  assert.equal(privateAddress("100.64.0.1"),"vpn");
+  for(const ip of ["100.63.0.1","100.128.0.1","8.8.8.8","172.32.0.1","127.0.0.1"])assert.equal(privateAddress(ip),null,ip);
+});

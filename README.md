@@ -27,9 +27,15 @@ Por defecto la pizarra es para dos. En **Pizarra → Mesa → Jugadores** se pue
 
 ## Dos jugadores en tiempo real
 
-Desde la raíz, ejecuta `npm ci --prefix server` una vez. Para probar en un equipo usa `npm start --prefix server` y abre [localhost](http://127.0.0.1:8787/). Para dos dispositivos en la misma red privada usa `npm run lan --prefix server` y abre la dirección que aparece en la consola.
+Jugar en línea necesita un **servidor de salas** que arranca uno de los jugadores; la web publicada no lo incluye. Lo más sencillo, en la misma wifi:
 
-En **Pizarra → Archivo → Jugar en línea**, elige el bando, crea una sesión y comparte el enlace en privado. Acepta al invitado cuando solicite la plaza. Cada jugador puede desplegar su lista, mover sus tropas y compartir tiradas. En GitHub Pages se necesita la dirección WSS de un servidor de salas accesible desde ambos equipos. El modo local sigue siendo independiente. Consulta la [puesta en marcha y límites](docs/SALAS.md).
+1. Instala [Node.js](https://nodejs.org/) (LTS) y descarga este proyecto (**Code → Download ZIP**).
+2. En una terminal, dentro de la carpeta, ejecuta una vez `npm ci --prefix server`.
+3. Ejecuta `npm run lan --prefix server` (permite las conexiones en redes privadas si el sistema pregunta) y abre la dirección que muestra, por ejemplo `http://192.168.1.20:8787`. Tus listas de otra dirección se pasan con **Mis listas → Exportar/Importar**.
+4. En **Pizarra → Archivo → Jugar en línea**, escribe tu alias, elige bando, pulsa **Crear sesión** y envía el enlace con **Copiar enlace**.
+5. El otro jugador, en la misma wifi, abre el enlace y pulsa **Solicitar plaza**; tú pulsas **Aceptar**. Cada uno despliega desde **Ejércitos → Desplegar**.
+
+Desde casas distintas, usad una VPN como [Tailscale](https://tailscale.com/) y arranca `HOST=<tu IP 100.x> npm run lan --prefix server`, o monta un servidor `wss://` en Internet. Para probar en un solo equipo: `npm start --prefix server` y [localhost](http://127.0.0.1:8787/). El diálogo de la sala trae la misma guía paso a paso. Consulta la [puesta en marcha y límites](docs/SALAS.md).
 
 ## Preparar los ejércitos
 

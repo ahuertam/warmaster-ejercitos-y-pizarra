@@ -4,6 +4,17 @@ El cliente sigue siendo estático. Para jugar en la misma pantalla o usar el edi
 
 Puedes seguir el [tutorial con capturas de la conexión](TUTORIAL.md#conectar-a-dos-jugadores). Para compartir trazados y paisajes, actualiza el cliente y el proceso de salas a la misma versión. Reinicia el proceso después de guardar y cerrar las partidas activas.
 
+## Guía rápida
+
+| Situación | Qué hacer |
+| --- | --- |
+| Misma wifi | En un ordenador: instalar Node.js, descargar el proyecto, `npm ci --prefix server` una vez y `npm run lan --prefix server`. Abrir la dirección que muestra, crear la sesión y enviar el enlace. El invitado solo abre el enlace. |
+| Casas distintas, sin servidor propio | Instalad los dos [Tailscale](https://tailscale.com/) (o ZeroTier) y comparte el ordenador del anfitrión. Arrancar `HOST=100.x.y.z npm run lan --prefix server` con la dirección de la VPN; la consola lista las disponibles. |
+| Casas distintas, con servidor en Internet | Servicio persistente con HTTPS y WSS, explicado más abajo en «GitHub Pages y un servicio de salas en otra red». |
+| Probar en un ordenador | `npm start --prefix server` y dos ventanas (una privada) en `http://127.0.0.1:8787/`. |
+
+Si no conecta: la terminal del servidor debe seguir abierta, los dos en la misma wifi (las redes de invitados aíslan los dispositivos) o en la misma VPN, el cortafuegos debe permitir Node y la invitación caduca en 15 minutos. Cada dirección tiene su propio almacenamiento: exporta e importa listas y partidas al cambiar de una a otra.
+
 ## Dos pestañas en un ordenador
 
 Desde la raíz del proyecto ejecuta lo siguiente.
@@ -18,7 +29,7 @@ Abre [la aplicación local](http://127.0.0.1:8787/) y usa otra ventana privada p
 ## Dos equipos por wifi
 
 1. Conecta el PC y el móvil a la misma red privada de confianza. Tras instalar las dependencias, ejecuta `npm run lan --prefix server` en el PC. La consola muestra una dirección de la red local. Abre esa dirección en el equipo anfitrión para que la invitación sea accesible desde el otro dispositivo.
-2. En caso de varias interfaces, elige la IPv4 privada del PC mediante `HOST`. El cortafuegos del PC debe permitir la conexión entrante desde la red local. Una red de invitados con aislamiento entre clientes puede impedirla.
+2. En caso de varias interfaces, elige la IPv4 privada del PC mediante `HOST`. También se admiten las direcciones 100.64.0.0/10 de una VPN como Tailscale. El cortafuegos del PC debe permitir la conexión entrante desde la red local. Una red de invitados con aislamiento entre clientes puede impedirla.
 3. Usa **Pizarra → Archivo → Jugar en línea**. El servidor aparece rellenado. Elige alias, bando y si quieres copiar la mesa o empezar con una vacía. Pulsa **Crear sesión**. El enlace de invitación se genera en la sala.
 4. Comparte en privado **Copiar enlace**. Si el navegador no permite acceder al portapapeles, copia el texto seleccionado. El invitado revisa la dirección del servidor, indica su alias y solicita la plaza. El anfitrión confirma la entrada.
 5. Cada persona puede desplegar su lista en su bando. Un cambio de dirección o de puerto implica otro almacenamiento del navegador. Si has preparado tus listas o la partida en Pages, expórtalas allí e impórtalas en la nueva dirección antes de crear la sala.

@@ -16,6 +16,7 @@ const soloUI=(()=>{
   function swap(on){
     if(on&&online?.active){notify("Sal de la sala para jugar en Solo.");return false}
     if(animation)finish(true);
+    stuck=null;
     soloMode=on;
     board=store.get("wm-board-current",null)||empty();
     document.body.classList.toggle("solo",on);
@@ -138,13 +139,14 @@ const soloUI=(()=>{
       const units=solo.armyUnits(rules,list,miniatures.key);
       if(!units.length)return notify("Elige una lista con tropas que se puedan desplegar.");
       const ordered=isCpuSide(cpu,side)?solo.arrange(units,level):units;
-      const placed=solo.place(b,ordered,side,{make:mkPiece,id:()=>uid(),tight:isCpuSide(cpu,side)&&level!=="recluta"});
+      const placed=solo.place(b,ordered,side,{make:mkPiece,id:i=>"solo-"+side+"-"+i,tight:isCpuSide(cpu,side)&&level!=="recluta"});
       if(!placed)return notify("No hay espacio en esa mitad de la mesa. Amplía la mesa o reduce la lista.");
       b.pieces.push(...solo.settle(b,placed));
     }
     b.solo.log.push({round:1,side:b.turn.active,text:(ch?"Desafío "+ch.nombre+" · ":"")+"Partida contra la máquina · nivel "+level+" · semilla "+seed+"."});
     $("solo-dialog").close();
     try{localStorage.removeItem(BEFORE)}catch{}
+    stuck=null;
     board=b;
     initMatch();moves.clear();resetSelection();syncSize();
     renderBoard();setZoom(1);
@@ -192,8 +194,9 @@ const soloUI=(()=>{
   }
   async function run(seats,options){
     if(animation||!board.solo)return;
-    // Deshacer solo vuelve al inicio del último turno completo de la máquina.
-    if(options.pass!==false)store.set(BEFORE,board);else try{localStorage.removeItem(BEFORE)}catch{}
+    // Deshacer vuelve a justo antes de que el jugador pasara el turno (ver pass-turn); las jugadas
+    // de un aliado máquina dentro de tu turno no se deshacen así.
+    if(options.pass===false)try{localStorage.removeItem(BEFORE)}catch{}
     const mine=animation={steps:[],i:0,result:null,timer:null};
     lock(true);
     render();
@@ -285,8 +288,11 @@ const soloUI=(()=>{
     [/ espera fuera del alcance de carga enemigo/g," waits out of enemy charge reach"],[/ intenta /g," tries "],[/ lanza /g," casts "],[/ sobre /g," on "],
     [/, pero el rival lo dispersa/g,", but the enemy dispels it"],[/ · falla/g," · fails"],[/Turno de /g,"Turn of "],[/Fin de la batalla/g,"End of battle"],
     [/gana /g,"wins "],[/ a puntos/g," on points"],[/empate a puntos/g,"draw on points"],[/ llega a la ruptura/g," reaches its break point"],[/ pierde a su general/g," loses its general"],
-    [/Partida contra la máquina · nivel /g,"Game against the computer · level "],[/ · semilla /g," · seed "],[/ que quedan confundidas/g," which become confused"],[/ se retira a través de /g," retreats through "],
+    [/Partida contra la máquina · /g,"Game against the computer · "],[/ · semilla /g," · seed "],[/ que quedan confundidas/g," which become confused"],[/ se retira a través de /g," retreats through "],
+    [/\(bloqueada: colócala a mano\)/g,"(blocked: place it by hand)"],[/Desafío /g,"Challenge "],[/nivel recluta/g,"level recruit"],[/nivel veterano/g,"level veteran"],[/nivel general/g,"level general"],
     [/Azul/g,"Blue"],[/Rojo/g,"Red"],[/Verde/g,"Green"],[/Morado/g,"Purple"],[/Mando e iniciativa/g,"Command and initiative"],[/Disparo y magia/g,"Shooting and magic"]];
+  // Las frases largas primero, para que «avanza en bloque» no se traduzca a medias como «avanza».
+  PHRASES.sort((x,y)=>y[0].source.length-x[0].source.length);
   function say(text){
     text=String(text||"");
     if(!english)return text;
@@ -308,7 +314,7 @@ const soloUI=(()=>{
     $("solo-pause").hidden=$("solo-step").hidden=!animation?.result;
     $("solo-pause").setAttribute("aria-pressed",paused);
     $("solo-pause").textContent=tr(paused?"Seguir":"Pausa");
-    $("solo-combat").hidden=!on||!!s.over||!!animation||!human.length;
+    $("solo-combat").hidden=!on||!!s.over||!!animation||!human.length||board.turn.phase!==2;
     $("solo-undo").hidden=!on||!!animation||localStorage.getItem(BEFORE)===null;
     const manual=stuck===turnKey();
     for(const id of ["pass-turn","phase"])$(id).disabled=soloMode&&(!!animation||on&&!human.length&&!s.over&&!manual);
@@ -322,7 +328,7 @@ const soloUI=(()=>{
 
   /* ---------- controles ---------- */
   $("solo-mine").onchange=syncSetup;
-  $("solo-challenge").onchange=syncSetup;
+  $("solo-challenge").onchange=()=>{$("solo-seed").value="";syncSetup()};
   $("solo-form").onsubmit=e=>{e.preventDefault();start()};
   $("solo-new").onclick=()=>{
     if(board.solo&&!board.solo.over&&!confirm(tr("¿Empezar otra partida contra la máquina? Se perderá la actual.")))return;
@@ -348,14 +354,20 @@ const soloUI=(()=>{
   $("solo-speed").value=store.get("wm-solo-speed","normal");
   $("solo-undo").onclick=()=>{
     const before=store.get(BEFORE,null);
-    if(!before||!confirm(tr("¿Volver al inicio del último turno de la máquina? Con la misma semilla repetirá las mismas tiradas.")))return;
-    board=before;
+    if(!before||!confirm(tr("¿Deshacer el último turno de la máquina? Vuelves al final de tu turno, antes de pasar; con la misma semilla repetirá las mismas tiradas.")))return;
+    board=before;stuck=null;
     try{localStorage.removeItem(BEFORE)}catch{}
     initMatch();moves.clear();resetSelection();renderBoard();render();
     notify("Turno de la máquina deshecho. Pasa el turno de nuevo cuando quieras que juegue.");
   };
   const engine=()=>solo;
   // Tras pasar el turno (o cualquier cambio de mesa) se comprueba si le toca a la máquina.
+  $("pass-turn").addEventListener("click",()=>{
+    if(!soloMode||!board.solo||board.solo.over||animation)return;
+    const human=teamSeats(board.turn.active).some(x=>!isCpu(x));
+    if(human)store.set(BEFORE,board);
+  },true);
   $("pass-turn").addEventListener("click",()=>setTimeout(maybeRun,0));
-  return {swap,entered,render,maybeRun,busy,say};
+  function forget(){stuck=null;try{localStorage.removeItem(BEFORE)}catch{}}
+  return {swap,entered,render,maybeRun,busy,say,forget};
 })();

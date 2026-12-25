@@ -115,3 +115,4 @@ Entregado el 25 de diciembre de 2026. Pestaña propia **Solo** junto a Ejército
 - No usa el terreno denso al calcular las órdenes ni las posiciones defendidas propias. Las tropas confundidas se recuperan al final del turno de su bando.
 - El combate se resuelve contra la unidad enemiga en contacto con menos peanas, sin reparto entre varios frentes, y sin avance tras destruir al rival (solo persecución).
 - Despliegue secreto, reservas, exploración y emboscadas no se usan en Solo.
+- Los personajes no combaten ni caen con su unidad, las brigadas no cargan, la persecución no lleva a un nuevo combate en la misma fase y no se aplica el −1 al mando por terreno denso.
