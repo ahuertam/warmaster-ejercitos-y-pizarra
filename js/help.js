@@ -27,6 +27,15 @@ const HELP={
       "<b>Dar orden</b> calcula el mando con la distancia, los enemigos cercanos y las órdenes repetidas, y tira 2D6. En brigada, selecciona las unidades con <b>Brigada</b> y pulsa <b>Dar orden</b>.",
       "<b>Disparar</b> cuenta las peanas que ven al blanco, aplica la cobertura y guía la armadura y el retroceso. <b>Magia</b> comprueba alcance y forma del hechizo, avisa de la dispersión y tira sus ataques.",
       "En <b>Dados → Combate asistido</b>, la ayuda suma impactos, apoyos y bonificaciones y propone el resultado."]},
+    {id:"solo",title:"Solo contra la máquina",body:[
+      "La pestaña <b>Solo</b> es una partida en este dispositivo contra la máquina, con su propia mesa: la de <b>Pizarra</b> no se toca.",
+      "En <b>Nueva partida</b> eliges tu lista (o una al azar), el ejército y el nivel de la máquina, los jugadores, los puntos, las rondas, quién empieza, el escenario y la semilla de los dados.",
+      "Niveles: <b>Recluta</b> sigue reglas sencillas y elige objetivos al azar; <b>Veterano</b> asigna misiones, forma brigadas y evita cargas desfavorables; <b>General</b> simula cada orden antes de darla.",
+      "Tú juegas con las herramientas de siempre y pasas el turno. La máquina juega el suyo animado y explica cada jugada en el registro. Puedes pausar, avanzar paso a paso, cambiar la velocidad o <b>Deshacer turno de la máquina</b>.",
+      "<b>Resolver combates</b> tira los combates de tu fase con los dados de ambos bandos. Si una retirada no cabe, la máquina te pide que la coloques a mano con <b>Mover</b>.",
+      "Con <b>Tú y un aliado máquina</b>, el botón <b>Juega Verde</b> mueve a tu aliado en cada fase. Con <b>otro jugador aquí</b>, Verde lo mueve una persona en el mismo dispositivo.",
+      "En <b>Desafío</b> hay batallas preparadas: escenario, ejército y lista del rival, nivel, puntos, rondas y quién empieza ya vienen fijados, y en los históricos (WM02, WM11) también tu ejército. Los desafíos ganados quedan marcados con ✓.",
+      "Los dados usan la semilla de la partida: con la misma semilla, la máquina repite tiradas y decisiones. La máquina no aplica los efectos que la pizarra deja a mano (objetos mágicos, algunos hechizos y unidades especiales)."]},
     {id:"allies",title:"Tres o cuatro jugadores",body:[
       "Por defecto juegan dos. En <b>Pizarra → Mesa → Jugadores</b> puedes elegir 3 (Azul y Verde contra Rojo) o 4 (además Morado con Rojo).",
       "Los aliados forman equipo: comparten turno, zona de despliegue, puntuación y punto de ruptura. Un equipo se retira cuando caen todos sus generales.",
@@ -79,6 +88,15 @@ const HELP={
       "<b>Issue order</b> works out Command with distance, nearby enemies and repeated orders, and rolls 2D6. For a brigade, select the units with <b>Brigade</b> and press <b>Issue order</b>.",
       "<b>Shoot</b> counts the stands that see the target, applies cover and guides armour and drive back. <b>Magic</b> checks the spell's range and shape, warns about dispels and rolls its attacks.",
       "In <b>Dice → Combat helper</b>, the helper adds hits, supports and bonuses and suggests the result."]},
+    {id:"solo",title:"Solo against the computer",body:[
+      "The <b>Solo</b> tab is a game on this device against the computer, with its own table: your <b>Tabletop</b> game is left untouched.",
+      "In <b>New game</b> choose your list (or a random one), the computer's army and level, players, points, rounds, who starts, the scenario and the dice seed.",
+      "Levels: <b>Recruit</b> follows simple rules and picks random targets; <b>Veteran</b> assigns missions, forms brigades and avoids bad charges; <b>General</b> simulates each order before giving it.",
+      "You play with the usual tools and pass the turn. The computer plays its turn animated and explains each move in the log. You can pause, step, change the speed or <b>Undo computer's turn</b>.",
+      "<b>Resolve combats</b> rolls the combats of your phase with dice for both sides. If a retreat does not fit, the computer asks you to place it by hand with <b>Move</b>.",
+      "With <b>You and a computer ally</b>, the <b>Play Green</b> button moves your ally in each phase. With <b>another player here</b>, Green is played by a person on the same device.",
+      "<b>Challenge</b> offers prepared battles: scenario, the opponent's army and list, level, points, rounds and who starts are fixed, and in the historical ones (WM02, WM11) your army too. Challenges you win are marked with ✓.",
+      "Dice use the game's seed: with the same seed the computer repeats rolls and decisions. It does not apply the effects the board leaves to the players (magic items, some spells and special units)."]},
     {id:"allies",title:"Three or four players",body:[
       "Two players by default. In <b>Tabletop → Table → Players</b> choose 3 (Blue and Green vs Red) or 4 (Purple joins Red too).",
       "Allies form a team: they share the turn, deployment zone, score and break point. A team withdraws when all its generals fall.",

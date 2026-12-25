@@ -260,6 +260,11 @@ function createArchive(data) {
       text:text(n.text,240),round:integer(n.round,1),side:side(n.side),due:n.due===null?null:integer(n.due,1,300003)
     }));
     if(raw.checkpoint)board.checkpoint=table(raw.checkpoint);
+    // Partida Solo: plazas de la máquina, nivel, semilla, estado de los dados y registro.
+    if(raw.solo!==undefined){
+      const engine=typeof module==="undefined"?solo:require("./solo");
+      board.solo=engine.read(raw.solo,check);
+    }
     return board;
   }
   function write(board) {

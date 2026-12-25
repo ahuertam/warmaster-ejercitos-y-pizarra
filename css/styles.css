@@ -857,3 +857,42 @@ body.wide-table #view-board{margin:0}
 #options-dialog .inline{display:flex;margin:6px 0}
 .options-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .options-link{width:100%;margin:8px 0}
+
+/* Pestaña Solo: barra de la partida contra la máquina sobre la mesa. */
+#solo-bar{border:1px solid #6d5a2e;background:#1c1a14;border-radius:10px;padding:8px 10px;margin-bottom:8px}
+#solo-bar .solo-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+#solo-bar .solo-actions{gap:6px}
+#solo-bar label.solo-speed{display:flex;flex-direction:row;align-items:center;gap:6px;margin:0}
+#solo-bar .solo-speed select{width:auto}
+#solo-say{margin:6px 0 0;min-height:1.2em}
+#solo-say.warn{color:#ffcf7a}
+#solo-log{max-height:180px;overflow:auto;margin:6px 0 0;padding-left:20px;font-size:.88em}
+#solo-dialog fieldset{border:1px solid #3a3f47;border-radius:8px;padding:8px 10px;margin:0 0 10px}
+#solo-dialog legend{padding:0 6px;font-weight:600}
+.solo-busy #board-wrap{pointer-events:none}
+.solo-busy #moves{opacity:.55;pointer-events:none}
+#board .piece.solo-focus{filter:drop-shadow(0 0 1.4px #ffe27a)}
+@media (max-width:560px){#solo-bar .solo-actions button{flex:1 1 45%}#solo-bar .solo-speed{flex:1 1 100%}}
+/* Con tres pestañas (Ejércitos, Pizarra, Solo) la cabecera de juego en móvil prescinde de sus iconos. */
+@media(max-width:560px){
+  .playing .tab{min-width:0;font-size:12.5px;padding:0 2px}
+  .playing .tab .icon{display:none}
+  .playing .bar{gap:6px}
+  #solo-bar{padding:6px 8px;margin-bottom:5px}
+  #solo-bar .solo-head{gap:5px}
+  #solo-bar label.solo-speed{flex:1 1 100%;font-size:0}
+  #solo-bar label.solo-speed select{flex:1;font-size:15px;min-height:36px}
+  #solo-bar .solo-actions button{min-height:36px;padding:5px 8px;font-size:13px}
+  #solo-say{font-size:13px;margin-top:4px}
+}
+/* Cabecera de escritorio estrecho con tres pestañas: menos relleno y botones de texto compactos. */
+@media(min-width:791px) and (max-width:1120px){
+  .bar{gap:10px}
+  .tab,.tab.active{padding:0 9px;font-size:14px}
+  .bar .right{gap:5px}
+  .bar .right button{padding:7px 9px;font-size:13px}
+  .bar h1{font-size:19px}.bar h1 small{letter-spacing:3px}
+}
+@media(min-width:791px) and (max-width:1120px){nav{gap:4px}}
+/* «Mis listas» e «Instalar» siguen en Opciones (⚙) cuando no caben. */
+@media(min-width:791px) and (max-width:960px){#saved-open,#install{display:none}}

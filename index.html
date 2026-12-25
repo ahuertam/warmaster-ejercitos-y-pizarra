@@ -16,6 +16,7 @@
     <nav>
       <button id="tab-armies" class="tab active" aria-pressed="true" data-icon="swords">Ejércitos</button>
       <button id="tab-board" class="tab" aria-pressed="false" data-icon="map">Pizarra</button>
+      <button id="tab-solo" class="tab" aria-pressed="false" data-icon="dice">Solo</button>
     </nav>
     <div class="row right">
       <button id="music-quick" aria-pressed="false" aria-label="Activar música" title="Activar música"><span aria-hidden="true">♪</span></button>
@@ -110,6 +111,25 @@
 
 <section id="view-board" hidden>
   <div class="card battlefield">
+    <div id="solo-bar" hidden>
+      <div class="solo-head">
+        <strong id="solo-status" aria-live="polite">Solo</strong>
+        <div class="row wrap solo-actions">
+          <button id="solo-run" class="primary" hidden>Turno de la máquina</button>
+          <button id="solo-pause" aria-pressed="false" hidden>Pausa</button>
+          <button id="solo-step" hidden>Paso</button>
+          <label class="solo-speed">Velocidad<select id="solo-speed">
+            <option value="slow">Lenta</option><option value="normal" selected>Normal</option>
+            <option value="fast">Rápida</option><option value="instant">Instantánea</option>
+          </select></label>
+          <button id="solo-combat" title="La máquina tira los dados de los dos bandos">Resolver combates</button>
+          <button id="solo-undo" hidden>Deshacer turno de la máquina</button>
+          <button id="solo-new">Nueva partida</button>
+        </div>
+      </div>
+      <p id="solo-say" class="hint" aria-live="polite"></p>
+      <details id="solo-log-box"><summary>Registro de la máquina</summary><ol id="solo-log"></ol></details>
+    </div>
     <div id="matchbar" class="row">
       <button id="score-open" data-icon="flag" aria-label="Partida">Partida</button>
       <button id="room-status" hidden>En sala</button>
@@ -610,6 +630,49 @@
   <div class="deploy-sides"><button id="blue">Azul · abajo</button><button id="red">Rojo · arriba</button>
     <button id="green" hidden>Verde · aliado de Azul</button><button id="purple" hidden>Morado · aliado de Rojo</button></div>
 </dialog>
+<dialog id="solo-dialog">
+  <div class="heading"><h2 data-icon="dice">Nueva partida contra la máquina</h2><button data-close aria-label="Cerrar" data-icon="close"></button></div>
+  <p>Juegas en este dispositivo contra uno o varios bandos de la máquina. La partida de Pizarra se conserva aparte.</p>
+  <form id="solo-form" method="dialog">
+    <label>Desafío<select id="solo-challenge"></select></label>
+    <p class="hint" id="solo-challenge-info" hidden></p>
+    <fieldset id="solo-mine-set">
+      <legend>Tu ejército</legend>
+      <label>Lista<select id="solo-mine"></select></label>
+      <div class="row wrap" id="solo-mine-random">
+        <label>Ejército<select id="solo-mine-army"></select></label>
+      </div>
+    </fieldset>
+    <fieldset id="solo-rival">
+      <legend>La máquina</legend>
+      <label>Ejército<select id="solo-cpu-army"></select></label>
+      <label>Nivel<select id="solo-level">
+        <option value="recluta">Recluta · reglas sencillas, objetivos al azar</option>
+        <option value="veterano" selected>Veterano · misiones, brigadas, evita cargas desfavorables</option>
+        <option value="general">General · simula cada orden antes de darla</option>
+      </select></label>
+    </fieldset>
+    <fieldset>
+      <legend>Partida</legend>
+      <label id="solo-seats-row">Jugadores<select id="solo-seats">
+        <option value="1v1">Tú (Azul) contra la máquina (Rojo)</option>
+        <option value="ally">Tú y un aliado máquina (Verde) contra dos máquinas</option>
+        <option value="hotseat">Tú y otro jugador aquí (Verde) contra dos máquinas</option>
+      </select></label>
+      <div class="row wrap solo-free">
+        <label>Puntos<select id="solo-points"><option value="list">Los de tu lista</option><option>1000</option><option selected>2000</option><option>3000</option></select></label>
+        <label>Rondas<select id="solo-rounds"><option value="6">6</option><option value="8" selected>8</option><option value="0">Sin límite</option></select></label>
+      </div>
+      <div class="row wrap solo-free">
+        <label>Empieza<select id="solo-starter"><option value="a">Tú</option><option value="b">La máquina</option><option value="random">Al azar</option></select></label>
+        <label>Escenario<select id="solo-scene"></select></label>
+      </div>
+      <label>Semilla de los dados<input id="solo-seed" inputmode="numeric" placeholder="Al azar"></label>
+      <p class="hint">Con la misma semilla, la máquina repite las mismas tiradas y decisiones.</p>
+    </fieldset>
+    <div class="row"><button id="solo-start" class="primary" value="start">Empezar</button></div>
+  </form>
+</dialog>
 <dialog id="setup-dialog">
   <div class="heading"><h2>Despliegue</h2><button data-close aria-label="Cerrar" data-icon="close"></button></div>
   <p id="setup-summary"></p>
@@ -856,6 +919,8 @@
 <script src="js/spells.js"></script>
 <script src="js/archive.js"></script>
 <script src="js/actions.js"></script>
+<script src="js/solo.js"></script>
+<script src="js/challenges.js"></script>
 <script src="js/i18n.js"></script>
 <script src="js/app.js"></script>
 <script src="js/terrain.js"></script>
@@ -873,5 +938,6 @@
 <script src="js/scenes.js"></script>
 <script src="js/online.js"></script>
 <script src="js/install.js"></script>
+<script src="js/solo-ui.js"></script>
 </body>
 </html>

@@ -8,7 +8,10 @@
     "test:server": "npm test --prefix server",
     "test:browser": "node tests/browser.cjs",
     "sw": "node scripts/sw-version.cjs",
-    "postinstall": "npm install --prefix server"
+    "postinstall": "npm install --prefix server",
+    "solo-balance": "node scripts/solo-balance.cjs"
   },
-  "devDependencies": {"playwright": "1.61.1"}
+  "devDependencies": {
+    "playwright": "1.61.1"
+  }
 }

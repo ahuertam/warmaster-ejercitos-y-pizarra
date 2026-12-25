@@ -2,6 +2,9 @@
 /* Warmaster: ejércitos + pizarra. Sin dependencias. Estado en localStorage. */
 const $=id=>document.getElementById(id);
 let toastTimer,online=null,journal=null;
+// En la pestaña Solo la mesa se guarda aparte: la partida contra la máquina no pisa la de Pizarra.
+let soloMode=false;
+const boardKey=k=>k==="wm-board-current"&&soloMode?"wm-board-solo":k;
 const flipped=()=>$("board").classList.contains("flipped");
 const viewRatio=n=>flipped()?1-n:n;
 document.addEventListener("pointerdown",()=>{$("toast").hidden=true});
@@ -13,11 +16,12 @@ function notify(msg) {
   clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.hidden=true,4200);
 }
 const store={
-  get(k,d){try{const v=JSON.parse(localStorage.getItem(k))??d;return Array.isArray(d)&&!Array.isArray(v)?d:v}catch{return d}},
-  set(k,v){if(online?.active&&k==="wm-board-current")return online.save(v);
-    try{localStorage.setItem(k,JSON.stringify(v))}
+  get(k,d){k=boardKey(k);try{const v=JSON.parse(localStorage.getItem(k))??d;return Array.isArray(d)&&!Array.isArray(v)?d:v}catch{return d}},
+  set(k,v){if(online?.active&&k==="wm-board-current"&&!soloMode)return online.save(v);
+    try{localStorage.setItem(boardKey(k),JSON.stringify(v))}
     catch{notify("No se pudo guardar. Comprueba el espacio o los permisos de almacenamiento.");return false}
-    if(k==="wm-board-current")journal?.observe(v);
+    // El acta de la batalla solo sigue la mesa de Pizarra.
+    if(k==="wm-board-current"&&!soloMode)journal?.observe(v);
     return true}
 };
 for(const btn of document.querySelectorAll("[data-close]"))btn.onclick=()=>btn.closest("dialog").close();
@@ -28,19 +32,25 @@ const attackText=s=>{const [n,rule]=attackParts(s);return rule?n+" + "+rule:s};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 /* ---------- pestañas ---------- */
+// Pestañas: Ejércitos, Pizarra y Solo. Solo usa la misma mesa con su propia partida guardada.
 function show(view){
-  if(view!=="board"&&document.body.classList.contains("wide-table"))leaveWideTable();
-  const enter=view==="board"&&$("view-board").hidden;
-  document.body.classList.toggle("playing",view==="board");
+  // Al entrar o salir de Solo se cambia de mesa antes de dibujar.
+  // También al ir a Ejércitos: desde allí se despliega en la mesa de Pizarra.
+  if((view==="solo")!==soloMode&&typeof soloUI!=="undefined"&&!soloUI.swap(view==="solo"))return;
+  const table=view==="board"||view==="solo";
+  if(!table&&document.body.classList.contains("wide-table"))leaveWideTable();
+  const enter=table&&$("view-board").hidden;
+  document.body.classList.toggle("playing",table);
   for(const tab of document.querySelectorAll(".tab"))tab.setAttribute("aria-pressed",tab.id==="tab-"+view);
-  if(view!=="board")hideRoll();
+  if(!table)hideRoll();
   window.scrollTo(0,0);
   $("dock").classList.remove("open");
-  $("view-armies").hidden=view!=="armies";$("view-board").hidden=view!=="board";
-  $("tab-armies").classList.toggle("active",view==="armies");$("tab-board").classList.toggle("active",view==="board");
+  $("view-armies").hidden=view!=="armies";$("view-board").hidden=!table;
+  for(const name of ["armies","board","solo"])$("tab-"+name).classList.toggle("active",view===name);
   if(enter&&compactBoard.matches&&board.pieces.some(battle.eligible))focusTroops(board.turn.active);
+  if(view==="solo")soloUI.entered();
 }
-$("tab-armies").onclick=()=>show("armies");$("tab-board").onclick=()=>show("board");
+$("tab-armies").onclick=()=>show("armies");$("tab-board").onclick=()=>show("board");$("tab-solo").onclick=()=>show("solo");
 
 /* ---------- pizarra (SVG, unidades = cm) ---------- */
 let board=store.get("wm-board-current",null)||{id:null,nombre:"",w:180,h:120,pieces:[]};
@@ -298,6 +308,7 @@ function renderBoard(persist=true){
   renderSetup();
   renderReserves();
   combatOptions();
+  if(typeof soloUI!=="undefined")soloUI.render();
   if(followBottom)wrap.scrollTop=wrap.scrollHeight;
 }
 function svgPoint(ev){

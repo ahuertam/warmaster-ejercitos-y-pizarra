@@ -234,7 +234,8 @@ $("fallen").onclick=e=>{
 };
 
 // Se generan las caras una sola vez. La animación y el registro emplean la misma tirada.
-const dice=n=>Array.from({length:n},()=>1+Math.floor(Math.random()*6));
+// En Solo los dados usan la semilla de la partida, así se puede repetir.
+const dice=n=>Array.from({length:n},()=>soloMode&&board.solo?solo.die(board):1+Math.floor(Math.random()*6));
 const pips=["","5","19","159","1379","13579","134679"];
 const rotations=["","rotateY(0deg)","rotateX(90deg)","rotateY(90deg)","rotateY(-90deg)","rotateX(-90deg)","rotateY(180deg)"];
 function die(value,success,i) {

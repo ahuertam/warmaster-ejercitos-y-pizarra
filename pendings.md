@@ -58,14 +58,15 @@ Entregado el 24 y 25 de diciembre (commits `8c02bec` y `0052dcd`): Verde con Azu
 
 ## 6. Modo Solo contra la máquina
 
-Análisis y fases en [SOLO](docs/SOLO.md). Empezar por la fase 0: dados con semilla, `board.solo` en el archivo y acciones de la interfaz como funciones puras.
+Entregado el 25 de diciembre: pestaña **Solo** con las seis fases de [SOLO](docs/SOLO.md#6-estado). Pendiente:
 
-- [ ] **Fase 0 · Base**
-- [ ] **Fase 1 · Recluta jugable**
-- [ ] **Fase 2 · Movimiento completo** (colocación de retirada, persecución y avance)
-- [ ] **Fase 3 · Veterano** (misiones, magia, generador de listas)
-- [ ] **Fase 4 · General** (simulación en Web Worker)
-- [ ] **Fase 5 · La máquina en partidas con aliados**
+- [ ] **Móvil físico.** Jugar una partida completa contra Veterano en iPhone y Android: rendimiento del General en el Worker, animación, deshacer turno y vuelta tras suspender.
+- [ ] **Equilibrio.** En 40 partidas, el Veterano gana el 75 % al Recluta, pero el General empata con el Veterano (48 %); subir su probabilidad mínima de orden no cambia nada. El General necesita mejores candidatos de orden (flanqueos, apoyos, retener reservas) y una evaluación que mire más de una orden por delante. Ampliar `npm run solo-balance` a más ejércitos y a 2000 puntos.
+- [ ] **Más desafíos**, campaña encadenada (el siguiente se abre al ganar el anterior) y desafíos 2 contra 2.
+- [ ] **Reglas a mano.** Enseñar a la máquina hechizos sin ataques, terror, objetos mágicos, pifias y unidades especiales. Hoy solo los anota o los ignora.
+- [ ] **Combate con varios frentes** y avance tras destruir al rival.
+- [ ] **Reacciones del jugador.** Preguntar al jugador si quiere evadir o dispersar ante las jugadas de la máquina, en lugar de resolverlo automáticamente.
+- [ ] **Despliegue, reservas y exploración** de la guía de despliegue en Solo.
 
 ## Cómo retomar
 

@@ -1,6 +1,6 @@
 # Modo Solo · jugar contra la máquina
 
-Plan del 25 de diciembre de 2026. Estado: **análisis**, sin código. Sigue la misma regla que el resto de la pizarra: las ayudas proponen y la mesa manda. **Mover** sigue disponible para que el jugador corrija o resuelva a mano cualquier excepción.
+Plan del 25 de diciembre de 2026. Estado: **entregado** (las seis fases); ver [Estado](#6-estado) al final. Sigue la misma regla que el resto de la pizarra: las ayudas proponen y la mesa manda. **Mover** sigue disponible para que el jugador corrija o resuelva a mano cualquier excepción.
 
 ## 1. Objetivo
 
@@ -87,3 +87,31 @@ La máquina también tiene que **responder a decisiones del jugador**:
 - **Geometría de combate.** La colocación tras el combate es el trabajo más largo y con más casos (esquinas, varias unidades, terreno). La salida de emergencia es pedir la colocación al jugador.
 - **Rendimiento en móvil** del nivel General. Se limita por tiempo y no por número de simulaciones.
 - **Sensación de trampa.** Los dados con semilla son visibles y reproducibles, y cada decisión explica su motivo. La máquina nunca ve información que el jugador no podría ver: en despliegue secreto, la máquina despliega antes de ver el plan rival.
+
+## 6. Estado
+
+Entregado el 25 de diciembre de 2026. Pestaña propia **Solo** junto a Ejércitos y Pizarra, con su mesa guardada aparte (`wm-board-solo`).
+
+| Fase | Hecho |
+| --- | --- |
+| **0. Base** | Dados con semilla (mulberry32) en `board.solo.state`, también para las tiradas del jugador en Solo. `board.solo` validado en `archive.js` (`solo.read`). Motor sin interfaz en `js/solo.js`, cargado igual en navegador, Web Worker y Node. |
+| **1. Recluta** | Despliegue en la franja del equipo, apartando la escenografía (`place`, `settle`), órdenes con la misma tirada de `battle.order`, avance, disparo obligatorio al más cercano con armadura y retroceso, combate con apoyos (`assist.supports`) y retirada. Turno animado con pausa, paso a paso, velocidad y deshacer turno. |
+| **2. Movimiento completo** | `retreatPlan`: recto por el eje de la unidad, desvíos de hasta 60°, atravesando tropas propias que no combaten (quedan confundidas); rodeada, se destruye; sin hueco, pide al jugador que la coloque. `pursuePlan`: la caballería y los carros persiguen. Cargas por iniciativa y por orden con `chargePlan` (también deslizando y escalonando). Brigadas de tropas contiguas. |
+| **3. Veterano** | Misiones por tropa (proyectiles a su alcance, caballería contra la presa más débil, objetivos del escenario), brigadas, zona de peligro (no se queda a tiro de una carga desfavorable), magia de daño con dispersión, generador de listas (`generateList`) y despliegue con flancos y frente de proyectiles. |
+| **4. General** | Simula cada orden candidata sobre una copia de la mesa y la puntúa con `evaluate`. El turno se calcula en `js/solo-worker.js`, con vuelta al hilo principal si el navegador no admite el Worker. |
+| **Desafíos** | Ocho batallas preparadas en `js/challenges.js`: escenario, rival con lista fija, nivel, puntos, rondas, quién empieza y semilla; en WM02 y WM11, también tu ejército. Los ganados se guardan en `wm-solo-won` y se marcan con ✓. |
+| **5. Aliados** | Partidas 2 contra 2: tú y un aliado máquina contra dos máquinas, o tú y otro jugador en el mismo dispositivo contra dos máquinas. El aliado máquina juega su parte de cada fase con **Juega Verde**. |
+
+**Resultados** (`npm run solo-balance`, 40 partidas con semilla a 1000 puntos y 8 rondas, alternando bandos y cinco parejas de ejércitos):
+
+- Veterano contra Recluta: 30 victorias, 8 derrotas y 2 empates (75 %).
+- General contra Veterano: 19 victorias, 20 derrotas y 1 empate (48 %): hoy el General juega al nivel del Veterano.
+- Retiradas colocadas por la máquina: 95–96 %.
+- Tiempo medio por turno completo en Node: unos 150 ms con Veterano y 250 ms con General.
+
+**Limitaciones conocidas**
+
+- La máquina no aplica los efectos que la pizarra deja a mano: objetos mágicos, hechizos sin ataques (movimiento, maldiciones, mejoras), terror, unidades especiales (Steam Tank, Engendro) ni las tablas de pifia, que solo anota. Los hechizos en línea se resuelven sobre una unidad.
+- No usa el terreno denso al calcular las órdenes ni las posiciones defendidas propias. Las tropas confundidas se recuperan al final del turno de su bando.
+- El combate se resuelve contra la unidad enemiga en contacto con menos peanas, sin reparto entre varios frentes, y sin avance tras destruir al rival (solo persecución).
+- Despliegue secreto, reservas, exploración y emboscadas no se usan en Solo.
