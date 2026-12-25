@@ -51,3 +51,7 @@ La [revisión adversarial](REVISION.md) recoge los casos comprobados. Las siguie
 3. Interrumpir la red durante el arrastre, la tirada, la aprobación y el cambio de turno. Exigir una sola confirmación y recuperación en menos de cinco segundos tras restablecer la red. Una operación que quedó sin confirmar debe poder revisarse en la mesa recuperada.
 4. Repetir la prueba de 100 piezas durante 30 minutos entre redes reales. Medir bytes, latencia y reconexiones. Objetivo de latencia de confirmación por debajo de 300 ms en el percentil 95 dentro de una región. La prueba local es una referencia de funcionamiento.
 5. Cerrar la sala, retirar el servicio y comprobar la carga sin conexión de la versión publicada. Antes de escalar a varias instancias, sustituir el almacenamiento de proceso único y definir la coordinación de revisiones entre servidores.
+
+## 5. Modo Solo
+
+Jugar contra la máquina en local. Análisis, piezas reutilizables, lo que falta y fases en [SOLO](SOLO.md).

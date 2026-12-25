@@ -277,3 +277,19 @@ Revisión de la ayuda de juego frente al reglamento de Revolution. Una propuesta
 - La guía opera sobre las piezas visibles. Probar una separación de 80 cm en una mesa de 120 cm de fondo produce dos franjas de 20 cm. Se comprueba la peana completa, incluidos giro y bordes, y se avisa al salir de zona. Las marcas de progreso no cambian la posición, la formación, las bajas ni las órdenes.
 - En móvil simulado se probó activar la guía al reunir ambos ejércitos, asignar exploración, marcar, reabrir, recargar, mover a mano fuera de zona y comenzar con el bando elegido. En sala se verificó que el resultado de los dados coincide en PC y móvil.
 - En una sala normal, la guía de mapas presupone que los jugadores mantienen sus planes fuera de la pizarra hasta revelarlos. Tanto las posiciones como los puntos comprometidos se comparten. Las comprobaciones de permisos del rival y el candado voluntario de escenografía son independientes de las ayudas de movimiento.
+
+
+## Partida con aliados · 25 de diciembre de 2026
+
+Revisión adversarial del commit `8c02bec` (3 o 4 jugadores), corregida en `0052dcd`:
+
+- `battle.eligible` solo aceptaba Azul y Rojo. Verde y Morado no podían dar órdenes en sala, cargar ni formar brigadas, y el servidor dejaba a cualquiera mover sus tropas. Ahora cada tropa la mueve solo su dueño.
+- `maneuverIssue` comparaba el turno con el color y no con el equipo: los aliados nunca cargaban ni evadían.
+- `scoringUnit` ocultaba la ficha, los puntos, **Dar orden**, **Reserva** y **Lista** de las tropas aliadas, y la guía de despliegue se atascaba.
+- Bajar el número de jugadores dejaba plazas con acceso. Ahora se exige retirarlas antes. Al subirlo se abre una invitación.
+- Sin rival sentado, un aliado invitado no necesitaba aprobación (podía sustituir la mesa). Ahora aprueba el anfitrión.
+- Un invitado podía cambiar el número de jugadores sustituyendo la mesa.
+- El despliegue secreto se revelaba sin esperar a las plazas aún vacías.
+- Interfaz: zonas de despliegue divididas por aliado, botones de color, aspecto de fichas de Verde y Morado, y nombres de equipo en Partida.
+
+Pendientes en [pendings.md](../pendings.md#5-partida-con-aliados-3-o-4-jugadores).

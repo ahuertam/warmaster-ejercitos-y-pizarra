@@ -1,6 +1,6 @@
 # Pendientes de la pizarra
 
-Actualizado el 23 de diciembre de 2026. Seguir en este orden. Mantener **Mover** disponible para resolver excepciones en mesa, conservar las medidas en centímetros y comprobar que el cliente estático funciona en una subruta de GitHub Pages sin servidor de salas.
+Actualizado el 25 de diciembre de 2026. Seguir en este orden. Mantener **Mover** disponible para resolver excepciones en mesa, conservar las medidas en centímetros y comprobar que el cliente estático funciona en una subruta de GitHub Pages sin servidor de salas.
 
 ## 1. Antes de publicar
 
@@ -41,6 +41,31 @@ Detalle en la [revisión adversarial](docs/REVISION.md#partida-entre-dos-jugador
 - [x] **Hechizos en español.** La plantilla, el historial y el informe usan el nombre traducido con el original entre paréntesis en la plantilla.
 - [x] **Marca de disparo.** Cada tirada lleva un número creciente (`n`) que sobrevive al vaciado del historial. Disparos y hechizos comparan ese número.
 - [x] **Entorno de pruebas.** Declarar Playwright en un `package.json` de desarrollo y un script que lance todas las pruebas. Añadir una prueba que compare la versión de `sw.js` con un resumen de los recursos.
+
+## 5. Partida con aliados (3 o 4 jugadores)
+
+Entregado el 24 y 25 de diciembre (commits `8c02bec` y `0052dcd`): Verde con Azul y Morado con Rojo comparten turno, franja, puntuación y ruptura. Cada jugador controla solo su ejército. Las salas tienen hasta cuatro plazas. Detalle en la [revisión adversarial](docs/REVISION.md#partida-con-aliados--25-de-diciembre-de-2026).
+
+- [ ] **Prueba real con cuatro dispositivos.** Hoy la sala de tres jugadores se prueba solo en el servidor (`server/test.cjs`) y la de navegador sigue siendo de dos. Añadir `tests/allies.cjs` con cuatro páginas: admisión en cadena, despliegue secreto con cuatro planes, órdenes de cada aliado, aprobación del equipo rival y reconexión.
+- [ ] **Crear la sala como Verde o Morado** y mostrar a la vez un enlace por plaza libre (ahora se generan de uno en uno).
+- [ ] **Escenarios para cuatro jugadores** con zonas propias: dos flancos o un aliado por esquina. Hoy los escenarios con despliegue fijo no reparten la zona entre aliados.
+- [ ] **Redesplegar al ampliar la mesa.** Un ejército desplegado antes de pasar a 3 o 4 jugadores ocupa toda la franja. Ofrecer «reajustar a la mitad» al cambiar el número de jugadores.
+- [ ] **Turno por jugadores dentro del equipo.** Opcional: el jefe ordena primero y su aliado después, con un indicador de quién actúa.
+- [ ] **Mando compartido.** Regla opcional para que el general de un jugador pueda ordenar a las tropas de su aliado.
+- [ ] **Marcador por jugador** además del de equipo: bajas causadas y sufridas por cada aliado.
+- [ ] **Marcadores de objetivo.** Cuentan para el equipo, pero conservan el color del jugador si se crearon como Verde o Morado. Unificarlos al equipo, o mostrar los dos colores.
+- [ ] **Despliegue secreto al retirar una plaza.** Tras retirar a un invitado no se vuelve a comprobar si los demás ya están listos para revelar.
+
+## 6. Modo Solo contra la máquina
+
+Análisis y fases en [SOLO](docs/SOLO.md). Empezar por la fase 0: dados con semilla, `board.solo` en el archivo y acciones de la interfaz como funciones puras.
+
+- [ ] **Fase 0 · Base**
+- [ ] **Fase 1 · Recluta jugable**
+- [ ] **Fase 2 · Movimiento completo** (colocación de retirada, persecución y avance)
+- [ ] **Fase 3 · Veterano** (misiones, magia, generador de listas)
+- [ ] **Fase 4 · General** (simulación en Web Worker)
+- [ ] **Fase 5 · La máquina en partidas con aliados**
 
 ## Cómo retomar
 
