@@ -10,6 +10,16 @@ Choose the UK flag at the top right. Each player can use a different language. F
 2. Open **Tabletop → Table** to choose a scenario, size, background and terrain. To draw a river or road, place points along its path. Drag a point to adjust a bend. Lock terrain once the table is ready.
 3. **Grid** toggles the grid. **Troops** centres the view on an army. Use **+**, **−** and the percentage button to zoom or fit the board. The full-screen button keeps the controls available. Measurements stay in centimetres.
 
+Use the mouse wheel over the table or pinch with two fingers to zoom from 100% to 600%. Drag with two fingers to pan. Tap the percentage to fit the board. Distances and the other player's view stay unchanged.
+
+## Deploy in Solo
+
+Manual deployment is selected by default. Move your troops before turn one, even when the computer goes first. Choose **Create brigade**, tap two to four units of your colour and group them. Open the formation preview to arrange them in a line, ranks or column. Apply the formation and press **Start battle**. Choose guided deployment for scouting and reserves or automatic deployment to skip setup.
+
+On mobile the view starts over your troops. Computer players form brigades of two to four compatible units in contact when possible.
+
+[Mobile deployment](capturas/solo-despliegue.png) · [Column preview](capturas/solo-columna.png)
+
 ## Play with another person
 
 On a trusted home network, install Node and run these commands from the project directory on the host computer.
@@ -21,7 +31,9 @@ npm run lan --prefix server
 
 Open the network address printed by the server. In **Tabletop → Files → Play online**, enter your name, select a side and choose **Create session**. Use **Copy link** to invite your opponent privately. They open the link and request a seat. Accept the request on the host screen. Keep the tab open to reconnect. Invitations expire after 15 minutes.
 
-For hidden deployment, select **Secret deployment** before creating the room. Finish terrain first. Each player deploys their own units and chooses **Confirm plan**. Until both confirm, only the room server stores both plans. Once both confirm, check the combined positions and resolve overlaps manually.
+For hidden deployment, select **Secret deployment** before creating the room. Finish terrain first. Each player deploys their own units and chooses **Confirm plan**. Until all players confirm, each player sees only their own plan. The server stores every plan. After reveal, check the combined positions and resolve overlaps manually.
+
+For three or four players, set the player count before creating the room. Send each person the private link for their colour and approve each request. Allies share a turn and can take turns issuing orders. If shared command is enabled, a general can order allied troops. Their owner still moves them.
 
 GitHub Pages hosts the static app. For remote play, supply a reachable secure WebSocket room service. See the [server guide](SALAS.md) for configuration. Keep client and server versions in sync.
 

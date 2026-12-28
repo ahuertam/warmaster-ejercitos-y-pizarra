@@ -19,12 +19,14 @@ const assert=require("node:assert/strict"),fs=require("fs"),http=require("http")
  const click=sel=>page.locator(sel).first().click(), select=(sel,v)=>page.selectOption(sel,v), txt=sel=>page.textContent(sel);
 
  const url="http://127.0.0.1:"+server.address().port+root;
+ await require("./zoom.cjs")(browser,url);
  await require("./shooting.cjs")(browser,url);
  await require("./milestones.cjs")(browser,url);
  await require("./magic.cjs")(browser,url);
  await require("./infiltration.cjs")(browser,url);
  await require("./envelop.cjs")(browser,url);
  await require("./help.cjs")(browser,url);
+ await require("./allies.cjs")(browser,url);
  await require("./players.cjs")(browser,url);
  await require("./solo.cjs")(browser,url);
  await require("./language.cjs")(browser,url);
@@ -203,7 +205,7 @@ const assert=require("node:assert/strict"),fs=require("fs"),http=require("http")
  await page.context().setOffline(true);await page.reload();await click("#tab-board");
  assert.equal(await pieces.count(),22);
  await click("[data-panel=table]");await click("#scenes-open");
- assert.equal(await page.locator("#scene-list button").count(),16);
+ assert.equal(await page.locator("#scene-list button").count(),18);
  await click("#scene-list button:nth-child(4)");
  assert.match(await txt("#scene-title"),/Bosque de Ámbar/);
  await click("#scene-list button:nth-child(5)");

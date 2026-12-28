@@ -13,6 +13,10 @@ function setupAction(action,fields={}){
   if(online?.active)return online.send(data);
   try{deployment.apply(board,data,()=>dice(1)[0])}
   catch(err){notify(err.message);return false}
+  if(soloMode&&board.solo&&action==="start"){
+    if(board.solo.preparing){soloUI.finishDeployment();return true}
+    setTimeout(()=>soloUI.maybeRun(),0);
+  }
   renderBoard();return true;
 }
 function scoutsSelected(){
@@ -50,8 +54,9 @@ function openSetup(){
         const {unit,army}=profileOf(p),late=assists.infiltrates(unit,army?.slug||p.army);
         label.textContent=(i+1)+". "+pieceLabel(p)+(late?" · "+tr(late==="ambush"?"Emboscada opcional: se declara y no se coloca ahora":"Infiltra: no se coloca ahora"):"");
         const select=document.createElement("select");
-        select.dataset.unit=p.id;select.dataset.side=s;
+        select.dataset.unit=p.id;select.dataset.side=p.side;
         [tr("Sin asignar"),tr("1 · Patrulla"),tr("2 · Explorador"),tr("3 · Volador o especial")].forEach((text,n)=>select.add(new Option(text,n)));
+        if(soloMode&&board.solo?.cpu.includes(p.side)&&!late)select.value=String(assists.scouting(p,unit,army));
         label.append(select);$("scout-roster").append(label);
       }
     }

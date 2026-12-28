@@ -1,6 +1,6 @@
 # Compartir una partida
 
-El cliente sigue siendo estático. Para jugar en la misma pantalla o usar el editor, la aplicación instalada y GitHub Pages funcionan sin servicio de salas. Para dos dispositivos hay un proceso Node independiente en `server/` que también puede servir la interfaz. Usa una versión mantenida de Node, por ejemplo Node 22.
+El cliente sigue siendo estático. Para jugar en la misma pantalla o usar el editor, la aplicación instalada y GitHub Pages funcionan sin servicio de salas. Para dos a cuatro dispositivos hay un proceso Node independiente en `server/` que también puede servir la interfaz. Usa una versión mantenida de Node, por ejemplo Node 22.
 
 Puedes seguir el [tutorial con capturas de la conexión](TUTORIAL.md#conectar-a-dos-jugadores). Para compartir trazados y paisajes, actualiza el cliente y el proceso de salas a la misma versión. Reinicia el proceso después de guardar y cerrar las partidas activas.
 
@@ -36,7 +36,15 @@ Abre [la aplicación local](http://127.0.0.1:8787/) y usa otra ventana privada p
 
 Esta opción usa HTTP y WebSocket sin cifrado. Resérvala para una red privada de confianza, sin redirigir el puerto a Internet. Para conservar las ventajas de la aplicación instalada y conectar redes diferentes, usa HTTPS y WSS.
 
+## Tres o cuatro jugadores
+
+En **Mesa → Jugadores** elige el número de plazas antes de abrir la sala. Azul y Verde juegan juntos, al igual que Rojo y Morado. Cualquier color disponible puede crear la sesión. Cada enlace sirve para una plaza concreta y caduca a los 15 minutos. El anfitrión revisa las solicitudes una por una. **Renovar todos los enlaces** invalida los pendientes sin expulsar a los jugadores admitidos.
+
+El equipo comparte turno y punto de ruptura. En **Mesa → Opciones de aliados** se puede alternar el mando y autorizar a un general a dar órdenes a su aliado. **Dar paso al aliado** cambia quién da las órdenes. El movimiento de cada ejército corresponde a su propietario. Las brigadas son de un solo color y las propuestas las aprueba el equipo contrario.
+
 ## GitHub Pages y un servicio de salas en otra red
+
+Consulta el [plan de servidor independiente](../serversPlan.md) para elegir alojamiento y validar la recuperación antes de la beta.
 
 Mantén la raíz de la rama `main` como fuente de Pages. La publicación del cliente no crea ni ejecuta un servicio Node. Para alojar las salas se necesita un proceso persistente con un dominio y un proxy HTTPS que admita WebSocket en `/rooms`. Esta versión usa una única instancia con almacenamiento en disco.
 
@@ -62,10 +70,11 @@ Configura el proxy para enviar la ruta `/rooms` al puerto local y preservar las 
 
 1. Actualiza el cliente y el servidor. La opción usa la operación `createPrivate` para evitar que un servidor anterior cree una partida visible por error.
 2. Prepara la escenografía y elige tu bando. Marca **Despliegue secreto** antes de crear la sesión. De la mesa actual se conservan el escenario, tus unidades y tus reservas. La sala comienza sin historial, bajas ni tropas del rival. Si eliges mesa vacía, ambos debéis desplegar.
-3. Invita al otro jugador. Cada persona coloca las tropas de su bando desde **Ejércitos**. Se pueden mover en privado. Durante esta preparación se mantienen fijos el escenario y el turno. Cada jugador recibe su propio plan y el estado de preparación del rival.
-4. Pulsa **Confirmar plan** con al menos una unidad desplegada. Puedes **Reabrir plan** mientras el rival siga preparando el suyo. En cuanto ambos confirman, se revela la mesa conjunta. Revisa posibles solapamientos con **Mover**.
+3. Envía a cada invitado su enlace. Cada jugador coloca las tropas de su color en privado. Durante la preparación el escenario y el turno quedan fijos. Cada participante recibe solo su plan y el estado de preparación de los demás.
+4. Pulsa **Confirmar plan** con al menos una unidad desplegada. Puedes **Reabrir plan** mientras la mesa no se haya revelado. Al confirmar todos, revisad los solapamientos con **Mover**.
+5. Si alguien abandona, el anfitrión puede retirar su plaza. El enlace anterior pierde validez y el sustituto empieza con un plan vacío. Por defecto la sala espera al sustituto. Si quedan ambos equipos y todos los demás ya confirmaron, el anfitrión puede marcar **Revelar al retirar si los demás ya confirmaron** antes de retirar la plaza.
 
-La privacidad se aplica entre jugadores. El servidor guarda ambos planes. Usa un servidor de confianza. Si se corta la red, mantén la pestaña para recuperar tu plaza. La guía de mapas de una sala ordinaria sigue siendo visible.
+El servidor conoce los planes privados. Usa un servidor de confianza. Si se corta la red, mantén la pestaña para recuperar tu plaza. La guía de mapas de una sala ordinaria sigue siendo visible.
 
 ## Durante la partida
 
@@ -79,6 +88,6 @@ La privacidad se aplica entre jugadores. El servidor guarda ambos planes. Usa un
 
 ## Límites operativos
 
-Versión para grupos de confianza. La invitación y la aceptación del anfitrión controlan las dos plazas. El servidor comprueba el origen de la conexión, el tamaño, la frecuencia, los identificadores, las revisiones y varios permisos de juego. El límite es de 100 salas y 300 conexiones por proceso. Las últimas 256 operaciones se recuerdan por sala y las instantáneas de juego están limitadas a unos 2 MB. No hay cuentas, facturación ni moderación. La creación de salas está abierta a clientes con acceso al servicio. Antes de abrirlo al público, añade autenticación, límites por origen de tráfico y supervisión en el despliegue. Consulta la [guía de WebSocket de OWASP](https://cheatsheetseries.owasp.org/cheatsheets/WebSocket_Security_Cheat_Sheet.html).
+Versión para grupos de confianza. La invitación y la aceptación del anfitrión controlan las plazas. El servidor comprueba el origen de la conexión, el tamaño, la frecuencia, los identificadores, las revisiones y varios permisos de juego. El límite es de 100 salas y 300 conexiones por proceso. Las últimas 256 operaciones se recuerdan por sala y las instantáneas de juego están limitadas a unos 2 MB. No hay cuentas, facturación ni moderación. La creación de salas está abierta a clientes con acceso al servicio. Antes de abrirlo al público, añade autenticación, límites por origen de tráfico y supervisión en el despliegue. Consulta la [guía de WebSocket de OWASP](https://cheatsheetseries.owasp.org/cheatsheets/WebSocket_Security_Cheat_Sheet.html).
 
 Los ficheros de sala se escriben en disco y se sustituyen con un cambio de nombre. El estado en memoria se recupera al reiniciar. No uses varias réplicas sobre el mismo directorio. La lógica de juego sigue permitiendo arbitraje manual. Los jugadores deben acordar las excepciones y revisar los cambios globales que aprueban.

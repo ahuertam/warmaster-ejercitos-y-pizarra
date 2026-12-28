@@ -30,6 +30,10 @@ function createActions(battle,geo){
         }
         break;
       }
+      case "handoff":
+        if(battle.commander(board)!==board.turn.active)return false;
+        board.turn.ally=true;
+        break;
       case "phase":
         if(!valid(d.phase,0,battle.phases.length-1))return false;
         board.turn.phase=d.phase;

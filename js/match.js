@@ -80,6 +80,9 @@ $("phase").onchange=()=>{
   dispatch("phase",{phase:+$("phase").value});
   renderBoard();reviewEffects();
 };
+$("handoff").onclick=()=>{
+  if(dispatch("handoff")){resetSelection();renderBoard()}
+};
 $("pass-turn").onclick=()=>{
   const next=battle.nextTurn(board.turn);
   if(!confirm(english?`Pass the turn to ${teamName(next.active)} in round ${next.round}?`:`¿Pasar el turno al bando ${teamName(next.active)} en la ronda ${next.round}?`))return;
@@ -106,10 +109,14 @@ $("restore-turn").onclick=()=>{
 function renderMatch() {
   const turn=board.turn;
   $("focus-side").hidden=!board.pieces.some(p=>p.kind==="unit"&&battle.players.includes(p.side));
-  $("turn-controls").hidden=!battle.started(board);
+  $("turn-controls").hidden=!battle.started(board)||!!(soloMode&&board.solo?.preparing);
   $("score-open").classList.toggle("withdraw",battle.sides.some(side=>battle.score(board,side).withdraw));
   $("score-open").classList.toggle("pending",board.notes?.some(n=>battle.due(turn,n))||false);
-  $("active-side").textContent=`R${turn.round} · ${teamName(turn.active)}`;
+  const actor=battle.commander(board);
+  $("active-side").textContent=`R${turn.round} · ${actor?sideName(actor):teamName(turn.active)}`;
+  $("handoff").hidden=actor!==turn.active;
+  $("handoff").disabled=!!online?.active&&online.side!==actor;
+  $("pass-turn").hidden=!$("handoff").hidden;
   $("active-side").dataset.side=turn.active;
   $("phase").value=turn.phase;
   $("undo").disabled=!moves.canUndo;
@@ -188,7 +195,12 @@ function renderScore() {
       <span>${english?`${base} casualties · ${goals} objectives · ${bonus} scenario`:`${base} por bajas · ${goals} por objetivos · ${bonus} de escenario`}</span>
       ${s.withdraw?`<small>${tr(s.general?"General caído":"Ruptura")} · ${english?"check withdrawal":"revisar retirada"}</small>`:""}</div>`;
   }).join("");
+  $("player-results").hidden=playerCount()<3;
+  $("player-results").textContent=playerSides().map(s=>sideName(s)+" · "+
+    tr("Bajas causadas")+" "+board.fallen.filter(p=>p.killedBy===s).length+" · "+
+    tr("Bajas sufridas")+" "+board.fallen.filter(p=>p.side===s).length).join("\n");
   $("fallen").innerHTML=board.fallen.map((p,i)=>`<li><span>${esc(pieceLabel(p))} · ${sideName(p.side)}</span>
+    ${playerCount()>2?`<select aria-label="${tr("Baja causada por")}" data-killer="${i}" ${online?.active&&online.side!==p.side?"disabled":""}><option value="">—</option>${playerSides().filter(s=>!battle.allied(p.side,s)).map(s=>`<option value="${s}" ${s===p.killedBy?"selected":""}>${sideName(s)}</option>`).join("")}</select>`:""}
     <button data-restore="${i}">${tr("Recuperar")}</button></li>`).join("")||"<li>"+tr("Sin bajas completas.")+"</li>";
   $("notes").innerHTML=(board.notes||[]).map((n,i)=>{
     const due=battle.due(turn,n);
@@ -228,8 +240,15 @@ $("restart").onclick=()=>{
   if(!confirm(tr("¿Reiniciar los turnos y las órdenes? Las bajas y las tiradas se conservarán.")))return;
   resetMatch(board.turn.starter);renderBoard();renderScore();
 };
+$("fallen").onchange=e=>{
+  const p=board.fallen[e.target.dataset.killer];
+  if(!p)return;
+  if(e.target.value)p.killedBy=e.target.value;else delete p.killedBy;
+  renderBoard();renderScore();
+};
 $("fallen").onclick=e=>{
   const i=e.target.dataset.restore;if(i===undefined)return;
+  delete board.fallen[i].killedBy;
   board.pieces.push(...board.fallen.splice(+i,1));renderScore();renderBoard();
 };
 
@@ -394,7 +413,7 @@ function orderLeader() {
   return board.pieces.find(p=>p.id===$("leader-select").value);
 }
 function openOrder(group=null) {
-  const leaders=group?battle.troops(board,group[0].side).filter(p=>p.character):[selPiece()];
+  const leaders=group?battle.troops(board,group[0].side).filter(p=>battle.canCommand(board,p,group[0])&&(!online?.active||p.side===online.side)):[selPiece()];
   if(!leaders.length)return notify("Necesitas un personaje del mismo bando para dar la orden.");
   $("leader-field").hidden=!group;
   $("leader-select").innerHTML=leaders.map(p=>`<option value="${esc(p.id)}">${esc(pieceLabel(p))} · ${tr("Mando")} ${esc(p.mando||"–")} · X ${Math.round(p.x)} Y ${Math.round(p.y)}</option>`).join("");
@@ -409,9 +428,9 @@ function prepareOrder(group) {
   $("command-base").value=Number(p.mando)||"";
   $("modifier").value=0;
   $("dense").checked=$("override").checked=false;
-  $("targets").innerHTML=(group||battle.troops(board,p.side).filter(t=>!t.character)).map((t,i)=>{
+  $("targets").innerHTML=(group||battle.troops(board,p.side).filter(t=>battle.canCommand(board,p,t))).map((t,i)=>{
     const d=battle.commandDistance(geometry,p,t);
-    return `<label class="inline"><input type="checkbox" ${group?"checked disabled":""} value="${esc(t.id)}">${i+1}. ${esc(pieceLabel(t))}
+    return `<label class="inline"><input type="checkbox" ${group?"checked disabled":""} value="${esc(t.id)}">${i+1}. ${playerCount()>2?sideName(t.side)+" · ":""}${esc(pieceLabel(t))}
       <small class="right">X ${Math.round(t.x)} · Y ${Math.round(t.y)} · ${cm(d)}</small></label>`;
   }).join("")||"<p>"+tr("No hay tropas de este bando en la mesa.")+"</p>";
   updateOrder();
@@ -429,6 +448,12 @@ function updateOrder() {
   if(!targets.length||targets.length>4||!$("command-base").validity.valid||!$("modifier").validity.valid){
     $("calculation").textContent=tr("Indica un mando válido y selecciona de una a cuatro unidades.");
     return;
+  }
+  if(battle.commander(board)&&battle.commander(board)!==leader?.side){
+    $("calculation").textContent=tr("Es el turno de mando del aliado");return;
+  }
+  if(!targets.every(t=>t.side===targets[0].side&&battle.canCommand(board,leader,t))){
+    $("calculation").textContent=tr("Elige tropas de un solo ejército.");return;
   }
   const spec=battle.order(geometry,board,leader,targets,{
     base:+$("command-base").value,adjustment:+$("modifier").value,dense:$("dense").checked

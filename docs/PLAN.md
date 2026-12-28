@@ -18,12 +18,12 @@ Entregado en el cliente estático con almacenamiento local y modo sin conexión.
 
 ## 2. Sesión por invitación
 
-La implementación para pruebas privadas usa un servicio Node y WebSocket de una sola instancia. No requiere contratar una plataforma concreta. El cliente de Pages y la instalación local pueden arrancar sin el servidor. Consulta [cómo conectarse](SALAS.md).
+La implementación para pruebas privadas usa un servicio Node y WebSocket de una sola instancia. No requiere contratar una plataforma concreta. El cliente de Pages y la instalación local pueden arrancar sin el servidor. Consulta [cómo conectarse](SALAS.md) y el [plan de alojamiento del servicio independiente](../serversPlan.md).
 
 | Componente | Alcance actual |
 | --- | --- |
 | Modelo | Archivo versionado y operaciones reproducibles en `js/actions.js`. Las ediciones que aún no son operaciones específicas viajan como cambios por pieza y metadatos o como sustitución propuesta de la mesa. |
-| Acceso | Dos plazas con alias, solicitud, aceptación explícita, credencial de reconexión por pestaña, invitación revocable de un uso y caducidad de 15 minutos. |
+| Acceso | De dos a cuatro plazas con enlace por color, alias, solicitud, aceptación explícita, credencial de reconexión por pestaña, invitación revocable de un uso y caducidad de 15 minutos. |
 | Concurrencia | Identificador de operación, revisión de sala y control de cambios por pieza para movimientos. Reservas temporales para arrastrar. Acuerdo para cambios globales. Confirmación mediante instantánea completa. |
 | Partida | Mando y dados en el servidor. Previsualizaciones de movimiento, medidas y plantillas voluntarias. Cámara, giro de vista, selección y listas privadas locales. |
 | Recuperación | Reconexión con instantánea, copia independiente para jugar en local, cierre de sala y caducidad tras siete días sin acciones. Persistencia en disco. |
@@ -54,4 +54,4 @@ La [revisión adversarial](REVISION.md) recoge los casos comprobados. Las siguie
 
 ## 5. Modo Solo
 
-Jugar contra la máquina en local. Análisis, piezas reutilizables, lo que falta y fases en [SOLO](SOLO.md).
+Despliegue manual con brigadas, guía opcional, inicio automático y campaña local de tres capítulos. [Estado y límites](SOLO.md#6-estado).

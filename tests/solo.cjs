@@ -22,9 +22,29 @@ module.exports=async(browser,url)=>{
   await page.fill("#solo-seed","42");
   if(process.env.WM_PREVIEW)await page.locator("#solo-dialog").screenshot({path:process.env.WM_PREVIEW+"solo-setup.png"});
   await page.click("#solo-start");
+  // El turno de la máquina queda en espera incluso al volver de otra pestaña.
+  assert.ok(await page.isVisible("#solo-ready"));
+  assert.ok(await page.isDisabled("#pass-turn"));
+  assert.ok(await page.evaluate(()=>board.pieces.some(p=>p.side==="b"&&p.brigade)&&!board.pieces.some(p=>p.side==="a"&&p.brigade)));
+  const ids=await page.evaluate(()=>board.pieces.filter(p=>p.side==="a"&&battle.eligible(p)).slice(0,2).map(p=>p.id));
+  await page.click("#solo-brigade");
+  for(const id of ids)await page.click('#board [data-id="'+id+'"]');
+  await page.click("#form-brigade");
+  await page.click("#ranks-open");await page.selectOption("#ranks-kind","1");
+  await page.check("#ranks-fit");
+  if(process.env.WM_PREVIEW)await page.locator("#ranks-dialog").screenshot({path:process.env.WM_PREVIEW+"solo-ranks.png"});
+  await page.click("#ranks-apply",{timeout:3000});
+  await page.click("#tab-board");await page.click("#tab-solo");
+  const deployed=await read("wm-board-solo");
+  assert.ok(deployed.solo.preparing&&deployed.turn.active==="b"&&!deployed.turn.orders.length);
+  const pair=ids.map(id=>deployed.pieces.find(p=>p.id===id));
+  assert.ok(pair[0].brigade&&pair[0].brigade===pair[1].brigade);
+  assert.ok(Math.abs(pair[0].x-pair[1].x)<.001);
+  await page.click("#solo-ready");
   // La máquina empieza: juega su turno y lo pasa.
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem("wm-board-solo"))?.turn.active==="a");
   const first=await read("wm-board-solo");
+  assert.ok(!first.solo.preparing&&first.pieces.find(p=>p.id===ids[0]).brigade===pair[0].brigade);
   assert.equal(first.solo.level,"recluta");assert.equal(first.solo.seed,42);
   assert.ok(first.pieces.some(p=>p.side==="b")&&first.pieces.some(p=>p.side==="a"));
   assert.ok(first.solo.log.length>2,"la máquina explica sus jugadas");
@@ -75,6 +95,21 @@ module.exports=async(browser,url)=>{
   await page.selectOption("#solo-challenge","");
   assert.ok(!(await page.isHidden("#solo-rival")));
   await page.click("#solo-dialog [data-close]");
+  // Campaña: no se salta de capítulo antes de ganar el anterior.
+  await page.click("#solo-new");
+  assert.ok(await page.locator('#solo-challenge option[value="alianza-pasos"]').evaluate(o=>o.disabled&&o.textContent.includes("🔒")));
+  await page.click("#solo-dialog [data-close]");
+  await page.evaluate(()=>store.set("wm-solo-won",["alianza-hielo"]));
+  await page.click("#solo-new");await page.selectOption("#solo-challenge","alianza-pasos");
+  await page.selectOption("#solo-prepare","guide");await page.check("#solo-react");await page.click("#solo-start");
+  await page.waitForSelector("#setup-dialog[open]");
+  await page.selectOption("#setup-mode","scouts");await page.click("#scout-suggest");await page.click("#setup-begin");
+  await page.waitForSelector("#setup-live");
+  assert.ok(await page.evaluate(()=>board.players===4&&board.solo.preparing&&board.setup.scouts.some(s=>s.side==="d")));
+  await page.click("#setup-start-a");
+  assert.ok(await page.evaluate(()=>board.solo.react&&!board.solo.preparing&&!board.setup&&board.turn.active==="a"));
+  await page.click("#solo-new");await page.selectOption("#solo-prepare","quick");await page.uncheck("#solo-react");
+  await page.selectOption("#solo-challenge","");await page.click("#solo-dialog [data-close]");
   // 2 contra 2 con aliado máquina: Rojo y Morado juegan solos; Verde juega con su botón.
   await page.click("#solo-new");
   await page.selectOption("#solo-mine","random");
@@ -107,6 +142,11 @@ module.exports=async(browser,url)=>{
   await phone.waitForSelector("#solo-bar:not([hidden])");
   const bar=await phone.locator("#solo-bar").boundingBox();
   assert.ok(bar.width<=390,"la barra cabe en 390 px");
+  assert.ok(await phone.isVisible("#solo-brigade")&&await phone.isVisible("#solo-ready"));
+  assert.ok(await phone.evaluate(()=>zoom>1&&$("turn-controls").hidden));
+  await phone.tap("#solo-brigade");
+  assert.equal(await phone.evaluate(()=>tool),"brigade");
+  await phone.tap("#cancel-brigade");
   if(process.env.WM_PREVIEW)await phone.screenshot({path:process.env.WM_PREVIEW+"solo-mobile.png"});
   assert.deepEqual(errs,[]);
   await phone.close();

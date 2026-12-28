@@ -57,7 +57,7 @@ let board=store.get("wm-board-current",null)||{id:null,nombre:"",w:180,h:120,pie
 const actions=createActions(battle,geometry);
 function dispatch(type,data){
   const ok=actions.apply(board,actions.event(board,type,data));
-  if(ok&&online?.active&&["phase","pass","move"].includes(type))online.intent={type,...data};
+  if(ok&&online?.active&&["phase","pass","move","handoff"].includes(type))online.intent={type,...data};
   if(!ok)notify("No se pudo aplicar la acción. Revisa la mesa.");
   return ok;
 }
@@ -140,7 +140,7 @@ const tokenTypes={
 function accessorySvg(p) {
   if(p.kind==="marker"){
     const [sign,base]=tokenTypes[p.token];
-    const color=p.token==="Objetivo"&&p.side!=="n"?sideColor(p.side):base;
+    const color=p.token==="Objetivo"&&p.side!=="n"?sideColor(battle.team(p.side)):base;
     return `<circle class="body" r="2" fill="${color}" stroke="#ffe0a2" stroke-width=".28"/>
       <text fill="white" text-anchor="middle" font-size="3.1" font-weight="bold" y="1">${sign}</text>
       ${p.reward?`<text fill="#fff1bc" text-anchor="middle" font-size="2" y="4">${p.reward} PV</text>`:""}`;
@@ -205,11 +205,12 @@ function zonesSvg(table){
   const {w,h,pieces,sceneRef,setup}=table;
   const rect=(x,y,width,height,side)=>`<rect x="${x}" y="${y}" width="${width}" height="${height}" fill="${sideColor(side)}" opacity=".22"/>`;
   // Con aliado, la franja del equipo se parte en dos mitades como en el despliegue automático.
-  const ally={a:"c",b:"d"},seats=battle.players.slice(0,table.players||2);
+  const ally={a:"c",b:"d"},seats=battle.players.slice(0,table.players||(table.alliedLayout?4:2));
   const band=(x,y,width,height,side)=>{
     if(!seats.includes(ally[side]))return rect(x,y,width,height,side);
     if(lengthwise(table))return rect(x,y,width,height/2,side)+rect(x,y+height/2,width,height/2,ally[side]);
-    return rect(x,y,width/2,height,side)+rect(x+width/2,y,width/2,height,ally[side]);
+    const size=width*(table.alliedLayout==="corners"&&!setup?0.38:0.5);
+    return rect(x,y,size,height,side)+rect(x+width-size,y,size,height,ally[side]);
   };
   let zones;
   if(lengthwise(table)){
@@ -220,7 +221,7 @@ function zonesSvg(table){
     const tower=pieces.find(p=>p.kind==="terrain"&&p.label==="Totsmann");
     zones=tower?`<circle cx="${tower.x}" cy="${tower.y}" r="20" fill="#648ecf" fill-opacity=".12" stroke="#bfd9ff" stroke-width=".34" stroke-dasharray="1 .6"/>`:"";
   }else{
-    const depth=!setup&&sceneRef?20:deployment.depth(table),bottom=setup?.bottom||"a";
+    const depth=!setup&&table.alliedLayout?30:!setup&&sceneRef?20:deployment.depth(table),bottom=setup?.bottom||"a";
     zones=band(0,h-depth,w,depth,bottom)+band(0,0,w,depth,opponent(bottom));
   }
   return '<g class="deployment-zones" pointer-events="none">'+zones+'</g>';
@@ -230,11 +231,19 @@ function setGrid(visible){
   renderBoard();
 }
 $("show-grid").onchange=()=>setGrid($("show-grid").checked);
+for(const key of ["sharedCommand","sequential"])$(key).onchange=e=>{
+  if(e.target.checked)board[key]=true;
+  else delete board[key];
+  renderBoard();
+};
 $("players").onchange=e=>{
+  const grow=+e.target.value>playerCount();
   const n=+e.target.value,gone=battle.players.slice(n);
   // Reducir jugadores no borra tropas: avisa si quedan piezas de un aliado retirado.
   if(board.pieces.some(p=>p.kind==="unit"&&gone.includes(p.side)))notify("Quedan tropas de un aliado retirado. Cámbialas de bando en Pieza o retíralas.");
-  if(n===2)delete board.players;else board.players=n;
+  if(n===2){delete board.players;delete board.sharedCommand;delete board.sequential}
+  else board.players=n;
+  $("ally-options").open=grow;
   renderBoard();
 };
 $("grid-toggle").onclick=()=>setGrid(board.showGrid===false);
@@ -252,6 +261,11 @@ function renderBoard(persist=true){
   $("show-grid").checked=board.showGrid!==false;
   $("players").value=String(playerCount());
   $("players-hint").hidden=playerCount()===2;
+  $("ally-options").hidden=playerCount()===2||soloMode;
+  for(const key of ["sharedCommand","sequential"]){
+    $(key).checked=!!board[key];
+    $(key).disabled=!!(online?.active&&(!online.host||online.secret));
+  }
   $("grid-toggle").setAttribute("aria-pressed",board.showGrid!==false);
   $("grid-toggle").title=tr(board.showGrid===false?"Mostrar rejilla":"Ocultar rejilla");
   renderTerrainControls();
@@ -347,7 +361,12 @@ $("board").addEventListener("pointerdown",ev=>{
   const g=pieceAt(ev,pt);
   if(tool==="move"&&g&&online?.active){
     const p=board.pieces.find(x=>x.id===g.dataset.id);
-    if(p?.kind==="unit"&&p.side!==online.side)return openProfile(p);
+    if(p?.kind==="unit"&&p.side!==online.side){
+      if(ev.pointerType!=="touch")return openProfile(p);
+      pan={x:wrap.scrollLeft+ev.clientX,y:wrap.scrollTop+ev.clientY,start:{x:ev.clientX,y:ev.clientY},profile:p};
+      $("board").setPointerCapture(ev.pointerId);
+      return;
+    }
   }
   if(tool==="move"&&ev.shiftKey&&g){
     const p=selPiece();
@@ -415,7 +434,7 @@ $("board").addEventListener("pointermove",ev=>{
 });
 $("board").addEventListener("pointerup",ev=>{
   if(!ev.isPrimary)return;
-  if(ev.isPrimary&&pan?.start&&!pan.moved)tapBoard(pan.pt,pan.id);
+  if(pan?.start&&!pan.moved){if(pan.profile)openProfile(pan.profile);else tapBoard(pan.pt,pan.id)}
   pan=null;
   if(drag&&ev.pointerId===drag.pointer){
     online?.release();

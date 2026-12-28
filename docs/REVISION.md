@@ -1,5 +1,25 @@
 # Revisión adversarial de uso
 
+## Despliegue de Solo, zoom y salas de aliados · 28 de diciembre de 2026
+
+**Qué se intentó romper y qué cambió**
+
+| Caso | Riesgo y corrección | Prueba |
+| --- | --- | --- |
+| La máquina abre el turno | El jugador perdía la oportunidad de desplegar. La preparación manual inicial espera, permite agrupar y conserva la columna al cambiar de pestaña. Empezar limpia el movimiento de preparación. | `tests/solo.cjs` |
+| Varias brigadas en ambos equipos | Los identificadores de órdenes podían repetirse al cambiar de turno. Incluyen color y ronda. Tras asignar reservas, las tropas automáticas compatibles en contacto forman brigadas de 2 a 4. Los personajes quedan fuera. | `tests/solo.test.js`, `tests/solo.cjs` |
+| Reservas, exploración y magia | Se confundían los colores de aliados con los de equipo en exploración. El infiltrador vuelve una sola vez si falla la orden. La dispersión conserva el lanzamiento y los efectos sobre las peanas sobreviven entre fases de la máquina y al guardar. | `tests/solo.test.js`, `tests/solo.cjs` |
+| Retirada, apoyos y frentes | Una retirada frontal descentrada podía tratarse como lateral. Se revisó la geometría, el reparto por contacto de cada peana y el medio movimiento tras fallar una orden. El avance deja aviso si requiere resolver otro combate. | `tests/solo.test.js`, [Mando](https://warmaster.info/en/revolution/rules/command), [Combate](https://warmaster.info/en/revolution/rules/combat) |
+| Segundo dedo sobre tropa o medida | Se cancela la intención de arrastre y se descarta el toque pendiente. Rueda centrada en el puntero, gesto de dos dedos en 375 × 812 y comprobación de que la mesa permanece idéntica. La preparación manual abre ampliada en móvil. | `tests/zoom.cjs`, [captura móvil](capturas/solo-despliegue.png) |
+| Cuatro enlaces y solicitudes casi simultáneas | Las plazas libres tienen enlaces propios por color y las solicitudes se atienden en cola. Solo se puede mover el ejército propio. El aliado no aprueba los cambios en nombre del rival. | `tests/allies.cjs`, `server/test.cjs` |
+| Reinicio tras confirmar, sustitución y retirada | Se recupera el plan confirmado. Se revoca la credencial antigua y se borra el plan de la plaza retirada. Se espera al suplente salvo elección expresa de revelar con ambos equipos presentes y el resto listo. | `server/test.cjs`, `tests/allies.cjs` |
+
+**Comprobaciones locales.** 90 pruebas de lógica, 18 del servidor y recorrido completo en Chromium con ratón, tacto emulado, cuatro clientes, reconexión y recarga sin red. Se comprobó la versión de recursos de la aplicación instalada. Los controles de movimiento manual se mantienen para resolver excepciones.
+
+**Alcance pendiente.** El emulador no cubre el comportamiento de Safari en iPhone ni la suspensión del sistema. Faltan dispositivos físicos, redes independientes y una partida larga con mediciones. La campaña y las reglas automatizadas tienen [límites documentados](SOLO.md#6-estado). El [plan del servicio externo](../serversPlan.md) incluye los criterios de aceptación y reversión. [Pendientes](../pendings.md).
+
+
+
 ## Partida entre dos jugadores · 23 de diciembre de 2026
 
 Se buscaron fallos que cambien el resultado de una jugada o desincronicen a los jugadores. `tests/duel.cjs` juega en un PC y un móvil simulado contra el servidor de salas. Los demás casos se comprobaron leyendo el código del cliente y del servidor.

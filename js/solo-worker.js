@@ -6,6 +6,6 @@ self.onmessage=({data})=>{
   try{
     const steps=[];
     const result=solo.playTurn(data.board,data.seats,{...data.options,steps});
-    self.postMessage({id:data.id,ok:true,board:data.board,steps,pending:result.pending});
+    self.postMessage({id:data.id,ok:true,board:data.board,steps,pending:result.pending,question:result.question});
   }catch(err){self.postMessage({id:data.id,ok:false,message:String(err?.message||err)})}
 };

@@ -17,6 +17,15 @@ const battle = (() => {
   function firstTurn(starter="a") {
     return {starter,active:starter,round:1,phase:0,orders:[],passed:0};
   }
+  function commander(board){
+    if(!board.sequential||board.turn.phase!==0)return null;
+    const side=board.turn.active,ally=side==="a"?"c":"d";
+    return players.indexOf(ally)<(board.players||2)?board.turn.ally?ally:side:null;
+  }
+  function canCommand(board,leader,troop){
+    return eligible(troop)&&!!leader?.character&&(troop.side===leader.side||
+      !!board.sharedCommand&&leader.tipo==="General"&&allied(troop.side,leader.side));
+  }
   function nextTurn(turn) {
     const active=turn.active==="a"?"b":"a";
     return {...firstTurn(turn.starter),active,round:turn.round+Number(active===turn.starter),
@@ -79,7 +88,7 @@ const battle = (() => {
     const half=p.character?60:flying?10:full/2;
     const irregular=p.formation==="custom"&&p.layout.some(i=>i%4!==p.layout[0]%4)&&
       p.layout.some(i=>Math.floor(i/4)!==Math.floor(p.layout[0]/4));
-    const orders=turn.orders.filter(o=>o.side===p.side&&o.units.includes(p.id));
+    const orders=turn.orders.filter(o=>o.units.includes(p.id));
     const failed=orders.at(-1)?.success===false;
     const normal=irregular||p.fortified||failed?half:full;
     const halted=failed&&(orders.length>1||orders.at(-1).doubleSix);
@@ -161,7 +170,7 @@ const battle = (() => {
     const opponents=troops(board,team(side)==="a"?"b":"a").filter(p=>!p.character);
     const nearby=targets.some(t=>t.reaction!=="undead"&&opponents.some(p=>geo.separation(t,p)<=20+1e-8));
     const casualties=Math.max(0,...targets.map(t=>(t.initial||t.stands||3)-(t.stands||3)-Number(!!t.supportLost)));
-    const attempts=targets.map(t=>previous.filter(o=>o.units.includes(t.id)));
+    const attempts=targets.map(t=>log.filter(o=>o.units.includes(t.id)));
     const repeats=Math.max(...attempts.map(list=>list.length));
     const penalty=distancePenalty(distance);
     const total=base-penalty-repeats-Number(nearby)-Number(dense)-casualties+adjustment;
@@ -179,7 +188,7 @@ const battle = (() => {
     else if(previous.some(o=>o.leader===leader.id && !o.success))warnings.push("Este personaje ya falló una orden.");
     if(last && last.leader!==leader.id && previous.some(o=>o.leader===leader.id))
       warnings.push("Este personaje ya terminó de dar órdenes.");
-    if(!followsSequence(previous,leader,targets))
+    if(!followsSequence(previous,leader,targets)||targets.some(t=>log.some(o=>o.side!==side&&o.units.includes(t.id))))
       warnings.push("Revisa la secuencia de órdenes de estas tropas.");
     if(targets.some(t=>["En combate","Confundida"].includes(t.status)))
       warnings.push("Revisa si el estado de la unidad permite recibir órdenes.");
@@ -286,7 +295,7 @@ const battle = (() => {
       get size(){return past.length},get canUndo(){return past.length>0},get canRedo(){return future.length>0}};
   }
 
-  return {sides,players,names,team,allied,phases,breakInfo,excluded,started,firstTurn,nextTurn,score,cost,objectives,note,due,order,resolve,
+  return {sides,players,commander,canCommand,names,team,allied,phases,breakInfo,excluded,started,firstTurn,nextTurn,score,cost,objectives,note,due,order,resolve,
     distancePenalty,commandDistance,range,movements,infiltrate,troops,eligible,members,group,detach,inContact,orderStart,paces,maneuverIssue};
 })();
 if(typeof module!=="undefined")module.exports=battle;

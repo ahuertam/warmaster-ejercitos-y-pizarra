@@ -50,6 +50,7 @@ function createArchive(data) {
       hits:integer(p.hits??0),status:text(p.status??""),formation:"line"
     };
     if(out.kind==="unit"){
+      if(p.killedBy!==undefined){out.killedBy=player(p.killedBy);check(!geo.allied(out.killedBy,out.side))}
       out.formation=one(p.formation,["line","column","single","custom","posed"]);
       out.front=one(p.front??4,[2,4]);
       out.stands=integer(p.stands??3,1,4);
@@ -127,6 +128,7 @@ function createArchive(data) {
     }
     if(out.kind==="ruler")out.length=one(p.length,[1,5,10,15,20,30]);
     if(out.kind==="marker")out.token=one(p.token,["Carga","Herida","Confusión","Desorden","Huida","Combate","Objetivo"]);
+    if(out.token==="Objetivo"&&out.side!=="n")out.side=geo.team(out.side);
     if(out.token==="Objetivo"&&p.reward!==undefined)out.reward=integer(p.reward);
     return out;
   }
@@ -165,7 +167,9 @@ function createArchive(data) {
     }
     if(raw.showGrid!==undefined)result.showGrid=bool(raw.showGrid);
     if(raw.players!==undefined&&raw.players!==2)result.players=integer(raw.players,3,4);
+    if(result.players)for(const k of ["sequential","sharedCommand"])if(raw[k]!==undefined&&bool(raw[k]))result[k]=true;
     if(raw.bonus!==undefined)result.bonus={a:integer(raw.bonus.a,-99999),b:integer(raw.bonus.b,-99999)};
+    if(raw.alliedLayout!==undefined)result.alliedLayout=one(raw.alliedLayout,["flanks","corners"]);
     if(raw.sceneRef!==undefined)result.sceneRef=one(raw.sceneRef,["WM02","WM04","WM06","WM10","WM11"]);
     if(raw.sceneName!==undefined)result.sceneName=text(raw.sceneName);
     if(raw.sceneNotes!==undefined)result.sceneNotes=text(raw.sceneNotes,400);
@@ -187,6 +191,7 @@ function createArchive(data) {
       return order;
     });
     const state={starter,active,passed,round,phase:integer(t.phase,0,2),orders};
+    if(t.ally!==undefined&&bool(t.ally))state.ally=true;
     if(t.start!==undefined){
       state.start=list(t.start,1000,p=>({
         kind:"unit",id:id(p.id),x:number(p.x,0,360),y:number(p.y,0,240),rot:number(p.rot,-360,360),
@@ -272,16 +277,16 @@ function createArchive(data) {
   }
   function readScene(file) {
     check(file.format==="warmaster-scenario"&&file.version===1);
-    const {w,h,pieces,showGrid,landscape,groundColor,sceneRef}=table({sceneRef:file.sceneRef,w:file.w,h:file.h,pieces:file.pieces,fallen:[],showGrid:file.showGrid,landscape:file.landscape,groundColor:file.groundColor});
+    const {w,h,pieces,showGrid,landscape,groundColor,sceneRef,alliedLayout}=table({alliedLayout:file.alliedLayout,sceneRef:file.sceneRef,w:file.w,h:file.h,pieces:file.pieces,fallen:[],showGrid:file.showGrid,landscape:file.landscape,groundColor:file.groundColor});
     check(pieces.every(p=>p.kind==="terrain"));
-    return {format:file.format,version:1,nombre:text(file.nombre),notes:text(file.notes??"",400),w,h,pieces,showGrid:showGrid??true,...(sceneRef&&{sceneRef}),...(landscape&&{landscape}),...(groundColor&&{groundColor})};
+    return {format:file.format,version:1,nombre:text(file.nombre),notes:text(file.notes??"",400),w,h,pieces,showGrid:showGrid??true,...(alliedLayout&&{alliedLayout}),...(sceneRef&&{sceneRef}),...(landscape&&{landscape}),...(groundColor&&{groundColor})};
   }
   function scenario(board,nombre,notes="") {
     const pieces=board.pieces.filter(p=>p.kind==="terrain").map((p,i)=>({
       id:"t"+i,kind:"terrain",side:"n",label:p.label||p.terrain,terrain:p.terrain,
       x:p.x,y:p.y,w:p.w,h:p.h,rot:p.rot,shape:p.shape,color:p.color,blob:p.blob,impassable:p.impassable,path:p.path,breadth:p.breadth
     }));
-    return readScene({format:"warmaster-scenario",version:1,nombre,notes,w:board.w,h:board.h,pieces,sceneRef:board.sceneRef,showGrid:board.showGrid,landscape:board.landscape,groundColor:board.groundColor});
+    return readScene({format:"warmaster-scenario",version:1,nombre,notes,w:board.w,h:board.h,pieces,alliedLayout:board.alliedLayout,sceneRef:board.sceneRef,showGrid:board.showGrid,landscape:board.landscape,groundColor:board.groundColor});
   }
   return {read,write,maxBytes,scenario,readScene};
 }

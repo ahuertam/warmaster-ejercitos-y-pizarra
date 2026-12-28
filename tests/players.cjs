@@ -15,6 +15,8 @@ module.exports=async(browser,url)=>{
   await page.click("[data-panel=table]");
   await page.selectOption("#players","4");
   assert.ok(await page.locator("#players-hint").isVisible());
+  await page.click("#realign");
+  assert.ok((await state()).pieces.filter(p=>p.side==="a").every(p=>p.x<90));
   await page.click("#tab-armies");await page.click("#list-to-board");
   assert.ok(await page.locator("#green").isVisible()&&await page.locator("#purple").isVisible());
   await page.click("#green");
@@ -34,6 +36,15 @@ module.exports=async(browser,url)=>{
   await page.click("[data-panel=table]");await page.selectOption("#players","2");
   assert.equal((await state()).players,undefined);
   assert.ok((await state()).pieces.some(p=>p.side==="c"));
+  await page.click("#scenes-open");
+  await page.locator("#scene-list button").last().click();await page.click("#scene-apply");
+  assert.equal((await state()).alliedLayout,"corners");
+  assert.equal((await state()).players,4);
+  assert.equal(await page.locator("#board .deployment-zones rect").count(),4);
+  await page.evaluate(()=>{selected=board.pieces.find(p=>p.side==="a").id;renderBoard(false);$("casualty").click()});
+  await page.click("#score-open");await page.selectOption("[data-killer]","d");
+  assert.match(await page.textContent("#player-results"),/Morado · Bajas causadas 1/);
+  assert.equal((await state()).fallen[0].killedBy,"d");
   assert.deepEqual(errors,[]);
   await page.close();
 };

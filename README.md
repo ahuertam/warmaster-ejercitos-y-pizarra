@@ -19,13 +19,23 @@ Herramienta independiente para construir listas y jugar con dos bandos en una me
 
 ## Solo contra la máquina
 
-La pestaña **Solo** (junto a Ejércitos y Pizarra) es una partida en el dispositivo contra la máquina, guardada aparte de la mesa de Pizarra. Se elige la lista propia o una al azar, el ejército y el nivel de la máquina (**Recluta**, **Veterano** o **General**), 1 contra 1 o 2 contra 2 con un aliado máquina o humano, puntos, rondas, escenario y semilla. La máquina despliega, da órdenes y forma brigadas, carga, dispara, lanza hechizos de daño y resuelve los combates con retirada y persecución; cada jugada queda en el historial de dados y en su registro. En **Desafío** hay ocho batallas preparadas (`js/challenges.js`) con escenario, rival de lista fija y condiciones dadas; las ganadas se marcan con ✓. Calcula su turno en un Web Worker y se puede pausar, ver paso a paso o deshacer. El motor está en `js/solo.js` y funciona también en Node: `npm run solo-balance` enfrenta dos niveles con semilla. Detalle en [SOLO](docs/SOLO.md).
+**Solo** guarda su propia mesa. Puedes usar una lista del editor o generar una, elegir nivel, rival, puntos, escenario y semilla, y jugar 1 contra 1 o 2 contra 2 con un aliado humano o automático.
+
+1. Deja **Despliegue → Manual** para colocar tus tropas antes del primer turno, incluso si abre la máquina. Arrastra las unidades a partir de la colocación propuesta.
+2. Pulsa **Crear brigada**, toca de dos a cuatro unidades de tu color, pulsa **Agrupar** y abre **Formación** para elegir línea, filas o columna. Para una sola unidad usa **Pieza**.
+3. Pulsa **Comenzar batalla**. Si prefieres las reglas de despliegue, elige **Con guía** al crear la partida. **Automático** salta la preparación.
+
+Hay ocho desafíos independientes y una campaña de tres capítulos que se desbloquean al ganar. Puedes activar las decisiones de evasión y dispersión, pausar, avanzar paso a paso o deshacer el turno de la máquina. [Funcionamiento, simulaciones y límites](docs/SOLO.md).
 
 ## Tres o cuatro jugadores
 
-Por defecto la pizarra es para dos. En **Pizarra → Mesa → Jugadores** se puede pasar a 3 (Azul y Verde contra Rojo) o 4 (Azul y Verde contra Rojo y Morado). Los aliados comparten turno, franja de despliegue (cada uno ocupa una mitad), puntuación y punto de ruptura; cada jugador mueve y ordena solo su ejército. En sala, el anfitrión genera un enlace por plaza y las propuestas las aprueba el equipo rival.
+En **Pizarra → Mesa → Jugadores** elige 3 (Azul y Verde contra Rojo) o 4 (Azul y Verde contra Rojo y Morado). **Los pasos gemelos** y **Las cuatro atalayas** tienen cuatro zonas de despliegue. Si amplías una partida ya desplegada, usa **Opciones de aliados → Reajustar a la mitad de la franja**.
+
+Los aliados comparten turno, puntuación y ruptura. Puedes alternar el mando dentro del equipo y permitir órdenes del general a tropas aliadas. Cada jugador sigue moviendo sus propias tropas. En **Partida** puedes atribuir una baja al jugador que la causó. El anfitrión elige cualquier color disponible y envía un enlace distinto por plaza.
 
 ## Dos jugadores en tiempo real
+
+Para jugar entre redes distintas, consulta la [propuesta de servicio de salas](serversPlan.md) con alternativas de alojamiento, costes y pruebas previas a la apertura.
 
 Jugar en línea necesita un **servidor de salas** que arranca uno de los jugadores; la web publicada no lo incluye. Lo más sencillo, en la misma wifi:
 
@@ -52,6 +62,8 @@ Las monturas se eligen en **Monturas de personajes**, bajo la lista: cada Genera
 La partida conserva el nombre y coste del equipo. Las peanas de apoyo compatibles se incorporan a la formación del portador. Si la baja de un apoyo está exenta de penalización de mando, marca la excepción en **Pieza** después de restar la peana. Consulta como ejemplo los [hostigadores del Imperio](https://warmaster.info/en/revolution/armies/empire).
 
 ## Jugar en la pizarra
+
+Con el cursor sobre la mesa, gira la rueda para acercar o alejar. En móvil separa o junta dos dedos, o desliza ambos para desplazar la vista. El zoom local va del 100 al 600 %. Pulsa el porcentaje para encajar. Las medidas siguen en centímetros.
 
 1. Pulsa **Desplegar**, elige azul o rojo y repite con la segunda lista. Se sustituye únicamente la tropa del bando elegido. Los personajes se muestran sobre peanas de 25 mm de diámetro. El equipo asignado aparece en la ficha de su portador.
 2. En **Mesa** cambia el tamaño, añade terreno, fichas independientes o reglas de 1, 5, 10, 15, 20 y 30 cm. La cuadrícula representa 10 cm. Usa **Mover** para arrastrar. En **Pieza** puedes ajustar los grados, la formación, las peanas, los impactos y los marcadores. Para retirar una ficha o regla selecciónala y pulsa **Quitar**, Supr o Retroceso.

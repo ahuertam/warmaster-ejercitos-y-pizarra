@@ -35,7 +35,7 @@ function createServer({origins=[],dir=null,now=Date.now,maxRooms=100}={}){
     fs.renameSync(dest+".tmp",dest);
   }
   function load(data){
-    const r={data,seats:{},locks:new Map()};
+    const r={data,seats:{},locks:new Map(),queue:[]};
     rooms.set(data.id,r);return r;
   }
   if(dir){
@@ -64,6 +64,33 @@ function createServer({origins=[],dir=null,now=Date.now,maxRooms=100}={}){
     return free.sort((x,y)=>rank(x)-rank(y))[0]||null;
   }
   const seatsLeft=m=>sidesOf(m.board).some(x=>!m.keys[x]);
+  // El enlace principal se conserva para clientes de dos plazas anteriores.
+  function invitations(m,renew=false){
+    const first=freeSide(m),legacy=!m.invites&&m.invite;
+    const free=sidesOf(m.board).filter(x=>!m.keys[x]);
+    if(renew){m.invites={};m.expires=now()+900000}
+    m.invites=Object.fromEntries(free.map(x=>[x,m.invites?.[x]||(x===first&&legacy)||token()]));
+    m.invite=m.invites[first]||null;
+    return {invite:m.invite,invites:m.invites,expires:m.expires};
+  }
+  function notifyLinks(r){
+    const m=r.data;
+    send(r.seats[m.host],{kind:"invite",...invitations(m)});
+  }
+  function nextRequest(r){
+    if(r.waiting)return;
+    const s=r.waiting=r.queue.shift();
+    if(s)send(r.seats[r.data.host],{kind:"request",name:s.alias,side:s.slot,request:s.request});
+  }
+  function clearRequests(r,reason){
+    for(const s of [r.waiting,...r.queue].filter(Boolean)){s.wait=null;reject(s,reason)}
+    r.queue=[];r.waiting=null;
+    send(r.seats[r.data.host],{kind:"withdrawn"});
+  }
+  function prepared(m,side){
+    const rest=sidesOf(m.board).filter(x=>x!==side);
+    return rest.every(x=>m.keys[x]&&m.plans[x].ready);
+  }
   function status(r){
     broadcast(r,{kind:"status",online:Object.keys(r.seats),names:r.data.names});
   }
@@ -79,16 +106,15 @@ function createServer({origins=[],dir=null,now=Date.now,maxRooms=100}={}){
     if(!plans)return send(s,{kind:"state",board,rev,last,action:r.data.action,...extra});
     const own=plans[s.side];
     // «peer»: todos los demás jugadores con plaza han confirmado su plan.
-    const rest=Object.keys(r.data.keys).filter(x=>x!==s.side);
     send(s,{kind:"state",board:privateView(r.data,s.side),rev,last,...extra,
-      secret:{version:own.version,ready:own.ready,peer:rest.length>0&&rest.every(x=>plans[x]?.ready)}});
+      secret:{version:own.version,ready:own.ready,peer:prepared(r.data,s.side)}});
   }
   function seat(r,s,side){
     const old=r.seats[side];
     s.room=r;s.side=side;r.seats[side]=s;
     if(old&&old!==s){send(old,{kind:"end",message:"Plaza abierta en otra pestaña"});old.close()}
-    const {id,keys,host,invite,expires}=r.data;
-    state(r,s,{welcome:{id,key:keys[side],side,host:host===side,invite:host===side?invite:null,expires}});
+    const {id,keys,host}=r.data;
+    state(r,s,{welcome:{id,key:keys[side],side,host:host===side,...(host===side?invitations(r.data):{invite:null})}});
     status(r);
   }
   function reject(s,message){
@@ -97,14 +123,13 @@ function createServer({origins=[],dir=null,now=Date.now,maxRooms=100}={}){
   function drop(r){
     if(dir)fs.rmSync(file(r.data.id),{force:true});
     rooms.delete(r.data.id);
-    for(const s of [...all(r),r.waiting].filter(Boolean))reject(s,"Sala cerrada");
+    for(const s of [...all(r),r.waiting,...r.queue].filter(Boolean))reject(s,"Sala cerrada");
   }
   function expire(){
     for(const r of rooms.values()){
       if(now()-r.data.updated>7*86400000){drop(r);continue}
       if(r.waiting&&now()>r.data.expires){
-        reject(r.waiting,"Invitación caducada");r.waiting=null;
-        if(r.seats[r.data.host])send(r.seats[r.data.host],{kind:"withdrawn"});
+        clearRequests(r,"Invitación caducada");
       }
       if(r.proposal&&now()>r.proposal.until)cancel(r);
     }
@@ -118,9 +143,10 @@ function createServer({origins=[],dir=null,now=Date.now,maxRooms=100}={}){
     const alias=String(d.name||"").trim().slice(0,32)||"Jugador";
     if(d.type==="create"||d.type==="createPrivate"){
       if(rooms.size>=maxRooms)return reject(s,"Servidor lleno");
-      const side=d.side==="b"?"b":"a";
+      const board=clean(d.board),side=d.side||"a";
+      if(!sidesOf(board).includes(side))return reject(s,"Plaza no válida");
       const r=load({id:token(),host:side,keys:{[side]:token()},names:{[side]:alias},invite:token(),expires:now()+900000,
-        board:clean(d.board),updated:now(),rev:0,barrier:0,changed:{},seen:[],last:"Mesa creada"});
+        board,updated:now(),rev:0,barrier:0,changed:{},seen:[],last:"Mesa creada"});
       if(d.type==="createPrivate"){
         const b=r.data.board;
         const plan=()=>({units:[],reserves:[],version:0,ready:false});
@@ -128,10 +154,10 @@ function createServer({origins=[],dir=null,now=Date.now,maxRooms=100}={}){
         r.data.plans[side].units=b.pieces.filter(p=>p.kind==="unit"&&p.side===side);
         r.data.plans[side].reserves=(b.reserves||[]).filter(p=>p.side===side);
         r.data.board=clean({w:b.w,h:b.h,nombre:b.nombre,landscape:b.landscape,groundColor:b.groundColor,
-          sceneRef:b.sceneRef,sceneName:b.sceneName,sceneNotes:b.sceneNotes,terrainLocked:b.terrainLocked,showGrid:b.showGrid,players:b.players,
+          alliedLayout:b.alliedLayout,sceneRef:b.sceneRef,sceneName:b.sceneName,sceneNotes:b.sceneNotes,terrainLocked:b.terrainLocked,showGrid:b.showGrid,players:b.players,sharedCommand:b.sharedCommand,sequential:b.sequential,
           pieces:b.pieces.filter(p=>p.kind==="terrain"),fallen:[],rolls:[],turn:require("../js/battle").firstTurn()});
       }
-      save(r);seat(r,s,side);return;
+      invitations(r.data);save(r);seat(r,s,side);return;
     }
     const r=rooms.get(d.room);
     if(!r)return reject(s,"Sala no disponible");
@@ -140,17 +166,19 @@ function createServer({origins=[],dir=null,now=Date.now,maxRooms=100}={}){
       if(!side)return reject(s,"Plaza no válida");
       seat(r,s,side);return;
     }
-    if(d.type!=="join"||!d.invite||d.invite!==r.data.invite||now()>=r.data.expires||r.waiting||!r.seats[r.data.host])
+    const slot=Object.entries(invitations(r.data).invites).find(([,link])=>link===d.invite)?.[0];
+    if(d.type!=="join"||!slot||now()>=r.data.expires||!r.seats[r.data.host]||
+       [r.waiting,...r.queue].some(p=>p?.slot===slot))
       return reject(s,"Invitación caducada, usada o anfitrión ausente");
-    s.wait=r;s.alias=alias;r.waiting=s;s.request=token();
+    s.wait=r;s.alias=alias;s.slot=slot;s.request=token();
     send(s,{kind:"waiting"});
-    send(r.seats[r.data.host],{kind:"request",name:alias,request:s.request});
+    r.queue.push(s);nextRequest(r);
   }
   function commit(r,s,d,result){
     const prev=r.data;
     if(Buffer.byteLength(JSON.stringify(result.board))>1999900)throw new Error("Mesa demasiado grande");
     const rev=prev.rev+1;
-    const labels={move:"movimiento",patch:"edición",dice:"dados",spell:"hechizo",order:"mando",phase:"fase",pass:"paso de turno",replace:"mesa",setup:"despliegue"};
+    const labels={move:"movimiento",patch:"edición",dice:"dados",spell:"hechizo",order:"mando",phase:"fase",pass:"paso de turno",handoff:"mando aliado",replace:"mesa",setup:"despliegue"};
     const next={...prev,rev,updated:now(),board:result.board,last:prev.names[s.side]+" · "+labels[d.type],
       seen:[...prev.seen,d.op].slice(-256),changed:{...prev.changed}};
     next.action={player:prev.names[s.side],verb:labels[d.type]};
@@ -164,8 +192,8 @@ function createServer({origins=[],dir=null,now=Date.now,maxRooms=100}={}){
     next.streak={[s.side]:mine};
     if(result.reveal){delete next.action;delete next.plans;next.last="Despliegue revelado"}
     // Si el anfitrión amplía la mesa a más jugadores, se abre una invitación para la plaza nueva.
-    const grew=(result.board.players||2)>(prev.board.players||2);
-    if(grew&&!next.invite&&sidesOf(result.board).some(x=>!next.keys[x])){next.invite=token();next.expires=now()+900000}
+    const resized=(result.board.players||2)!==(prev.board.players||2);
+    if(resized)invitations(next,now()>=next.expires);
     if(d.type==="move"){
       const p=next.board.pieces.find(p=>p.id===d.id);
       for(const q of next.board.pieces)if(p===q||p.brigade&&p.brigade===q.brigade)next.changed[q.id]=rev;
@@ -173,7 +201,7 @@ function createServer({origins=[],dir=null,now=Date.now,maxRooms=100}={}){
     r.data=next;
     try{save(r)}catch{r.data=prev;throw new Error("Fallo al guardar la sala")}
     for(const peer of all(r))state(r,peer,{op:d.op,actor:s.side,roll:["dice","order","spell"].includes(d.type)});
-    if(grew&&r.seats[next.host])send(r.seats[next.host],{kind:"invite",invite:next.invite,expires:next.expires});
+    if(resized){if(r.waiting)clearRequests(r,"Invitación revocada");notifyLinks(r)}
   }
   function updatePlan(r,s,d){
     const m=r.data,side=s.side,old=m.plans[side];
@@ -203,8 +231,7 @@ function createServer({origins=[],dir=null,now=Date.now,maxRooms=100}={}){
     state(r,s,{op:d.op});
     // Cada jugador sabe si los demás (todos menos él) ya han confirmado.
     if(plan.ready!==old.ready)for(const peer of others(r,s)){
-      const rest=Object.keys(m.keys).filter(x=>x!==peer.side);
-      send(peer,{kind:"prepared",ready:rest.every(x=>next.plans[x].ready)});
+      send(peer,{kind:"prepared",ready:prepared(next,peer.side)});
     }
   }
   function processMessage(s,d){
@@ -221,29 +248,38 @@ function createServer({origins=[],dir=null,now=Date.now,maxRooms=100}={}){
       const side=target,peer=r.seats[side];
       if(m.plans){
         m.plans[side]={units:[],reserves:[],ready:false,version:0};
-        send(s,{kind:"prepared",ready:false});
+
       }
       delete m.keys[side];delete m.names[side];
       if(peer){
         delete r.seats[side];
         reject(peer,"El anfitrión ha retirado tu plaza");
       }
-      r.locks.clear();status(r);d.type="renew";
+      r.locks.clear();
+      if(m.plans){
+        for(const player of all(r))send(player,{kind:"prepared",ready:false});
+        const remaining=Object.keys(m.keys).map(x=>m.plans[x]);
+        if(d.reveal===true&&remaining.every(p=>p.ready)&&battle.sides.every(t=>Object.keys(m.keys).some(x=>battle.allied(x,t)))){
+          const board=clean({...m.board,pieces:[...m.board.pieces,...remaining.flatMap(p=>p.units)],reserves:remaining.flatMap(p=>p.reserves)});
+          commit(r,s,{type:"plan",op:token()},{board,reveal:true});
+        }
+      }
+      invitations(r.data,now()>=r.data.expires);
+      save(r);status(r);notifyLinks(r);return;
     }
     if(d.type==="renew"&&host&&seatsLeft(m)){
-      if(r.waiting)reject(r.waiting,"Invitación revocada");
-      r.waiting=null;m.invite=token();m.expires=now()+900000;save(r);
-      send(s,{kind:"invite",invite:m.invite,expires:m.expires});return;
+      if(r.waiting)clearRequests(r,"Invitación revocada");
+      invitations(m,true);save(r);notifyLinks(r);return;
     }
     if(d.type==="admit"&&host&&r.waiting&&d.request===r.waiting.request){
-      const guest=r.waiting;r.waiting=null;
-      if(!d.yes||now()>=m.expires||guest.readyState!==1)return reject(guest,"Solicitud no aceptada");
-      const side=freeSide(m);
-      if(!side)return reject(guest,"No quedan plazas");
-      guest.wait=null;m.invite=null;m.names[side]=guest.alias;m.keys[side]=token();
-      // Si quedan plazas, se prepara otra invitación de un solo uso.
-      if(seatsLeft(m)){m.invite=token();m.expires=now()+900000}
-      save(r);seat(r,guest,side);send(s,{kind:"invite",invite:m.invite,expires:m.expires});return;
+      const guest=r.waiting,side=guest.slot;r.waiting=null;guest.wait=null;
+      if(!d.yes||now()>=m.expires||guest.readyState!==1||!m.invites[side]||m.keys[side])
+        reject(guest,"Solicitud no aceptada");
+      else{
+        m.names[side]=guest.alias;m.keys[side]=token();
+        invitations(m);save(r);seat(r,guest,side);notifyLinks(r);
+      }
+      nextRequest(r);return;
     }
     if(m.plans){
       if(["release","drag","signal"].includes(d.type))return;
@@ -317,13 +353,14 @@ function createServer({origins=[],dir=null,now=Date.now,maxRooms=100}={}){
         s.wait.waiting=null;
         const host=s.wait.seats[s.wait.data.host];
         if(host)send(host,{kind:"withdrawn"});
-      }
+        nextRequest(s.wait);
+      }else if(s.wait)s.wait.queue=s.wait.queue.filter(other=>other!==s);
       const r=s.room;
       if(!r||r.seats[s.side]!==s)return;
       delete r.seats[s.side];
       for(const [id,l] of r.locks)if(l.s===s)r.locks.delete(id);
       if(r.proposal)cancel(r);
-      if(s.side===r.data.host&&r.waiting){reject(r.waiting,"Anfitrión desconectado");r.waiting=null}
+      if(s.side===r.data.host&&r.waiting)clearRequests(r,"Anfitrión desconectado");
       status(r);
     });
   });

@@ -26,6 +26,15 @@ const CHALLENGES=[
     rival:{ejercito:"Orcos y Goblins",nivel:"general",unidades:[["Guerreros orcos",8],["Orcos negros",1],["Goblins",6],["Trolls",2],["Jinetes de jabalí",2],["Jinetes de lobo",2],["Carros de lobos",2],["Gigante",1],["Lanzapiedros",1],["General orco",1],["Héroe orco",1],["Chamán orco",1],["Héroe goblin",1],["Chamán goblin",1]]}},
   {id:"campamento",nombre:"El campamento fortificado",escenario:"El campamento fortificado",puntos:2000,rondas:8,empieza:"b",semilla:808,
     resumen:"Defiendes el campamento tras la empalizada. Los Guerreros del Caos atacan con todo: aguanta ocho rondas.",
-    rival:{ejercito:"Guerreros del Caos",nivel:"general",unidades:[["Guerreros del Caos",4],["Bárbaros del Caos",4],["Caballeros del Caos",2],["Jinetes bárbaros",2],["Mastines del Caos",2],["Arpías",1],["Carros del Caos",1],["Trolls",1],["General",1],["Héroe",1],["Hechicero",1]]}}
+    rival:{ejercito:"Guerreros del Caos",nivel:"general",unidades:[["Guerreros del Caos",4],["Bárbaros del Caos",4],["Caballeros del Caos",2],["Jinetes bárbaros",2],["Mastines del Caos",2],["Arpías",1],["Carros del Caos",1],["Trolls",1],["General",1],["Héroe",1],["Hechicero",1]]}},
+  {id:"alianza-hielo",nombre:"I · El deshielo",escenario:"El lago helado",puntos:1000,rondas:6,empieza:"a",semilla:901,
+    resumen:"Primera batalla de la campaña. Expulsa a los orcos del lago para abrir el paso.",
+    tu:{ejercito:"Imperio"},rival:{ejercito:"Orcos y Goblins",nivel:"recluta"}},
+  {id:"alianza-pasos",requiere:"alianza-hielo",nombre:"II · Los puentes",escenario:"2 vs 2 · Los pasos gemelos",puntos:2000,rondas:8,empieza:"a",semilla:902,
+    resumen:"Dos contra dos. Cruza el río con tus aliados enanos y derrota a la coalición enemiga.",
+    tu:{ejercito:"Imperio"},aliado:"Enanos",segundo:"Skaven",rival:{ejercito:"Orcos y Goblins",nivel:"veterano"}},
+  {id:"alianza-torres",requiere:"alianza-pasos",nombre:"III · La última guardia",escenario:"2 vs 2 · Las cuatro atalayas",puntos:2000,rondas:8,empieza:"a",semilla:903,
+    resumen:"Dos contra dos. Defiende las atalayas con los altos elfos y rompe la alianza del Caos.",
+    tu:{ejercito:"Imperio"},aliado:"Altos Elfos",segundo:"Elfos Oscuros",rival:{ejercito:"Guerreros del Caos",nivel:"general"}}
 ];
 if(typeof module!=="undefined")module.exports=CHALLENGES;

@@ -12,6 +12,8 @@ function applySize(w,h,scene=null) {
   if(scene){
     next.pieces.push(...scene.pieces.map(p=>({...p,id:uid()})));
     if(next.pieces.length>1000){notify("La mesa admite hasta 1000 piezas.");return false}
+    if(scene.alliedLayout){next.players=4;next.alliedLayout=scene.alliedLayout}
+    else delete next.alliedLayout;
     if(scene.sceneRef)next.sceneRef=scene.sceneRef;
     else delete next.sceneRef;
     next.sceneName=scene.nombre;

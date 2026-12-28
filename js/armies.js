@@ -396,7 +396,8 @@ function deploy(side) {
   const span=horizontal?board.h:board.w,depth=horizontal?board.w:board.h;
   // Con aliados, cada equipo reparte su franja: el jefe (a, b) una mitad y su aliado (c, d) la otra.
   const team=battle.team(side),paired=playerSides().filter(s=>battle.team(s)===team).length>1;
-  const [from,width]=paired?[side===team?0:span/2,span/2]:[0,span];
+  const width=paired?span*(board.alliedLayout==="corners"&&!board.setup?0.38:0.5):span;
+  const from=side===team?0:span-width;
   const columns=Math.floor(width/spacing),rows=Math.ceil(units.length/columns);
   if(!columns||rows*4>depth/2)return notify("No hay espacio en esa mitad de la mesa. Amplía la mesa o reduce la lista.");
   const step=Math.min(7,Math.max(4,30/rows));
@@ -434,3 +435,34 @@ new IntersectionObserver(([entry])=>{
   $("jump").hidden=entry.isIntersecting;
 }).observe($("roster"));
 openList(current);
+
+// Recoloca copias antes de tocar la mesa. Las tropas mantienen atributos y medidas.
+$("realign").onclick=()=>{
+  const units=board.pieces.filter(p=>p.kind==="unit"&&(!online?.active||p.side===online.side));
+  const entries=[],vertical=lengthwise(board);
+  const span=vertical?board.h:board.w,depth=vertical?board.w:board.h;
+  for(const side of playerSides()){
+    const team=battle.team(side);
+    if(playerSides().filter(k=>battle.team(k)===team).length!==2)continue;
+    const lineup=units.filter(p=>p.side===side);
+    if(!lineup.length)continue;
+    const width=span*(board.alliedLayout==="corners"&&!board.setup?0.38:0.5);
+    const start=side===team?0:span-width;
+    const sizes=lineup.map(geometry.dims),gap=Math.max(...sizes.map(s=>s[0]))+1;
+    const cols=Math.floor(width/gap),step=Math.max(...sizes.map(s=>s[1]))+1;
+    if(!cols||Math.ceil(lineup.length/cols)*step>depth/2)return notify("No hay espacio en esa mitad de la mesa. Amplía la mesa o reduce la lista.");
+    lineup.forEach((p,i)=>{
+      const x=start+(i%cols+.5)*width/cols,y=(Math.floor(i/cols)+.5)*step+1;
+      const end=vertical?{x:team==="a"?y:depth-y,y:x,rot:team==="a"?90:-90}:
+        {x,y:team===(board.setup?.bottom||"a")?depth-y:y,rot:team===(board.setup?.bottom||"a")?0:180};
+      entries.push({p,end,before:moves.pose(p)});
+    });
+  }
+  if(!entries.length)return notify("No hay tropas de este bando en la mesa.");
+  const others=board.pieces.filter(t=>!entries.some(e=>e.p===t)&&(t.kind==="unit"||t.impassable));
+  if(entries.some(({p,end})=>!geometry.fits({...p,...end},board,true)||others.some(t=>geometry.overlap({...p,...end},t))))
+    return notify("Revisa la posición de las tropas tras el cambio de mesa.");
+  if(!confirm(tr("¿Recolocar las tropas en su franja?")))return;
+  for(const {p,end} of entries)Object.assign(p,end);
+  moves.recordGroup(entries);renderBoard();
+};

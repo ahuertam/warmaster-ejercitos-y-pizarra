@@ -1,6 +1,6 @@
 # Tu primera partida en Warmaster
 
-[English](TUTORIAL.en.md) · [Disparo y magia](#disparar-y-lanzar-magia) · [Preparar la mesa](#preparar-la-mesa) · [Dibujar un río](#dibujar-un-río-o-un-camino) · [Conectar a dos jugadores](#conectar-a-dos-jugadores) · [Jugar un turno](#jugar-un-turno) · [Guardar y volver](#guardar-y-volver)
+[English](TUTORIAL.en.md) · [Disparo y magia](#disparar-y-lanzar-magia) · [Preparar la mesa](#preparar-la-mesa) · [Dibujar un río](#dibujar-un-río-o-un-camino) · [Desplegar en Solo](#desplegar-en-solo) · [Conectar a dos jugadores](#conectar-a-dos-jugadores) · [Jugar un turno](#jugar-un-turno) · [Guardar y volver](#guardar-y-volver)
 
 Puedes jugar en una sola pantalla desde [GitHub Pages](https://ahuertam.github.io/warmaster-ejercitos-y-pizarra/) o abriendo `index.html` en el PC. Si vais a jugar desde **dos dispositivos por wifi**, arrancad primero [el servidor local](#conectar-a-dos-jugadores) y preparad la partida en la dirección que aparece en el terminal. Cada dirección web tiene su propio almacenamiento.
 
@@ -16,6 +16,8 @@ La bandera de la esquina superior derecha indica el idioma al que puedes cambiar
 ![Catálogo en inglés con la bandera para volver a español y el nombre de la lista intacto](capturas/idioma.png)
 
 ## Preparar la mesa
+
+Apunta a una peana y gira la rueda para ampliar esa zona. En móvil, apoya dos dedos sobre la mesa, sepáralos para acercar y júntalos para alejar. Mueve los dos a la vez para desplazar la vista. El porcentaje de zoom (100–600 %) vuelve a encajar la mesa al pulsarlo. No cambia la distancia entre piezas ni la vista de tu rival.
 
 1. En **Ejércitos** elige la facción y el límite de puntos. Para una prueba rápida, pulsa **Añadir mínimos** si aparece. Usa los botones de las unidades para completar la lista. Revisa los avisos y asigna las mejoras a sus portadores.
 2. Pulsa **Desplegar**, elige el aspecto de las fichas y pulsa **Azul** o **Rojo**. Esto sustituye las unidades de ese bando. En una sola pantalla, repite el proceso para el otro. En sala, cada persona prepara su lista y despliega en su propio bando.
@@ -96,6 +98,21 @@ Coloca un puente sobre el río y gíralo hasta alinearlo con el camino. El puent
 
 Cada trazado admite hasta 120 puntos, separados al menos 0,5 cm. Al tocar cerca de un borde se reserva espacio para el grosor. Los cambios se comparten al terminar. Si estás en una sala, espera la confirmación antes de seguir editando.
 
+## Desplegar en Solo
+
+1. Elige **Solo → Despliegue → Manual**. Verás una colocación inicial. La máquina espera aunque tenga el primer turno.
+2. Acerca la vista y arrastra tus tropas con **Mover**. Para cambiar las peanas de una unidad toca la unidad y abre **Pieza**.
+3. Pulsa **Crear brigada** y toca de dos a cuatro unidades del mismo color. Vuelve a tocar una si quieres quitarla de la selección. Pulsa **Agrupar → Formación**, elige **Línea**, **Filas** o **Columna** y revisa la vista previa. Si no cabe, desplaza la brigada o cambia el ancla.
+4. Pulsa **Aplicar formación** y después **Comenzar batalla**. Se conservan las posiciones y brigadas sin gastar la primera orden.
+
+En móvil la preparación manual amplía tus tropas. Pulsa el porcentaje para volver a la mesa completa. El rival y el aliado automáticos intentan formar sus propias brigadas. Una etiqueta B seguida de un número identifica cada grupo.
+
+<img src="capturas/solo-despliegue.png" alt="Despliegue manual centrado en las tropas azules en móvil" width="270">
+
+![Vista previa de dos unidades de alabarderos en columna](capturas/solo-columna.png)
+
+Para explorar o revisar reservas, elige **Con guía** al crear la partida. Para jugar sin pausa previa, elige **Automático**.
+
 ## Conectar a dos jugadores
 
 ### Elegir dónde jugar
@@ -125,7 +142,7 @@ Abre en el PC la dirección completa que ha impreso, por ejemplo `http://192.168
 
 ![Inés elige Azul y crea la sala local](capturas/crear.png)
 
-3. Pulsa **Copiar enlace** y envíalo en privado al rival. Si no se puede usar el portapapeles, copia el texto del campo. El enlace se usa una vez y caduca en 15 minutos. Si caduca, usa **Revocar y renovar**. En la captura se ha ocultado el enlace.
+3. Pulsa **Copiar enlace** y envíalo en privado al rival. Si no se puede usar el portapapeles, copia el texto del campo. El enlace se usa una vez y caduca en 15 minutos. Si caduca, usa **Renovar todos los enlaces**. En la captura se ha ocultado el enlace.
 
 ![Controles de invitación del anfitrión con el enlace oculto](capturas/invitar.png)
 
@@ -144,6 +161,12 @@ Si se corta la conexión, conserva la pestaña y espera la reconexión. Comprueb
 ### Ocultar el despliegue
 
 Al crear la sala marca **Despliegue secreto**. Prepara el terreno antes de entrar. Cada jugador despliega su propio ejército y pulsa **Confirmar plan**. Al confirmar los dos se revelan las tropas. Consulta [qué se conserva y cómo reabrir el plan](SALAS.md#despliegue-secreto).
+
+### Invitar a tres o cuatro jugadores
+
+En **Mesa → Jugadores** elige el total antes de crear la sesión. Puedes hospedar también con Verde o Morado si están disponibles. Comparte en privado cada enlace con la persona de ese color. Acepta cada solicitud por separado. Renovar los enlaces invalida los pendientes. En despliegue secreto esperad a que todos confirmen. [Sustituir a alguien o revelar si falta una plaza](SALAS.md#despliegue-secreto).
+
+En **Mesa → Opciones de aliados** puedes activar el mando por turnos. El primer jugador pulsa **Dar paso al aliado** al terminar sus órdenes. Mover una tropa a mano sigue siendo posible. Si permitís órdenes compartidas, el general puede ordenar a su aliado y el propietario de las tropas las mueve.
 
 ## Perfiles y ruptura
 

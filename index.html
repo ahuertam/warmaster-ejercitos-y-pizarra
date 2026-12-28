@@ -124,9 +124,13 @@
           </select></label>
           <button id="solo-combat" title="La máquina tira los dados de los dos bandos">Resolver combates</button>
           <button id="solo-undo" hidden>Deshacer turno de la máquina</button>
+          <button id="solo-brigade" data-icon="brigade" hidden>Crear brigada</button>
+          <button id="solo-guide" hidden>Guía de despliegue</button>
+          <button id="solo-ready" class="primary" hidden>Comenzar batalla</button>
           <button id="solo-new">Nueva partida</button>
         </div>
       </div>
+      <p id="solo-deploy-tip" class="hint" hidden>Arrastra tus tropas. Selecciona de 2 a 4 en Brigada, pulsa Agrupar y elige Formación. Para una unidad, abre Pieza.</p>
       <p id="solo-say" class="hint" aria-live="polite"></p>
       <details id="solo-log-box"><summary>Registro de la máquina</summary><ol id="solo-log"></ol></details>
     </div>
@@ -136,6 +140,7 @@
       <div id="turn-controls" class="row" hidden>
         <strong id="active-side"></strong>
         <select id="phase" aria-label="Fase de juego"></select>
+        <button id="handoff" hidden>Dar paso al aliado</button>
         <button id="pass-turn" data-icon="arrow" aria-label="Pasar turno">Pasar turno</button>
       </div>
       <div class="row right" id="moves">
@@ -272,6 +277,12 @@
       <option value="4">4 · Azul y Verde contra Rojo y Morado</option>
     </select></label>
     <p class="hint" id="players-hint" hidden>Los aliados comparten turno, zona de despliegue y puntuación con su equipo. Cada uno mueve y da órdenes a su propio ejército.</p>
+    <details id="ally-options" hidden>
+      <summary>Opciones de aliados</summary>
+      <label class="inline"><input type="checkbox" id="sequential"> Mando por turnos dentro del equipo</label>
+      <label class="inline"><input type="checkbox" id="sharedCommand"> Los generales pueden ordenar al aliado</label>
+      <button id="realign">Reajustar a la mitad de la franja</button>
+    </details>
     <section class="view-settings" aria-label="Aspecto de los ejércitos">
       <div class="row"><strong>Aspecto de las fichas</strong><button id="art-open">Galería</button></div>
       <label>General<select id="unit-style">
@@ -667,10 +678,23 @@
         <label>Empieza<select id="solo-starter"><option value="a">Tú</option><option value="b">La máquina</option><option value="random">Al azar</option></select></label>
         <label>Escenario<select id="solo-scene"></select></label>
       </div>
+      <label>Despliegue<select id="solo-prepare">
+        <option value="manual" selected>Manual · colocar tropas y formar brigadas</option>
+        <option value="guide">Con guía · reservas y exploración</option>
+        <option value="quick">Automático · jugar directamente</option>
+      </select></label>
+      <label class="inline"><input type="checkbox" id="solo-react"> Preguntar por evasión y dispersión</label>
       <label>Semilla de los dados<input id="solo-seed" inputmode="numeric" placeholder="Al azar"></label>
       <p class="hint">Con la misma semilla, la máquina repite las mismas tiradas y decisiones.</p>
     </fieldset>
     <div class="row"><button id="solo-start" class="primary" value="start">Empezar</button></div>
+  </form>
+</dialog>
+<dialog id="solo-question">
+  <form method="dialog">
+    <h2 id="solo-question-title"></h2>
+    <p id="solo-question-info"></p>
+    <div class="row"><button id="solo-accept" value="yes" class="primary">Aceptar</button><button value="no">Continuar</button></div>
   </form>
 </dialog>
 <dialog id="setup-dialog">
@@ -772,10 +796,12 @@
   <div id="room-live" hidden>
     <p id="room-players"></p>
     <label id="room-remove-field" hidden>Plaza que retirar<select id="room-remove-side"></select></label>
+    <label class="inline" id="room-reveal-field" hidden><input type="checkbox" id="room-reveal"> Revelar al retirar si los demás ya confirmaron</label>
     <button id="room-remove" hidden>Retirar al invitado y generar enlace nuevo</button>
     <div id="room-invite">
-      <label>Invitación de un uso · 15 minutos<input id="room-link" readonly></label>
-      <div class="row wrap"><button id="room-copy">Copiar enlace</button><button id="room-renew">Revocar y renovar</button></div>
+      <label>Invitación de un uso · 15 minutos<strong id="room-color"></strong><input id="room-link" readonly></label>
+      <div class="row wrap"><button id="room-copy">Copiar enlace</button><button id="room-renew">Renovar todos los enlaces</button></div>
+      <div id="room-links"></div>
     </div>
     <p>La sala caduca tras siete días sin jugadas. Guarda una copia en Archivo antes de salir si quieres conservarla.</p>
     <div class="row wrap"><button id="room-share">Mostrar plantilla o medida</button><button id="room-flip">Girar mi vista 180°</button></div>
@@ -836,6 +862,7 @@
     <button id="restart">Reiniciar turnos</button>
   </div>
   <div id="score-results"></div>
+  <div id="player-results" hidden></div>
   <div class="row" id="scenario-points">
     <label><span id="bonus-a-name">PV de escenario · Azul</span><input id="bonus-a" type="number" min="-99999" max="99999" step="1"></label>
     <label><span id="bonus-b-name">PV de escenario · Rojo</span><input id="bonus-b" type="number" min="-99999" max="99999" step="1"></label>

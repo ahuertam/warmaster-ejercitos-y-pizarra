@@ -14,8 +14,9 @@ function game(seed,levels,armies=["Imperio","Orcos y Goblins"],{players=2,cpu=["
   seats.forEach((side,i)=>{
     const list=solo.generateList(rules,armies[battle.team(side)==="a"?0:1],players===4?points/2:points,seed+i);
     const units=solo.arrange(solo.armyUnits(rules,list),levels[side]||levels[battle.team(side)]);
-    board.pieces.push(...solo.settle(board,solo.place(board,units,side,{tight:(levels[side]||levels[battle.team(side)])!=="recluta"})));
+    board.pieces.push(...solo.settle(board,solo.place(board,units,side,{tight:true})));
   });
+  solo.deployBrigades(board);
   return board;
 }
 function play(board,levels,check=()=>{}){
@@ -196,5 +197,74 @@ test("órdenes: la tropa que falla no vuelve a recibir orden y cada orden da mov
       }
       if(!o.success)for(const id of o.units)failed.add(id);
     }
+  }
+});
+test("retirada frontal desplazada y ataques por peana en dos frentes",()=>{
+  const u={id:"a",kind:"unit",side:"a",tipo:"Infantería",rot:0,stands:2,x:72,y:52,front:4,formation:"line",label:"Tropa"};
+  const e={...u,id:"b",side:"b",rot:180,x:77.4,y:50};
+  const board={w:180,h:120,turn:battle.firstTurn(),pieces:[u,e]};
+  assert.equal(solo.retreatPlan(board,u,e,1).pose.y,53);
+  const other={...e,x:66,id:"d"};
+  board.pieces.push(other);
+  const groups=solo.attackGroups(board,u,{terror:new Set(["d"])});
+  assert.equal(groups.get(e),3);
+  assert.equal(groups.get(other),2);
+  u.gear=[{magic:"sword-of-might"}];
+  assert.equal([...solo.attackGroups(board,u,{}).values()].reduce((a,b)=>a+b),7);
+});
+test("la dispersión opcional conserva la tirada inicial al elegir",()=>{
+  const u={kind:"unit",side:"a",x:60,y:40,rot:0,stands:3,front:4,formation:"line",tipo:"Infantería",label:"Tropa"};
+  const board={w:180,h:120,turn:battle.firstTurn("b"),fallen:[],rolls:[],solo:{cpu:["b"],react:true,level:"veterano",state:4,seed:4},
+    pieces:[{...u,id:"a"},{...u,id:"b",side:"b",x:100},{...u,id:"r",x:50,character:true,army:"dwarfs",label:"Herrero rúnico"},
+      {...u,id:"w",side:"b",y:20,rot:180,character:true,tipo:"Hechicero",army:"empire",label:"Mago"}]};
+  const run=answers=>{
+    const copy=structuredClone(board);
+    const result=solo.playTurn(copy,["b"],{phases:[1],pass:false,answers});
+    return {copy,result};
+  };
+  assert.ok(run([]).result.question);
+  const yes=run([true]),no=run([false]);
+  assert.deepEqual(yes.copy.rolls.at(-1),no.copy.rolls.at(-1));
+  assert.ok(yes.copy.rolls.some(r=>r.topic==="dispel"));
+  assert.ok(!no.copy.rolls.some(r=>r.topic==="dispel"));
+});
+test("una reserva infiltrada de la máquina conserva una sola identidad aunque falle",()=>{
+  const base={kind:"unit",side:"b",x:60,y:40,rot:180,stands:3,front:4,formation:"line",tipo:"Infantería",label:"Tropa",initial:3};
+  const board={w:180,h:120,nombre:"Test",turn:battle.firstTurn("b"),fallen:[],rolls:[],solo:{cpu:["b"],level:"veterano",state:17,seed:17},
+    pieces:[{...base,id:"a",side:"a",y:99},{...base,id:"b",status:"Confundida"},
+      {...base,id:"g",x:30,character:true,tipo:"General",mando:"9",label:"General"}],
+    reserves:[{...base,id:"r",army:"dwarfs",label:"Montaraces"}]};
+  solo.playTurn(board,["b"],{phases:[0],pass:false});
+  assert.ok(board.turn.orders.some(o=>o.units.includes("r")));
+  const copy=archive.read(JSON.parse(archive.write(board)));
+  assert.equal([...copy.pieces,...(copy.reserves||[])].filter(p=>p.id==="r").length,1);
+  assert.equal(copy.pieces.some(p=>p.id==="r"),board.turn.orders[0].success);
+});
+test("Solo conserva el efecto de Marchitar entre fases y lo retira tras combatir",()=>{
+  const base={kind:"unit",x:60,y:40,rot:0,stands:3,initial:3,front:4,formation:"line",tipo:"Infantería",label:"Tropa"};
+  const board={w:180,h:120,nombre:"Test",turn:battle.firstTurn("b"),fallen:[],rolls:[],solo:{cpu:["b"],level:"veterano",state:4,seed:4},
+    pieces:[{...base,id:"a",side:"a"},{...base,id:"b",side:"b",y:38,rot:180},
+      {...base,id:"w",side:"b",x:76,y:40,rot:180,character:true,tipo:"Hechicero",army:"skaven",label:"Mago"}]};
+  solo.playTurn(board,["b"],{phases:[1],pass:false});
+  const copy=archive.read(JSON.parse(archive.write(board)));
+  assert.deepEqual(copy.solo.effects?.weaken,["a"]);
+  solo.playTurn(copy,["b"],{phases:[2],pass:false});
+  assert.equal(copy.solo.effects,undefined);
+});
+test("las brigadas iniciales de la máquina respetan contacto, función, color y el límite de cuatro",()=>{
+  const base={kind:"unit",x:0,y:20,rot:180,stands:3,initial:3,front:4,formation:"line",tipo:"Infantería",label:"Tropa"};
+  const row=(side,n,y)=>Array.from({length:n},(_,i)=>({...base,side,id:side+i,x:15+i*12,y}));
+  const board={w:180,h:120,nombre:"Test",players:4,turn:battle.firstTurn("b"),fallen:[],rolls:[],solo:{cpu:["b","c","d"],level:"general",state:4,seed:4},
+    pieces:[...row("a",3,100),...row("b",5,20),...row("c",2,90),...row("d",2,15),
+      {...base,side:"b",x:75,id:"mage",tipo:"Hechicero",character:true},{...base,side:"b",x:120,id:"alone"}]};
+  assert.equal(solo.deployBrigades(board),4);
+  assert.equal(solo.deployBrigades(board),0);
+  assert.equal(battle.members(board,board.pieces[3]).length,3);
+  assert.equal(battle.members(board,board.pieces[7]).length,2);
+  assert.ok(board.pieces.filter(p=>p.side==="a"||p.id==="mage"||p.id==="alone").every(p=>!p.brigade));
+  const copy=archive.read(JSON.parse(archive.write(board)));
+  for(const p of copy.pieces.filter(p=>p.brigade)){
+    const group=battle.members(copy,p);
+    assert.ok(group.length>=2&&group.length<=4&&group.every(q=>q.side===p.side)&&battle.inContact(geo,group));
   }
 });

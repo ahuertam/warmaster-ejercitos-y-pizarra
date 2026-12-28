@@ -4,7 +4,7 @@
 online=(()=>{
   const dialog=$("room-dialog"),key="wm-room:"+location.pathname;
   const state={get host(){return credentials?.host},active:false,side:null,translate,save,send,ghost,release};
-  let socket,credentials,invite,base,rev=0,connected=false,pending,timeout,retry,original,lastDrag=0,guests=[];
+  let socket,credentials,invite,links={},base,rev=0,connected=false,pending,timeout,retry,original,lastDrag=0,guests=[];
   let external=null;
   const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
   const clean=b=>archive.read({format:"warmaster-battle",version:1,board:b});
@@ -57,10 +57,10 @@ online=(()=>{
       const ids=new Set(b.pieces.map(p=>p.id));
       const remove=base.pieces.filter(p=>!ids.has(p.id)).map(p=>p.id);
       const meta={};
-      for(const field of ["nombre","terrainLocked","showGrid","landscape","groundColor","fallen","reserves","bonus","notes","players"]){
-        if(!equal(base[field],b[field]))meta[field]=b[field]??(field==="bonus"?{a:0,b:0}:field==="groundColor"?null:field==="landscape"?"pradera":field==="players"?2:[]);
+      for(const field of ["nombre","terrainLocked","showGrid","landscape","groundColor","fallen","reserves","bonus","notes","players","sequential","sharedCommand"]){
+        if(!equal(base[field],b[field]))meta[field]=b[field]??(field==="bonus"?{a:0,b:0}:field==="groundColor"?null:field==="landscape"?"pradera":field==="players"?2:["sequential","sharedCommand"].includes(field)?false:[]);
       }
-      if(["w","h","turn","sceneRef","sceneName","sceneNotes","checkpoint","rolls","setup"].some(k=>!equal(b[k],base[k]))||
+      if(["w","h","turn","alliedLayout","sceneRef","sceneName","sceneNotes","checkpoint","rolls","setup"].some(k=>!equal(b[k],base[k]))||
         remove.some(id=>old.get(id).kind==="unit"&&old.get(id).side!==state.side)){
         return send({type:"replace",board:b});
       }
@@ -133,15 +133,32 @@ online=(()=>{
     $("room-invite").hidden=!invite&&!open;
     $("room-copy").disabled=!invite;
     // Solo el anfitrión cambia el número de jugadores.
-    $("players").disabled=active&&!credentials?.host;
+    $("players").disabled=active&&(!credentials?.host||!!state.secret);
+    $("room-share").disabled=!!state.secret;
     // Con 3 o 4 jugadores puede haber invitados sentados y aún una invitación pendiente.
     $("room-remove").hidden=!credentials?.host||!guests.length;
+    $("room-reveal-field").hidden=!state.secret||guests.length<2||!credentials?.host;
     $("room-remove-field").hidden=$("room-remove").hidden||guests.length<2;
+    const chosenGuest=$("room-remove-side").value;
     $("room-remove-side").replaceChildren(...guests.map(([k,name])=>new Option(sideName(k)+" · "+name,k)));
+    if(guests.some(([k])=>k===chosenGuest))$("room-remove-side").value=chosenGuest;
     if(active){
-      $("room-link").value=invite?location.href.split("#")[0]+"#"+new URLSearchParams({
-        mesa:credentials.id,invite,server:credentials.url
-      }):"";
+      const url=code=>location.href.split("#")[0]+"#"+new URLSearchParams({mesa:credentials.id,invite:code,server:credentials.url});
+      const primary=Object.keys(links).find(k=>links[k]===invite);
+      $("room-link").value=invite?url(invite):"";
+      $("room-color").textContent=primary?sideName(primary):"";
+      $("room-link").dataset.slot=primary||"";
+      $("room-links").replaceChildren();
+      for(const [side,code] of Object.entries(links)){
+        if(code===invite)continue;
+        const row=document.createElement("div"),label=document.createElement("label");
+        const field=document.createElement("input"),copy=document.createElement("button");
+        row.className="row";
+        field.readOnly=true;field.value=url(code);field.dataset.slot=side;
+        label.append(sideName(side),field);
+        copy.textContent=tr("Copiar enlace");copy.onclick=()=>copyLink(field);
+        row.append(label,copy);$("room-links").append(row);
+      }
     }
   }
   function end(local=null){
@@ -149,6 +166,8 @@ online=(()=>{
     const old=socket;socket=null;old?.close();
     try{sessionStorage.removeItem(key)}catch{}
     const copy=local||original;
+    links={};guests=[];
+    $("room-link").value="";$("room-links").replaceChildren();$("room-reveal").checked=false;
     state.active=false;state.secret=null;state.side=null;connected=false;pending=credentials=invite=base=original=null;
     $("board").classList.remove("flipped");
     controls();dialog.close();
@@ -209,7 +228,7 @@ online=(()=>{
       until:Date.now()+(m.left||30000),no:()=>transmit({type:"decide",op:m.op,yes:false})});
   }
   function showRequest(m){
-    banner({kind:"request",title:"Solicitud de plaza",text:()=>tr("¿Admitir a ")+m.name+tr(" en tu mesa?"),
+    banner({kind:"request",title:"Solicitud de plaza",text:()=>tr("¿Admitir a ")+m.name+(m.side?" · "+sideName(m.side):"")+tr(" en tu mesa?"),
       yes:()=>transmit({type:"admit",request:m.request,yes:true}),no:()=>transmit({type:"admit",request:m.request,yes:false})});
   }
   // El invitado espera sin plazo propio: el anfitrión decide o la invitación caduca.
@@ -256,7 +275,7 @@ online=(()=>{
       state.resuming=false;
       state.active=true;connected=true;state.side=m.welcome.side;
       credentials={...m.welcome,url:socket.url};
-      invite=credentials.invite;
+      invite=credentials.invite;links=credentials.invites||{};
       try{sessionStorage.setItem(key,JSON.stringify(credentials))}catch{}
       external=null;
       history.replaceState(null,"",location.href.split("#")[0]);
@@ -301,7 +320,7 @@ online=(()=>{
     if(m.kind==="withdrawn"){if(proposal?.kind==="request")hideProposal();return notify("El invitado ha retirado su solicitud.")}
     if(m.kind==="request")return showRequest(m);
     if(m.kind==="proposal")return showProposal(m);
-    if(m.kind==="invite"){invite=m.invite;controls()}
+    if(m.kind==="invite"){invite=m.invite;links=m.invites||{};controls()}
     if(m.kind==="status"){
       $("room-players").textContent=Object.entries(m.names).map(([k,name])=>sideName(k)+" · "+name+(m.online.includes(k)?tr(" en línea"):tr(" sin conexión"))).join(" / ");
       $("room-status").classList.toggle("paired",m.online.length>=2);
@@ -371,14 +390,18 @@ online=(()=>{
     transmit({type:"signal",path});dialog.close();
   };
   $("room-flip").onclick=()=>{$("board").classList.toggle("flipped");dialog.close();setZoom(1)};
-  $("room-copy").onclick=async()=>{
-    try{await navigator.clipboard.writeText($("room-link").value);message("Enlace copiado.")}
-    catch{$("room-link").select();message("Copia el enlace seleccionado.")}
+  $("room-copy").onclick=()=>copyLink($("room-link"));
+  async function copyLink(field){
+    try{await navigator.clipboard.writeText(field.value);message("Enlace copiado.")}
+    catch{field.select();message("Copia el enlace seleccionado.")}
   };
   $("room-renew").onclick=()=>transmit({type:"renew"});
   $("room-remove").onclick=()=>{
     const side=guests.length>1?$("room-remove-side").value:guests[0]?.[0];
-    if(confirm(tr("¿Retirar la otra plaza e invalidar su acceso anterior?")))transmit({type:"remove",side});
+    if(confirm(tr("¿Retirar la otra plaza e invalidar su acceso anterior?"))){
+      transmit({type:"remove",side,reveal:!$("room-reveal-field").hidden&&$("room-reveal").checked});
+      $("room-reveal").checked=false;
+    }
   };
   $("room-close").onclick=()=>{if(confirm(tr("¿Cerrar y borrar esta sala para ambos jugadores?")))transmit({type:"close"})};
   $("room-leave").onclick=()=>{if(confirm(tr("¿Dejar la plaza y volver a tu mesa local? Guarda una copia si quieres conservarla.")))end()};
@@ -401,10 +424,15 @@ online=(()=>{
       const name=$("room-name").value;
       if(external)connect(url.href,{type:"join",...external,name});
       else connect(url.href,{type:$("room-secret").checked?"createPrivate":"create",name,side:$("room-side").value,board:clean($("room-empty").checked?
-        {w:board.w,h:board.h,pieces:[],fallen:[],rolls:[],turn:battle.firstTurn(),nombre:"Batalla"}:board)});
+        {w:board.w,h:board.h,players:board.players,sequential:board.sequential,sharedCommand:board.sharedCommand,pieces:[],fallen:[],rolls:[],turn:battle.firstTurn(),nombre:"Batalla"}:board)});
     }catch{message("Abre la app mediante HTTP local o HTTPS e indica una dirección de salas válida.")}
   };
-  $("room-open").onclick=$("room-status").onclick=()=>{hint();dialog.showModal()};
+  $("room-open").onclick=$("room-status").onclick=()=>{
+    const field=$("room-side"),prior=field.value;
+    field.replaceChildren(...playerSides().map(k=>new Option(sideName(k),k)));
+    if(playerSides().includes(prior))field.value=prior;
+    hint();dialog.showModal();
+  };
   dialog.addEventListener("close",()=>{if(!state.active&&!credentials){socket?.close();socket=null;controls()}});
   $("room-url").value=location.protocol==="http:"?"ws://"+location.host+"/rooms":"";
   // Pista junto al servidor: servido por el propio servidor de salas, o una web sin él (Pages, archivo).

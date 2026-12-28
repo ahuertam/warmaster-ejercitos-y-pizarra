@@ -1,6 +1,6 @@
 # Modo Solo · jugar contra la máquina
 
-Plan del 25 de diciembre de 2026. Estado: **entregado** (las seis fases); ver [Estado](#6-estado) al final. Sigue la misma regla que el resto de la pizarra: las ayudas proponen y la mesa manda. **Mover** sigue disponible para que el jugador corrija o resuelva a mano cualquier excepción.
+Plan inicial del 25 de diciembre de 2026. Consulta el [estado actualizado](#6-estado) del 28 de diciembre y el [tutorial de despliegue](TUTORIAL.md#desplegar-en-solo). Sigue la misma regla que el resto de la pizarra: las ayudas proponen y la mesa manda. **Mover** sigue disponible para que el jugador corrija o resuelva a mano cualquier excepción.
 
 ## 1. Objetivo
 
@@ -102,17 +102,25 @@ Entregado el 25 de diciembre de 2026. Pestaña propia **Solo** junto a Ejército
 | **Desafíos** | Ocho batallas preparadas en `js/challenges.js`: escenario, rival con lista fija, nivel, puntos, rondas, quién empieza y semilla; en WM02 y WM11, también tu ejército. Los ganados se guardan en `wm-solo-won` y se marcan con ✓. |
 | **5. Aliados** | Partidas 2 contra 2: tú y un aliado máquina contra dos máquinas, o tú y otro jugador en el mismo dispositivo contra dos máquinas. El aliado máquina juega su parte de cada fase con **Juega Verde**. |
 
-**Resultados** (`npm run solo-balance`, 40 partidas con semilla a 1000 puntos y 8 rondas, alternando bandos y cinco parejas de ejércitos):
+**Resultados históricos previos a los ajustes del 28 de diciembre** (`npm run solo-balance`, 40 partidas con semilla a 1000 puntos y 8 rondas, alternando bandos y cinco parejas de ejércitos):
 
 - Veterano contra Recluta: 30 victorias, 8 derrotas y 2 empates (75 %).
-- General contra Veterano: 19 victorias, 20 derrotas y 1 empate (48 %): hoy el General juega al nivel del Veterano.
+- General contra Veterano: 19 victorias, 20 derrotas y 1 empate (48 %): en esa muestra no hubo una ventaja clara.
 - Retiradas colocadas por la máquina: 95–96 %.
 - Tiempo medio por turno completo en Node: unos 150 ms con Veterano y 250 ms con General.
 
-**Limitaciones conocidas**
+### Despliegue y campaña
 
-- La máquina no aplica los efectos que la pizarra deja a mano: objetos mágicos, hechizos sin ataques (movimiento, maldiciones, mejoras), terror, unidades especiales (Steam Tank, Engendro) ni las tablas de pifia, que solo anota. Los hechizos en línea se resuelven sobre una unidad.
-- No usa el terreno denso al calcular las órdenes ni las posiciones defendidas propias. Las tropas confundidas se recuperan al final del turno de su bando.
-- El combate se resuelve contra la unidad enemiga en contacto con menos peanas, sin reparto entre varios frentes, y sin avance tras destruir al rival (solo persecución).
-- Despliegue secreto, reservas, exploración y emboscadas no se usan en Solo.
-- Los personajes no combaten ni caen con su unidad, las brigadas no cargan, la persecución no lleva a un nuevo combate en la misma fase y no se aplica el −1 al mando por terreno denso.
+- **Manual** es el valor inicial. Los dos ejércitos aparecen sobre la mesa. La máquina espera hasta **Comenzar batalla** aunque le corresponda abrir. Arrastra, gira, reforma y usa **Crear brigada → Agrupar → Formación**. Puedes volver de Pizarra sin perder la colocación. Empezar limpia el historial de movimiento de la preparación y conserva brigadas y formaciones.
+- En móvil la vista manual se centra en las tropas azules. Los rivales y aliados automáticos intentan formar brigadas desde el despliegue en los tres niveles. Agrupan entre dos y cuatro tropas del mismo color en contacto, de tipo, paso y función compatibles. Dejan fuera personajes y reservas. Si hay cinco tropas contiguas intentan formar un grupo de tres y otro de dos. Las órdenes pueden cambiar el grupo según la misión y el espacio disponible.
+- **Con guía** abre los modos de despliegue. Los exploradores se suman por equipo. La máquina reserva infiltradores, intenta su entrada con una orden y devuelve a reservas los que fallan. Puedes revisar tus reservas manualmente. **Automático** empieza en cuanto se colocan las listas.
+- Los ocho desafíos independientes se mantienen. La campaña enlaza **I · El deshielo**, **II · Los puentes** y **III · La última guardia**. Al ganar se abre el capítulo siguiente en este navegador. Los dos últimos son batallas con aliado.
+- La opción de reacciones propone revisar evasiones al comenzar tu mando. Si puedes dispersar, la máquina espera tu decisión y conserva la tirada de lanzamiento. El cálculo se repite desde la misma semilla con tus respuestas.
+
+### Motor y límites
+
+El General valora amenazas de carga, flancos y apoyos. El combate reparte ataques por contactos de peana y puede proponer un avance tras destruir al enemigo. El motor incluye terror en algunos perfiles, Marchitar, Escalofrío y tres hechizos de terror, dos espadas, algunas pifias y excepciones al retroceso. Al jugar fases por separado, los modificadores de magia se conservan hasta el combate. Referencias de [mando](https://warmaster.info/en/revolution/rules/command) y [combate](https://warmaster.info/en/revolution/rules/combat).
+
+Revisa manualmente los rayos que atraviesan varias unidades, personajes unidos, cargas conjuntas, emboscadas especiales, el mando en terreno denso y los efectos de objetos, pifias o hechizos sin automatizar. Un nuevo contacto al perseguir o avanzar puede exigir resolver la respuesta y el combate a mano. El despliegue local es visible. La privacidad por planes corresponde a las salas.
+
+Para repetir la comparación usa `npm run solo-balance -- general veterano 40 2000`. Admite 1000 o 2000 puntos y alterna los dos niveles sobre diez parejas de ejércitos. En la prueba final del 28 de diciembre, Veterano ganó las cuatro partidas a 2000 puntos contra General (semillas 1000 a 1003). La media fue de 1828 ms por turno en Node. La muestra cubre solo dos emparejamientos. Para evaluar el equilibrio hacen falta más partidas y comparar ambos bandos por emparejamiento.

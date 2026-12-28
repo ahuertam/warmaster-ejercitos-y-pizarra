@@ -147,14 +147,82 @@ function setZoom(next,focus=selPiece()) {
   const wrap=$("board-wrap"),svg=$("board");
   const x=focus?viewRatio(focus.x/board.w):wrap.scrollWidth<=wrap.clientWidth ? .5 : (wrap.scrollLeft+wrap.clientWidth/2)/svg.clientWidth;
   const y=focus?viewRatio(focus.y/board.h):wrap.scrollHeight<=wrap.clientHeight ? .5 : (wrap.scrollTop+wrap.clientHeight/2)/svg.clientHeight;
+  resizeTable(next);
+  if(tool==="move")renderBoard(false);
+  wrap.scrollTo(svg.clientWidth*x-wrap.clientWidth/2,svg.clientHeight*y-wrap.clientHeight/2);
+}
+function resizeTable(next){
   zoom=Math.min(6,Math.max(1,next));
   layoutZoom();
   $("zoom-out").disabled=zoom===1;
   $("zoom-in").disabled=zoom===6;
-  $("fit").textContent=zoom*100+" %";
-  if(tool==="move")renderBoard(false);
-  wrap.scrollTo(svg.clientWidth*x-wrap.clientWidth/2,svg.clientHeight*y-wrap.clientHeight/2);
+  $("fit").textContent=Math.round(zoom*100)+" %";
 }
+// Trabajar en coordenadas de pantalla también con la mesa girada. El SVG puede
+// estar centrado dentro del marco en móvil, con márgenes que varían al ampliar.
+(()=>{
+  const wrap=$("board-wrap"),svg=$("board"),touches=new Map();
+  let gesture,previous;
+  function anchor(x,y){
+    const box=svg.getBoundingClientRect();
+    return {u:(x-box.left)/box.width,v:(y-box.top)/box.height};
+  }
+  function focus(next,{u,v},x,y){
+    resizeTable(next);
+    const box=svg.getBoundingClientRect();
+    wrap.scrollBy(box.left+box.width*u-x,box.top+box.height*v-y);
+  }
+  wrap.addEventListener("wheel",e=>{
+    if(!e.deltaY||e.altKey||e.shiftKey)return;
+    e.preventDefault();
+    if(drag||pan||touches.size)return;
+    const px=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?wrap.clientHeight:1);
+    focus(zoom*Math.exp(-Math.max(-200,Math.min(200,px))*.0025),
+      anchor(e.clientX,e.clientY),e.clientX,e.clientY);
+  },{passive:false});
+  function pair(){
+    const [a,b]=touches.values();
+    return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.max(8,geometry.distance(a,b))};
+  }
+  function track(e){
+    touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  }
+  wrap.addEventListener("pointerdown",e=>{
+    if(e.pointerType!=="touch")return;
+    if(!touches.size)previous=selected;
+    track(e);
+    if(!svg.contains(e.target)||touches.size>1)wrap.setPointerCapture(e.pointerId);
+    if(touches.size<2&&!gesture)return;
+    e.preventDefault();e.stopPropagation();
+    if(touches.size!==2)return;
+    cancelDrag();
+    if(tool==="move"&&previous!==selected){
+      selected=previous;renderBoard(false);
+    }
+    const {x,y,d}=pair();
+    gesture={start:anchor(x,y),scale:zoom/d};
+  },true);
+  wrap.addEventListener("pointermove",e=>{
+    if(!touches.has(e.pointerId))return;
+    track(e);
+    if(!gesture)return;
+    e.preventDefault();e.stopPropagation();
+    if(touches.size!==2)return;
+    const {x,y,d}=pair();
+    focus(gesture.scale*d,gesture.start,x,y);
+  },true);
+  function finish(e){
+    if(!touches.delete(e.pointerId)||!gesture)return;
+    e.stopPropagation();
+    if(touches.size===2){
+      const {x,y,d}=pair();
+      gesture={start:anchor(x,y),scale:zoom/d};
+    }
+    if(!touches.size)gesture=null;
+  }
+  for(const name of ["pointerup","pointercancel","lostpointercapture"])wrap.addEventListener(name,finish,true);
+  window.addEventListener("blur",()=>{touches.clear();gesture=null;cancelDrag()});
+})();
 function focusTroops(side) {
   const troops=battle.troops(board,side);
   if(!troops.length){

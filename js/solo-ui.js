@@ -53,6 +53,12 @@ const soloUI=(()=>{
     const challenge=$("solo-challenge"),chosen=challenge.value,won=store.get(WON,[]);
     challenge.replaceChildren(new Option(tr("Partida libre"),""),
       ...CHALLENGES.map(c=>new Option((won.includes(c.id)?"✓ ":"")+tr(c.nombre)+" · "+tr(c.rival.ejercito)+" · "+tr(levelNames[c.rival.nivel]),c.id)));
+    for(const option of challenge.options){
+      const ch=challengeOf(option.value);
+      if(ch?.requiere&&!won.includes(ch.requiere)){
+        option.disabled=true;option.textContent="🔒 "+option.textContent+" · "+tr(challengeOf(ch.requiere).nombre);
+      }
+    }
     challenge.value=chosen;
     syncSetup();
   }
@@ -97,9 +103,10 @@ const soloUI=(()=>{
   }
   function start(){
     const ch=challengeOf($("solo-challenge").value);
+    if(ch?.requiere&&!store.get(WON,[]).includes(ch.requiere))return;
     const typed=$("solo-seed").value.trim();
     const seed=/^-?\d+$/.test(typed)?(+typed)|0:ch?ch.semilla:solo.seedOf(Date.now()+":"+Math.random());
-    const level=ch?ch.rival.nivel:$("solo-level").value,seats=ch?"1v1":$("solo-seats").value;
+    const level=ch?ch.rival.nivel:$("solo-level").value,seats=ch?ch.aliado?"ally":"1v1":$("solo-seats").value;
     const cpuArmy=ch?ch.rival.ejercito:$("solo-cpu-army").value;
     const mineList=ch?.tu?.unidades?fixedList(ch.tu.ejercito,ch.tu.unidades,ch.puntos,tr(ch.tu.ejercito)):ch?.tu?null:chosenList();
     const listPoints=mineList?rules.total(mineList):2000;
@@ -107,7 +114,7 @@ const soloUI=(()=>{
     const cpu=seats==="1v1"?["b"]:seats==="ally"?["c","b","d"]:["b","d"];
     const players=seats==="1v1"?2:4;
     // En 2 contra 2 los puntos elegidos se reparten; con «Los de tu lista», cada jugador lleva esos puntos.
-    const share=players===4&&$("solo-points").value!=="list"?Math.round(points/2/50)*50:points;
+    const share=players===4&&(ch||$("solo-points").value!=="list")?Math.round(points/2/50)*50:points;
     const sceneValue=$("solo-scene").value;
     const options=SCENARIOS.filter(s=>!["WM04","WM10"].includes(s.sceneRef));
     const scene=ch?SCENARIOS.find(s=>s.nombre===ch.escenario)||null:
@@ -119,10 +126,13 @@ const soloUI=(()=>{
     if(players===4)b.players=4;
     if(scene){
       Object.assign(b,{w:scene.w,h:scene.h,sceneName:scene.nombre,sceneNotes:scene.notes,showGrid:scene.showGrid??true,
-        landscape:scene.landscape||"pradera",...(scene.groundColor?{groundColor:scene.groundColor}:{})});
+        landscape:scene.landscape||"pradera",...(scene.alliedLayout&&players===4?{alliedLayout:scene.alliedLayout}:{}),...(scene.groundColor?{groundColor:scene.groundColor}:{})});
       b.pieces=structuredClone(scene.pieces).map(p=>({...p,id:uid()}));
     }
     b.solo={cpu,level,seed,state:seed,rounds:ch?ch.rondas:+$("solo-rounds").value,log:[],...(ch?{challenge:ch.id}:{})};
+    const preparation=$("solo-prepare").value;
+    if(preparation!=="quick")b.solo.preparing=true;
+    if($("solo-react").checked)b.solo.react=true;
     const starter=ch?ch.empieza:$("solo-starter").value;
     b.turn=battle.firstTurn(starter==="random"?(solo.die(b)<=3?"a":"b"):starter);
     // Listas: la tuya (o una al azar), la del aliado y las de la máquina, generadas con la semilla.
@@ -131,18 +141,23 @@ const soloUI=(()=>{
     lists.a=mineList&&players===2?mineList:mineList&&players===4?mineList:solo.generateList(rules,mineArmy,share,seed+11);
     if(players===4){
       if(mineList&&rules.total(mineList)>share*1.25)notify("En 2 contra 2 cada jugador lleva la mitad de los puntos: tu lista supera esa mitad.");
-      lists.c=solo.generateList(rules,mineArmy,share,seed+13);
+      lists.c=solo.generateList(rules,ch?.aliado||mineArmy,share,seed+13);
       lists.b=solo.generateList(rules,cpuArmy,share,seed+17);
-      lists.d=solo.generateList(rules,cpuArmy,share,seed+19);
-    }else lists.b=ch?fixedList(cpuArmy,ch.rival.unidades,points):solo.generateList(rules,cpuArmy,points,seed+17);
+      lists.d=solo.generateList(rules,ch?.segundo||cpuArmy,share,seed+19);
+    }else lists.b=ch?.rival.unidades?fixedList(cpuArmy,ch.rival.unidades,points):solo.generateList(rules,cpuArmy,points,seed+17);
     for(const [side,list] of Object.entries(lists)){
       const units=solo.armyUnits(rules,list,miniatures.key);
       if(!units.length)return notify("Elige una lista con tropas que se puedan desplegar.");
       const ordered=isCpuSide(cpu,side)?solo.arrange(units,level):units;
-      const placed=solo.place(b,ordered,side,{make:mkPiece,id:i=>"solo-"+side+"-"+i,tight:isCpuSide(cpu,side)&&level!=="recluta"});
+      const placed=solo.place(b,ordered,side,{make:mkPiece,id:i=>"solo-"+side+"-"+i,tight:isCpuSide(cpu,side)});
       if(!placed)return notify("No hay espacio en esa mitad de la mesa. Amplía la mesa o reduce la lista.");
       b.pieces.push(...solo.settle(b,placed));
     }
+    if(b.solo.preparing){
+      b.reserves=b.pieces.filter(p=>cpu.includes(p.side)&&battle.eligible(p)&&assists.infiltrates(solo.profile(p),p.army)==="infiltrate");
+      b.pieces=b.pieces.filter(p=>!b.reserves.includes(p));
+    }
+    solo.deployBrigades(b);
     b.solo.log.push({round:1,side:b.turn.active,text:(ch?"Desafío "+ch.nombre+" · ":"")+"Partida contra la máquina · nivel "+level+" · semilla "+seed+"."});
     $("solo-dialog").close();
     try{localStorage.removeItem(BEFORE)}catch{}
@@ -151,6 +166,12 @@ const soloUI=(()=>{
     initMatch();moves.clear();resetSelection();syncSize();
     renderBoard();setZoom(1);
     render();
+    $("solo-say").textContent="";
+    if(preparation==="guide")return $("setup-open").click();
+    if(b.solo.preparing){
+      if(compactBoard.matches)focusTroops("a");
+      return;
+    }
     notify(tr("Partida preparada.")+" "+tr(isCpu(board.turn.active)?"Empieza la máquina.":"Empiezas tú: da órdenes, dispara y combate, y después pasa el turno."));
     maybeRun();
   }
@@ -161,11 +182,11 @@ const soloUI=(()=>{
   // el botón juega su parte de la fase actual.
   function maybeRun(){
     render();
-    if(!soloMode||!board.solo||board.solo.over||animation)return;
+    if(!soloMode||!board.solo||board.solo.over||board.setup||board.solo.preparing||animation)return;
     // Tras un error del motor, este turno se juega a mano para no repetirlo en bucle.
     if(stuck===turnKey())return;
     const seats=teamSeats(board.turn.active),cpu=seats.filter(isCpu);
-    if(cpu.length&&cpu.length===seats.length)setTimeout(()=>{if(!animation&&soloMode)run(cpu,{})},350);
+    if(cpu.length&&cpu.length===seats.length)setTimeout(()=>{if(!animation&&soloMode&&board.solo&&!board.setup&&!board.solo.preparing&&board.turn.active===battle.team(cpu[0]))run(cpu,{})},350);
   }
   const turnKey=()=>board.turn.round+":"+board.turn.active+":"+board.turn.phase;
   // Cada cálculo lleva su número: una respuesta atrasada del Worker se ignora. Sin límite de tiempo,
@@ -190,7 +211,33 @@ const soloUI=(()=>{
   function local(input){
     const steps=[];
     const result=solo.playTurn(input.board,input.seats,{...input.options,steps});
-    return {ok:true,board:input.board,steps,pending:result.pending};
+    return {ok:true,board:input.board,steps,pending:result.pending,question:result.question};
+  }
+  function ask(title,text,action){
+    const dialog=$("solo-question");
+    dialog.returnValue="";
+    $("solo-question-title").textContent=tr(title);
+    $("solo-question-info").textContent=text;
+    $("solo-accept").textContent=tr(action);
+    return new Promise(resolve=>{
+      dialog.addEventListener("close",()=>resolve(dialog.returnValue==="yes"),{once:true});
+      dialog.showModal();
+    });
+  }
+  async function offerEvade(){
+    if(!board.solo?.react||board.turn.phase!==0||board.turn.orders.length)return;
+    for(const p of board.pieces){
+      if(!battle.eligible(p)||isCpu(p.side)||battle.maneuverIssue(board,p,"evade"))continue;
+      const e=geometry.initiativeTargets(board,p)[0];
+      if(!e)continue;
+      if(board.pieces.some(t=>battle.eligible(t)&&!battle.allied(t.side,p.side)&&geometry.separation(p,t)<.001))continue;
+      const before=board;
+      const use=await ask("Evasión por iniciativa",pieceLabel(p)+" ↔ "+pieceLabel(e)+" · "+cm(geometry.separation(p,e)),"Revisar evasión");
+      if(!soloMode||before!==board)return;
+      if(!use)continue;
+      resetSelection("charge");$("charge-mode").value="evade";
+      selectAttacker(p);useTool(e,e);centerPiece(p);return;
+    }
   }
   async function run(seats,options){
     if(animation||!board.solo)return;
@@ -202,7 +249,18 @@ const soloUI=(()=>{
     render();
     $("solo-say").textContent=tr("La máquina está pensando…");
     let result;
-    try{result=await compute(seats,options)}
+    try{
+      const answers=[];
+      // El cálculo parcial usa una copia y la misma semilla. Solo se instala el resultado definitivo.
+      do{
+        result=await compute(seats,{...options,answers});
+        if(animation!==mine)return;
+        if(result.question){
+          const q=result.question;
+          answers.push(await ask("Dispersión",q.from+" → "+q.to+" · "+(english?q.en:q.spell)+" · 4+","Intentar dispersar"));
+        }
+      }while(result.question&&animation===mine);
+    }
     catch(error){
       console.error(error);
       if(animation!==mine)return;
@@ -260,10 +318,13 @@ const soloUI=(()=>{
         notify(say("Fin de la batalla · "+board.solo.over.text+"."));
         conquer();
       }
-      else if(manual.length)notify("Coloca a mano las retiradas que la máquina no pudo resolver (están en el registro).");
+      else if(manual.length)notify("Revisa las incidencias pendientes en el registro de la máquina.");
     }
     render();
-    if(!silent)maybeRun();
+    if(!silent){
+      maybeRun();
+      if(result&&!board.solo.over&&teamSeats(board.turn.active).some(s=>!isCpu(s)))offerEvade();
+    }
   }
 
   // Un desafío ganado queda marcado con ✓ en el diálogo.
@@ -308,7 +369,12 @@ const soloUI=(()=>{
     $("solo-status").textContent=!on?tr("Solo · prepara una partida contra la máquina"):
       s.over?tr("Fin de la batalla")+" · "+say(s.over.text):
       tr("Solo")+" · "+tr(levelName)+" · "+(animation?tr("juega la máquina"):cpu.length&&!human.length?tr("turno de la máquina"):tr("tu turno"))+" · R"+board.turn.round;
-    const mixed=on&&!s.over&&cpu.length&&human.length;
+    const preparing=on&&!!(s.preparing||board.setup);
+    $("solo-bar").classList.toggle("preparing",preparing);
+    $("solo-brigade").hidden=$("solo-deploy-tip").hidden=$("solo-guide").hidden=!preparing;
+    $("solo-ready").hidden=!preparing||!!board.setup;
+    if(preparing)$("solo-status").textContent=tr("Preparar despliegue");
+    const mixed=on&&!preparing&&!s.over&&cpu.length&&human.length;
     $("solo-run").hidden=!mixed||!!animation;
     if(mixed)$("solo-run").textContent=tr("Juega")+" "+cpu.map(x=>tr(battle.names[x])).join(" + ")+" · "+tr(battle.phases[board.turn.phase]);
     $("solo-pause").hidden=$("solo-step").hidden=!animation?.result;
@@ -317,7 +383,7 @@ const soloUI=(()=>{
     $("solo-combat").hidden=!on||!!s.over||!!animation||!human.length||board.turn.phase!==2;
     $("solo-undo").hidden=!on||!!animation||localStorage.getItem(BEFORE)===null;
     const manual=stuck===turnKey();
-    for(const id of ["pass-turn","phase"])$(id).disabled=soloMode&&(!!animation||on&&!human.length&&!s.over&&!manual);
+    for(const id of ["pass-turn","phase"])$(id).disabled=soloMode&&(preparing||!!animation||on&&!human.length&&!s.over&&!manual);
     if(!online?.active)$("players").disabled=soloMode;
     $("room-open").disabled=soloMode;
     const log=s?.log||[];
@@ -327,6 +393,17 @@ const soloUI=(()=>{
   }
 
   /* ---------- controles ---------- */
+  $("solo-guide").onclick=()=>$("setup-open").click();
+  $("solo-brigade").onclick=()=>document.querySelector('[data-tool="brigade"]').click();
+  function finishDeployment(){
+    if(!board.solo?.preparing||board.setup)return;
+    delete board.solo.preparing;
+    resetMatch(board.turn.active);
+    resetSelection();
+    renderBoard();
+    maybeRun();
+  }
+  $("solo-ready").onclick=finishDeployment;
   $("solo-mine").onchange=syncSetup;
   $("solo-challenge").onchange=()=>{$("solo-seed").value="";syncSetup()};
   $("solo-form").onsubmit=e=>{e.preventDefault();start()};
@@ -363,11 +440,11 @@ const soloUI=(()=>{
   const engine=()=>solo;
   // Tras pasar el turno (o cualquier cambio de mesa) se comprueba si le toca a la máquina.
   $("pass-turn").addEventListener("click",()=>{
-    if(!soloMode||!board.solo||board.solo.over||animation)return;
+    if(!soloMode||!board.solo||board.solo.over||board.setup||board.solo.preparing||animation)return;
     const human=teamSeats(board.turn.active).some(x=>!isCpu(x));
     if(human)store.set(BEFORE,board);
   },true);
   $("pass-turn").addEventListener("click",()=>setTimeout(maybeRun,0));
   function forget(){stuck=null;try{localStorage.removeItem(BEFORE)}catch{}}
-  return {swap,entered,render,maybeRun,busy,say,forget};
+  return {swap,entered,render,maybeRun,busy,say,forget,finishDeployment};
 })();

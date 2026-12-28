@@ -10,7 +10,7 @@ const wall=(x,y,w,rot=0)=>["Muro",x,y,w,3,rot,"rect","#b8ac95"];
 const keep=(x,y,w,h,rot=0)=>["Edificio",x,y,w,h,rot,"rect","#a45035"];
 const water=(x,y,w,h,rot=0)=>["Río",x,y,w,h,rot,"rect","#337e9d"];
 const trace=(terrain,breadth,coords)=>({terrain,...require("../js/geometry").trace(coords.map(([x,y])=>({x,y})),breadth)});
-function scenario(file,nombre,notes,w,h,layout,landscape,sceneRef) {
+function scenario(file,nombre,notes,w,h,layout,landscape,sceneRef,alliedLayout) {
   const pieces=layout.map((entry,i)=>{
     if(!Array.isArray(entry))return {id:"t"+i,kind:"terrain",side:"n",label:entry.terrain,...entry};
     const [terrain,x,y,w,h,rot,shape,color,label=terrain]=entry;
@@ -18,7 +18,7 @@ function scenario(file,nombre,notes,w,h,layout,landscape,sceneRef) {
     if(shape==="blob")p.blob=[.91,.73,.96,.78,1,.92,.71,.86,.98,.79,.92,.87].map((r,j,a)=>a[(i+j)%a.length]);
     return p;
   });
-  const scene=archive.scenario({w,h,pieces,landscape,sceneRef},nombre,notes);
+  const scene=archive.scenario({w,h,pieces,landscape,sceneRef,alliedLayout},nombre,notes);
   catalog.push(scene);
   fs.writeFileSync(path.join(root,"escenarios",file+".json"),JSON.stringify(scene,null,2)+"\n");
 }
@@ -191,4 +191,14 @@ scenario("molino","El molino de la loma","Un molino y dos torres vigilan el cruc
 scenario("cementerio","El cementerio maldito","Tumbas y árboles muertos alrededor de una capilla en ruinas. Los cráteres son tierra removida que solo cruza la infantería. Ideal para no muertos.",W,H,
   lines([graves(90,60,30,20,0),ruin(90,60,10,8,0,"Capilla"),...sym([deadwood(40,36,24,16,10),deadwood(150,40,18,12,-20),
     crater(60,90,12,10,0),crater(110,92,10,8,0),line("Muro",2,[[66,44],[114,44]]),["Rocas",20,90,10,8,0,"blob","#5d5a52"]])]),"pantano");
+scenario("alianza-flancos","2 vs 2 · Los pasos gemelos","Dos flancos por equipo. Cada puente controlado al final de la ronda vale un punto.",240,150,
+  lines([line("Río",6,[[3,75],[60,75],[114,66],[126,84],[180,75],[237,75]]),
+    ...[60,180].flatMap(x=>[["Puente",x,75,14,9,90,"rect","#996239"],
+      hill(x-28,46,26,15,-8),hill(x+28,104,26,15,-8),grove(x+24,49,22,17,18),grove(x-24,101,22,17,18)]),
+    ruin(120,47,18,14,0),ruin(120,103,18,14,0)]),"pradera",undefined,"flanks");
+scenario("alianza-esquinas","2 vs 2 · Las cuatro atalayas","Un ejército por esquina. Cada equipo intenta controlar las dos torres del rival.",240,150,
+  lines([line("Carretera",5,[[20,42],[120,75],[220,108]]),line("Carretera",5,[[20,108],[120,75],[220,42]]),
+    ...[36,204].flatMap(x=>[tower(x,40),tower(x,110),hill(x,75,26,20,0)]),
+    ...[83,157].flatMap(x=>[grove(x,46,26,16,12),grove(x,104,26,16,-12)]),
+    ruin(120,75,20,16,0,"Mercado")]),"tierra",undefined,"corners");
 fs.writeFileSync(path.join(root,"js/scenarios.js"),"// Generado con node scripts/escenarios.cjs\nconst SCENARIOS="+JSON.stringify(catalog)+";\n");

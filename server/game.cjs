@@ -108,7 +108,9 @@ function roll(board,side,d){
     const leader=board.pieces.find(p=>p.id===d.leader);
     check(t.active===battle.team(side)&&leader?.character&&leader.side===side&&integer(d.base,1,12)&&integer(d.adjustment,-12,12));
     check(Array.isArray(d.ids)&&integer(d.ids.length,1,4));
-    const targets=board.pieces.filter(p=>d.ids.includes(p.id)&&battle.eligible(p)&&p.side===side);
+    check(!battle.commander(board)||battle.commander(board)===side,"Es el turno de mando del aliado");
+    const targets=board.pieces.filter(p=>d.ids.includes(p.id)&&battle.canCommand(board,leader,p));
+    check(new Set(targets.map(p=>p.side)).size===1);
     check(targets.length===d.ids.length&&t.orders.length<1000);
     const spec=battle.order(geo,board,leader,targets,{base:d.base,dense:!!d.dense,adjustment:d.adjustment});
     check(!spec.warnings.length||d.override===true,"Revisa los avisos de mando");
@@ -173,7 +175,11 @@ function patch(board,side,d,host,streak,keys){
   }
   const meta=d.meta||{};
   for(const k of Object.keys(meta)){
-    check(["fallen","reserves","notes","bonus","terrainLocked","showGrid","landscape","groundColor","nombre","players"].includes(k));
+    check(["fallen","reserves","notes","bonus","terrainLocked","showGrid","landscape","groundColor","nombre","players","sequential","sharedCommand"].includes(k));
+    if(k==="sharedCommand"||k==="sequential"){
+      check(host===side&&typeof meta[k]==="boolean");
+      agreement="Cambiar las reglas de aliados";
+    }
     if(k==="players"){
       check([2,3,4].includes(meta[k]),"Número de jugadores no válido");
       check(host===side,"El anfitrión elige el número de jugadores");
@@ -219,7 +225,8 @@ function play(room,side,d){
     }
     else if(["dice","order","spell"].includes(d.type))roll(b,side,d);
     else if(d.type==="patch")agreement=patch(b,side,d,room.host,room.streak,room.keys);
-    else if(d.type==="phase"||d.type==="pass"){
+    else if(d.type==="phase"||d.type==="pass"||d.type==="handoff"){
+      if(d.type==="handoff")check(side===battle.commander(b),"Es el turno de mando del aliado");
       check(battle.team(side)===b.turn.active,"Es el turno del rival");
       check(actions.apply(b,actions.event(b,d.type,d)));
     }else if(d.type==="replace"){
@@ -228,6 +235,7 @@ function play(room,side,d){
         check(room.host===side&&!b.terrainLocked,"El anfitrión elige el paisaje con la escenografía desbloqueada");
       if(b.terrainLocked)check(next.terrainLocked&&eq(next.pieces.filter(p=>p.kind==="terrain"),b.pieces.filter(p=>p.kind==="terrain")),"Desbloquea la escenografía");
       check(eq(next.rolls,b.rolls),"Conserva las tiradas de la sala");
+      if(next.sharedCommand!==b.sharedCommand||next.sequential!==b.sequential)check(room.host===side);
       if((next.players||2)!==(b.players||2)){
         check(room.host===side,"El anfitrión elige el número de jugadores");
         check(battle.players.slice(next.players||2).every(x=>!room.keys?.[x]),"Retira antes la plaza del aliado");
