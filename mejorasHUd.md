@@ -1,8 +1,27 @@
 # Más mesa y menos menús en Warmaster
 
-**Informe de diseño para decidir antes de implementar · 28 de diciembre de 2026**
+**Estudio del 28 de diciembre de 2026 · Implementación del 29 de diciembre de 2026**
 
-Versión estudiada [a716093](https://github.com/ahuertam/warmaster-ejercitos-y-pizarra/commit/a716093). El HUD es el conjunto de controles e indicadores que vemos durante la partida. Los esquemas de este documento son propuestas. El único cambio funcional trabajado por separado es la corrección del salto de cámara durante el contacto táctil.
+Versión estudiada [a716093](https://github.com/ahuertam/warmaster-ejercitos-y-pizarra/commit/a716093). El HUD es el conjunto de controles e indicadores que vemos durante la partida. Los esquemas, las puntuaciones y las medidas de partida corresponden al estudio original.
+
+## Implementación de la vista táctica
+
+La opción A es ahora la vista inicial. Conserva el panel de acciones en los bordes, incorpora tarjetas de unidades y permite volver a **⚙ Opciones → Interfaz de la pizarra → Clásica**. Cada jugador elige en su navegador. La elección se guarda en `wm-hud` y queda fuera de las partidas exportadas y del estado de la sala. [Tutorial y capturas actuales](docs/TUTORIAL.md#elegir-la-interfaz).
+
+- **Móvil vertical.** Herramientas y ficha ampliable al pie de la pizarra. Los ajustes secundarios se pueden desplazar sin perder el botón **Cargar**.
+- **Horizontal y PC.** Herramientas a la izquierda y acciones a la derecha. Se conservan los accesos directos a zoom, rejilla y captura. **Unidades** abre el buscador y **Tropas** sigue centrando un ejército.
+- **Movimiento.** El jugador puede arrastrar, introducir desplazamientos en cm o tocar el destino y confirmar. Las advertencias de paso ordinario permiten continuar. Al tocar entre peanas cercanas, una lista con flechas ayuda a distinguirlas.
+
+[El controlador](js/hud.js) mueve los mismos controles entre las dos distribuciones. [Los estilos](css/hud.css) reservan espacio para cada zona. [Las pruebas](tests/hud.cjs) comparan posición y tamaño del tablero antes y después de seleccionar, apuntar, preparar magia y cargar. Los nueve formatos probados mantienen las cuatro medidas dentro de 1 px.
+
+| Pantalla | Altura anterior en disparo / magia | Altura del marco táctico en ambas acciones |
+| --- | ---: | ---: |
+| 375 × 812 | 325 / 252 px | 452 px |
+| 390 × 844 | 357 / 284 px | 484 px |
+| 844 × 390 | 137 / 135 px | 265 px |
+| 1366 × 768 | 377 / 290 px | 646 px |
+
+Reservar el espacio de las acciones reduce algo la altura en reposo en móvil vertical. En 390 × 844 se pasa de 515 a 484 px. El marco incluye los márgenes de encaje. Todavía queda por alcanzar el objetivo de superficie del apartado 7 en algunos tamaños con la navegación visible y comprobar el uso en teléfonos físicos.
 
 ## Mi recomendación
 
@@ -98,7 +117,7 @@ El total suma cada nota multiplicada por su peso. Es una priorización para eleg
 
 ## 4. Cómo quedaría la opción A
 
-La pizarra sigue extendiéndose bajo los controles de borde. La zona central queda libre de botones. El espacio de interacción se reserva antes de encajar la vista. Los controles cambian de contenido sin alterar el tamaño del SVG. **Los dibujos son esquemas de distribución**, sin cambios aplicados a la web.
+La pizarra sigue extendiéndose bajo los controles de borde. La zona central queda libre de botones. El espacio de interacción se reserva antes de encajar la vista. Los controles cambian de contenido sin alterar el tamaño del SVG. **Los dibujos son esquemas de distribución** del estudio original. Consulta el tutorial para ver la versión implementada.
 
 ### Móvil vertical · ejemplo de 390 × 844
 
@@ -195,9 +214,9 @@ En pantalla completa se oculta la navegación exterior y se conservan los mismos
 - Respetar indicadores de inicio, bordes redondeados y cámaras frontales, especialmente en horizontal. [Apple muestra cómo distribuir controles de juego sin cubrir la zona jugable](https://developer.apple.com/videos/play/wwdc2026/358/). Probar con teclado virtual abierto y con texto ampliado.
 - Al apuntar, el dibujo de distancia se aparta de la punta del dedo. Los adornos y etiquetas dejan pasar el toque al tablero. El menú se abre con un botón identificable. Ninguna acción esencial dependerá de pulsación larga, doble toque o pasar el ratón por encima.
 
-## 7. Plan antes de cambiar la aplicación
+## 7. Plan original y validación pendiente
 
-**Punto de decisión actual.** Revisar A y D con estos esquemas. La recomendación es autorizar después una comparación de ambos prototipos. No se ha añadido un HUD alternativo ni se ha cambiado la versión pública para probarlo.
+**Actualización del plan.** Se ha implementado A y se conserva la interfaz clásica como alternativa. D sigue como propuesta. Para la prueba con personas, comparar Táctica con Clásica usando la misma partida.
 
 | Hito propuesto | Entrega | Criterio para avanzar |
 | --- | --- | --- |
@@ -208,7 +227,7 @@ En pantalla completa se oculta la navegación exterior y se conservan los mismos
 
 ### Prueba práctica sugerida
 
-Probar con seis personas, tres que conozcan Warmaster y tres que apenas hayan usado la pizarra. Alternar el orden de A y D. Usar una partida con dos brigadas, unidades iguales en contacto, un mago, un general, un bosque y un objetivo cerca de un borde. Repetir un caso sobre nieve y otro en inglés. Es una prueba para detectar problemas, sin pretensión de significación estadística.
+Probar con seis personas, tres que conozcan Warmaster y tres que apenas hayan usado la pizarra. Alternar el orden de Táctica y Clásica. Usar una partida con dos brigadas, unidades iguales en contacto, un mago, un general, un bosque y un objetivo cerca de un borde. Repetir un caso sobre nieve y otro en inglés. Es una prueba para detectar problemas, sin pretensión de significación estadística.
 
 1. Localizar un tirador entre dos unidades iguales, consultar su armadura y disparar al enemigo señalado.
 2. Formar una brigada de tres, ponerla en columna, dar una orden, separar la primera unidad y deshacer un movimiento.

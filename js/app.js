@@ -1,7 +1,7 @@
 "use strict";
 /* Warmaster: ejércitos + pizarra. Sin dependencias. Estado en localStorage. */
 const $=id=>document.getElementById(id);
-let toastTimer,online=null,journal=null;
+let toastTimer,online=null,journal=null,hud=null;
 // En la pestaña Solo la mesa se guarda aparte: la partida contra la máquina no pisa la de Pizarra.
 let soloMode=false;
 const boardKey=k=>k==="wm-board-current"&&soloMode?"wm-board-solo":k;
@@ -324,6 +324,7 @@ function renderBoard(persist=true){
   renderReserves();
   combatOptions();
   if(typeof soloUI!=="undefined")soloUI.render();
+  hud?.render(groupIds);
   if(followBottom)wrap.scrollTop=wrap.scrollHeight;
 }
 function svgPoint(ev){
@@ -359,6 +360,11 @@ $("board").addEventListener("pointerdown",ev=>{
   if(!ev.isPrimary||ev.button!==0)return;
   ev.preventDefault();const pt=svgPoint(ev);
   const wrap=$("board-wrap");
+  if(hud?.picking()){
+    pan={x:wrap.scrollLeft+ev.clientX,y:wrap.scrollTop+ev.clientY,start:{x:ev.clientX,y:ev.clientY},destination:pt};
+    $("board").setPointerCapture(ev.pointerId);
+    return;
+  }
   const g=pieceAt(ev,pt);
   if(tool==="move"&&g&&online?.active){
     const p=board.pieces.find(x=>x.id===g.dataset.id);
@@ -407,6 +413,7 @@ $("board").addEventListener("pointerdown",ev=>{
     drag={p,entries:captureGroup(p),dx:p.x-pt.x,dy:p.y-pt.y,pointer:ev.pointerId,touch};
     $("board").setPointerCapture(ev.pointerId);
     if(touch){
+      drag.start={x:ev.clientX,y:ev.clientY};
       const ids=new Set(drag.entries.map(e=>e.p.id));
       for(const el of $("board").querySelectorAll(".piece")){
         el.classList.toggle("selected",el===g);
@@ -430,7 +437,10 @@ $("board").addEventListener("pointermove",ev=>{
     if(!pan.start||pan.moved)$("board-wrap").scrollTo(pan.x-ev.clientX,pan.y-ev.clientY);
     return;
   }
-  if(!drag||!ev.isPrimary)return;const pt=svgPoint(ev);
+  if(!drag||!ev.isPrimary)return;
+  // Una pequeña oscilación al tocar debe seleccionar, sin gastar movimiento ni crear una orden.
+  if(drag.touch&&!drag.intent&&Math.hypot(ev.clientX-drag.start.x,ev.clientY-drag.start.y)<=3)return;
+  const pt=svgPoint(ev);
   const {entries,dx,dy}=drag;
   const deltaX=pt.x+dx-entries[0].before.x;
   const deltaY=pt.y+dy-entries[0].before.y;
@@ -453,29 +463,37 @@ $("board").addEventListener("pointermove",ev=>{
     }
     const over=d>limit+1e-7;
     out.textContent=cm(d)+" / "+cm(limit)+(english?(over?" · Beyond normal move":" · Normal move"):(over?" · Supera el paso ordinario":" · Movimiento ordinario"));
+    hud?.distance(out.textContent,over,ev);
     $("overlay").innerHTML=preview.map(p=>movementSvg(entries.find(e=>e.p.id===p.id).p,p,over)).join("");
   }
 });
 $("board").addEventListener("pointerup",ev=>{
   if(!ev.isPrimary)return;
   if(pan?.start&&!pan.moved){
-    if(pan.background){selected=null;openPanel("table",false);renderBoard(false)}
+    if(pan.destination)hud.place(pan.destination);
+    else if(pan.background){selected=null;openPanel("table",false);renderBoard(false)}
     else if(pan.profile)openProfile(pan.profile);
     else tapBoard(pan.pt,pan.id);
   }
   pan=null;
   if(drag&&ev.pointerId===drag.pointer){
+    if(drag.touch&&!drag.intent&&hud?.chooseNear(svgPoint(ev),drag.p)){cancelDrag();return}
     if(drag.touch){selected=drag.p.id;openPanel("piece",false)}
     if(drag.hint)drag.hint.style.removeProperty("height");
     online?.release();
-    if(!drag.intent||!dispatch("move",drag.intent)){cancelDrag();return}
-    const hazard=board.pieces.find(t=>t.kind==="terrain"&&t.impassable&&drag.entries.some(({p,before})=>
-      battle.eligible(p)&&geometry.travel({...p,...before},p).some(path=>
-        p.pace===100?geometry.overlap(path.to,t):geometry.sweeps(path,t))));
-    if(hazard)notify(tr("Revisa el paso por ")+hazard.label+tr(" · infranqueable. Puedes deshacer el movimiento."));
-    moves.recordGroup(drag.entries);drag=null;renderBoard();
+    if(!drag.intent||!movePieces(drag.entries,drag.intent)){cancelDrag();return}
+    drag=null;renderBoard();
   }
 });
+function movePieces(entries,intent){
+  if(!dispatch("move",intent))return false;
+  const hazard=board.pieces.find(t=>t.kind==="terrain"&&t.impassable&&entries.some(({p,before})=>
+    battle.eligible(p)&&geometry.travel({...p,...before},p).some(path=>
+      p.pace===100?geometry.overlap(path.to,t):geometry.sweeps(path,t))));
+  if(hazard)notify(tr("Revisa el paso por ")+hazard.label+tr(" · infranqueable. Puedes deshacer el movimiento."));
+  moves.recordGroup(entries);
+  return true;
+}
 function cancelDrag(ev){
   if(ev?.isPrimary===false)return;
   if(pan?.node!==undefined&&tracing){tracing.points[pan.node]=pan.original;renderBoard(false)}

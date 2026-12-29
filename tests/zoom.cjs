@@ -39,7 +39,11 @@ module.exports=async(browser,url)=>{
       assert.equal(await page.evaluate(()=>JSON.stringify(board)),before);
       assert.equal(await page.evaluate(()=>measurePts.length),0);
     }
-    await page.tap('[data-tool="move"]');await page.tap('[data-id="test"]');
+    await page.tap('[data-tool="move"]');
+    const unit=await page.locator('[data-id="test"]').boundingBox();
+    const tap={x:unit.x+unit.width/2,y:unit.y+unit.height/2,id:1};
+    await touch("touchStart",tap);await touch("touchMove",{...tap,x:tap.x+2});await touch("touchEnd");
+    assert.equal(await page.evaluate(()=>JSON.stringify(board)),before,"el temblor de un toque no mueve la unidad");
     assert.equal(await page.evaluate(()=>selected),"test");
     // Mantener el dedo sobre la unidad no debe cambiar la escala ni la posición del SVG.
     // Comprobar píxeles reales, no solo el porcentaje del control de zoom.

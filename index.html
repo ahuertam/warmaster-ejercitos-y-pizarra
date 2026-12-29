@@ -8,6 +8,7 @@
 <link rel="icon" href="assets/crest.svg">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="css/styles.css">
+<link rel="stylesheet" href="css/hud.css">
 </head>
 <body>
 <header>
@@ -144,6 +145,7 @@
         <button id="pass-turn" data-icon="arrow" aria-label="Pasar turno">Pasar turno</button>
       </div>
       <div class="row right" id="moves">
+        <button id="board-settings" data-options aria-label="Opciones" title="Opciones">⚙</button>
         <button id="fullscreen" title="Pantalla completa" aria-label="Pantalla completa" aria-pressed="false">⛶</button>
         <button id="capture" data-icon="camera" aria-label="Descargar captura de la pizarra" title="Descargar captura PNG"></button>
         <button id="terrain-lock" aria-label="Bloquear escenografía" aria-pressed="false" title="Bloquear escenografía"></button>
@@ -161,6 +163,7 @@
       <button data-tool="measure" class="tool" data-icon="ruler">Medir</button>
       <button data-tool="spell" class="tool" data-icon="star">Hechizos</button>
       <button data-tool="charge" class="tool" data-icon="swords">Cargas</button>
+      <button id="hud-army" data-icon="list" aria-haspopup="dialog" class="hud-only">Unidades</button>
       <div class="row zoomer">
         <button id="grid-toggle" data-icon="grid" aria-pressed="true" title="Ocultar rejilla">Rejilla</button>
         <button id="focus-side" data-icon="flag" title="Centrar las tropas y alternar entre bandos">Tropas</button>
@@ -174,6 +177,7 @@
       <div class="row">
         <button id="shoot-open" data-icon="bow">Disparar</button>
         <button id="magic-open" data-icon="star">Magia</button>
+        <button id="hud-place" class="hud-only" data-icon="target">Colocar</button>
         <button id="order-open" data-icon="dice" hidden>Mando</button>
       </div>
     </div>
@@ -196,7 +200,7 @@
         <a id="spell-link" target="_blank" rel="noopener">Ver regla ↗</a>
       </div>
       <div class="row wrap cast-bar">
-        <span id="spell-info"></span>
+        <span id="spell-info"></span><span id="hud-spell-brief"></span>
         <button id="spell-back">Volver</button>
         <button class="primary" id="spell-cast"></button>
         <button id="spell-attacks" hidden></button>
@@ -235,6 +239,7 @@
         <button id="route-save" class="primary">Terminar</button>
         <button id="route-cancel" aria-label="Cancelar trazado">✕</button>
       </div>
+      <button id="hud-share" class="hud-only" hidden>Compartir</button>
       <button id="reset-tool" hidden>Reiniciar</button>
     </div>
     <div id="brigade-bar" hidden>
@@ -257,8 +262,22 @@
       <button id="quick-delete" data-icon="close">Quitar</button>
     </div>
     <div id="board-wrap"><svg id="board" role="img" aria-label="Mesa de batalla a escala"></svg></div>
+    <output id="hud-distance" hidden></output>
   </div>
 
+  <aside id="hud-context" class="hud-only" aria-label="Acciones de la mesa">
+    <div id="hud-card">
+      <div id="hud-head"><strong id="hud-title"></strong><button id="hud-expand" aria-expanded="false" aria-controls="hud-body" aria-label="Ampliar acciones" title="Ampliar acciones">⌃</button></div>
+      <div id="hud-body">
+        <p id="hud-summary"></p>
+        <div id="hud-point" hidden><strong>Toca el destino en la mesa</strong><button id="hud-point-cancel">Cancelar</button></div>
+        <div id="hud-home">
+          <div class="hud-chips" id="hud-chips"></div>
+          <div class="hud-links"><button id="hud-markers" data-icon="plus">Marcadores</button><button id="hud-rulers" data-icon="ruler">Reglas fijas</button></div>
+        </div>
+      </div>
+    </div>
+  </aside>
   <aside id="dock">
   <div id="panels">
     <button data-panel="table" data-icon="map">Mesa</button>
@@ -808,8 +827,31 @@
     <div class="row wrap"><button id="room-local">Continuar en local</button><button id="room-leave">Salir</button><button id="room-close">Cerrar sala</button></div>
   </div>
 </dialog>
+<dialog id="hud-place-dialog" aria-labelledby="hud-place-title">
+  <div class="heading"><h2 id="hud-place-title">Colocar</h2><button data-close aria-label="Cerrar" data-icon="close"></button></div>
+  <form id="hud-position">
+    <strong id="hud-place-name"></strong>
+    <p>Indica el desplazamiento en centímetros. Usa números negativos para ir a la izquierda o hacia arriba.</p>
+    <div class="row"><label>Horizontal (cm)<input id="hud-dx" type="number" step="any" value="0" required></label>
+    <label>Vertical (cm)<input id="hud-dy" type="number" step="any" value="0" required></label></div>
+    <output id="hud-trip" aria-live="polite"></output>
+    <div class="row wrap"><button type="button" id="hud-pick" data-icon="target">Elegir destino en mesa</button><button id="hud-apply" class="primary">Mover</button></div>
+  </form>
+</dialog>
+<dialog id="hud-roster" aria-labelledby="hud-roster-title">
+  <div class="heading"><h2 id="hud-roster-title">Unidades en mesa</h2><button data-close aria-label="Cerrar" data-icon="close"></button></div>
+  <input type="search" id="hud-search" aria-label="Buscar unidad o brigada" placeholder="Buscar unidad o brigada">
+  <div id="hud-list"></div>
+</dialog>
 <dialog id="options-dialog" aria-labelledby="options-title">
   <div class="heading"><h2 id="options-title">Opciones</h2><button data-close aria-label="Cerrar" data-icon="close"></button></div>
+  <label id="hud-setting">Interfaz de la pizarra
+    <select id="hud-style">
+      <option value="tactical">Táctica · controles en los bordes</option>
+      <option value="classic">Clásica · barras originales</option>
+    </select>
+    <small>Solo en este dispositivo. Puedes cambiarla durante la partida.</small>
+  </label>
   <h3>Música de batalla</h3>
   <label>Pista<select id="music-track">
     <option value="fortis">Fortis In Tenebris</option>
@@ -1000,5 +1042,6 @@
 <script src="js/online.js"></script>
 <script src="js/install.js"></script>
 <script src="js/solo-ui.js"></script>
+<script src="js/hud.js"></script>
 </body>
 </html>

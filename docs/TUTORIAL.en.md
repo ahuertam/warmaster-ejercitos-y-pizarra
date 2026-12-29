@@ -4,6 +4,16 @@
 
 Choose the UK flag at the top right. Each player can use a different language. For two devices on a local network, start the room server first and prepare the game at its address. Saved lists belong to the browser and site where you created them.
 
+## Choose a layout
+
+Go to **⚙ Options → Tabletop interface**. **Tactical · edge controls** is the default. Choose **Classic · original toolbars** to switch back at any time, including in full screen. Each browser remembers its own choice. Switching keeps your selection and target.
+
+- On a [phone in portrait orientation](capturas/hud-movil.png), tap a unit to see its stats below the board. Tap its name for the full profile or **⌃** for more actions. On [desktop](capturas/hud-pc.png), choose tools on the left and review actions on the right. The screenshots use Spanish labels.
+- Open **Units** to search by name, colour or brigade, such as `B1`. The target icon centres the camera without selecting the unit.
+- While drawing a road or river, choosing a unit centres the camera and keeps the path. With **Measure** active, choose two units from the list to measure between their centres.
+- Drag to move freely or use **Place**. Enter offsets in centimetres or choose **Pick destination on the table**. Negative values move left or up on your screen. Check the distance, then confirm with **Move**. A brigade moves together.
+- In a room, **Share** briefly shows others your measurement or spell template. This control is hidden during secret planning.
+
 ## Set up the table
 
 1. Open **Armies**, choose an army and a points limit, then add troops and commanders. Review points, warnings and the break point. Send the list to the table and choose your side.

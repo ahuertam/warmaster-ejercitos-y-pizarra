@@ -296,7 +296,9 @@ const soloUI=(()=>{
   // Durante el turno de la máquina, la mesa y sus controles no responden (salvo la barra de Solo).
   function lock(on){
     document.body.classList.toggle("solo-busy",on);
-    for(const el of [...document.querySelectorAll(".battlefield > *:not(#solo-bar)"),$("dock")])el.inert=on;
+    // Los controles pueden cambiar de padre al alternar las dos interfaces en plena animación.
+    const controls=".battlefield > *:not(#solo-bar), #dock, #hud-context, #hud-body > *, #charge-go";
+    for(const el of document.querySelectorAll(controls))el.inert=on;
   }
   document.addEventListener("keydown",e=>{
     if(animation&&!e.target.closest?.("#solo-bar,dialog"))e.stopImmediatePropagation();

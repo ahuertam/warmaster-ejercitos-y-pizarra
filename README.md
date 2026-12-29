@@ -63,6 +63,8 @@ La partida conserva el nombre y coste del equipo. Las peanas de apoyo compatible
 
 ## Jugar en la pizarra
 
+La interfaz **Táctica** coloca las herramientas en los bordes. Selecciona una unidad para ver su perfil y acciones. En móvil vertical, pulsa **⌃** para ampliar la ficha. Para recuperar las barras originales abre **⚙ Opciones → Interfaz de la pizarra → Clásica**. Puedes alternar durante la partida, incluso en pantalla completa. Cada navegador recuerda su elección por separado. [Ver las dos distribuciones de la vista táctica](docs/TUTORIAL.md#elegir-la-interfaz).
+
 Con el cursor sobre la mesa, gira la rueda para acercar o alejar. En móvil separa o junta dos dedos, o desliza ambos para desplazar la vista. El zoom local va del 100 al 600 %. Pulsa el porcentaje para encajar. Las medidas siguen en centímetros.
 
 1. Pulsa **Desplegar**, elige azul o rojo y repite con la segunda lista. Se sustituye únicamente la tropa del bando elegido. Los personajes se muestran sobre peanas de 25 mm de diámetro. El equipo asignado aparece en la ficha de su portador.

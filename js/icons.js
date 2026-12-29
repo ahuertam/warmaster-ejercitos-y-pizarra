@@ -1,5 +1,6 @@
 "use strict";
 const paths = {
+  target:"M12 2v5m0 10v5M2 12h5m10 0h5M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0M12 11v2",
   camera:"M3 6h5l2-3h4l2 3h5v14H3z M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0",
   grid:"M3 3h18v18H3zM9 3v18M15 3v18M3 9h18M3 15h18",
   brigade:"M3 4h7v7H3zM14 4h7v7h-7zM3 14h7v6H3zM14 14h7v6h-7z",

@@ -4,6 +4,29 @@
 
 Puedes jugar en una sola pantalla desde [GitHub Pages](https://ahuertam.github.io/warmaster-ejercitos-y-pizarra/) o abriendo `index.html` en el PC. Si vais a jugar desde **dos dispositivos por wifi**, arrancad primero [el servidor local](#conectar-a-dos-jugadores) y preparad la partida en la dirección que aparece en el terminal. Cada dirección web tiene su propio almacenamiento.
 
+## Elegir la interfaz
+
+Abre **⚙ Opciones → Interfaz de la pizarra**. La vista inicial es **Táctica · controles en los bordes**. Elige **Clásica · barras originales** para recuperar la distribución de las capturas antiguas de esta guía. El cambio es inmediato y conserva la selección y el objetivo. La preferencia se guarda en el navegador de cada jugador. En pantalla completa encontrarás el engranaje en la barra de la mesa.
+
+### Seleccionar y mover en móvil
+
+Toca una unidad para consultar sus valores. Pulsa su nombre para abrir el perfil completo o **⌃** para ampliar las acciones. En vertical la ficha está debajo del tablero. Al girar el móvil se desplaza a la derecha.
+
+<img src="capturas/hud-movil.png" width="300" alt="Al seleccionar Ballesteros aparecen su perfil, puntos y los botones Disparar, Magia y Colocar.">
+
+- **Unidades** permite buscar por nombre, color o brigada, por ejemplo `B1`. Toca la diana para centrar la cámara sin cambiar la selección. En **Mover**, si tocas el hueco entre dos peanas cercanas, las flechas de la lista indican en qué dirección queda cada una.
+- Si estás trazando un río o una carretera, elegir una unidad desde **Unidades** centra la cámara y conserva los puntos. Con **Medir** puedes elegir dos unidades en la lista para medir de centro a centro.
+- Arrastra con un dedo para mover. El aviso de distancia cambia de verde a rojo al superar el paso ordinario. La decisión sigue siendo tuya. Usa dos dedos para desplazar o ampliar la vista.
+- Para un movimiento preciso, pulsa **Colocar**. Introduce los centímetros horizontales y verticales, o pulsa **Elegir destino en mesa** y toca el nuevo centro. Revisa la distancia y confirma con **Mover**. Por ejemplo, con 5 horizontal y −2 vertical la pieza se mueve 5 cm a tu derecha y 2 cm hacia arriba. Si pertenece a una brigada, se desplaza el grupo. Puedes cancelar antes de confirmar o deshacer después.
+
+### Jugar en PC
+
+Elige una herramienta a la izquierda y revisa sus opciones a la derecha. Por ejemplo, selecciona una unidad, pulsa **Cargas** y señala el objetivo. Revisa la distancia y el ángulo antes de pulsar **Cargar**. Para salir sin ejecutar la carga, vuelve a **Mover**.
+
+![Vista táctica de PC con la dirección de la carga, la distancia y el botón Cargar](capturas/hud-pc.png)
+
+En una sala, al completar una medida o preparar una plantilla de hechizo, pulsa **Compartir** para mostrar el trazado unos segundos a los demás. Durante la planificación secreta esa opción permanece oculta.
+
 ## Cambiar el idioma
 
 La bandera de la esquina superior derecha indica el idioma al que puedes cambiar. Pulsa la británica para ver la aplicación en inglés y la española para volver al español. En pantallas pequeñas aparece solo la bandera. En el teclado, llega hasta ella con Tab y pulsa Intro.

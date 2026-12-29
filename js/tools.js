@@ -139,7 +139,7 @@ let zoom=1,focusedSide;
 function layoutZoom(){
   const wrap=$("board-wrap");
   if(!wrap.clientWidth)return;
-  const base=compactBoard.matches?Math.min(wrap.clientWidth,wrap.clientHeight*board.w/board.h):wrap.clientWidth;
+  const base=compactBoard.matches||document.body.classList.contains("hud")?Math.min(wrap.clientWidth,wrap.clientHeight*board.w/board.h):wrap.clientWidth;
   $("board").style.width=base*zoom+"px";
 }
 new ResizeObserver(layoutZoom).observe($("board-wrap"));

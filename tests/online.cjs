@@ -64,7 +64,10 @@ module.exports=async function testOnline(browser,url){
     await a.locator("#board").click({position:{x:50,y:80}});
     await a.locator("#board").click({position:{x:180,y:140}});
     assert.equal(await b.locator(".peer-signal").count(),0);
-    await click(a,"#room-status");await click(a,"#room-share");await b.waitForSelector(".peer-signal");
+    await click(a,"#hud-share");await b.waitForSelector(".peer-signal");
+    const firstSignal=await b.locator(".peer-signal").elementHandle();
+    await click(a,"#room-status");await click(a,"#room-share");
+    await b.waitForFunction(previous=>!previous.isConnected&&document.querySelector(".peer-signal"),firstSignal);
     await click(b,"#room-status");await click(b,"#room-flip");
     assert.equal(await b.locator("#board.flipped").count(),1);
     await click(a,"[data-tool=move]");await click(a,"[data-panel=table]");

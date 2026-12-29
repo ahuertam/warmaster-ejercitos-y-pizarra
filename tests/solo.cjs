@@ -7,7 +7,7 @@ module.exports=async(browser,url)=>{
   page.setDefaultTimeout(60000);
   const read=key=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
   await page.goto(url);
-  await page.evaluate(()=>localStorage.setItem("wm-solo-speed",JSON.stringify("instant")));
+  await page.evaluate(()=>localStorage.setItem("wm-solo-speed",JSON.stringify("slow")));
   await page.reload();
   // Una mesa en Pizarra que Solo no debe tocar.
   await page.click("#fill");await page.click("#list-to-board");await page.click("#blue");
@@ -41,8 +41,19 @@ module.exports=async(browser,url)=>{
   assert.ok(pair[0].brigade&&pair[0].brigade===pair[1].brigade);
   assert.ok(Math.abs(pair[0].x-pair[1].x)<.001);
   await page.click("#solo-ready");
+  // La ficha también queda bloqueada si cambia de contenedor durante el turno automático.
+  await page.click("#solo-pause");
+  assert.ok(await page.evaluate(()=>soloUI.busy()&&$("hud-context").inert));
+  for(const style of ["classic","tactical"]){
+    await page.click("#options-open");await page.selectOption("#hud-style",style);
+    await page.click("#options-dialog [data-close]");
+    assert.ok(await page.evaluate(()=>["unit-strip","guide","charge-go","hud-home"].every(id=>$(id).closest("[inert]"))));
+  }
+  await page.selectOption("#solo-speed","instant");
+  await page.click("#solo-pause");
   // La máquina empieza: juega su turno y lo pasa.
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem("wm-board-solo"))?.turn.active==="a");
+  assert.ok(await page.evaluate(()=>!$("view-board").querySelector("[inert]")));
   const first=await read("wm-board-solo");
   assert.ok(!first.solo.preparing&&first.pieces.find(p=>p.id===ids[0]).brigade===pair[0].brigade);
   assert.equal(first.solo.level,"recluta");assert.equal(first.solo.seed,42);

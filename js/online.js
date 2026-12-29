@@ -386,8 +386,10 @@ online=(()=>{
         path+="M"+Array.from({length:48},(_,i)=>point({x:x+r*Math.cos(i*Math.PI/24),y:y+r*Math.sin(i*Math.PI/24)})).join("L")+"Z";
       }
     }
-    if(!path||path.length>20000)return message("Selecciona una medida o una plantilla más sencilla.");
-    transmit({type:"signal",path});dialog.close();
+    if(state.secret||!state.active)return;
+    if(!path||path.length>20000)return warn("Selecciona una medida o una plantilla más sencilla.");
+    if(!transmit({type:"signal",path}))return warn("Sin conexión. Mesa en pausa.");
+    if(dialog.open)dialog.close();else notify("Medida o plantilla compartida.");
   };
   $("room-flip").onclick=()=>{$("board").classList.toggle("flipped");dialog.close();setZoom(1)};
   $("room-copy").onclick=()=>copyLink($("room-link"));

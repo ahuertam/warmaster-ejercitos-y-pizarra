@@ -1,5 +1,24 @@
 # Revisión adversarial de uso
 
+## Interfaz táctica y retorno a Clásica · 29 de diciembre de 2026
+
+- **Cargas en pantallas pequeñas.** Al recorrer las opciones podía quedar oculto **Cargar**. El botón queda fuera del área desplazable. Se comprueba la ejecución, la separación de brigadas y deshacer en PC y móvil.
+- **Cámara.** En nueve formatos de 320 × 568 a 1920 × 1080 se compara el rectángulo real del SVG al seleccionar, disparar, preparar magia y cargar. Se incluye un caso con zoom del 300 %. Se comprueba el desbordamiento horizontal de la página, la barra y el panel.
+- **Cambio de vista.** Se alterna con un blanco de disparo elegido y se compara la partida completa. Se comprueba también la selección en pantalla completa, el idioma y la recuperación de ambas preferencias tras recargar.
+- **Tacto y movimiento.** Un toque en el hueco entre dos unidades iguales ofrece dos opciones con flechas. Se prueba el movimiento numérico, deshacer y la cancelación tras tocar un destino.
+- **Sala.** El otro jugador no recibe una medida hasta compartirla. Se comprueban tanto el acceso directo como el del diálogo de sala. Escape deja prioridad a una propuesta pendiente.
+
+### Segunda revisión antes de publicar
+
+| Caso que podía fallar | Corrección y prueba |
+| --- | --- |
+| Al pausar a la máquina, la ficha táctica seguía disponible fuera del panel bloqueado. | Se bloquean también la ficha y los controles que cambian de sitio. [Solo](../tests/solo.cjs) cambia dos veces de vista con la máquina en pausa y comprueba la recuperación al volver al jugador. |
+| Con el nombre del jugador, el número de revisión y el relevo de aliados, la fase podía quedar reducida a la flecha del selector. | La barra reparte los controles en varias filas cuando falta espacio. [Aliados](../tests/allies.cjs) verifica cuatro jugadores, con y sin pantalla completa, en anchos de 320, 375, 981 y 1366 px. También comprueba que la lista y las medidas respeten el plan secreto. |
+| Un dedo que temblaba ligeramente al seleccionar podía registrar un movimiento. | Hasta 3 px de desplazamiento inicial se conserva la intención de tocar. [Gestos](../tests/zoom.cjs) comprueba con 2 px que cambia la selección y la partida queda intacta. |
+| Elegir una unidad desde la lista descartaba un camino en curso o una medida parcial. | Durante el trazado se centra la cámara sin descartar los vértices. Al medir se usa el centro de la unidad como punto. [HUD](../tests/hud.cjs) cubre los dos flujos y rechaza un desplazamiento numérico fuera de la mesa. |
+
+Pruebas reproducibles en [HUD](../tests/hud.cjs), [salas](../tests/online.cjs) y [cargas](../tests/charges.cjs), integradas en `npm run test:browser`. Se usó Chromium con emulación táctil. Quedan la prueba física en iOS y Android y la evaluación de superficie y comodidad del [plan](../mejorasHUd.md).
+
 ## Despliegue de Solo, zoom y salas de aliados · 28 de diciembre de 2026
 
 **Qué se intentó romper y qué cambió**

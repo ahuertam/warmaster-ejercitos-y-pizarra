@@ -1,0 +1,369 @@
+/* Solo se altera la distribución de juego cuando la interfaz táctica está activa. */
+body:not(.hud) .hud-only,body:not(.wide-table) #board-settings{display:none!important}
+#hud-setting{margin:12px 0 16px;gap:7px;color:var(--gold);font-weight:600}
+#hud-setting small{color:#bdc4cd;font-weight:400;font-size:12px}
+#hud-style{min-height:44px;font-size:15px}
+body.hud.playing{display:flex;flex-direction:column;height:100dvh;overflow:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.hud.playing footer{display:none}
+.hud.playing main.container{flex:1;min-height:0;width:100%;margin:0}
+.hud.playing header{flex:none}
+.hud #view-board{
+  --gap:7px;--rail:78px;
+  height:100%;margin:0;padding:var(--gap);display:grid;align-items:stretch;
+  grid-template-columns:minmax(0,1fr) clamp(304px,23vw,370px);
+  grid-template-rows:auto minmax(0,1fr);gap:var(--gap);
+  grid-template-areas:"field context" "field dock";
+}
+.hud #view-board .battlefield{
+  grid-area:field;display:grid;position:relative;min-width:0;min-height:0;align-items:stretch;
+  padding:0;border:0;border-radius:0;background:none;overflow:visible;
+  grid-template-columns:var(--rail) minmax(0,1fr);
+  grid-template-rows:auto auto auto minmax(0,1fr);
+  grid-template-areas:"match match" "solo solo" "secret secret" "modes stage";
+  gap:0 var(--gap);
+}
+.hud #view-board #board-wrap{
+  grid-area:stage;display:flex;align-items:flex-start;max-height:none;min-height:0;min-width:0;
+  background:#101713;border-color:#49493f;overflow:auto;overflow-anchor:none;scrollbar-width:thin;
+}
+.hud #board{margin:auto;flex:none}
+.hud #hud-distance{
+  grid-area:stage;pointer-events:none;position:relative;z-index:1;align-self:start;justify-self:center;
+  border:1px solid currentColor;border-radius:10px;padding:5px 10px;margin:6px;max-width:95%;
+  color:#90f1c1;background:#0d1717f5;font-weight:650;font-size:13px;font-variant-numeric:tabular-nums;
+}
+.hud #hud-distance.below{align-self:end}
+.hud #hud-distance.over{background:#281315f5;color:#ffaca7}
+.hud #view-board #matchbar{grid-area:match;gap:6px;align-items:center;margin:0 0 var(--gap);padding:0;border:0;flex-wrap:nowrap;min-width:0}
+.hud #view-board #matchbar button,.hud #view-board #phase{min-height:40px;padding:5px 8px;white-space:nowrap}
+.hud #view-board #turn-controls{order:0;min-width:0;flex-wrap:nowrap;gap:6px;justify-content:flex-start}
+.hud #view-board #phase{max-width:172px;flex:1;min-width:45px}
+.hud #view-board #active-side{white-space:nowrap;font-size:13px}
+.hud #view-board #matchbar #moves{gap:3px}
+.hud #view-board #matchbar #moves button{font-size:20px;min-width:39px;padding:4px}
+.hud #view-board #matchbar button .icon{display:block}
+.hud #view-board #matchbar .zoomer button{order:0}
+.hud #view-board #matchbar .zoomer{flex:none;gap:0;flex-wrap:nowrap;min-width:0}
+.hud #view-board #matchbar .zoomer button{flex:none;min-width:35px;font-size:17px}
+.hud #view-board #matchbar .zoomer :is(#grid-toggle,#focus-side,#fit){font-size:12px}
+.hud #view-board #matchbar #fit{min-width:61px}
+.hud #view-board #matchbar #fit:before{content:none}
+.hud #view-board .modes{
+  grid-area:modes;display:flex;gap:6px;flex-flow:column nowrap;justify-content:flex-start;
+  align-items:stretch;position:static;min-width:0;min-height:0;padding:4px;margin:0;
+  background:#181c21;border-radius:11px;border:1px solid #32373e;overflow:auto;scrollbar-width:thin;
+}
+.hud #view-board .modes button{
+  flex:0 0 auto;flex-direction:column;justify-content:center;min-height:62px;gap:5px;
+  font-size:12px;padding:5px 2px;border-radius:8px;
+}
+.hud #view-board .modes button:not(.active){border-color:transparent;background:transparent;color:#d4d7dd}
+.hud #view-board .modes button:not(.active):hover{background:#303943;color:white}
+.hud #view-board .modes button .icon{width:21px;height:21px}
+.hud #view-board .modes #hud-army{margin-top:auto;color:var(--gold);background:#292822;border-color:#574935}
+.hud #view-board #solo-bar{grid-area:solo;margin:0 0 var(--gap);max-height:23dvh;overflow:auto;padding:5px 8px}
+.hud #view-board #secret-bar{grid-area:secret;margin:0 0 var(--gap);align-items:center}
+.hud #view-board #solo-bar .solo-actions{margin:0}
+.hud #solo-deploy-tip,.hud #solo-say:empty{display:none}
+.hud #solo-log-box:not([open]){font-size:12px}
+.hud #view-board #dock{grid-area:dock;width:100%;position:relative;top:0;min-width:0;min-height:0;display:flex;flex-direction:column;max-height:none;overflow:visible;padding:0}
+.hud #view-board #panels{padding:0;flex:none;gap:4px}
+.hud #view-board #panels button{font-size:12px;min-height:50px;min-width:0;padding:4px 2px}
+.hud #view-board #drawer{min-height:0;max-height:none;margin-top:6px;scrollbar-width:thin}
+.hud #view-board #drawer .card{padding:12px}
+.hud #hud-context{grid-area:context;position:relative;min-width:0;min-height:0;z-index:3}
+.hud #hud-card{
+  background:linear-gradient(130deg,#23272d,#191e24);border:1px solid #62533d;border-radius:11px;
+  display:flex;flex-direction:column;max-height:47dvh;overflow:hidden;
+}
+.hud #hud-head{display:flex;align-items:center;justify-content:space-between;padding:9px 12px 0;gap:5px}
+.hud #hud-title{font:600 16px var(--serif);color:var(--gold)}
+.hud #hud-expand{display:none}
+.hud #hud-body{padding:9px;min-width:0;min-height:0;overflow:auto;scrollbar-width:thin;overscroll-behavior:contain}
+.hud #hud-body>*{margin:0;padding:0;order:initial;min-height:0;max-height:none;background:none;border:0;overflow:visible}
+.hud #hud-body>*+*:not([hidden]){margin-top:0}
+.hud #hud-body #guide{margin:5px 0 0;min-height:0;line-height:1.35;gap:5px;flex-wrap:wrap}
+.hud #hud-body #tool-help{flex:1 1 155px;min-width:0;max-height:none;overflow-wrap:anywhere;font-size:12px}
+.hud #hud-body .row{gap:5px;margin:0;align-items:center;flex-wrap:wrap}
+.hud #hud-body button{padding:7px;min-height:40px;gap:5px}
+.hud #hud-body select,.hud #hud-body input:not([type=checkbox]){width:100%;min-width:0;padding:6px}
+.hud #hud-body label{gap:2px;flex:1 1 115px;font-size:12px}
+.hud #hud-body #profile-open{min-width:100%;padding:0;align-items:flex-start;gap:1px;line-height:1.4}
+.hud #hud-body #strip-name{color:#ffe0a6;font-weight:650;font-size:14px}
+.hud #hud-body #unit-strip .row{width:100%}
+.hud #hud-body #unit-strip .row button{flex:1}
+.hud #hud-body #brigade-title{flex-basis:100%}
+.hud #hud-body #brigade-hint,.hud #hud-body #spell-effect{margin:5px 0;font-size:12px}
+.hud #hud-body #brigade-bar:not([hidden])+#unit-strip{margin-top:8px;border-top:1px solid #404750;padding-top:6px;display:flex}
+.hud #hud-body #shot-options .row{display:flex;align-items:end}
+.hud #hud-body #shot-options label:first-child{flex-basis:55%}
+.hud #hud-body #shot-options label:nth-child(2){flex:1 0 75px}
+.hud #hud-body #shot-options .inline{flex:0 1 auto}
+.hud #hud-body #shot-review{flex:1;min-width:90px}
+.hud #hud-body :is(#shot-options,#spell-options,#charge-options,#brigade-bar,#guide,#unit-strip,#quick){padding:0;margin:0;max-height:none;overflow:visible}
+.hud #hud-body #charge-options:not([hidden])~#guide #tool-help{max-height:none;overflow:visible}
+.hud #hud-body #spell-cast:disabled,.hud #hud-body #shot-review:disabled{background:#393b3e;color:#dbd4c9;border-color:#575a60;opacity:1}
+.hud #hud-body #charge-options{display:block}
+.hud #hud-body #charge-options .row{align-items:center;flex-direction:row;display:flex;margin-bottom:6px}
+.hud #hud-body #charge-mode{flex:1 1 120px}
+.hud #hud-body #spell-options label{flex:1 1 100%}
+.hud #hud-body #spell-info{flex:1 1 110px}
+.hud #hud-body .cast-bar{margin-top:5px}
+.hud #hud-body #spell-link{max-width:none;font-size:12px}
+.hud #hud-body .hud-links{display:flex;gap:5px}
+.hud #hud-body .hud-links button{flex:1}
+.hud #hud-chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin;padding-bottom:7px;color:#c3cbd6;font-size:13px}
+#hud-roster{width:min(475px,96vw)}
+#hud-search{width:100%;margin:8px 0;font-size:16px}
+#hud-list{max-height:60dvh;overflow:auto;overscroll-behavior:contain}
+#hud-list h3{margin:12px 0 5px}
+#hud-list>div{display:flex;gap:5px;margin-bottom:4px}
+#hud-list>div>button{min-height:48px}
+.hud-troop{min-width:0;justify-content:flex-start;text-align:left;border-left:3px solid currentColor}
+#hud-list .hud-troop{flex:1}
+.hud-troop span,.hud-troop b,.hud-troop small{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hud-troop small{font-size:11px;margin-top:3px;color:#c3cbd6}
+.hud #hud-chips .hud-troop{flex:0 0 73%}
+.hud #hud-chips .hud-troop:only-child{flex:1}
+@media(min-width:981px){
+  .hud.playing .bar{height:60px;width:97%;gap:3%}
+  .hud #view-board #dock #drawer{display:block;flex:1}
+}
+@media(min-width:981px) and (max-width:1330px){
+  .hud #view-board #matchbar #score-open,.hud #view-board #matchbar .zoomer :is(#grid-toggle,#focus-side),.hud #view-board #matchbar #pass-turn{font-size:0;gap:0;min-width:35px;padding:5px}
+  .hud #view-board #matchbar #moves button{min-width:32px}
+  .hud #view-board #matchbar #phase{max-width:122px}
+  .hud #view-board #matchbar{gap:3px}
+}
+
+@media(max-width:980px){
+  .hud #view-board{
+    --gap:4px;
+    grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) 108px 49px;
+    grid-template-areas:"field" "context" "dock";
+  }
+  .hud #view-board .battlefield{
+    grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr) 54px;
+    grid-template-areas:"match" "solo" "secret" "stage" "modes";
+  }
+  .hud #view-board #matchbar{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:3px}
+  .hud #matchbar #score-open{grid-area:1/1}
+  .hud #matchbar #room-status{grid-area:1/2}
+  .hud #view-board #turn-controls{grid-area:1/3/2/5;gap:4px}
+  .hud #view-board #matchbar #phase{max-width:none;min-width:0}
+  .hud #view-board #matchbar .zoomer{grid-area:2/1/3/4;justify-content:start}
+  .hud #view-board #matchbar .zoomer button{flex:1}
+  .hud #view-board #matchbar #moves{grid-area:2/4}
+  .hud #view-board #matchbar #moves button{min-width:38px;min-height:40px}
+  .hud #view-board #matchbar:has(#turn-controls[hidden]) #score-open{grid-area:2/1}
+  .hud #view-board #matchbar:has(#turn-controls[hidden]) .zoomer{grid-area:2/2/3/4}
+  .hud #view-board .modes{flex-direction:row;gap:3px;padding:0;border:0;background:transparent;margin-top:3px}
+  .hud #view-board .modes button{min-height:48px;min-width:0;padding:2px;flex:1;gap:3px;font-size:11.5px}
+  .hud #view-board .modes button:not(.active){border-color:#303740;background:#1a2026}
+  .hud #view-board .modes #hud-army{margin:0}
+  .hud #view-board .modes button .icon{width:18px;height:18px}
+  .hud #hud-card{position:absolute;inset:0;max-height:none;box-shadow:0 -4px 14px #0002}
+  .hud #hud-head{position:absolute;top:3px;right:3px;padding:0;z-index:1}
+  .hud #hud-title{display:none}
+  .hud #view-board #hud-expand{display:block;width:40px;min-height:40px;font-size:21px;padding:0;border-radius:8px;color:var(--gold)}
+  .hud #hud-card.expanded{top:auto;height:min(60dvh,480px);box-shadow:0 -15px 40px #0009}
+  .hud #hud-card.expanded #hud-expand{transform:rotate(180deg)}
+  .hud #hud-body{padding:5px 48px 6px 6px;flex:1}
+  .hud #hud-body #profile-open{min-height:41px}
+  .hud #hud-body #unit-strip{gap:4px}
+  .hud #hud-body #unit-strip .row button{min-height:45px;padding:4px;font-size:13px}
+  .hud #hud-body #shot-options select,.hud #hud-body #shot-options input:not([type=checkbox]){min-height:35px}
+  .hud #hud-body #spell-options label{flex:1 1 43%}
+  .hud #hud-body .row{gap:4px}
+  .hud #hud-body #guide{margin:4px 0}
+  .hud #hud-body #hud-chips{padding-bottom:4px}
+  .hud #hud-chips .hud-troop{flex-basis:58%}
+  .hud #view-board #dock{flex-direction:column-reverse}
+  .hud #view-board #dock #drawer{position:absolute;max-height:72dvh;margin:0}
+  .hud #view-board #panels button{min-height:48px}
+  .hud #view-board #solo-bar{padding:3px;max-height:18dvh}
+  .hud #view-board #solo-bar .solo-actions{flex-wrap:nowrap;overflow-x:auto;gap:4px;max-width:100%;scrollbar-width:thin}
+  .hud #view-board #solo-bar .solo-actions>*{flex:0 0 auto;white-space:nowrap;min-height:40px}
+  .hud #view-board #solo-bar.preparing #solo-status{display:none}
+  .hud #view-board #solo-bar.preparing #solo-ready{order:-1}
+  .hud #view-board #solo-bar .solo-head{gap:3px}
+  .hud #view-board #solo-status,.hud #view-board #solo-say{font-size:12px}
+  .hud #view-board #solo-say{margin:0}
+  .hud #view-board #solo-bar .solo-speed{width:108px}
+  .hud #view-board #solo-bar .solo-speed select{width:100%}
+}
+@media(max-width:600px){
+  .hud #view-board #matchbar :is(#pass-turn,#score-open),.hud #view-board #matchbar .zoomer :is(#grid-toggle,#focus-side){font-size:0;gap:0;min-width:34px;width:34px;padding:3px}
+  .hud #view-board #matchbar button .icon{display:block}
+  .hud #view-board #matchbar #moves{gap:2px}
+  .hud #view-board #matchbar #moves button{min-width:34px;padding:2px}
+  .hud #view-board #matchbar .zoomer button{min-width:30px;padding:2px}
+  .hud #view-board #matchbar .zoomer #fit{min-width:51px}
+  .hud #view-board #matchbar #focus-side{margin-right:2px}
+  .hud #view-board #matchbar:has(#turn-controls[hidden]) #score-open{grid-area:1/1}
+  .hud #view-board #matchbar:has(#turn-controls[hidden]) .zoomer{grid-area:2/1/3/4}
+  .hud #view-board #matchbar #handoff{max-width:70px;white-space:normal;font-size:11px;padding:2px}
+  .hud #hud-body #spell-options label{flex-basis:40%}
+  .hud #hud-body #unit-strip .row button .icon{display:none}
+}
+@media(max-width:364px),(max-width:410px) and (hover:none){
+  .hud #view-board #matchbar #moves button{min-width:30px}
+  .hud #view-board #matchbar .zoomer :is(#grid-toggle,#focus-side){min-width:27px}
+  .hud #view-board #matchbar .zoomer #fit{min-width:45px}
+  .hud #view-board .modes button{font-size:10.4px}
+}
+@media(max-width:430px){
+  .hud #view-board #matchbar #moves{display:contents}
+  .hud #view-board #matchbar{grid-template-columns:auto auto minmax(0,1fr) repeat(4,auto)}
+  .hud #view-board #matchbar #moves button{min-width:35px}
+  .hud #view-board #matchbar #moves #fullscreen{grid-area:1/7}
+  .hud #view-board #matchbar #moves #board-settings{grid-area:1/6}
+  .hud #view-board #matchbar #turn-controls{grid-area:1/3/2/7}
+  .hud.wide-table #view-board #matchbar #turn-controls{grid-column-end:6}
+  .hud #view-board #matchbar #moves :is(#undo,#redo,#capture,#terrain-lock){grid-row:2}
+  .hud #view-board #matchbar #moves #capture{grid-column:4}
+  .hud #view-board #matchbar #moves #terrain-lock{grid-column:5}
+  .hud #view-board #matchbar #moves #undo{grid-column:6}
+  .hud #view-board #matchbar #moves #redo{grid-column:7}
+  .hud #view-board #matchbar .zoomer :is(#grid-toggle,#focus-side){min-width:28px}
+}
+@media(max-width:980px) and (max-height:510px) and (orientation:landscape){
+  .hud #view-board{--rail:60px;grid-template-columns:minmax(0,1fr) clamp(168px,24vw,223px);grid-template-rows:minmax(0,1fr) 50px;grid-template-areas:"field context" "field dock"}
+  .hud #view-board .battlefield{grid-template-columns:var(--rail) minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr);grid-template-areas:"match match" "solo solo" "secret secret" "modes stage"}
+  .hud #view-board .modes{flex-direction:column;margin:0}
+  .hud #view-board .modes button{min-height:42px}
+  .hud #view-board #matchbar{grid-template-columns:auto auto minmax(0,1fr) auto}
+  .hud #view-board #matchbar :is(#pass-turn,#score-open),.hud #view-board #matchbar .zoomer :is(#grid-toggle,#focus-side){font-size:0;gap:0;min-width:34px;width:34px;padding:3px}
+  .hud #view-board #matchbar #moves button{min-width:33px;padding:3px}
+  .hud #view-board #matchbar #moves #capture{display:flex}
+  .hud #view-board #matchbar .zoomer #fit{min-width:46px}
+  .hud #view-board #matchbar #moves button,.hud #view-board #matchbar button,.hud #view-board #phase{min-height:36px}
+  .hud #view-board #matchbar #turn-controls{grid-area:1/3/2/5}
+  .hud #view-board #matchbar #score-open{grid-area:1/1}
+  .hud #view-board #matchbar:has(#turn-controls[hidden]) #score-open{grid-area:1/1}
+  .hud #view-board #matchbar:has(#turn-controls[hidden]) .zoomer{grid-area:2/1/3/4}
+  .hud #view-board #dock #drawer{right:0;bottom:100%;max-height:calc(100dvh - 100px);width:min(380px,88vw)}
+  .hud #view-board #panels{display:flex;padding:0;gap:2px}
+  .hud #view-board #panels button{font-size:10px;overflow:hidden;padding:1px}
+  .hud #view-board #matchbar .zoomer :is(#grid-toggle,#focus-side){flex:0 0 42px}
+  .hud #view-board #matchbar .zoomer button{flex:1}
+  .hud #view-board .modes{gap:2px}
+  .hud #view-board .modes button{min-height:36px;font-size:10px;gap:1px}
+  .hud #view-board .modes button .icon{height:16px}
+  .hud #hud-head{position:static;padding:8px 8px 0}
+  .hud #hud-title{display:block}
+  .hud #view-board #hud-expand{display:none}
+  .hud #hud-body{padding:7px}
+  .hud #hud-body .hud-links{flex-direction:column}
+  .hud #hud-body #hud-chips{flex-direction:column}
+  .hud #hud-chips .hud-troop{flex:auto}
+  .hud #hud-body #strip-stats{white-space:normal}
+  .hud #hud-body #unit-strip .row button{flex:1 1 100%;min-height:38px}
+  .hud #hud-body #shot-options label,.hud #hud-body #spell-options label{flex-basis:100%}
+  .hud #view-board #solo-bar{max-height:48px}
+  .hud #view-board #solo-bar #solo-status{display:none}
+}
+
+
+/* La orden definitiva permanece fuera del área desplazable de las opciones. */
+#hud-summary,#hud-spell-brief{display:none}
+.hud #hud-card>#charge-go{flex:none;margin:0 6px 6px;min-height:44px}
+.hud #hud-body #hud-chips .hud-troop{scroll-snap-align:start}
+.hud #hud-chips{scroll-snap-type:x proximity}
+.hud #hud-body #shot-summary{margin:0}
+.hud #hud-body #shot-options{display:flex;flex-direction:column;gap:6px}
+.hud #hud-body #shot-summary{order:-1}
+@media(min-width:981px){
+  .hud #hud-chips .hud-troop{flex:0 0 calc(50% - 3px)}
+  .hud #hud-chips .hud-troop .icon{display:none}
+}
+@media(max-width:980px) and (min-height:511px), (max-width:980px) and (orientation:portrait){
+  .hud #hud-card:not(.expanded)>#charge-go{position:absolute;bottom:3px;right:3px;margin:0;min-width:76px}
+  .hud #hud-card:not(.expanded):has(#charge-go:not([hidden])) #hud-body{padding-right:84px}
+  .hud #hud-card:not(.expanded) #hud-body #hud-summary:not(:empty){
+    display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:20px;font-size:12px;color:#ffe0a6;margin:0 0 5px;
+  }
+  .hud #hud-card:not(.expanded) #hud-body #charge-options .row:first-child{margin-bottom:32px}
+  .hud #hud-card:not(.expanded) #hud-body #charge-rule{display:none}
+  .hud #hud-card:not(.expanded) #hud-body #charge-mode{flex:1}
+  .hud #hud-card:not(.expanded) #hud-body #shot-options .row{display:grid;grid-template-columns:minmax(0,1fr) auto 40px;gap:5px}
+  .hud #hud-card:not(.expanded) #hud-body #shot-summary{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;line-height:21px}
+  .hud #hud-card:not(.expanded) #hud-body #shot-options label:first-child{grid-area:1/1}
+  .hud #hud-card:not(.expanded) #hud-body #shot-review{grid-area:1/2}
+  .hud #hud-card:not(.expanded) #hud-body #shot-close{grid-area:1/3}
+  .hud #hud-card:not(.expanded) #hud-body #shot-options label:nth-child(2){grid-area:3/1;margin-top:8px}
+  .hud #hud-card:not(.expanded) #hud-body #shot-options .inline{grid-area:3/2/4/4}
+  .hud #hud-card:not(.expanded) #hud-body #shot-options #shot-target{min-height:40px}
+  .hud #hud-card:not(.expanded) #hud-body #shot-options .row:has(#shot-drive:not([hidden])) #shot-drive{grid-column:1/-1}
+  .hud #hud-card:not(.expanded) #hud-body #spell-options{display:grid;grid-template-columns:minmax(0,1fr) auto 40px;gap:5px;align-items:center}
+  .hud #hud-card:not(.expanded) #hud-body #spell-options .row{display:contents}
+  .hud #hud-card:not(.expanded) #hud-body #spell-options label:nth-child(2){grid-area:1/1/2/3;font-size:0;gap:0}
+  .hud #hud-card:not(.expanded) #hud-body #spell-name{font-size:15px}
+  .hud #hud-card:not(.expanded) #hud-body #spell-cast{grid-area:2/2/3/4;max-width:137px;font-size:12px;padding:4px}
+  .hud #hud-card:not(.expanded) #hud-body #spell-cancel{grid-area:1/3}
+  .hud #hud-card:not(.expanded) #hud-body #spell-info{display:none}
+  .hud #hud-card:not(.expanded) #hud-body #hud-spell-brief{display:block;grid-area:2/1;line-height:1.35;font-size:12px;color:#ffda99}
+  .hud #hud-card:not(.expanded) #hud-body #spell-options label:first-child{grid-area:5/1/6/3}
+  .hud #hud-card:not(.expanded) #hud-body #spell-link{grid-area:5/3;white-space:normal}
+  .hud #hud-card:not(.expanded) #hud-body #spell-effect{grid-area:6/1/7/-1}
+  .hud #hud-card:not(.expanded) #hud-body #spell-back{grid-area:4/1;margin-top:12px}
+  .hud #hud-card:not(.expanded) #hud-body #spell-options button:is(#spell-note,#spell-attacks){grid-column:1/-1}
+  .hud #hud-card:not(.expanded) #hud-body #unit-strip:not([hidden])~#guide,.hud #hud-card:not(.expanded) #hud-home:not([hidden])~#guide{margin-top:11px}
+  .hud #hud-chips .hud-troop{flex:0 0 calc(50% - 3px)}
+  .hud #hud-body #hud-chips button{padding:5px;min-height:46px}
+  .hud #hud-body #hud-chips button .icon{display:none}
+  .hud #hud-card:not(.expanded) #hud-body #hud-chips:empty{display:none}
+  .hud #hud-body #hud-home #hud-chips:not(:has(button)){line-height:1.35;min-height:44px}
+  .hud #hud-card.expanded #hud-body #charge-options,.hud #hud-card.expanded #hud-body #spell-options{max-height:none}
+}
+
+
+#hud-place-dialog{width:min(440px,96vw)}
+#hud-position{display:grid;gap:12px}
+#hud-position label,#hud-position button{flex:1}
+#hud-position input{width:100%;font-size:16px}
+#hud-trip{color:var(--gold)}
+.hud #hud-point{display:flex;align-items:center;justify-content:space-between;gap:5px;color:var(--gold)}
+.hud #hud-point:not([hidden])~*{display:none!important}
+.hud #hud-body #unit-strip .row button{min-width:0;padding:5px;font-size:12px}
+.hud #hud-body #unit-strip .row:has(#order-open:not([hidden])) button .icon{display:none}
+.hud #hud-body button{transition:none}
+.hud #view-board #matchbar .zoomer :is(#grid-toggle,#focus-side) .icon{display:block}
+.hud #view-board #panels button{overflow-wrap:anywhere}
+.hud #hud-body #unit-strip .row:has(#order-open:not([hidden])) button{padding-inline:2px}
+@media(max-width:980px) and (max-height:510px) and (orientation:landscape){
+  .hud #hud-body #hud-summary:not(:empty){display:block;font-size:12px;color:#ffe0a6;margin-bottom:6px}
+  .hud #hud-body #spell-options{display:flex;flex-direction:column;gap:4px}
+  .hud #hud-body #spell-options>.row:first-child{display:contents}
+  .hud #hud-body #spell-options label{flex:none}
+  .hud #hud-body #spell-options label:nth-child(2){order:-2}
+  .hud #hud-body #spell-options .cast-bar{order:-1}
+  .hud #hud-body #spell-options #spell-cast{order:-2;flex:1 1 80px}
+  .hud #hud-body #spell-options #spell-cancel{order:-1}
+  .hud #hud-body #spell-options #spell-info{flex:1 0 100%}
+  .hud #view-board #hud-body #profile-open{min-width:0;width:100%}
+  .hud #view-board #hud-body #strip-stats{overflow-wrap:anywhere}
+}
+@media(max-width:364px){
+  .hud #view-board #hud-body #unit-strip .row:has(#order-open:not([hidden])) button{font-size:11px}
+}
+
+/* En sala, dejar sitio al color, la revisión y el relevo entre aliados sin tapar la fase. */
+@media(max-width:430px){
+  .hud #view-board #matchbar:has(#room-status:not([hidden])):has(#turn-controls:not([hidden])){
+    #turn-controls{display:contents}
+    #active-side{grid-area:1/3/2/6;white-space:normal;text-align:center;line-height:1.1}
+    #phase{grid-area:2/1/3/6;width:100%}
+    :is(#pass-turn,#handoff){grid-area:2/6/3/8;width:100%;max-width:none;white-space:normal}
+    .zoomer,#moves :is(#undo,#redo,#capture,#terrain-lock){grid-row:3}
+  }
+}
+@media(min-width:981px) and (max-width:1150px), (min-width:1331px) and (max-width:1450px){
+  .hud #view-board #matchbar:has(#room-status:not([hidden])):has(#turn-controls:not([hidden])){
+    display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;
+    #turn-controls{grid-area:1/3/2/5}
+    #phase{max-width:none}
+    .zoomer{grid-area:2/1/3/4}
+    #moves{grid-area:2/4}
+  }
+}

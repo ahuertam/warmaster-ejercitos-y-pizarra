@@ -46,9 +46,30 @@ module.exports=async(browser,url)=>{
     }
     await c.reload();await c.waitForFunction(()=>online.secret?.ready);
     assert.deepEqual(await c.evaluate(()=>board.pieces.map(t=>t.id)),["c","lc"]);
+    await c.click("#hud-army");
+    assert.equal(await c.locator("#hud-list .hud-troop").count(),2);
+    await c.click("#hud-roster [data-close]");
+    await c.click("[data-tool=measure]");
+    await c.evaluate(()=>{tapBoard({x:12,y:12});tapBoard({x:13,y:14})});
+    assert.ok(await c.isHidden("#hud-share"));
+    await c.click("[data-tool=move]");
     await d.click("#secret-ready");await wait(1);
     await all(async p=>assert.equal(await p.evaluate(()=>board.pieces.length),8));
     const order=(p,s,target)=>p.evaluate(({s,target})=>online.send({type:"order",leader:"l"+s,ids:[target],base:9,adjustment:0,dense:false,override:true}),{s,target});
+    // Todos los jugadores deben ver el selector de fase junto al relevo, incluso a pantalla completa.
+    for(const [width,height] of [[320,568],[375,812],[981,768],[1366,768]]){
+      const p=width<500?c:d;
+      await p.setViewportSize({width,height});
+      for(const full of [false,true]){
+        const ok=await p.evaluate(full=>{
+          wideTable(full);
+          const m=$("matchbar"),t=$("turn-controls"),phase=$("phase").getBoundingClientRect();
+          return phase.width>=80&&phase.right<innerWidth&&m.scrollWidth<=m.clientWidth+1&&t.scrollWidth<=t.clientWidth+1;
+        },full);
+        assert.ok(ok,"Fase y relevo en sala de cuatro a "+width+" px, ampliada="+full);
+      }
+      await p.evaluate(()=>wideTable(false));
+    }
     await order(a,"a","c");await wait(2);
     await a.click("#handoff");await wait(3);
     await order(c,"c","a");await wait(4);
