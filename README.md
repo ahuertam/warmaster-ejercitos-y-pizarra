@@ -93,7 +93,7 @@ En **Pizarra → Mesa → Aspecto de las fichas** elige **Clásicas** (opción i
 - En **Pieza → Elegir miniatura** toca un dibujo para asignarlo, incluso en una ficha creada a mano. **Original** recupera su dibujo inicial. En **Mesa → Galería**, tocar un dibujo descarga su SVG.
 - **Usar el estilo general para todos** elimina las excepciones de estilo de los dos bandos y de las piezas de la mesa. Conserva los dibujos elegidos.
 
-Cada ejército tiene sus propios personajes: el tocado identifica al ejército (yelmo élfico, barba enana, hocico de rata, turbante, kabuto, cráneo, cuernos…) y el papel se ve de un vistazo: el general lleva capa y estandarte, el héroe el arma típica de su ejército y el hechicero un bastón con un aura del color de su magia. Los jinetes de monturas y carros de mando llevan el tocado de su ejército.
+Los mandos y las tropas comparten los rasgos de su facción. El estandarte identifica al general y el aura al lanzador. Al montar un personaje se conserva su figura. [Comparar mandos y tropas de los 25 ejércitos](docs/MINIATURAS.md#personajes-por-ejército).
 
 Cada dispositivo recuerda su vista. Puedes jugar con miniaturas mientras tu rival usa fichas clásicas. El triángulo indica el frente y la base conserva el color del bando. Las medidas y reglas de la unidad se mantienen.
 

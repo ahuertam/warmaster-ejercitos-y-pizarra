@@ -88,6 +88,7 @@ Para seguir el croquis, aplicad el escenario **antes de desplegar** y usad el mo
 
 - **Rejilla** junto al zoom quita o recupera los cuadros de 10 cm. Las franjas de despliegue permanecen visibles.
 - **Mesa → Aspecto de las fichas** permite combinar fichas clásicas, miniaturas y miniaturas con nombre. Para cambiar una sola, toca la unidad y abre **Pieza → Aspecto** o **Elegir miniatura**.
+- Para distinguir los mandos, busca el estandarte del general o el aura del lanzador. Al equipar una montura, el jinete conserva sus rasgos. En **Mesa → Galería** puedes alternar las dos series de dibujo. [Comparar figuras por ejército](MINIATURAS.md#personajes-por-ejército).
 - **Mesa → Paisaje** cambia el suelo. **Fondo** permite elegir otro color. La flecha contigua recupera el color del paisaje. Para volver al verde inicial elige **Pradera**.
 - **Escenografía cenital en mi vista** añade texturas y detalles a los elementos. Desmárcala para volver al dibujo sencillo, conservando el color y todas las posiciones. Las miniaturas tienen su propio selector.
 

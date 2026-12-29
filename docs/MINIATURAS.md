@@ -8,7 +8,7 @@ El objetivo es reconocer desde arriba el bando, el frente y la clase de tropa in
 
 [Inventario verificado por ejército](COBERTURA.md) con los perfiles de las listas, las dos series de miniaturas y los casos especiales de despliegue.
 
-La [biblioteca por ejército](../assets/unidades/) contiene **768 ilustraciones SVG**: 335 perfiles con peana y 49 monturas o carros de mando, cada uno con su versión alternativa. Una pieza se identifica con una clave como `empire/halberdiers`. El [inventario](../assets/unidades/catalogo.json) recoge el nombre en español, el ejército, el tipo, la familia de dibujo y el formato. Hay 42 modelos y variantes con equipo, siluetas y paletas por facción. Comparten componentes. La primera pasada admite mejoras artísticas por regimiento.
+La [biblioteca por ejército](../assets/unidades/) contiene **768 ilustraciones SVG**: 335 perfiles con peana y 49 monturas o carros de mando, cada uno con su versión alternativa. Una pieza se identifica con una clave como `empire/halberdiers`. El [inventario](../assets/unidades/catalogo.json) recoge el nombre en español, el ejército, el tipo, la familia de dibujo y el formato. El generador combina 61 familias de modelos con el cuerpo, el equipo y los colores de cada regimiento. Los perfiles se distinguen por su silueta y detalles, aunque compartan elementos como el arma o la montura.
 
 | Formato de peana | Cantidad | Lienzo SVG | Ejemplo |
 | --- | ---: | --- | --- |
@@ -24,9 +24,25 @@ Las 49 monturas y carros de mando tienen su dibujo redondo, con el personaje sob
 
 ## Personajes por ejército
 
-Los 80 perfiles de General, Héroe y Hechicero usan el modelo `hero` de `js/miniatures.js`. El tocado sale del nombre del perfil (`HEAD_BY_NAME`: goblins, slann, saurios, eslizones, reyes funerarios, liches, vampiros, nigromantes, videntes grises, minotauros, herreros rúnicos…) o, si no hay coincidencia, del ejército (`HEAD_BY_ARMY`). El papel añade capa, corona y estandarte (General), el arma del ejército (`HEAVY`, Héroe) o bastón con aura del color de su magia (`AURA`, Hechicero). Herreros rúnicos, shugenja y espectros arbóreos se dibujan como lanzadores. Ningún personaje comparte dibujo con otro.
+Los 80 mandos que usan el modelo `hero` se componen con el cuerpo y el equipo de su facción. Los cuatro personajes restantes tienen composiciones especiales, un árbol anciano, un jinete de dragón y dos parejas. El estandarte y la capa identifican al general. El aura identifica al lanzador, incluidos los herreros rúnicos y los shugenja. Algunos personajes, como el vidente gris, llevan las dos señales.
 
-Cada miniatura tiene una versión con la clave terminada en `-alt`. Lleva la tela del ejército oscurecida y ribete de metal claro. Además, la infantería forma en dos filas, los personajes se dibujan en espejo, la peana estrecha muestra tres figuras y el resto se dibuja en espejo. **Serie alternativa en mi vista**, en la galería, la aplica a todas las piezas sin dibujo propio. Es una preferencia local (`wm-art-set`). En la galería, cada pieza puede escoger cualquiera de las dos versiones.
+![Seis ejércitos y un grifo con tres jinetes distintos](capturas/comparativa.png)
+
+De izquierda a derecha se muestran el general, un héroe, un lanzador y dos ejemplos de tropas. Los Reyes Funerarios no tienen una entrada independiente de héroe. La última fila muestra cómo cambia el jinete sobre el mismo grifo. Las imágenes se amplían para comparar detalles.
+
+| Listas | Mandos y ejemplos de tropas | Tropas, máquinas y monturas |
+| --- | --- | --- |
+| Del Imperio a los Condes Vampiro | [Ver mandos](capturas/mandos-1.png) | [Ver tropas](capturas/tropas-1.png) |
+| De Arabia a Nippon y Renombre | [Ver mandos](capturas/mandos-2.png) | [Ver tropas](capturas/tropas-2.png) |
+
+### Identificación en mesa
+
+- Los enanos llevan armadura ancha, barba trenzada y escudos redondos. Los esqueletos tienen cráneo, costillas y extremidades de hueso. Los humanos cambian el tocado y la heráldica según la facción.
+- Los hocicos y las colas distinguen a los skaven y a los saurios. Las orejas, colmillos y proporciones separan a goblins, orcos y ogros. La tropa auxiliar conserva estos rasgos cuando combate en un ejército mixto.
+- Los osos, camellos, jabalíes, lobos y reptiles tienen siluetas propias. Las alas de membrana, las plumas y los planeadores distinguen los tipos de vuelo.
+- En **Mesa → Galería**, la **Serie alternativa en mi vista** cambia colores, orientación y composición. Las excepciones elegidas en **Pieza** siguen teniendo prioridad. La vista se guarda en `wm-art-set`.
+
+Las 117 combinaciones autorizadas de jinete y montura se componen en la pizarra en ambas series. La galería enseña una montura con un jinete de ejemplo. Para ver la combinación concreta asigna la mejora al portador antes de desplegar y usa **Archivo → Exportar SVG** para guardar la vista de la mesa.
 
 ## Estilos y dibujos
 
@@ -39,13 +55,14 @@ El navegador guarda el estilo general en `wm-unit-style` y las preferencias por 
 ## Cómo generar y guardar la colección
 
 1. **Elegir la silueta.** En [js/miniatures.js](../js/miniatures.js), `modelFor` asocia el perfil a un modelo. El nombre inglés estable sirve de referencia para que editar el nombre en español no cambie el dibujo. Al añadir perfiles, comprobar que el arma y la unidad coincidan. Las coincidencias por nombre son orientativas.
-2. **Componer el dibujo.** Crear contornos y piezas con `path`, `spot`, `pair` y `place`. Reutilizar el equipo de `warrior`, los animales de `mount`, las máquinas de `engine` o las criaturas de `beast`. Ajustar tela, metal y rasgos en `palettes` y `variants`. Para una criatura singular, crear una función propia y seleccionarla en `draw` por su clave completa. El frente apunta hacia arriba. El fondo es transparente.
+2. **Componer el dibujo.** Crear contornos y piezas con `path`, `spot`, `pair` y `place`. Reutilizar el equipo de `warrior`, los animales de `mount`, las máquinas de `engine` o las criaturas de `beast`. Ajustar los colores en `palettes` y `variants`. En `appearance`, las excepciones de `peoples` se resuelven antes de recurrir al tocado de `HEAD_BY_ARMY`. Para una criatura singular, crear una función propia y seleccionarla en `draw` por su clave completa. El frente apunta hacia arriba. El fondo es transparente.
 3. **Ajustar el encaje.** Usar `format` para el marco. Centrar el volumen visual y dejar espacio para las armas, las alas y la sombra. Si se trabaja en un editor vectorial, dibujar en el mismo lienzo, convertir los elementos en trazados simples e incorporar las coordenadas al modelo correspondiente. Mantener el dibujo sin texto, imágenes incrustadas, scripts, fuentes ni enlaces remotos.
 4. **Regenerar y comprobar** desde la raíz con Node, sin conexión ni dependencias de diseño.
 
 ```sh
 node scripts/miniaturas.cjs
 node scripts/miniaturas.cjs --check
+npm run sw
 node --test tests/*.test.js
 ```
 
@@ -54,7 +71,7 @@ El primer comando escribe los SVG, el inventario y la muestra. Sobrescribe los a
 ## Integración y nitidez
 
 - [js/art.js](../js/art.js) coloca una copia por peana con las coordenadas de la geometría existente. En una formación irregular las casillas vacías quedan libres. La proporción se mantiene con `xMidYMid meet`. Se reserva un pequeño margen para ver el color de la base y sus divisiones.
-- La mesa define una vez cada símbolo que utiliza y lo referencia desde todas sus peanas. Esto permite jugar con archivos locales, en Pages o sin conexión sin descargar 335 imágenes. Al cambiar los modelos en una publicación hay que actualizar la versión de `sw.js`.
+- La mesa define una vez cada símbolo que utiliza y lo referencia desde todas sus peanas. Esto permite jugar con archivos locales, en Pages o sin conexión sin descargar la biblioteca de SVG. Al cambiar los modelos en una publicación hay que actualizar la versión de `sw.js`.
 - La preferencia gráfica es local. La partida conserva `artId` para identificar el modelo incluso si se renombra la ficha. Las partidas antiguas se resuelven por ejército y nombre cuando es posible. Una pieza desconocida sigue siendo jugable.
 - El SVG de **Archivo** incorpora todos los símbolos usados y las dimensiones en centímetros. El PNG es una copia de resolución fija. A encuadre completo en un teléfono hay pocos píxeles por peana, incluso con vectores. Usar **Tropas**, el zoom o el modo con nombre para distinguir unidades próximas.
 
@@ -62,7 +79,7 @@ El primer comando escribe los SVG, el inventario y la muestra. Sobrescribe los a
 
 | Etapa | Trabajo | Criterio para cerrar |
 | --- | --- | --- |
-| 1 · Base entregada | 335 SVG, galería, tres vistas, descarga y exportación. | Comprobar inventario, recarga sin red, ajuste rectangular y circular y conservación de las medidas. |
-| 2 · Identificación | Revisar primero Imperio, Reyes Funerarios y Orcos. Diferenciar más las monturas, siluetas de monstruos y armas a distancia. | Comparar tropas vecinas en ambos bandos con zoom del 100 %, 300 % y 600 %. Verificar el frente y el tipo de tropa con nombres ocultos. |
-| 3 · Perfiles especiales | Revisar las demás facciones por lotes, empezando por voladores y máquinas. Añadir variantes de portadores de mejoras (personajes montados ya entregados). | Cotejar cada figura con su ficha. Verificar los apoyos al retirar y recuperar peanas. |
+| 1 · Biblioteca completa | 768 SVG, galería, tres vistas, descarga y exportación. | Comprobar inventario, recarga sin red, ajuste rectangular y circular y conservación de las medidas. |
+| 2 · Identificación revisada | Los 25 ejércitos y Renombre comparten una regla de anatomía por regimiento. | Revisar las láminas y comprobar que las formas de los 80 mandos estándar siguen siendo distintas al eliminar el color. |
+| 3 · Perfiles especiales revisados | Máquinas, voladores, bestias, apoyos y 117 combinaciones montadas por serie. | Comprobar los límites de cada dibujo y el cambio de jinete dentro de la misma vista. |
 | 4 · Lectura en partida | Probar en móviles físicos, con dos jugadores y mesas densas. Ajustar contrastes y la separación de rótulos. | Distinguir ambos bandos, marcadores y frentes sin invadir peanas colindantes. Comparar fluidez y tamaño de exportación con una mesa de 100 piezas. |

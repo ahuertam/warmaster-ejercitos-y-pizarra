@@ -44,6 +44,42 @@ test("cada ejército tiene personajes propios: tocado del ejército, capa del ge
   assert.match(svg("dwarfs/runesmith"),/stroke-dasharray="7 5"/,"el herrero rúnico es lanzador");
   // Mismo papel en ejércitos distintos: tocados distintos aunque se ignore el color.
   const shape=s=>s.replace(/#[0-9a-f]{6}/gi,"");
+  assert.equal(new Set(heroes.map(e=>shape(art.draw(e)))).size,heroes.length);
   assert.notEqual(shape(svg("empire/general")),shape(svg("bretonnia/general")));
   assert.notEqual(shape(svg("orcs/orc-hero")),shape(svg("orcs/goblin-hero")));
+});
+
+test("la anatomía de las tropas cambia aunque se ignore la librea",()=>{
+  const forms=ids=>ids.map(id=>art.draw(list.find(e=>e.id===id)).replace(/#[0-9a-f]{6}/gi,""));
+  // Mismo armamento entre razas y tipos diferentes dentro de un ejército.
+  for(const ids of [
+    ["empire/handgunners","dwarfs/handgunners","witch-hunters/handgunners"],
+    ["tomb-kings/skeletons","skaven/clanrats","high-elves/spearmen","araby/spearmen"],
+    ["orcs/orc-warriors","orcs/ogres","orcs/trolls"],
+    ["dogs-of-war/dwarfs","dogs-of-war/ogres","dogs-of-war/swordsmen"],
+    ["kislev/bears","kislev/axemen","kislev/horse-archers"],
+    ["lizardmen/stegadon","araby/elephants","high-elves/dragon-rider"]
+  ])assert.equal(new Set(forms(ids)).size,ids.length);
+});
+
+test("cada combinación autorizada de montura y jinete conserva el personaje en ambas series",()=>{
+  const rules=require("../js/rules")(data);
+  const index=new Map(list.map(e=>[e.id,e]));
+  let total=0;
+  for(const army of data.ejercitos){
+    for(const mount of army.unidades.filter(rules.isMount)){
+      const riders=army.unidades.filter(u=>rules.canRide(army.slug,u,mount));
+      assert.ok(riders.length);
+      const drawings=new Set();
+      for(const suffix of ["","-alt"])for(const unit of riders){
+        const rider=index.get(art.key(army.slug,unit));
+        assert.equal(rider.model,"hero");
+        const svg=art.file(index.get(art.key(army.slug,mount)+suffix),rider);
+        assert.doesNotMatch(svg,/NaN|undefined|<script|<image/);
+        assert.ok(!drawings.has(svg),army.slug+" · "+unit.en+" · "+mount.en);
+        drawings.add(svg);total++;
+      }
+    }
+  }
+  assert.equal(total,234);
 });

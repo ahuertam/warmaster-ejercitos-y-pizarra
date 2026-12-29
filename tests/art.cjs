@@ -23,6 +23,21 @@ module.exports=async function testArt(browser,url){
     return [plain,modelOf(p).id];
   });
   assert.deepEqual(ridden,["empire/general","empire/griffon"]);
+  // La caché no debe confundir dos jinetes con la misma montura, ni tras un cambio de nombre.
+  const combined=await page.evaluate(()=>{
+    const previous=artMode.value;artMode.value="art";
+    const draw=unitIllustrations(),results=[];
+    for(const id of ["general","wizard","general"]){
+      const p=mkPiece({army:"empire",character:true,label:"Veterano",artId:"empire/"+id,
+        gear:[{name:"Grifo",points:80,mount:true}]});
+      results.push(draw.draw(p));
+    }
+    const defs=draw.defs();
+    artMode.value=previous;
+    return [results[0]===results[2],results[0]!==results[1],(defs.match(/<symbol /g)||[]).length,
+      defs.includes('stroke-dasharray="7 5"')];
+  });
+  assert.deepEqual(combined,[true,true,2,true]);
   await page.check("#art-alt");
   assert.equal(await page.evaluate(()=>modelOf(mkPiece({id:"x",army:"empire",tipo:"Infantería",label:"Alabarderos"})).id),"empire/halberdiers-alt");
   assert.match(await page.textContent("#art-cards"),/Alabarderos · Alternativa/);
@@ -62,30 +77,42 @@ module.exports=async function testArt(browser,url){
   assert.equal(coverage.supports.length,4);
   await page.uncheck("#art-alt");
   await page.selectOption("#art-army","tomb-kings");await shot("art-kings");
+  if(process.env.WM_PREVIEW)await require("./art-preview.cjs")(browser,process.env.WM_PREVIEW);
   const clipped=await page.evaluate(async()=>{
     const holder=document.createElement("div");
     holder.style.cssText="position:fixed;left:-2000px;top:0;visibility:hidden";
     document.body.append(holder);
     const issues=[];
-    for(const entry of artProfiles){
-      holder.innerHTML=miniatures.file(entry);
+    const variants=artProfiles.map(entry=>({entry}));
+    for(const entry of artProfiles.filter(e=>e.steed)){
+      const mount=profiles.get(entry.base||entry.id);
+      const army=DATA.ejercitos.find(a=>a.slug===entry.army);
+      for(const row of army.unidades.filter(u=>rules.canRide(army.slug,u,mount))){
+        const rider=artIndex.get(miniatures.key(army.slug,row));
+        variants.push({entry,rider});
+      }
+    }
+    for(const {entry,rider} of variants){
+      const label=entry.id+(rider?" / "+rider.id:"");
+      const svg=miniatures.file(entry,rider);
+      holder.innerHTML=svg;
       const {x,y,width,height}=holder.querySelector("svg").getBBox();
-      if(x<1||y<1||x+width>entry.w-1||y+height>entry.h-1)issues.push([entry.id,x,y,width,height]);
+      if(x<1||y<1||x+width>entry.w-1||y+height>entry.h-1)issues.push([label,x,y,width,height]);
       if(entry.shape==="round"){
         const img=new Image();
-        img.src="data:image/svg+xml;charset=UTF-8,"+encodeURIComponent(miniatures.file(entry));
+        img.src="data:image/svg+xml;charset=UTF-8,"+encodeURIComponent(svg);
         await img.decode();
         const ctx=document.createElement("canvas").getContext("2d",{willReadFrequently:true});
         ctx.drawImage(img,0,0,100,100);
         const pixels=ctx.getImageData(0,0,100,100).data;
         if(pixels.some((v,i)=>i%4===3&&v>30&&Math.hypot((i>>2)%100-49.5,Math.floor(i/400)-49.5)>49.5))
-          issues.push(entry.id);
+          issues.push(label);
       }
     }
-    holder.remove();return issues;
+    holder.remove();return {issues,count:variants.length};
   });
-  if(clipped.length)console.log("CLIPPED",JSON.stringify(clipped));
-  assert.deepEqual(clipped,[],JSON.stringify(clipped));
+  assert.equal(clipped.count,768+2*117);
+  assert.deepEqual(clipped.issues,[],JSON.stringify(clipped.issues));
   const state=()=>page.evaluate(()=>localStorage.getItem("wm-board-current"));
   const before=await state();
   await click("#art-apply");

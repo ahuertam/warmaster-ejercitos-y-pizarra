@@ -22,7 +22,8 @@ Actualizado el 28 de diciembre de 2026. Seguir en este orden. Mantener **Mover**
 - [ ] **Privacidad entre redes.** Cortar la conexión durante la confirmación y comprobar también capturas, vistas previas e informes antes de revelar.
 - [ ] **Estabilidad.** Ejecutar la prueba de 100 piezas durante 30 minutos entre redes reales. Medir latencia y reconexión al interrumpir arrastre, tirada, aprobación y turno. Objetivos y condiciones de apertura en [PLAN, apartado 4](docs/PLAN.md#4-criterios-para-abrir-la-beta-pública).
 - [ ] **Inglés.** Revisar con jugadores anglófonos la terminología del tutorial, órdenes antiguas e informes de partidas mixtas. Comprobar textos largos y avisos nuevos en ambas orientaciones.
-- [ ] **Arte opcional.** Continuar las pasadas de ilustración por ejército descritas en [MINIATURAS](docs/MINIATURAS.md). Mantener el modo sencillo, las dimensiones y la legibilidad al alejar la cámara. Hecho: dibujos de las 49 monturas y carros de mando, con el personaje montado en la mesa, y una serie alternativa completa de 384 miniaturas.
+- [x] **Arte por facción.** Revisados los 25 ejércitos y Renombre, con dos series de 384 miniaturas y 117 combinaciones de personaje y montura en cada serie. [Comparar mandos y tropas](docs/MINIATURAS.md#personajes-por-ejército).
+- [ ] **Lectura en mesa.** Probar las miniaturas en teléfonos físicos con dos jugadores, sin nombres y con peanas próximas. Comprobar la identificación a distintos niveles de zoom y la fluidez en una mesa de 100 piezas.
 
 ## 4. Mejoras de la revisión del 23 de diciembre
 

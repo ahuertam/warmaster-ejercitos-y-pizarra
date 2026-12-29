@@ -20,6 +20,8 @@ Go to **⚙ Options → Tabletop interface**. **Tactical · edge controls** is t
 2. Open **Tabletop → Table** to choose a scenario, size, background and terrain. To draw a river or road, place points along its path. Drag a point to adjust a bend. Lock terrain once the table is ready.
 3. **Grid** toggles the grid. **Troops** centres the view on an army. Use **+**, **−** and the percentage button to zoom or fit the board. The full-screen button keeps the controls available. Measurements stay in centimetres.
 
+Choose **Table → Piece appearance → Miniatures** or **Named miniatures**. Look for a standard on generals and an aura on spellcasters. Riders keep their individual appearance. Open **Table → Gallery** to switch between the two sets. [Compare six armies and three different griffon riders](capturas/comparativa.png).
+
 Turn on **Table → Top-down terrain in my view** for illustrated scenery. [View all 28 terrain types and six paths](capturas/escenografia.png). Each player can switch independently. The illustrations fit the existing boundaries and leave measurements unchanged.
 
 Use the mouse wheel over the table or pinch with two fingers to zoom from 100% to 600%. Drag with two fingers to pan. Tap the percentage to fit the board. Distances and the other player's view stay unchanged.

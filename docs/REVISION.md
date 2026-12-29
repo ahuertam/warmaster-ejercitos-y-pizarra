@@ -1,5 +1,12 @@
 # Revisión adversarial de uso
 
+## Miniaturas de facción y mandos montados · 29 de diciembre de 2026
+
+- **Anatomía.** Las tropas usaban un cuerpo común y muchos perfiles solo se diferenciaban por los colores. La [comparativa](capturas/comparativa.png) muestra la revisión por regimiento. Se comprueba que al quitar los valores de color sigan quedando 80 dibujos distintos para los mandos estándar. Esta prueba compara el trazado SVG. La facilidad de reconocer cada figura a tamaño de juego requiere valoración humana.
+- **Monturas.** Se reutilizaba el mismo símbolo para un héroe, un general y un mago montados en un grifo. Ahora la clave incluye jinete y montura. [La prueba de navegador](../tests/art.cjs) verifica que dos jinetes usen símbolos distintos y que al repetir el primero se reutilice el suyo.
+- **Recortes.** Se ajustaron los colmillos del carro de los Hombres Bestia y los tentáculos de los engendros. Se comprueban los límites de 768 dibujos y de 234 combinaciones montadas. Para las peanas redondas se comprueban además los píxeles que quedan fuera del círculo.
+- **Regeneración.** Las láminas de [mandos y tropas](MINIATURAS.md#personajes-por-ejército) se generan con `tests/art-preview.cjs` al ejecutar la batería de navegador con `WM_PREVIEW` apuntando a una carpeta de salida existente, con barra final.
+
 ## Escenografía y cobertura por ejército · 29 de diciembre de 2026
 
 - **Detalle del terreno.** La [lámina](capturas/escenografia.png) incluye las 28 opciones del selector y los seis trazados. [La prueba](../tests/scenery.cjs) compara el catálogo con las reglas de terreno, comprueba los identificadores y referencias SVG, verifica un segundo dibujado idéntico y alterna entre ambas vistas sin modificar la partida. Los trazados mantienen el mismo contorno táctil. Las pruebas de [escenarios](../tests/terrain.cjs) cubren guardar, recargar, exportar y editar en móvil.
