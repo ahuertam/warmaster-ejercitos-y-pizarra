@@ -860,9 +860,20 @@ body.wide-table #view-board{margin:0}
 
 /* Pestaña Solo: barra de la partida contra la máquina sobre la mesa. */
 #solo-bar{border:1px solid #6d5a2e;background:#1c1a14;border-radius:10px;padding:8px 10px;margin-bottom:8px}
-#solo-bar .solo-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+#solo-bar .solo-head{display:flex;gap:8px;align-items:center;justify-content:space-between;min-width:0}
+/* El estado es también el botón que pliega la barra: plegada queda en una sola línea. */
+#solo-toggle{flex:1 1 auto;min-width:0;justify-content:flex-start;gap:6px;padding:2px 4px;min-height:32px;background:none;border:0;color:var(--ink);text-align:left}
+#solo-toggle strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.solo-chevron{flex:none;color:var(--gold);transition:transform .15s}
+#solo-bar.folded .solo-chevron{transform:rotate(-90deg)}
+#solo-bar.folded #solo-more{display:none}
+#solo-bar .solo-main{flex:none;flex-wrap:nowrap}
+#solo-bar .solo-main:not(:has(button:not([hidden]))){display:none}
+#solo-more>.solo-actions{margin-top:6px}
+#solo-say:empty{display:none}
 #solo-bar .solo-actions{gap:6px}
 #solo-bar.preparing :is(.solo-speed,#solo-log-box,#solo-say){display:none}
+#solo-bar label.solo-speed select{min-width:7.5em}
 #solo-deploy-tip{margin:5px 0 0;line-height:1.35}
 #solo-bar label.solo-speed{display:flex;flex-direction:row;align-items:center;gap:6px;margin:0}
 #solo-bar .solo-speed select{width:auto}
@@ -874,17 +885,18 @@ body.wide-table #view-board{margin:0}
 .solo-busy #board-wrap{pointer-events:none}
 .solo-busy #moves{opacity:.55;pointer-events:none}
 #board .piece.solo-focus{filter:drop-shadow(0 0 1.4px #ffe27a)}
-@media (max-width:560px){#solo-bar .solo-actions button{flex:1 1 45%}#solo-bar .solo-speed{flex:1 1 100%}}
+@media (max-width:560px){#solo-more .solo-actions button{flex:1 1 45%}#solo-more .solo-speed{flex:1 1 100%}}
 /* Con tres pestañas (Ejércitos, Pizarra, Solo) la cabecera de juego en móvil prescinde de sus iconos. */
 @media(max-width:560px){
   .playing .tab{min-width:0;font-size:12.5px;padding:0 2px}
   .playing .tab .icon{display:none}
   .playing .bar{gap:6px}
-  #solo-bar{padding:6px 8px;margin-bottom:5px}
+  #solo-bar{padding:4px 6px;margin-bottom:5px}
   #solo-bar .solo-head{gap:5px}
-  #solo-bar label.solo-speed{flex:1 1 100%;font-size:0}
+  #solo-bar label.solo-speed{flex:1 1 100%;font-size:13px}
   #solo-bar label.solo-speed select{flex:1;font-size:15px;min-height:36px}
-  #solo-bar .solo-actions button{min-height:36px;padding:5px 8px;font-size:13px}
+  #solo-bar .solo-actions button{min-height:34px;padding:4px 8px;font-size:13px}
+  #solo-toggle strong{font-size:13.5px}
   #solo-say{font-size:13px;margin-top:4px}
 }
 /* Cabecera de escritorio estrecho con tres pestañas: menos relleno y botones de texto compactos. */
@@ -913,3 +925,10 @@ html[lang=en] [data-lang=es],html:not([lang=en]) [data-lang=en]{display:none}
 #ally-options{padding:9px 0}
 #ally-options summary{color:var(--gold)}
 #handoff{min-width:0;font-size:12px;padding:4px}
+/* Móvil en horizontal y pantalla completa: barra de Solo mínima, sin margen. */
+@media(max-height:510px) and (orientation:landscape){
+  #solo-bar{padding:2px 6px;margin-bottom:4px}
+  #solo-toggle{min-height:28px}
+  #solo-bar .solo-actions button{min-height:30px;padding:3px 8px;font-size:13px}
+}
+.wide-table #solo-bar{margin-bottom:4px}

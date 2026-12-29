@@ -267,6 +267,7 @@ const soloUI=(()=>{
       stuck=turnKey();
       finish(true);
       $("solo-say").textContent=tr("La máquina no pudo jugar este turno. Juégalo a mano y pasa el turno.");
+      notify("La máquina no pudo jugar este turno. Juégalo a mano y pasa el turno.");
       $("solo-say").classList.add("warn");
       return;
     }
@@ -362,9 +363,23 @@ const soloUI=(()=>{
     for(const [re,to] of PHRASES)text=text.replace(re,to);
     return text;
   }
+  // Barra plegable: por defecto plegada en pantallas pequeñas; al ampliar la mesa se pliega sola.
+  let folded=store.get("wm-solo-folded",null);
+  const compactScreen=()=>matchMedia("(max-width:980px), (max-height:510px)").matches;
+  function applyFold(){
+    const f=folded??compactScreen();
+    $("solo-bar").classList.toggle("folded",f);
+    $("solo-toggle").setAttribute("aria-expanded",String(!f));
+  }
+  function fold(on){
+    const before=$("solo-bar").classList.contains("folded");
+    folded=on;store.set("wm-solo-folded",on);applyFold();
+    if(before!==on&&soloMode&&typeof layoutZoom==="function")layoutZoom();
+  }
   function render(){
     const on=soloMode&&!!board.solo;
     $("solo-bar").hidden=!soloMode;
+    applyFold();
     const s=board.solo;
     const team=board.turn?.active,seats=s?teamSeats(team):[],cpu=seats.filter(isCpu),human=seats.filter(x=>!isCpu(x));
     const levelName={recluta:"Recluta",veterano:"Veterano",general:"General"}[s?.level]||"";
@@ -395,6 +410,7 @@ const soloUI=(()=>{
   }
 
   /* ---------- controles ---------- */
+  $("solo-toggle").onclick=()=>fold(!$("solo-bar").classList.contains("folded"));
   $("solo-guide").onclick=()=>$("setup-open").click();
   $("solo-brigade").onclick=()=>document.querySelector('[data-tool="brigade"]').click();
   function finishDeployment(){
@@ -448,5 +464,5 @@ const soloUI=(()=>{
   },true);
   $("pass-turn").addEventListener("click",()=>setTimeout(maybeRun,0));
   function forget(){stuck=null;try{localStorage.removeItem(BEFORE)}catch{}}
-  return {swap,entered,render,maybeRun,busy,say,forget,finishDeployment};
+  return {swap,entered,render,maybeRun,busy,say,forget,finishDeployment,fold};
 })();

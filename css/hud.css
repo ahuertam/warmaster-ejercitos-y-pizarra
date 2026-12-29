@@ -182,15 +182,15 @@ body.hud.playing{display:flex;flex-direction:column;height:100dvh;overflow:hidde
   .hud #view-board #dock #drawer{position:absolute;max-height:72dvh;margin:0}
   .hud #view-board #panels button{min-height:48px}
   .hud #view-board #solo-bar{padding:3px;max-height:18dvh}
-  .hud #view-board #solo-bar .solo-actions{flex-wrap:nowrap;overflow-x:auto;gap:4px;max-width:100%;scrollbar-width:thin}
+  .hud #view-board #solo-bar .solo-main{flex-wrap:nowrap;overflow-x:auto;gap:4px;max-width:60%;scrollbar-width:thin}
   .hud #view-board #solo-bar .solo-actions>*{flex:0 0 auto;white-space:nowrap;min-height:40px}
-  .hud #view-board #solo-bar.preparing #solo-status{display:none}
   .hud #view-board #solo-bar.preparing #solo-ready{order:-1}
   .hud #view-board #solo-bar .solo-head{gap:3px}
   .hud #view-board #solo-status,.hud #view-board #solo-say{font-size:12px}
   .hud #view-board #solo-say{margin:0}
-  .hud #view-board #solo-bar .solo-speed{width:108px}
-  .hud #view-board #solo-bar .solo-speed select{width:100%}
+  .hud #view-board #solo-bar .solo-speed{width:auto}
+  .hud #view-board #solo-bar .solo-speed select{width:auto;min-width:8em}
+  .hud #view-board #solo-more .solo-actions{flex-wrap:wrap}
 }
 @media(max-width:600px){
   .hud #view-board #matchbar :is(#pass-turn,#score-open),.hud #view-board #matchbar .zoomer :is(#grid-toggle,#focus-side){font-size:0;gap:0;min-width:34px;width:34px;padding:3px}
@@ -260,8 +260,8 @@ body.hud.playing{display:flex;flex-direction:column;height:100dvh;overflow:hidde
   .hud #hud-body #strip-stats{white-space:normal}
   .hud #hud-body #unit-strip .row button{flex:1 1 100%;min-height:38px}
   .hud #hud-body #shot-options label,.hud #hud-body #spell-options label{flex-basis:100%}
-  .hud #view-board #solo-bar{max-height:48px}
-  .hud #view-board #solo-bar #solo-status{display:none}
+  /* Plegada, la barra de Solo es una línea con el estado; desplegada, puede crecer. */
+  .hud #view-board #solo-bar{max-height:40dvh}
 }
 
 
@@ -366,4 +366,21 @@ body.hud.playing{display:flex;flex-direction:column;height:100dvh;overflow:hidde
     .zoomer{grid-area:2/1/3/4}
     #moves{grid-area:2/4}
   }
+}
+
+/* Móvil en horizontal (y mesa ampliada en móvil): la barra de Solo flota sobre la esquina de la
+   mesa en lugar de ocupar una fila; plegada es una pastilla con el estado, desplegada se abre encima. */
+@media(max-width:980px) and (max-height:510px) and (orientation:landscape){
+  .hud #view-board #solo-bar{grid-area:stage;align-self:start;justify-self:end;z-index:4;margin:4px;max-width:min(78%,460px);max-height:calc(100% - 8px);
+    background:#1c1a14ee;box-shadow:0 4px 16px #0008;backdrop-filter:blur(2px)}
+  .hud #view-board #solo-bar.folded{padding:1px 4px}
+  .hud #view-board #solo-bar.folded #solo-toggle{min-height:26px}
+  .hud #view-board #solo-bar.folded #solo-status{font-size:12px}
+  .hud #view-board .modes{overflow-y:auto;scrollbar-width:none}
+  .hud #view-board .modes button{min-height:32px}
+}
+@media(max-width:980px){
+  .hud.wide-table #view-board #solo-bar{grid-area:stage;align-self:start;justify-self:end;z-index:4;margin:4px;max-width:min(92%,460px);max-height:calc(100% - 8px);
+    background:#1c1a14ee;box-shadow:0 4px 16px #0008}
+  .hud.wide-table #view-board #solo-bar.folded{padding:1px 4px}
 }

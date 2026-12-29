@@ -201,6 +201,7 @@ const englishUI={
   "Armadura del blanco −1": "Target armour −1",
   "+1 al impactar": "+1 to hit",
   "Retroceso": "Drive back",
+  "Mostrar u ocultar los controles de Solo": "Show or hide the Solo controls",
   "Hay una versión nueva de la pizarra: se cargará al volver a abrirla.": "A new version of the board is available: it will load next time you open it.",
   "La máquina no pudo jugar este turno. Juégalo a mano y pasa el turno.": "The computer could not play this turn. Play it by hand and pass the turn.",
   "Desafío": "Challenge",

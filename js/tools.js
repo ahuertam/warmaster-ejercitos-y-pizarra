@@ -669,6 +669,8 @@ function wideTable(on){
   const x=(wrap.scrollLeft+wrap.clientWidth/2)/svg.clientWidth;
   const y=(wrap.scrollTop+wrap.clientHeight/2)/svg.clientHeight;
   document.body.classList.toggle("wide-table",on);
+  // En pantalla completa la barra de Solo se pliega para dejar sitio a la mesa.
+  if(on&&soloMode&&typeof soloUI!=="undefined")soloUI.fold(true);
   screenLabel();
   layoutZoom();
   if(Number.isFinite(x+y))wrap.scrollTo(x*svg.clientWidth-wrap.clientWidth/2,y*svg.clientHeight-wrap.clientHeight/2);

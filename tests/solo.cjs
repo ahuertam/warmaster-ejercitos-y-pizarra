@@ -153,6 +153,14 @@ module.exports=async(browser,url)=>{
   await phone.waitForSelector("#solo-bar:not([hidden])");
   const bar=await phone.locator("#solo-bar").boundingBox();
   assert.ok(bar.width<=390,"la barra cabe en 390 px");
+  // En móvil la barra empieza plegada en una línea y el estado la despliega.
+  assert.ok(await phone.evaluate(()=>$("solo-bar").classList.contains("folded")));
+  assert.ok(await phone.isHidden("#solo-new"));
+  await phone.tap("#solo-toggle");
+  assert.ok(await phone.isVisible("#solo-new"));
+  assert.equal(await phone.getAttribute("#solo-toggle","aria-expanded"),"true");
+  await phone.tap("#solo-toggle");
+  assert.ok(await phone.isHidden("#solo-new"));
   assert.ok(await phone.isVisible("#solo-brigade")&&await phone.isVisible("#solo-ready"));
   assert.ok(await phone.evaluate(()=>zoom>1&&$("turn-controls").hidden));
   await phone.tap("#solo-brigade");

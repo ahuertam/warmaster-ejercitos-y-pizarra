@@ -114,26 +114,32 @@
   <div class="card battlefield">
     <div id="solo-bar" hidden>
       <div class="solo-head">
-        <strong id="solo-status" aria-live="polite">Solo</strong>
-        <div class="row wrap solo-actions">
+        <button id="solo-toggle" class="quiet" aria-expanded="true" aria-controls="solo-more" title="Mostrar u ocultar los controles de Solo">
+          <strong id="solo-status" aria-live="polite">Solo</strong><span class="solo-chevron" aria-hidden="true">▾</span>
+        </button>
+        <div class="row solo-actions solo-main">
           <button id="solo-run" class="primary" hidden>Turno de la máquina</button>
           <button id="solo-pause" aria-pressed="false" hidden>Pausa</button>
           <button id="solo-step" hidden>Paso</button>
+          <button id="solo-combat" title="La máquina tira los dados de los dos bandos">Resolver combates</button>
+          <button id="solo-brigade" data-icon="brigade" hidden>Crear brigada</button>
+          <button id="solo-ready" class="primary" hidden>Comenzar batalla</button>
+        </div>
+      </div>
+      <div id="solo-more">
+        <div class="row wrap solo-actions">
           <label class="solo-speed">Velocidad<select id="solo-speed">
             <option value="slow">Lenta</option><option value="normal" selected>Normal</option>
             <option value="fast">Rápida</option><option value="instant">Instantánea</option>
           </select></label>
-          <button id="solo-combat" title="La máquina tira los dados de los dos bandos">Resolver combates</button>
           <button id="solo-undo" hidden>Deshacer turno de la máquina</button>
-          <button id="solo-brigade" data-icon="brigade" hidden>Crear brigada</button>
           <button id="solo-guide" hidden>Guía de despliegue</button>
-          <button id="solo-ready" class="primary" hidden>Comenzar batalla</button>
           <button id="solo-new">Nueva partida</button>
         </div>
+        <p id="solo-deploy-tip" class="hint" hidden>Arrastra tus tropas. Selecciona de 2 a 4 en Brigada, pulsa Agrupar y elige Formación. Para una unidad, abre Pieza.</p>
+        <p id="solo-say" class="hint" aria-live="polite"></p>
+        <details id="solo-log-box"><summary>Registro de la máquina</summary><ol id="solo-log"></ol></details>
       </div>
-      <p id="solo-deploy-tip" class="hint" hidden>Arrastra tus tropas. Selecciona de 2 a 4 en Brigada, pulsa Agrupar y elige Formación. Para una unidad, abre Pieza.</p>
-      <p id="solo-say" class="hint" aria-live="polite"></p>
-      <details id="solo-log-box"><summary>Registro de la máquina</summary><ol id="solo-log"></ol></details>
     </div>
     <div id="matchbar" class="row">
       <button id="score-open" data-icon="flag" aria-label="Partida">Partida</button>
