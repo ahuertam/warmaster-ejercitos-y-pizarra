@@ -165,6 +165,7 @@ function createArchive(data) {
       check(/^#[a-f0-9]{6}$/i.test(text(raw.groundColor)));
       result.groundColor=raw.groundColor;
     }
+    if(raw.battlePlans!==undefined&&bool(raw.battlePlans))result.battlePlans=true;
     if(raw.showGrid!==undefined)result.showGrid=bool(raw.showGrid);
     if(raw.players!==undefined&&raw.players!==2)result.players=integer(raw.players,3,4);
     if(result.players)for(const k of ["sequential","sharedCommand"])if(raw[k]!==undefined&&bool(raw[k]))result[k]=true;
@@ -220,7 +221,7 @@ function createArchive(data) {
       check(dados.length===2 && d.sum===dados[0]+dados[1]);
       if(d.command){
         const c=d.command;
-        info.command={targets:list(c.targets,4,v=>text(v)),base:integer(c.base,1,12),ordinal:integer(c.ordinal,1,1001),
+        info.command={...(c.planBonus!==undefined?{planBonus:integer(c.planBonus,1,1)}:{}),targets:list(c.targets,4,v=>text(v)),base:integer(c.base,1,12),ordinal:integer(c.ordinal,1,1001),
           distance:number(c.distance,0,500),penalty:integer(c.penalty),adjustment:integer(c.adjustment,-12,12),
           casualties:integer(c.casualties),nearby:bool(c.nearby),dense:bool(c.dense),warnings:list(c.warnings,25,v=>text(v))};
       }

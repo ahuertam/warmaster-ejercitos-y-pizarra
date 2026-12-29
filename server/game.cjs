@@ -125,7 +125,7 @@ function roll(board,side,d){
     t.orders.push({leader:leader.id,units:d.ids,side,general:leader.tipo==="General",success:outcome.success,doubleSix:outcome.sum===12});
     battle.infiltrate(board,targets,outcome.success);
     result={order:true,actor:leader.label,command:assists.command(targets,spec),note:[targets.map(p=>p.label).join(", "),"Mando "+spec.base,
-      "Orden "+(spec.repeats+1),spec.distance.toFixed(1)+" cm",...spec.warnings].join(" · "),dados,objetivo:spec.total,...outcome};
+      ...(spec.planBonus?["Planes de batalla +1"]:[]),"Orden "+(spec.repeats+1),spec.distance.toFixed(1)+" cm",...spec.warnings].join(" · "),dados,objetivo:spec.total,...outcome};
   }
   // Número creciente, acotado para que una mesa importada no lo agote.
   board.rolls.unshift({...result,n:Math.max(Date.now(),Math.min(board.rolls[0]?.n||0,Date.now()+864e5)+1),cuando:new Date().toISOString().slice(11,19)+" UTC",context:context(t)});
@@ -175,10 +175,10 @@ function patch(board,side,d,host,streak,keys){
   }
   const meta=d.meta||{};
   for(const k of Object.keys(meta)){
-    check(["fallen","reserves","notes","bonus","terrainLocked","showGrid","landscape","groundColor","nombre","players","sequential","sharedCommand"].includes(k));
-    if(k==="sharedCommand"||k==="sequential"){
+    check(["fallen","reserves","notes","bonus","terrainLocked","showGrid","landscape","groundColor","nombre","players","sequential","sharedCommand","battlePlans"].includes(k));
+    if(k==="sharedCommand"||k==="sequential"||k==="battlePlans"){
       check(host===side&&typeof meta[k]==="boolean");
-      agreement="Cambiar las reglas de aliados";
+      agreement=k==="battlePlans"?"Cambiar la regla Planes de batalla":"Cambiar las reglas de aliados";
     }
     if(k==="players"){
       check([2,3,4].includes(meta[k]),"Número de jugadores no válido");
@@ -235,7 +235,7 @@ function play(room,side,d){
         check(room.host===side&&!b.terrainLocked,"El anfitrión elige el paisaje con la escenografía desbloqueada");
       if(b.terrainLocked)check(next.terrainLocked&&eq(next.pieces.filter(p=>p.kind==="terrain"),b.pieces.filter(p=>p.kind==="terrain")),"Desbloquea la escenografía");
       check(eq(next.rolls,b.rolls),"Conserva las tiradas de la sala");
-      if(next.sharedCommand!==b.sharedCommand||next.sequential!==b.sequential)check(room.host===side);
+      if(next.battlePlans!==b.battlePlans||next.sharedCommand!==b.sharedCommand||next.sequential!==b.sequential)check(room.host===side);
       if((next.players||2)!==(b.players||2)){
         check(room.host===side,"El anfitrión elige el número de jugadores");
         check(battle.players.slice(next.players||2).every(x=>!room.keys?.[x]),"Retira antes la plaza del aliado");

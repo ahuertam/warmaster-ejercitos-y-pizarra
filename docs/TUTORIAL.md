@@ -221,6 +221,10 @@ En el móvil pulsa **Mover** y toca una peana. La franja junto al tablero resume
 
 ## Jugar un turno
 
+Activa **Mesa → Planes de batalla** si queréis usar esta [regla opcional de mando](https://warmaster.info/en/revolution/rules/command). En **Solo** también puedes marcarla antes de empezar. En una sala la propone el anfitrión. Está desactivada por defecto.
+
+En la primera ronda, **cada personaje de ambos bandos** suma 1 a su Mando en su primera orden, hasta un máximo de 10 antes de las penalizaciones. Por ejemplo, un héroe de Mando 8 que ordena a una brigada a 25 cm necesita 8 o menos en 2D6 (+1 por el plan y −1 por la distancia). Verás el bono en el cálculo y en **Dados**. Se consume al tirar, incluso si fallas o cambias de objetivo después. Puedes cerrar la vista previa sin gastarlo.
+
 | Quiero… | Acción |
 | --- | --- |
 | Colocar o girar una unidad | Usa **Mover**, arrastra y abre **Pieza** para los giros. Con zoom, arrastra un espacio libre para desplazar la cámara. **Tropas** centra los bandos y el porcentaje encaja la mesa. |

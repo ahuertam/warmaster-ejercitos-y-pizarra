@@ -173,7 +173,10 @@ const battle = (() => {
     const attempts=targets.map(t=>log.filter(o=>o.units.includes(t.id)));
     const repeats=Math.max(...attempts.map(list=>list.length));
     const penalty=distancePenalty(distance);
-    const total=base-penalty-repeats-Number(nearby)-Number(dense)-casualties+adjustment;
+    // Planes de batalla (opcional). Cada personaje gasta el bono al tirar, incluso si falla.
+    const planBonus=board.battlePlans && board.turn.round===1 && board.turn.active===team(side) &&
+      base<10 && !previous.some(o=>o.leader===leader.id) ? 1 : 0;
+    const total=base+planBonus-penalty-repeats-Number(nearby)-Number(dense)-casualties+adjustment;
     const warnings=[];
     if(started(board) && board.turn.active!==team(side))warnings.push("Es el turno del otro bando.");
     if(board.turn.phase!==0)warnings.push("Fuera de la fase de mando.");
@@ -200,7 +203,7 @@ const battle = (() => {
           warnings.push("Las unidades no estaban en contacto al inicio de las órdenes.");
       }
     }
-    return {base,distance,penalty,nearby,dense,casualties,repeats,adjustment,total,warnings,infiltrating};
+    return {base,planBonus,distance,penalty,nearby,dense,casualties,repeats,adjustment,total,warnings,infiltrating};
   }
   // Tras la orden: con éxito la unidad queda desplegada; si falla, vuelve a Reservas.
   function infiltrate(board,targets,success){

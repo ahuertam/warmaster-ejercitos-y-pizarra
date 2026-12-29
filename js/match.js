@@ -283,7 +283,7 @@ $("finish-roll").onclick=()=>{
 function orderNote(d,inEnglish=english){
   const c=d.command;
   if(!c||!inEnglish)return d.note||"";
-  return [c.targets.join(", "),"Command "+c.base,"Order "+c.ordinal,cm(c.distance)+" (−"+c.penalty+")",
+  return [c.targets.join(", "),"Command "+c.base,c.planBonus?"Battle Plans +1":"","Order "+c.ordinal,cm(c.distance)+" (−"+c.penalty+")",
     c.casualties?"Casualties −"+c.casualties:"",c.nearby?"Enemy nearby −1":"",c.dense?"Terrain −1":"",
     c.adjustment?"Modifier "+c.adjustment:"",...c.warnings.map(w=>translate(w,true))].filter(Boolean).join(" · ");
 }
@@ -460,10 +460,10 @@ function updateOrder() {
   });
   const penalty=n=>n?" (−"+n+")":"";
   const breakdown=[`Distancia ${cm(spec.distance)}${penalty(spec.penalty)}`,`Orden ${spec.repeats+1}${penalty(spec.repeats)}`,
-    spec.infiltrating?"Infiltración":"",spec.casualties?"Bajas −"+spec.casualties:"",spec.nearby?"Enemigo cercano −1":"",spec.dense?"Terreno −1":"",
+    spec.planBonus?"Planes de batalla +1":"",spec.infiltrating?"Infiltración":"",spec.casualties?"Bajas −"+spec.casualties:"",spec.nearby?"Enemigo cercano −1":"",spec.dense?"Terreno −1":"",
     spec.adjustment?"Ajuste "+spec.adjustment:""].filter(Boolean).join(" · ");
   $("calculation").innerHTML=`<strong>2D6 ≤ ${spec.total}</strong><p>${english?[`Distance ${cm(spec.distance)}${penalty(spec.penalty)}`,`Order ${spec.repeats+1}${penalty(spec.repeats)}`,
-    spec.infiltrating?"Infiltration":"",spec.casualties?"Losses −"+spec.casualties:"",spec.nearby?"Enemy nearby −1":"",spec.dense?"Terrain −1":"",
+    spec.planBonus?"Battle Plans +1":"",spec.infiltrating?"Infiltration":"",spec.casualties?"Losses −"+spec.casualties:"",spec.nearby?"Enemy nearby −1":"",spec.dense?"Terrain −1":"",
     spec.adjustment?"Modifier "+spec.adjustment:""].filter(Boolean).join(" · "):breakdown}</p>
     <span class="warn">${esc(spec.warnings.map(tr).join(" "))}</span>
     ${targets.length>1?"<p>"+tr("Al tirar, estas tropas quedarán agrupadas. Podrás separarlas sin perder la orden.")+"</p>":targets[0].brigade?"<p>"+tr("Al tirar, esta unidad saldrá de la brigada.")+"</p>":""}`;

@@ -92,6 +92,25 @@ test("salas persistentes, invitaciones de un uso, reserva, concurrencia, accione
   time+=7*86400000+1;server.expire();
   await resumed.read("end");assert.deepEqual(fs.readdirSync(dir),[]);
 });
+test("Planes de batalla requiere acuerdo y el servidor lo calcula una vez por personaje",()=>{
+  const board=clean(start());
+  Object.assign(board.pieces[0],{character:true,tipo:"General",mando:"9"});
+  const room={board,host:"a",rev:0};
+  const patch={type:"patch",rev:0,put:[],remove:[],meta:{battlePlans:true}};
+  assert.throws(()=>play(room,"b",patch));
+  const proposal=play(room,"a",patch);
+  assert.match(proposal.agreement,/Planes de batalla/);
+  const d={type:"order",rev:0,leader:"u0",ids:["u1"],base:9,adjustment:0};
+  const first=play({...room,board:proposal.board},"a",d).board;
+  assert.equal(first.rolls[0].objetivo,10);
+  assert.equal(first.rolls[0].command.planBonus,1);
+  assert.equal(first.pieces[0].mando,"9");
+  const second=play({...room,board:clean(first)},"a",{...d,override:true}).board;
+  assert.equal(second.rolls[0].objetivo,8);
+  assert.equal(second.rolls[0].command.planBonus,undefined);
+  assert.equal(second.rolls[1].command.planBonus,1);
+  assert.equal(play({...room,board:second},"a",{...patch,meta:{battlePlans:false}}).board.battlePlans,undefined);
+});
 test("el servidor resuelve la orden con el mando del jugador y una sola tirada",()=>{
   const board=clean(start());
   Object.assign(board.pieces[0],{character:true,tipo:"General",mando:"9"});

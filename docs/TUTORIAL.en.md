@@ -26,6 +26,12 @@ Turn on **Table → Top-down terrain in my view** for illustrated scenery. [View
 
 Use the mouse wheel over the table or pinch with two fingers to zoom from 100% to 600%. Drag with two fingers to pan. Tap the percentage to fit the board. Distances and the other player's view stay unchanged.
 
+## First orders
+
+Enable **Table → Battle Plans** to use this [optional command rule](https://warmaster.info/en/revolution/rules/command). It is off by default. You can also select it when setting up a Solo game. In a room, the host proposes changes.
+
+In round one, each character on both sides gets +1 Command for their first order, up to 10 before penalties. For example, a Command 8 hero ordering a brigade 25 cm away needs 8 or less on 2D6 (+1 for Battle Plans and −1 for distance). The bonus appears in the preview and dice history. Rolling spends it even on a failure. Closing the preview keeps it available.
+
 ## Deploy in Solo
 
 Manual deployment is selected by default. Move your troops before turn one, even when the computer goes first. Choose **Create brigade**, tap two to four units of your colour and group them. Open the formation preview to arrange them in a line, ranks or column. Apply the formation and press **Start battle**. Choose guided deployment for scouting and reserves or automatic deployment to skip setup.

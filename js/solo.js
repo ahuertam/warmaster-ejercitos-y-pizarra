@@ -530,7 +530,7 @@ const solo=(()=>{
       const end=approach(board,u,option.goal,pace.move,option.stop);
       if(!end)continue;
       const after=G.separation(end,target),before=G.separation(u,target);
-      const next=spec.repeats<2?chance(spec.total-1):0;
+      const next=spec.repeats<2?chance(spec.total-spec.planBonus-1):0;
       let gain=1+(before-after)/Math.max(1,pace.move);
       if(after<=pace.charge&&next){
         const copy={...board,pieces:board.pieces.map(p=>p===u?end:p)};
@@ -636,9 +636,11 @@ const solo=(()=>{
           success:outcome.success,doubleSix:outcome.sum===12});
         // Cada orden da un movimiento completo, como en la pizarra.
         for(const p of group)p.spent=0;
-        pushRoll(board,{order:true,actor:leader.label,note:group.map(p=>p.label).join(", ")+" · Mando "+spec.base+" · Orden "+(spec.repeats+1),
+        const plan=spec.planBonus?" · Planes de batalla +1":"";
+        pushRoll(board,{order:true,actor:leader.label,command:A.command(group,spec),
+          note:group.map(p=>p.label).join(", ")+" · Mando "+spec.base+plan+" · Orden "+(spec.repeats+1),
           dados,objetivo:spec.total,sum:outcome.sum,result:outcome.result,success:outcome.success});
-        emit(leader.label+" ordena a "+group.map(p=>p.label).join(", ")+" · necesita "+spec.total+" · saca "+outcome.sum+
+        emit(leader.label+" ordena a "+group.map(p=>p.label).join(", ")+plan+" · necesita "+spec.total+" · saca "+outcome.sum+
           (outcome.success?" · orden recibida.":" · "+outcome.result.toLowerCase()+"."),[leader.id,...group.map(p=>p.id)]);
         const returned=B.infiltrate(board,group,outcome.success);
         if(!outcome.success){

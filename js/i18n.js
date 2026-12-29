@@ -57,6 +57,8 @@ const englishUI={
   "Dar paso al aliado": "Hand over command",
   "mando aliado": "allied command",
   "Es el turno de mando del aliado": "Your ally is giving orders",
+  "Planes de batalla · +1 a la primera orden de cada personaje en la ronda 1 (máx. 10)": "Battle Plans · +1 to each character’s first order in round 1 (max. 10)",
+  "Cambiar la regla Planes de batalla": "Change the Battle Plans rule",
   "Cambiar las reglas de aliados": "Change allied rules",
   "Bajas causadas": "Kills",
   "Bajas sufridas": "Losses",

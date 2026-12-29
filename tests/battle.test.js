@@ -91,6 +91,36 @@ test("una brigada usa la mayor distancia y la peor baja, sin duplicar penalizaci
   assert.match(separated.warnings.join(" "),/contacto/);
 });
 
+test("Planes de batalla es opcional, por personaje y solo en el primer turno de cada bando",()=>{
+  const a=unit("a",22),b=unit("b",28),other=unit("other",32);
+  const hero={...leader,tipo:"Héroe",id:"h"};
+  const wizard={...leader,tipo:"Hechicero",id:"w"};
+  const board={pieces:[leader,hero,wizard,a,b,other],turn:battle.firstTurn()};
+  const order=(p,targets=[other],extra={})=>battle.order(geo,board,p,targets,{...settings,...extra});
+  assert.equal(order(leader).total,9);
+  board.battlePlans=true;
+  assert.equal(order(leader,[a,b]).total,10);
+  assert.equal(order(leader,[a,b],{base:10,dense:true}).total,9);
+  assert.equal(order(leader,[a,b],{base:8,dense:true,adjustment:-1}).total,7);
+  assert.equal(board.turn.orders.length,0);
+  board.turn.orders.push({leader:leader.id,side:"a",units:[a.id,b.id],success:true,general:true});
+  assert.equal(order(leader).total,9);
+  assert.equal(order(leader,[a]).total,8);
+  assert.equal(order(hero).total,10);
+  board.turn.orders.push({leader:hero.id,side:"a",units:[other.id],success:false});
+  assert.equal(order(hero,[a]).planBonus,0);
+  assert.equal(order(wizard,[b]).planBonus,1);
+  const red={...leader,id:"red",side:"b",y:90},r=unit("r",24,90,"b");
+  board.pieces.push(red,r);
+  assert.equal(order(red,[r]).planBonus,0);
+  board.turn=battle.nextTurn(board.turn);
+  assert.equal(order(red,[r]).total,10);
+  board.turn=battle.nextTurn(board.turn);
+  assert.equal(order(leader).total,9);
+  board.turn=battle.nextTurn(board.turn);
+  assert.equal(order(red,[r]).total,9);
+});
+
 test("órdenes sucesivas y fallo del general",()=>{
   const t=unit("t",82.25);
   const board={pieces:[leader,t],turn:battle.firstTurn()};

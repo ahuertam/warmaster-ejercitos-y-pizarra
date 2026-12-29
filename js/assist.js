@@ -216,7 +216,7 @@ const assists=(()=>{
   const codes=new Map(Object.entries(messages).map(([code,text])=>[text,code]));
   function command(targets,spec){
     return {targets:targets.map(p=>p.label),base:spec.base,ordinal:spec.repeats+1,distance:spec.distance,
-      penalty:spec.penalty,adjustment:spec.adjustment,casualties:spec.casualties,
+      ...(spec.planBonus?{planBonus:spec.planBonus}:{}),penalty:spec.penalty,adjustment:spec.adjustment,casualties:spec.casualties,
       nearby:spec.nearby,dense:spec.dense,warnings:spec.warnings};
   }
   function incident(p,kind){

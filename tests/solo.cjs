@@ -20,6 +20,7 @@ module.exports=async(browser,url)=>{
   await page.selectOption("#solo-starter","b");
   await page.selectOption("#solo-scene","none");
   await page.fill("#solo-seed","42");
+  await page.check("#solo-battle-plans");
   if(process.env.WM_PREVIEW)await page.locator("#solo-dialog").screenshot({path:process.env.WM_PREVIEW+"solo-setup.png"});
   await page.click("#solo-start");
   // El turno de la máquina queda en espera incluso al volver de otra pestaña.
@@ -56,6 +57,7 @@ module.exports=async(browser,url)=>{
   assert.ok(await page.evaluate(()=>!$("view-board").querySelector("[inert]")));
   const first=await read("wm-board-solo");
   assert.ok(!first.solo.preparing&&first.pieces.find(p=>p.id===ids[0]).brigade===pair[0].brigade);
+  assert.ok(first.battlePlans && first.rolls.some(r=>r.command?.planBonus===1));
   assert.equal(first.solo.level,"recluta");assert.equal(first.solo.seed,42);
   assert.ok(first.pieces.some(p=>p.side==="b")&&first.pieces.some(p=>p.side==="a"));
   assert.ok(first.solo.log.length>2,"la máquina explica sus jugadas");

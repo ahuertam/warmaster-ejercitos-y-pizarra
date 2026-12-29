@@ -132,6 +132,7 @@ const soloUI=(()=>{
     b.solo={cpu,level,seed,state:seed,rounds:ch?ch.rondas:+$("solo-rounds").value,log:[],...(ch?{challenge:ch.id}:{})};
     const preparation=$("solo-prepare").value;
     if(preparation!=="quick")b.solo.preparing=true;
+    if($("solo-battle-plans").checked)b.battlePlans=true;
     if($("solo-react").checked)b.solo.react=true;
     const starter=ch?ch.empieza:$("solo-starter").value;
     b.turn=battle.firstTurn(starter==="random"?(solo.die(b)<=3?"a":"b"):starter);

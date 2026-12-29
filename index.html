@@ -296,6 +296,7 @@
   <div class="card" id="panel-table">
     <h2>Mesa de batalla</h2>
     <label class="inline grid-setting"><input id="show-grid" type="checkbox" checked> Mostrar rejilla (10 cm)</label>
+    <label class="inline"><input type="checkbox" id="battlePlans"> Planes de batalla · +1 a la primera orden de cada personaje en la ronda 1 (máx. 10)</label>
     <label>Jugadores<select id="players">
       <option value="2">2 · Azul contra Rojo</option>
       <option value="3">3 · Azul y Verde contra Rojo</option>
@@ -708,6 +709,7 @@
         <option value="guide">Con guía · reservas y exploración</option>
         <option value="quick">Automático · jugar directamente</option>
       </select></label>
+      <label class="inline"><input type="checkbox" id="solo-battle-plans"> Planes de batalla · +1 a la primera orden de cada personaje en la ronda 1 (máx. 10)</label>
       <label class="inline"><input type="checkbox" id="solo-react"> Preguntar por evasión y dispersión</label>
       <label>Semilla de los dados<input id="solo-seed" inputmode="numeric" placeholder="Al azar"></label>
       <p class="hint">Con la misma semilla, la máquina repite las mismas tiradas y decisiones.</p>

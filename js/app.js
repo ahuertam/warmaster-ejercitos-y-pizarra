@@ -231,7 +231,7 @@ function setGrid(visible){
   renderBoard();
 }
 $("show-grid").onchange=()=>setGrid($("show-grid").checked);
-for(const key of ["sharedCommand","sequential"])$(key).onchange=e=>{
+for(const key of ["sharedCommand","sequential","battlePlans"])$(key).onchange=e=>{
   if(e.target.checked)board[key]=true;
   else delete board[key];
   renderBoard();
@@ -263,7 +263,7 @@ function renderBoard(persist=true){
   $("players").value=String(playerCount());
   $("players-hint").hidden=playerCount()===2;
   $("ally-options").hidden=playerCount()===2||soloMode;
-  for(const key of ["sharedCommand","sequential"]){
+  for(const key of ["sharedCommand","sequential","battlePlans"]){
     $(key).checked=!!board[key];
     $(key).disabled=!!(online?.active&&(!online.host||online.secret));
   }
