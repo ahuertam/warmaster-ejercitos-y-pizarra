@@ -36,6 +36,9 @@ function setArmyStyle(side,value){
 }
 function armyStyle(side){return looks["army:"+side]||artMode.value}
 function pieceStyle(p){return looks["unit:"+p.id]||armyStyle(p.side)}
+function seriesModel(profile){
+  return artSet==="alt"&&profile?artIndex.get((profile.base||profile.id)+"-alt")||profile:profile;
+}
 function modelOf(p){
   const picked=artIndex.get(looks["model:"+p.id]);
   const own=artIndex.get(p.artId)||legacyArt.get(p.army+"/"+p.label)||legacyArt.get("renown/"+p.label);
@@ -43,8 +46,7 @@ function modelOf(p){
   const steed=p.character&&p.gear?.find(g=>g.mount);
   const ridden=steed&&legacyArt.get(p.army+"/"+steed.name);
   const profile=ridden?.steed?ridden:own;
-  const alternative=artSet==="alt"&&profile&&artIndex.get((profile.base||profile.id)+"-alt");
-  return [picked,alternative,profile].find(model=>model&&!!p.character===(model.shape==="round"));
+  return [picked,seriesModel(profile)].find(model=>model&&!!p.character===(model.shape==="round"));
 }
 const artName=art=>(english?profiles.get(art.base||art.id)?.en||art.name:art.name)+(art.alt?" · "+tr("Alternativa"):"");
 function renderArtControls(){
@@ -106,7 +108,7 @@ function unitIllustrations(){
     const art=modelOf(p);
     if(!art)return "";
     const support=p.gear?.find(item=>item.support);
-    const extra=support&&!p.supportLost&&legacyArt.get(p.army+"/"+support.name);
+    const extra=support&&!p.supportLost&&seriesModel(legacyArt.get(p.army+"/"+support.name));
     const cells=p.character?[{x:0,y:0,w:2.5,h:2.5}]:geometry.stands({...p,x:0,y:0,rot:0});
     return '<g class="miniatures" pointer-events="none">'+cells.map(({x,y,w,h,rot},i)=>{
       const key=symbol(extra&&i===cells.length-1?extra:art);

@@ -179,7 +179,7 @@ function shapeSvg(p,w,h,fill,scope="table"){
     p.shape==="blob"?`polygon points="${blobPoints(p,w,h)}" stroke-linejoin="round"`:rect;
   const base=`<${shape} ${common}/>`;
   if($("terrain-art").checked){
-    const detail=scenery(p,shape,scope);
+    const detail=sceneryArt(p,shape,scope);
     if(detail)return base+detail;
   }
   const texture=new Map([["Bosque","trees"],["Muro","stone"],["Edificio","stone"],["Ruinas","stone"],["Torre","stone"],["Bosque muerto","trees"],["Río","waves"],["Lago","waves"],["Pantano","waves"]]).get(p.terrain);

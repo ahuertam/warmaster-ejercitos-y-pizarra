@@ -101,6 +101,10 @@ En sala se comparten el paisaje, el color, la rejilla y la posición de las piez
 
 ### Colocar casas, cultivos y puentes
 
+Esta lámina muestra los 27 elementos específicos, la ficha genérica **Otro** y los seis trazados. Las piezas se han ampliado por separado para ver los detalles. En la mesa conservan sus medidas en centímetros.
+
+![Escenografía cenital con ejemplos sobre fondos claros y oscuros](capturas/escenografia.png)
+
 En **Mesa → Añadir piezas**, abre el selector de escenografía y elige **Casa**, **Granja**, **Huerto**, **Trigal**, **Puente** u otro elemento. Pulsa **＋ Escenografía**. Aparece en el centro. Arrástralo con **Mover** y abre **Pieza** para ajustar tamaño, forma, color y giro. Para construir un pueblo usa **Duplicar** y separa las copias.
 
 Coloca un puente sobre el río y gíralo hasta alinearlo con el camino. El puente se dibuja por encima del agua. Acordad con el rival dónde se puede cruzar y cómo se resuelven los avisos de terreno. Un puente dibujado no abre automáticamente un paso en el cálculo de las cargas.

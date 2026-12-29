@@ -6,6 +6,8 @@ El objetivo es reconocer desde arriba el bando, el frente y la clase de tropa in
 
 ## Primera colección
 
+[Inventario verificado por ejército](COBERTURA.md) con los perfiles de las listas, las dos series de miniaturas y los casos especiales de despliegue.
+
 La [biblioteca por ejército](../assets/unidades/) contiene **768 ilustraciones SVG**: 335 perfiles con peana y 49 monturas o carros de mando, cada uno con su versión alternativa. Una pieza se identifica con una clave como `empire/halberdiers`. El [inventario](../assets/unidades/catalogo.json) recoge el nombre en español, el ejército, el tipo, la familia de dibujo y el formato. Hay 42 modelos y variantes con equipo, siluetas y paletas por facción. Comparten componentes. La primera pasada admite mejoras artísticas por regimiento.
 
 | Formato de peana | Cantidad | Lienzo SVG | Ejemplo |

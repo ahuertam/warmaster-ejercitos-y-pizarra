@@ -1,5 +1,11 @@
 # Revisión adversarial de uso
 
+## Escenografía y cobertura por ejército · 29 de diciembre de 2026
+
+- **Detalle del terreno.** La [lámina](capturas/escenografia.png) incluye las 28 opciones del selector y los seis trazados. [La prueba](../tests/scenery.cjs) compara el catálogo con las reglas de terreno, comprueba los identificadores y referencias SVG, verifica un segundo dibujado idéntico y alterna entre ambas vistas sin modificar la partida. Los trazados mantienen el mismo contorno táctil. Las pruebas de [escenarios](../tests/terrain.cjs) cubren guardar, recargar, exportar y editar en móvil.
+- **Apoyos.** Con la serie alternativa, la última peana usaba todavía el dibujo de la primera serie. Se ha corregido en los cuatro ejércitos afectados y se comprueba que la figura deje de aparecer al perder el apoyo.
+- **Inventario.** Se cotejaron las 26 tablas de origen con los datos que distribuye la aplicación y se verificaron los 768 archivos de dibujo. El [desglose por ejército](COBERTURA.md) explica qué perfiles se despliegan con otras unidades.
+
 ## Interfaz táctica y retorno a Clásica · 29 de diciembre de 2026
 
 - **Cargas en pantallas pequeñas.** Al recorrer las opciones podía quedar oculto **Cargar**. El botón queda fuera del área desplazable. Se comprueba la ejecución, la separación de brigadas y deshacer en PC y móvil.

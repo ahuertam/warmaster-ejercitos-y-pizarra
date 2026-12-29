@@ -26,6 +26,40 @@ module.exports=async function testArt(browser,url){
   await page.check("#art-alt");
   assert.equal(await page.evaluate(()=>modelOf(mkPiece({id:"x",army:"empire",tipo:"Infantería",label:"Alabarderos"})).id),"empire/halberdiers-alt");
   assert.match(await page.textContent("#art-cards"),/Alabarderos · Alternativa/);
+  // Comprobar el modelo real de cada ficha, incluidas las peanas de apoyo y las monturas.
+  const coverage=await page.evaluate(()=>{
+    const missing=[],supports=[];
+    const previous=artMode.value;
+    artMode.value="art";
+    for(const a of [...DATA.ejercitos,{slug:"renown",unidades:DATA.renombre}]){
+      for(const u of a.unidades){
+        if(!u.peanas&&!rules.isMount(u))continue;
+        const id=miniatures.key(a.slug,u);
+        const piece=mkPiece({army:a.slug,label:u.nombre,artId:id,...boardProfile(u)});
+        if(!u.peanas){
+          piece.character=true;delete piece.artId;piece.label="Portador";
+          piece.gear=[{name:u.nombre,mount:true}];
+        }
+        if(modelOf(piece)?.id!==id+"-alt")missing.push(id);
+        if(u.peanas&&rules.group(u)==="Mejoras"){
+          const host=a.unidades.find(p=>p.tipo==="Infantería"&&rules.group(p)==="Tropas");
+          const unit=mkPiece({army:a.slug,artId:miniatures.key(a.slug,host),stands:4,gear:[{name:u.nombre,support:true}]});
+          const illustrations=unitIllustrations();
+          illustrations.draw(unit);
+          const alt=miniatures.draw(artIndex.get(id+"-alt"));
+          if(!illustrations.defs().includes(alt))missing.push(id+" soporte");
+          unit.supportLost=true;
+          const lost=unitIllustrations();lost.draw(unit);
+          if(lost.defs().includes(alt))missing.push(id+" baja");
+          supports.push(id);
+        }
+      }
+    }
+    artMode.value=previous;
+    return {missing,supports};
+  });
+  assert.deepEqual(coverage.missing,[]);
+  assert.equal(coverage.supports.length,4);
   await page.uncheck("#art-alt");
   await page.selectOption("#art-army","tomb-kings");await shot("art-kings");
   const clipped=await page.evaluate(async()=>{

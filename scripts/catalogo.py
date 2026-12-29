@@ -45,7 +45,7 @@ def unit(row, name):
                 mando=command, peanas=int(size.replace("–", "0")))
 
 
-def build():
+def build(check=False):
     first, _, matrix = tables(fetch("regiments-of-renown"))
     hires = [unit(r, r[0]) for r in rows(first)]
     assert len(hires) == 24 and next(rows(matrix, "th"))[1:] == [u["en"] for u in hires]
@@ -66,10 +66,18 @@ def build():
     assert len(armies) == 25 and not allies
     data = dict(version="2.26", fuente=URL, ejercitos=armies, renombre=hires)
     raw = json.dumps(data, ensure_ascii=False, indent=2)
-    (ROOT / "data/armies.json").write_text(raw + "\n", encoding="utf-8")
-    (ROOT / "js/data.js").write_text("// Generado con scripts/catalogo.py\nwindow.WARMASTER_DATA=" + raw + ";\n", encoding="utf-8")
+    files = {"data/armies.json": raw + "\n", "js/data.js": "// Generado con scripts/catalogo.py\nwindow.WARMASTER_DATA=" + raw + ";\n"}
+    for path, content in files.items():
+        if check:
+            if (ROOT / path).read_text(encoding="utf-8") != content:
+                raise ValueError(f"{path} difiere de las tablas de Revolution. Revisa antes de regenerar.")
+        else:
+            (ROOT / path).write_text(content, encoding="utf-8")
     print(sum(len(a["unidades"]) for a in armies), "perfiles y", len(hires), "regimientos")
 
 
 if __name__ == "__main__":
-    build()
+    verify = "--check" in sys.argv
+    if verify:
+        sys.argv.remove("--check")
+    build(check=verify)
