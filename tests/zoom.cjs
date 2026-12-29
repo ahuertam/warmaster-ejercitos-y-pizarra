@@ -41,7 +41,60 @@ module.exports=async(browser,url)=>{
     }
     await page.tap('[data-tool="move"]');await page.tap('[data-id="test"]');
     assert.equal(await page.evaluate(()=>selected),"test");
+    // Mantener el dedo sobre la unidad no debe cambiar la escala ni la posición del SVG.
+    // Comprobar píxeles reales, no solo el porcentaje del control de zoom.
+    const rect=()=>page.locator("#board").boundingBox();
+    const settle=()=>page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(r)))));
+    for(const [width,height,k,brigade] of [[844,390,1,false],[375,812,1,false],[320,568,3,false],[844,390,2,true]]){
+      await page.setViewportSize({width,height});
+      await page.evaluate(({k,brigade})=>{
+        const pieces=[mkPiece({x:90,y:60,id:"test",label:"Ballesteros",tipo:"Infantería",army:"empire",stands:3})];
+        if(brigade){
+          pieces[0].brigade="pair";
+          pieces.push(mkPiece({x:102,y:60,id:"ally",brigade:"pair",stands:3}));
+        }
+        pieces.push(mkPiece({id:"rival",x:90,y:20,side:"b",stands:3}));
+        loadBoard({w:180,h:120,nombre:"Zoom",pieces});
+        setZoom(k,pieces[0]);
+      },{k,brigade});
+      await settle();
+      const svg=await rect(),x=svg.x+svg.width/2,y=svg.y+svg.height/2;
+      const stable=async()=>{
+        await settle();
+        const actual=await rect();
+        for(const key of ["x","y","width","height"])assert.ok(Math.abs(actual[key]-svg[key])<1,
+          width+" px · "+key+" "+svg[key]+" → "+actual[key]);
+        assert.equal(await ratio(),k);
+      };
+      if(brigade){
+        // Pasar de arrastrar a ampliar cancela la intención, incluso con una brigada.
+        const original=await page.evaluate(()=>JSON.stringify(board));
+        await touch("touchStart",{x,y,id:1});
+        await touch("touchMove",{x:x+16,y,id:1});
+        await stable();
+        await touch("touchStart",{x:x+16,y,id:1},{x:x+90,y,id:2});
+        await touch("touchMove",{x:x-10,y,id:1},{x:x+105,y,id:2});
+        await page.waitForFunction(k=>zoom>k,k);
+        await touch("touchEnd");
+        assert.equal(await page.evaluate(()=>JSON.stringify(board)),original);
+        assert.equal(await page.evaluate(()=>selected),null);
+        await page.evaluate(k=>setZoom(k,board.pieces[0]),k);
+        await stable();
+      }
+      await touch("touchStart",{x,y,id:1});
+      await stable();
+      await touch("touchMove",{x:x+35,y,id:1});
+      await stable();
+      await touch("touchMove",{x:x+55,y,id:1});
+      await stable();
+      await touch("touchEnd");
+      const state=await page.evaluate(()=>({selected,x:board.pieces[0].x,y:board.pieces[0].y,ally:board.pieces[1].x}));
+      assert.equal(state.selected,"test");
+      assert.ok(Math.abs((state.x-90)*svg.width/180-55)<1&&Math.abs(state.y-60)<.1,"destino bajo el dedo");
+      if(brigade)assert.ok(Math.abs(state.ally-state.x-12)<.001);
+      assert.ok(await page.isVisible("#unit-strip"));
+    }
     assert.deepEqual(errors,[]);
   }finally{await page.close()}
-  console.log("Rueda con anclaje y gesto táctil sin alterar peanas ni medidas OK");
+  console.log("Rueda, cámara estable al arrastrar y pinza sin alterar peanas ni medidas OK");
 };

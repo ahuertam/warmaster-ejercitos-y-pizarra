@@ -256,7 +256,8 @@ function renderBoard(persist=true){
   const wrap=$("board-wrap");
   const followBottom=compactBoard.matches&&wrap.scrollTop>0&&wrap.scrollHeight-wrap.scrollTop-wrap.clientHeight<8;
   const svg=$("board");svg.setAttribute("viewBox",`0 0 ${board.w} ${board.h}`);
-  const highlighted=tool==="brigade"?draft:battle.members(board,selPiece());
+  const focusPiece=drag?.touch?drag.p:selPiece();
+  const highlighted=tool==="brigade"?draft:battle.members(board,focusPiece);
   const groupIds=new Map();
   $("show-grid").checked=board.showGrid!==false;
   $("players").value=String(playerCount());
@@ -289,7 +290,7 @@ function renderBoard(persist=true){
     const focus=highlighted.includes(p);
     const locked=board.terrainLocked&&p.kind==="terrain"&&tool==="move";
     const art=illustrations.draw(p);
-    g+=`<g class="piece ${p.id===selected?"selected":""}${focus?" highlighted":""}${locked?" locked":""}" data-id="${esc(p.id)}"
+    g+=`<g class="piece ${p===focusPiece?"selected":""}${focus?" highlighted":""}${locked?" locked":""}" data-id="${esc(p.id)}"
         transform="translate(${p.x} ${p.y}) rotate(${p.rot})">
       ${accessory(p)?accessorySvg(p):["custom","posed"].includes(p.formation)?formationSvg(p,fill,!!art):shapeSvg(p,w,h,fill)}
       ${art}
@@ -385,7 +386,15 @@ $("board").addEventListener("pointerdown",ev=>{
     $("board").setPointerCapture(ev.pointerId);
     return;
   }
-  selected=g?g.dataset.id:null;
+  // En táctil, mostrar la ficha antes de soltar cambia el alto del marco. El
+  // ResizeObserver reajustaría la escala, desplazando la pieza bajo el dedo.
+  const touch=ev.pointerType==="touch";
+  if(touch&&!g){
+    pan={x:wrap.scrollLeft+ev.clientX,y:wrap.scrollTop+ev.clientY,start:{x:ev.clientX,y:ev.clientY},background:true};
+    $("board").setPointerCapture(ev.pointerId);
+    return;
+  }
+  if(!touch)selected=g?g.dataset.id:null;
   if(!g){
     openPanel("table",false);
     if(zoom>1||wrap.scrollHeight>wrap.clientHeight){
@@ -394,10 +403,20 @@ $("board").addEventListener("pointerdown",ev=>{
     }
   }
   if(g){
+    const p=board.pieces.find(q=>q.id===g.dataset.id);
+    drag={p,entries:captureGroup(p),dx:p.x-pt.x,dy:p.y-pt.y,pointer:ev.pointerId,touch};
+    $("board").setPointerCapture(ev.pointerId);
+    if(touch){
+      const ids=new Set(drag.entries.map(e=>e.p.id));
+      for(const el of $("board").querySelectorAll(".piece")){
+        el.classList.toggle("selected",el===g);
+        el.classList.toggle("highlighted",ids.has(el.dataset.id));
+      }
+      $("overlay").replaceChildren();
+      return;
+    }
     openPanel("piece",false);
-    const p=selPiece();
-    drag={p,entries:captureGroup(p),dx:p.x-pt.x,dy:p.y-pt.y,pointer:ev.pointerId};
-    $("board").setPointerCapture(ev.pointerId);}
+  }
   renderBoard(false);
   if(drag){
     const corrected=svgPoint(ev);
@@ -426,7 +445,12 @@ $("board").addEventListener("pointermove",ev=>{
   if(drag.p.kind==="unit"){
     const d=geometry.distance(drag.p,preview.find(p=>p.id===drag.p.id));
     const limit=Math.min(...entries.map(({p})=>Math.max(0,battle.paces(p,board.turn).move-(p.spent||0))));
-    const out=$(entries.length>1?"brigade-hint":"tool-help");
+    const out=$($("brigade-bar").hidden?"tool-help":"brigade-hint");
+    // Una segunda línea del aviso tampoco debe redimensionar la mesa.
+    if(drag.touch&&!drag.hint){
+      drag.hint=out;
+      out.style.height=out.getBoundingClientRect().height+"px";
+    }
     const over=d>limit+1e-7;
     out.textContent=cm(d)+" / "+cm(limit)+(english?(over?" · Beyond normal move":" · Normal move"):(over?" · Supera el paso ordinario":" · Movimiento ordinario"));
     $("overlay").innerHTML=preview.map(p=>movementSvg(entries.find(e=>e.p.id===p.id).p,p,over)).join("");
@@ -434,9 +458,15 @@ $("board").addEventListener("pointermove",ev=>{
 });
 $("board").addEventListener("pointerup",ev=>{
   if(!ev.isPrimary)return;
-  if(pan?.start&&!pan.moved){if(pan.profile)openProfile(pan.profile);else tapBoard(pan.pt,pan.id)}
+  if(pan?.start&&!pan.moved){
+    if(pan.background){selected=null;openPanel("table",false);renderBoard(false)}
+    else if(pan.profile)openProfile(pan.profile);
+    else tapBoard(pan.pt,pan.id);
+  }
   pan=null;
   if(drag&&ev.pointerId===drag.pointer){
+    if(drag.touch){selected=drag.p.id;openPanel("piece",false)}
+    if(drag.hint)drag.hint.style.removeProperty("height");
     online?.release();
     if(!drag.intent||!dispatch("move",drag.intent)){cancelDrag();return}
     const hazard=board.pieces.find(t=>t.kind==="terrain"&&t.impassable&&drag.entries.some(({p,before})=>
@@ -451,6 +481,7 @@ function cancelDrag(ev){
   if(pan?.node!==undefined&&tracing){tracing.points[pan.node]=pan.original;renderBoard(false)}
   pan=null;
   if(!drag)return;
+  if(drag.hint)drag.hint.style.removeProperty("height");
   online?.release();
   drag=null;renderBoard(false);
 }
