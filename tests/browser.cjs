@@ -4,8 +4,8 @@ const assert=require("node:assert/strict"),fs=require("fs"),http=require("http")
  const root="/warmaster-ejercitos-y-pizarra/";
  const server=http.createServer((req,res)=>{
   const file=req.url.slice(root.length)||"index.html";
-  if(!req.url.startsWith(root)||file.includes('..')||!(/^(index\.html|sw\.js|manifest\.webmanifest|(css|js|assets)\/[\w.-]+)$/.test(file))||!fs.existsSync(file)){res.writeHead(404);res.end();return}
-  res.setHeader("Content-type",({js:"text/javascript",jpg:"image/jpeg",css:"text/css",svg:"image/svg+xml",webmanifest:"application/manifest+json",html:"text/html",png:"image/png",mp3:"audio/mpeg"})[path.extname(file).slice(1)]||"text/plain");
+  if(!req.url.startsWith(root)||file.includes('..')||!(/^(index\.html|sw\.js|manifest\.webmanifest|assets\/tutorial\/[\w.-]+|(css|js|assets)\/[\w.-]+)$/.test(file))||!fs.existsSync(file)){res.writeHead(404);res.end();return}
+  res.setHeader("Content-type",({js:"text/javascript",jpg:"image/jpeg",css:"text/css",svg:"image/svg+xml",webmanifest:"application/manifest+json",html:"text/html",png:"image/png",mp3:"audio/mpeg",mp4:"video/mp4"})[path.extname(file).slice(1)]||"text/plain");
   fs.createReadStream(file).pipe(res);
  });
  await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
@@ -37,7 +37,7 @@ const assert=require("node:assert/strict"),fs=require("fs"),http=require("http")
  await require("./session.cjs")(browser,url);
  await require("./terrain.cjs")(browser,url);
  await require("./art.cjs")(browser,url);
- await page.goto("file://"+process.cwd()+"/index.html");
+ await page.goto("file://"+process.cwd()+"/index.html",{timeout:30000});
  assert.equal(await page.locator("#list-army option").count(),25);
  await page.goto(url);
  await page.waitForFunction(()=>navigator.serviceWorker.controller);

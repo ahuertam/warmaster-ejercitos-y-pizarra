@@ -1,8 +1,8 @@
-// recursos: af444ac380a4bfcf
+// recursos: 461771130dee6784
 const prefix="warmaster-"+self.registration.scope+"-";
-const version=prefix+"2.26-121";
+const version=prefix+"2.26-123";
 const assets=["index.html","css/styles.css","css/hud.css","js/data.js","js/items.js","js/help.js","js/siege-data.js","js/siege.js","js/siege-ui.js","js/rules.js","js/icons.js","js/geometry.js","js/formation.js","js/deployment.js","js/setup.js","js/bestiary.js","js/miniatures.js","js/art.js",
-  "js/i18n.js","js/app.js","js/session.js","js/report.js","js/scenery.js","js/terrain.js","js/actions.js","js/solo.js","js/challenges.js","js/solo-ui.js","js/hud.js","js/facing.js","js/solo-worker.js","js/battle.js","js/assist.js","js/spells.js","js/archive.js","js/match.js","js/armies.js","js/shooting.js","js/tools.js","js/brigades.js","js/scenarios.js","js/scenes.js","js/online.js","js/install.js","assets/crest.svg","assets/campana.jpg",
+  "js/i18n.js","js/app.js","js/session.js","js/report.js","js/scenery.js","js/terrain.js","js/actions.js","js/solo.js","js/challenges.js","js/solo-ui.js","js/hud.js","js/facing.js","js/solo-worker.js","js/battle.js","js/assist.js","js/spells.js","js/archive.js","js/match.js","js/armies.js","js/shooting.js","js/tools.js","js/brigades.js","js/scenarios.js","js/scenes.js","js/online.js","js/install.js","js/tutorial.js","assets/crest.svg","assets/campana.jpg",
   "assets/icon-192.png","assets/icon-512.png","manifest.webmanifest"];
 self.addEventListener("install",event=>{
   // La versión nueva entra en cuanto está descargada, sin esperar a cerrar todas las pestañas

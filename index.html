@@ -130,11 +130,13 @@
       </div>
       <div id="solo-more">
         <div class="row wrap solo-actions">
+          <div class="solo-playback">
           <label class="solo-speed">Velocidad<select id="solo-speed">
             <option value="slow">Lenta</option><option value="normal" selected>Normal</option>
             <option value="fast">Rápida</option><option value="instant">Instantánea</option>
           </select></label>
           <label class="inline solo-follow"><input type="checkbox" id="solo-follow" checked> Seguir la acción</label>
+          </div>
           <button id="solo-undo" hidden>Deshacer turno de la máquina</button>
           <button id="solo-guide" hidden>Guía de despliegue</button>
           <button id="solo-new">Nueva partida</button>
@@ -974,8 +976,34 @@
 </dialog>
 <dialog id="help-dialog" aria-labelledby="help-title">
   <div class="heading"><h2 id="help-title">Ayuda de uso</h2><button data-close aria-label="Cerrar" data-icon="close"></button></div>
+  <div class="tutorial-entry">
+    <strong>Tu primera partida</strong>
+    <button id="help-video" class="primary"><span aria-hidden="true">▶</span> Ver vídeo · 8:30</button>
+    <button id="help-guide">Guía paso a paso</button>
+  </div>
   <nav id="help-nav" class="row wrap" aria-label="Secciones de la ayuda"></nav>
   <div id="help-content" aria-live="polite"></div>
+</dialog>
+<dialog id="tutorial-dialog" aria-labelledby="tutorial-title">
+  <div class="heading"><h2 id="tutorial-title">Tu primera partida</h2><button data-close aria-label="Cerrar" data-icon="close"></button></div>
+  <div class="row tutorial-nav">
+    <button id="tutorial-prev" aria-label="Capítulo anterior">‹</button>
+    <select id="tutorial-chapter" aria-label="Capítulo"></select>
+    <button id="tutorial-next" aria-label="Capítulo siguiente">›</button>
+  </div>
+  <div id="tutorial-screen">
+    <video id="tutorial-video" controls playsinline preload="none" aria-label="Videotutorial en castellano"></video>
+    <p id="tutorial-error" role="status" hidden>No se pudo reproducir el vídeo. Comprueba la conexión o abre la guía paso a paso.</p>
+  </div>
+  <div id="tutorial-reader" hidden>
+    <p id="tutorial-text" aria-live="polite"></p>
+    <a id="tutorial-zoom" target="_blank" rel="noopener" title="Ampliar captura"><img id="tutorial-shot" alt=""></a>
+  </div>
+  <div class="row wrap tutorial-footer">
+    <button id="tutorial-switch"></button>
+    <a href="assets/tutorial/warmaster.mp4" download>Descargar vídeo · 42 MB</a>
+    <a href="assets/tutorial/warmaster.srt" download>Subtítulos · ES</a>
+  </div>
 </dialog>
 <dialog id="archive-dialog">
   <div class="heading"><h2 data-icon="folder">Abrir partida</h2><button data-close aria-label="Cerrar" data-icon="close"></button></div>
@@ -1165,6 +1193,7 @@
 <script src="js/scenes.js"></script>
 <script src="js/online.js"></script>
 <script src="js/install.js"></script>
+<script src="js/tutorial.js"></script>
 <script src="js/solo-ui.js"></script>
 <script src="js/hud.js"></script>
 <script src="js/facing.js"></script>

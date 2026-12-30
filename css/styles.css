@@ -870,10 +870,16 @@ body.wide-table #view-board{margin:0}
 #solo-bar.folded #solo-more{display:none}
 #solo-bar .solo-main{flex:none;flex-wrap:nowrap}
 #solo-bar .solo-main:not(:has(button:not([hidden]))){display:none}
-#solo-more>.solo-actions{margin-top:6px}
+#view-board #solo-more>.solo-actions{margin:6px 0 0;align-items:center}
+#solo-bar .solo-playback{display:flex;align-items:center;gap:8px;max-width:100%;flex-wrap:wrap}
+#view-board .solo-playback label{flex:none;white-space:nowrap}
+#solo-bar .solo-follow{border:1px solid #48433a;background:var(--deep);padding:4px 9px;border-radius:7px;gap:7px;min-height:40px}
+#solo-bar .solo-follow:has(:checked){color:var(--gold);background:#342c20;border-color:#816637}
+#view-board #solo-follow{padding:0;margin:0}
+#solo-new{margin-left:auto}
 #solo-say:empty{display:none}
 #solo-bar .solo-actions{gap:6px}
-#solo-bar.preparing :is(.solo-speed,#solo-log-box,#solo-say){display:none}
+#solo-bar.preparing :is(.solo-playback,#solo-log-box,#solo-say){display:none}
 #solo-bar label.solo-speed select{min-width:7.5em}
 #solo-deploy-tip{margin:5px 0 0;line-height:1.35}
 #solo-bar label.solo-speed{display:flex;flex-direction:row;align-items:center;gap:6px;margin:0}
@@ -886,7 +892,7 @@ body.wide-table #view-board{margin:0}
 .solo-busy #board-wrap{pointer-events:none}
 .solo-busy #moves{opacity:.55;pointer-events:none}
 #board .piece.solo-focus{filter:drop-shadow(0 0 1.4px #ffe27a)}
-@media (max-width:560px){#solo-more .solo-actions button{flex:1 1 45%}#solo-more .solo-speed{flex:1 1 100%}}
+@media (max-width:560px){#solo-more .solo-actions button{flex:1 1 45%}}
 /* Con tres pestañas (Ejércitos, Pizarra, Solo) la cabecera de juego en móvil prescinde de sus iconos. */
 @media(max-width:560px){
   .playing .tab{min-width:0;font-size:12.5px;padding:0 2px}
@@ -894,8 +900,10 @@ body.wide-table #view-board{margin:0}
   .playing .bar{gap:6px}
   #solo-bar{padding:4px 6px;margin-bottom:5px}
   #solo-bar .solo-head{gap:5px}
-  #solo-bar label.solo-speed{flex:1 1 100%;font-size:13px}
-  #solo-bar label.solo-speed select{flex:1;font-size:15px;min-height:36px}
+  #view-board #solo-bar .solo-playback{width:100%;gap:5px}
+  #view-board #solo-bar label.solo-speed{flex:1 1 145px;font-size:12px;gap:3px}
+  #solo-bar .solo-follow{font-size:12px;padding:4px 6px;gap:5px}
+  #view-board #solo-bar label.solo-speed select{flex:1;font-size:14px;min-height:40px;min-width:80px;padding-inline:3px}
   #solo-bar .solo-actions button{min-height:34px;padding:4px 8px;font-size:13px}
   #solo-toggle strong{font-size:13.5px}
   #solo-say{font-size:13px;margin-top:4px}
@@ -977,4 +985,42 @@ html[lang=en] [data-lang=es],html:not([lang=en]) [data-lang=en]{display:none}
   #facing-dialog .row{grid-column:2;grid-row:2;flex-direction:column;gap:4px}
   #facing-dialog .row button{width:100%;padding:5px}
   #facing-distance{min-height:20px;align-self:center}
+}
+
+/* Tutorial integrado. Solo el contenido se desplaza en pantallas bajas. */
+#help-dialog[open]{display:flex;flex-direction:column;gap:12px;width:min(760px,96vw);max-height:94dvh;padding:16px}
+#help-nav{flex:none;margin:0}
+#help-content{min-height:0}
+.tutorial-entry{display:flex;gap:8px;align-items:center;padding:10px;background:#28231c;border:1px solid #665035;border-radius:10px}
+.tutorial-entry strong{flex:1;color:#ffe1a9}
+#tutorial-dialog[open]{width:min(980px,97vw);max-height:96dvh;padding:16px;display:flex;flex-direction:column;gap:12px}
+.tutorial-nav select{flex:1;font-size:16px}
+.tutorial-nav button{font-size:22px;width:44px;padding:0}
+#tutorial-reader,#tutorial-screen{min-height:0;overflow:auto;overscroll-behavior:contain}
+#tutorial-video{display:block;width:100%;aspect-ratio:16/9;max-height:100%;background:#000}
+#tutorial-reader p{font-size:16px;line-height:1.55;margin:0 auto 12px;color:var(--ink);max-width:76ch}
+#tutorial-zoom img{display:block;width:100%;max-height:52dvh;object-fit:contain;cursor:zoom-in}
+.tutorial-footer{font-size:13px;gap:8px 18px}
+.tutorial-footer button{margin-right:auto}
+#tutorial-screen:has(#tutorial-error:not([hidden])) video{display:none}
+@media(max-width:680px),(max-height:650px){
+  #help-nav{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}
+  #help-nav button{flex:none}
+  #help-dialog[open],#tutorial-dialog[open]{padding:10px;gap:8px}
+  .tutorial-entry{display:grid;grid-template-columns:1fr 1fr;padding:6px;gap:6px}
+  .tutorial-entry strong{grid-column:1/-1}
+  .tutorial-entry button{font-size:13px;padding:5px}
+  .tutorial-footer{font-size:12px;gap:6px 12px}
+  .tutorial-nav{gap:4px}
+  .tutorial-nav select{padding-inline:4px;font-size:14px}
+}
+@media(max-height:500px) and (orientation:landscape){
+  .tutorial-entry{display:flex}
+  #tutorial-dialog[open]{display:grid;grid-template-columns:minmax(0,1fr) min(33%,300px);grid-template-rows:auto auto 1fr;height:96dvh}
+  #tutorial-dialog .heading{grid-area:1/2}
+  #tutorial-title{font-size:17px}
+  .tutorial-nav{grid-area:2/2}
+  #tutorial-screen,#tutorial-reader{grid-area:1/1/4/2;align-self:center;max-height:100%}
+  #tutorial-video{max-height:calc(96dvh - 24px)}
+  .tutorial-footer{grid-area:3/2;align-content:start;overflow:auto}
 }

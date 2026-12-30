@@ -14,13 +14,34 @@ function send(s,data){
 }
 function serve(req,res){
   const file=req.url.split("?")[0].slice(1)||"index.html";
-  const mime={html:"text/html",js:"text/javascript",css:"text/css",webmanifest:"application/manifest+json",svg:"image/svg+xml",jpg:"image/jpeg",png:"image/png",mp3:"audio/mpeg"};
-  if(!/^(index\.html|sw\.js|manifest\.webmanifest|(css|js|assets)\/[\w-]+\.\w+)$/.test(file)){
+  if(file==="assets/tutorial/warmaster.mp4")return serveVideo(req,res,path.join(__dirname,"..",file));
+  const mime={html:"text/html",js:"text/javascript",css:"text/css",webmanifest:"application/manifest+json",svg:"image/svg+xml",jpg:"image/jpeg",png:"image/png",mp3:"audio/mpeg",srt:"application/x-subrip"};
+  if(!/^(index\.html|sw\.js|manifest\.webmanifest|(css|js|assets)\/[\w-]+\.\w+|assets\/tutorial\/([\w-]+\.jpg|warmaster\.srt))$/.test(file)){
     res.writeHead(404);res.end();return;
   }
   fs.readFile(path.join(__dirname,"..",file),(err,data)=>{
     res.writeHead(err?404:200,{"Content-Type":mime[file.split(".").pop()]||"application/octet-stream"});
     res.end(err?"":data);
+  });
+}
+// Safari solicita fragmentos incluso para iniciar el vídeo. No cargar el MP4 entero en memoria.
+function serveVideo(req,res,file){
+  fs.stat(file,(error,stat)=>{
+    if(error){res.writeHead(404);res.end();return}
+    const size=stat.size,headers={"Content-Type":"video/mp4","Accept-Ranges":"bytes"};
+    const range=/^bytes=(\d*)-(\d*)$/.exec(req.headers.range||"");
+    let start=0,end=size-1;
+    if(range){
+      start=range[1]?Number(range[1]):Math.max(0,size-Number(range[2]));
+      if(range[1]&&range[2])end=Math.min(end,Number(range[2]));
+      if(start>end){res.writeHead(416,{"Content-Range":"bytes */"+size});res.end();return}
+      headers["Content-Range"]="bytes "+start+"-"+end+"/"+size;
+    }
+    res.writeHead(range?206:200,{...headers,"Content-Length":end-start+1});
+    if(req.method==="HEAD")return res.end();
+    const stream=fs.createReadStream(file,{start,end});
+    res.on("close",()=>stream.destroy());
+    stream.on("error",()=>res.destroy()).pipe(res);
   });
 }
 function createServer({origins=[],dir=null,now=Date.now,maxRooms=100}={}){

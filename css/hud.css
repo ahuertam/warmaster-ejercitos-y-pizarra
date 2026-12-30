@@ -181,7 +181,8 @@ body.hud.playing{display:flex;flex-direction:column;height:100dvh;overflow:hidde
   .hud #view-board #dock{flex-direction:column-reverse}
   .hud #view-board #dock #drawer{position:absolute;max-height:72dvh;margin:0}
   .hud #view-board #panels button{min-height:48px}
-  .hud #view-board #solo-bar{padding:3px;max-height:18dvh}
+  .hud #view-board #solo-bar{padding:3px;max-height:max(150px,18dvh)}
+  .hud #solo-log-box{margin:2px 0 0;padding-top:3px}
   .hud #view-board #solo-bar .solo-main{flex-wrap:nowrap;overflow-x:auto;gap:4px;max-width:60%;scrollbar-width:thin}
   .hud #view-board #solo-bar .solo-actions>*{flex:0 0 auto;white-space:nowrap;min-height:40px}
   .hud #view-board #solo-bar.preparing #solo-ready{order:-1}
@@ -191,6 +192,8 @@ body.hud.playing{display:flex;flex-direction:column;height:100dvh;overflow:hidde
   .hud #view-board #solo-bar .solo-speed{width:auto}
   .hud #view-board #solo-bar .solo-speed select{width:auto;min-width:8em}
   .hud #view-board #solo-more .solo-actions{flex-wrap:wrap}
+  .hud #view-board #solo-more .solo-actions button{white-space:normal;flex:1 1 auto}
+  .hud #view-board #solo-bar .solo-playback{flex:0 1 auto}
 }
 @media(max-width:600px){
   .hud #view-board #matchbar :is(#pass-turn,#score-open),.hud #view-board #matchbar .zoomer :is(#grid-toggle,#focus-side){font-size:0;gap:0;min-width:34px;width:34px;padding:3px}

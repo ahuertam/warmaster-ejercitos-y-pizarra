@@ -6,10 +6,22 @@ module.exports=async(browser,url)=>{
   const errors=[];page.on("pageerror",e=>errors.push(e.message));page.on("dialog",d=>{errors.push("diálogo: "+d.message());d.accept()});
   page.setDefaultTimeout(5000);
   await page.goto(url);
+  const movies=[];
+  page.on("request",req=>{if(req.url().endsWith(".mp4"))movies.push(req.url())});
   // Ayuda: resaltada hasta abrirla; los botones «?» abren su sección.
   assert.ok(await page.locator("#help-open.fresh").count());
   await page.click("#help-open");
   assert.match(await page.textContent("#help-content"),/Primeros pasos/);
+  await page.click("#help-guide");
+  assert.equal(await page.locator("#tutorial-chapter option").count(),16);
+  await page.selectOption("#tutorial-chapter","13");
+  assert.match(await page.innerText("#tutorial-text"),/servidor de salas/);
+  await page.locator("#tutorial-shot").evaluate(img=>img.decode());
+  assert.deepEqual(movies,[],"la guía no descarga el vídeo");
+  await page.click("#tutorial-next");
+  assert.match(await page.innerText("#tutorial-text"),/JSON/);
+  await page.keyboard.press("Escape");
+  assert.ok(await page.isVisible("#help-dialog"));
   assert.ok(await page.locator("#help-nav button").count()>=8);
   await page.click('#help-nav [data-section="room"]');
   assert.match(await page.textContent("#help-content"),/Crear sesión/);

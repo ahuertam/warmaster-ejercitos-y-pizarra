@@ -1,0 +1,630 @@
+1
+00:00:00,462 --> 00:00:04,326
+¿Puedes cerrar el paso del puente
+antes de que lleguen los orcos?
+
+2
+00:00:04,937 --> 00:00:07,344
+Vamos a preparar esta mesa desde cero.
+
+3
+00:00:08,000 --> 00:00:10,447
+Aprenderás a desplegar, dar una orden,
+
+4
+00:00:10,447 --> 00:00:14,505
+girar una brigada y guardar la
+partida para continuar otro día.
+
+5
+00:00:14,903 --> 00:00:17,739
+Puedes seguirme desde
+el ordenador o el móvil.
+
+6
+00:00:18,420 --> 00:00:20,374
+Arriba tienes tres entradas.
+
+7
+00:00:21,016 --> 00:00:23,693
+En Ejércitos preparas tus listas.
+
+8
+00:00:24,037 --> 00:00:27,337
+En Pizarra llevas la mesa tú
+mismo o con otras personas.
+
+9
+00:00:28,032 --> 00:00:30,339
+En Solo juegas contra la máquina.
+
+10
+00:00:30,737 --> 00:00:32,055
+Abre el engranaje.
+
+11
+00:00:32,737 --> 00:00:36,331
+Usaré la interfaz táctica,
+con los controles a los lados.
+
+12
+00:00:37,037 --> 00:00:39,044
+Puedes volver a la clásica desde aquí.
+
+13
+00:00:39,903 --> 00:00:42,593
+La bandera cambia el idioma de tu pantalla.
+
+14
+00:00:43,420 --> 00:00:48,572
+En Ejércitos elige Imperio, escribe
+«Guardia del puente» y marca mil puntos.
+
+15
+00:00:49,137 --> 00:00:51,582
+Pulsa Añadir mínimos si aparece.
+
+16
+00:00:52,337 --> 00:00:54,593
+Busca Ballesteros y añade una unidad.
+
+17
+00:00:55,603 --> 00:00:57,436
+Fíjate en cuánto queda libre.
+
+18
+00:00:58,437 --> 00:01:02,613
+Añade un hechicero si todavía
+tienes puntos y revisa los avisos.
+
+19
+00:01:03,203 --> 00:01:04,829
+Mira también la ruptura.
+
+20
+00:01:05,770 --> 00:01:08,813
+Te servirá para saber
+cuándo revisar la retirada.
+
+21
+00:01:09,570 --> 00:01:11,043
+Pulsa Guardar lista.
+
+22
+00:01:12,070 --> 00:01:16,221
+En el móvil podrás recuperarla
+desde el engranaje, en Mis listas.
+
+23
+00:01:17,360 --> 00:01:20,437
+Abre Pizarra, Mesa y Escenarios.
+
+24
+00:01:20,937 --> 00:01:23,506
+En Originales elige La vega del puente.
+
+25
+00:01:24,137 --> 00:01:27,245
+Revisa las medidas y
+pulsa Aplicar escenario.
+
+26
+00:01:27,937 --> 00:01:31,661
+Prueba a quitar la rejilla y
+activar la escenografía cenital.
+
+27
+00:01:32,303 --> 00:01:34,996
+Para dibujar una carretera elige su tipo,
+
+28
+00:01:34,996 --> 00:01:37,754
+pulsa Trazar en la mesa y marca los giros.
+
+29
+00:01:38,203 --> 00:01:39,476
+Pulsa Terminar.
+
+30
+00:01:40,337 --> 00:01:43,197
+Cuando estés conforme,
+bloquea la escenografía para
+
+31
+00:01:43,197 --> 00:01:46,226
+que los árboles se queden
+quietos al mover las tropas.
+
+32
+00:01:47,420 --> 00:01:48,845
+Vuelve a Ejércitos.
+
+33
+00:01:49,737 --> 00:01:53,219
+Pulsa Desplegar, elige
+miniaturas y escoge Azul.
+
+34
+00:01:53,803 --> 00:01:56,050
+En una partida compartiendo pantalla,
+
+35
+00:01:56,050 --> 00:01:59,025
+abre ahora la lista de
+orcos y despliega en Rojo.
+
+36
+00:01:59,570 --> 00:02:03,595
+Si eliges otra vez Azul,
+sustituirás tus propias tropas.
+
+37
+00:02:04,303 --> 00:02:06,277
+Puedes ordenar las filas a mano.
+
+38
+00:02:06,937 --> 00:02:10,533
+Antes de empezar, abre Archivo
+y activa Registrar partida
+
+39
+00:02:10,533 --> 00:02:13,751
+para que el informe recoja
+tus primeras decisiones.
+
+40
+00:02:14,291 --> 00:02:16,445
+Elige Mover y toca una unidad.
+
+41
+00:02:16,870 --> 00:02:21,530
+Pulsa el nombre de la unidad para ver
+ataques, impactos, armadura y puntos.
+
+42
+00:02:22,137 --> 00:02:25,089
+Gira la rueda del ratón sobre
+el puente para acercarte.
+
+43
+00:02:25,703 --> 00:02:29,569
+En el teléfono separa dos dedos para
+acercarte y júntalos para alejarte.
+
+44
+00:02:30,151 --> 00:02:32,608
+Para mover una unidad usa un solo dedo.
+
+45
+00:02:32,903 --> 00:02:34,043
+Mira la línea.
+
+46
+00:02:34,503 --> 00:02:37,398
+Si superas su paso
+ordinario, se vuelve roja.
+
+47
+00:02:38,121 --> 00:02:40,490
+Acércala al origen y vuelve al verde.
+
+48
+00:02:40,803 --> 00:02:42,503
+Tú decides dónde soltarla.
+
+49
+00:02:43,103 --> 00:02:45,447
+Si te equivocas, pulsa Deshacer.
+
+50
+00:02:46,420 --> 00:02:49,199
+Vamos a orientar la primera
+línea hacia el puente.
+
+51
+00:02:50,203 --> 00:02:54,063
+En Mover, haz doble clic en
+la unidad o tócala dos veces.
+
+52
+00:02:54,670 --> 00:02:58,515
+Arrastra la flecha dorada de la
+rueda hasta que apunte hacia el paso.
+
+53
+00:02:59,203 --> 00:03:02,259
+La marca azul señala la orientación inicial.
+
+54
+00:03:03,003 --> 00:03:06,514
+Para ajustar el último grado,
+usa los botones de ajuste.
+
+55
+00:03:07,637 --> 00:03:10,387
+Mira cuánto recorre la
+peana que más se mueve.
+
+56
+00:03:11,170 --> 00:03:13,302
+Cierra la rueda para cancelar.
+
+57
+00:03:14,037 --> 00:03:16,466
+Repite el giro y pulsa Aplicar.
+
+58
+00:03:17,137 --> 00:03:20,304
+Un solo Deshacer recupera
+la posición anterior.
+
+59
+00:03:21,420 --> 00:03:25,955
+Elige Brigada y toca dos unidades de
+alabarderos que estén en contacto.
+
+60
+00:03:26,703 --> 00:03:28,042
+Pulsa Agrupar.
+
+61
+00:03:29,003 --> 00:03:30,569
+Puedes reunir hasta cuatro.
+
+62
+00:03:31,737 --> 00:03:34,423
+En Formación prueba la
+columna, revisa la vista
+
+63
+00:03:34,423 --> 00:03:37,223
+previa y vuelve a la línea
+para cubrir el puente.
+
+64
+00:03:38,303 --> 00:03:43,062
+En el paso de Órdenes, selecciona al
+general de peana redonda y pulsa Mando.
+
+65
+00:03:44,103 --> 00:03:48,223
+Elige la brigada, revisa la
+dificultad y tira dos dados.
+
+66
+00:03:48,970 --> 00:03:51,848
+Si la orden tiene éxito, mueve el grupo.
+
+67
+00:03:52,870 --> 00:03:56,018
+Si falla, lee el resultado
+antes de continuar.
+
+68
+00:03:57,420 --> 00:04:01,349
+En esta posición de práctica un
+enemigo se acerca por el puente.
+
+69
+00:04:02,370 --> 00:04:04,963
+Abre Cargas, elige el tipo de maniobra y
+
+70
+00:04:04,963 --> 00:04:08,269
+selecciona primero al
+atacante y luego al objetivo.
+
+71
+00:04:09,003 --> 00:04:12,818
+Comprueba el ángulo, la
+distancia y si hay obstáculos.
+
+72
+00:04:13,670 --> 00:04:16,483
+Cuando haya una posición
+válida, pulsa Cargar.
+
+73
+00:04:17,837 --> 00:04:20,742
+Si vuestra situación requiere una excepción,
+
+74
+00:04:20,742 --> 00:04:23,515
+podéis volver a Mover y resolverla a mano.
+
+75
+00:04:24,420 --> 00:04:26,431
+Volvemos a una posición de tiro.
+
+76
+00:04:27,370 --> 00:04:29,978
+En Disparo y magia toca a los ballesteros,
+
+77
+00:04:29,978 --> 00:04:32,585
+pulsa Disparar y elige una unidad enemiga.
+
+78
+00:04:33,170 --> 00:04:35,852
+Comprueba qué peanas
+tienen alcance y visión.
+
+79
+00:04:36,670 --> 00:04:38,993
+Revisa la cobertura y pulsa Tirar.
+
+80
+00:04:39,703 --> 00:04:43,824
+Si hay impactos y el blanco tiene
+salvación, resuelve Armadura.
+
+81
+00:04:44,503 --> 00:04:46,545
+Ahora selecciona al hechicero.
+
+82
+00:04:47,203 --> 00:04:49,437
+Abre Magia y elige un hechizo.
+
+83
+00:04:49,970 --> 00:04:52,765
+Sigue la indicación para
+colocar la plantilla.
+
+84
+00:04:53,537 --> 00:04:56,799
+Pulsa Lanzar, revisa la dificultad y tira.
+
+85
+00:04:57,403 --> 00:05:01,082
+Si el hechizo tiene éxito, lee
+su efecto antes de aplicarlo.
+
+86
+00:05:02,420 --> 00:05:05,461
+El selector de fases te
+ayuda a seguir el orden.
+
+87
+00:05:06,537 --> 00:05:09,423
+En Combate revisa los apoyos y las bajas.
+
+88
+00:05:10,270 --> 00:05:13,826
+En Pieza puedes retirar una
+peana o marcar confusión.
+
+89
+00:05:14,637 --> 00:05:17,844
+En Partida consulta los puntos y la ruptura.
+
+90
+00:05:18,503 --> 00:05:22,107
+Comprueba las unidades que aún
+deben moverse y pasa el turno.
+
+91
+00:05:22,937 --> 00:05:24,982
+Fíjate en el color de la cabecera.
+
+92
+00:05:26,203 --> 00:05:28,472
+Ahora le toca al otro bando.
+
+93
+00:05:29,382 --> 00:05:33,180
+En Solo, selecciona tu
+lista y un ejército rival.
+
+94
+00:05:33,703 --> 00:05:37,030
+Elige despliegue manual y
+deja que empiece la máquina.
+
+95
+00:05:37,637 --> 00:05:40,528
+Todavía tienes tiempo
+de formar tus brigadas.
+
+96
+00:05:41,203 --> 00:05:42,890
+Pulsa Comenzar batalla.
+
+97
+00:05:43,737 --> 00:05:47,649
+Si la cámara está muy cerca, se
+alejará para mostrar qué unidad actúa.
+
+98
+00:05:48,870 --> 00:05:52,188
+En la barra de Solo, pulsa
+Pausa y avanza con Paso.
+
+99
+00:05:53,037 --> 00:05:54,994
+Observa cómo cambia la orden.
+
+100
+00:05:55,837 --> 00:05:59,866
+Si prefieres conservar tu encuadre,
+desmarca Seguir la acción.
+
+101
+00:06:00,703 --> 00:06:03,477
+Al terminar el turno recuperas tu vista.
+
+102
+00:06:04,420 --> 00:06:09,634
+Si prefieres asaltar una fortaleza, ve
+a Ejércitos y pulsa Preparar asedio.
+
+103
+00:06:10,303 --> 00:06:12,275
+Prueba La atalaya como defensa.
+
+104
+00:06:13,137 --> 00:06:14,398
+Carga el ejemplo.
+
+105
+00:06:15,237 --> 00:06:18,746
+La unidad que ocupa la
+torre cuesta el triple
+
+106
+00:06:18,746 --> 00:06:21,866
+y la guarnición gasta 495 de 500 puntos.
+
+107
+00:06:22,437 --> 00:06:25,525
+Abre Mesa, Escenarios y
+Asedios para ver el mapa.
+
+108
+00:06:26,403 --> 00:06:28,609
+Las compras se guardan en la lista.
+
+109
+00:06:29,303 --> 00:06:32,364
+La colocación y el desenlace
+se resuelven a mano.
+
+110
+00:06:33,420 --> 00:06:36,213
+Para jugar desde dos dispositivos necesitáis
+
+111
+00:06:36,213 --> 00:06:39,069
+un servidor de salas al
+que lleguéis los dos.
+
+112
+00:06:39,737 --> 00:06:42,406
+GitHub Pages aloja la aplicación.
+
+113
+00:06:43,470 --> 00:06:47,753
+Aquí usamos un servidor local y dos
+navegadores en el mismo ordenador.
+
+114
+00:06:48,537 --> 00:06:51,898
+Abre Pizarra, Archivo y Jugar en línea.
+
+115
+00:06:52,437 --> 00:06:55,030
+Escribe tu alias y elige el bando azul.
+
+116
+00:06:55,903 --> 00:07:00,342
+Si quieres compartir la mesa actual
+deja desmarcada Crear con mesa vacía.
+
+117
+00:07:01,370 --> 00:07:04,118
+Pulsa Crear sesión y Copiar enlace.
+
+118
+00:07:04,870 --> 00:07:07,064
+Envía la invitación en privado.
+
+119
+00:07:07,937 --> 00:07:12,050
+Tu rival abre el enlace, escribe
+su alias y solicita plaza.
+
+120
+00:07:12,903 --> 00:07:16,286
+Acepta su entrada y comprobad
+que estáis en línea.
+
+121
+00:07:17,037 --> 00:07:21,224
+Mueve una unidad y comprueba que
+cambia de posición en ambas vistas.
+
+122
+00:07:22,420 --> 00:07:23,846
+Volvemos al puente.
+
+123
+00:07:24,970 --> 00:07:28,207
+Pulsa la cámara para guardar
+una imagen de toda la mesa,
+
+124
+00:07:28,207 --> 00:07:30,635
+incluso si estás mirando una sola esquina.
+
+125
+00:07:31,670 --> 00:07:34,189
+Abre Archivo y pulsa Ver informe.
+
+126
+00:07:34,803 --> 00:07:38,836
+Las entradas te permiten repasar
+quién dio la orden y qué se tiró.
+
+127
+00:07:39,437 --> 00:07:41,318
+Descárgalo en HTML.
+
+128
+00:07:42,370 --> 00:07:44,723
+Para volver a jugar desde este punto,
+
+129
+00:07:44,723 --> 00:07:47,712
+elige Exportar JSON dentro
+de Partida completa.
+
+130
+00:07:48,603 --> 00:07:52,441
+Abre ese archivo con Importar
+JSON y pulsa Abrir copia.
+
+131
+00:07:53,003 --> 00:07:55,844
+Comprueba el turno y la
+posición de la brigada.
+
+132
+00:07:56,637 --> 00:08:00,931
+Si solo quieres conservar el mapa,
+exporta el terreno desde Escenarios.
+
+133
+00:08:02,415 --> 00:08:03,644
+Ahora te toca.
+
+134
+00:08:04,203 --> 00:08:07,365
+Abre La vega del puente,
+despliega dos unidades azules,
+
+135
+00:08:07,365 --> 00:08:10,813
+agrúpalas y orienta la brigada
+hacia el puente con la rueda.
+
+136
+00:08:11,470 --> 00:08:14,311
+Cancela el primer giro
+y después confirma otro.
+
+137
+00:08:14,833 --> 00:08:17,274
+Guarda la partida y vuelve a abrirla.
+
+138
+00:08:17,637 --> 00:08:20,491
+Si las dos unidades siguen
+juntas y miran al puente,
+
+139
+00:08:20,491 --> 00:08:22,468
+ya tienes una mesa lista para jugar.
+
+140
+00:08:23,503 --> 00:08:25,431
+Decide quién lleva a los orcos.

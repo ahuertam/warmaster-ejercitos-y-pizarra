@@ -539,3 +539,23 @@ test("regreso: la sala valida dueño, tirada única y aterrizaje sin aceptar coo
   const result=play(room,"a",{type:"move",id:"fly",dx:7,dy:0,rev:0});
   assert.equal(result.board.pieces[0].x,47);
 });
+
+test("tutorial: vídeo por rangos, descarga y capturas sin exponer el montaje local",async t=>{
+  const server=await launch();
+  t.after(()=>server.close());
+  const url="http://127.0.0.1:"+server.address().port+"/";
+  const video=url+"assets/tutorial/warmaster.mp4";
+  const head=await fetch(video,{method:"HEAD"});
+  const size=Number(head.headers.get("content-length"));
+  assert.ok(size>1000000);
+  assert.equal(head.headers.get("content-type"),"video/mp4");
+  for(const [range,start,end] of [["0-1",0,1],["-12",size-12,size-1],[(size-5)+"-",size-5,size-1]]){
+    const res=await fetch(video,{headers:{Range:"bytes="+range}});
+    assert.equal(res.status,206);
+    assert.equal(res.headers.get("content-range"),"bytes "+start+"-"+end+"/"+size);
+    assert.equal((await res.arrayBuffer()).byteLength,end-start+1);
+  }
+  assert.equal((await fetch(video,{headers:{Range:"bytes="+size+"-"}})).status,416);
+  for(const file of ["hero.jpg","warmaster.srt"])assert.equal((await fetch(url+"assets/tutorial/"+file)).status,200);
+  assert.equal((await fetch(url+"tutorial-local/Guion.md")).status,404);
+});
