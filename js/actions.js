@@ -23,6 +23,7 @@ function createActions(battle,geo){
       case "move":{
         const copies=preview(board,d);
         if(!copies)return false;
+        if(copies[0].kind==="unit"&&battle.started(board))battle.rememberFlyers(board);
         const originals=copies.map(q=>board.pieces.find(p=>p.id===q.id));
         const ordered=board.turn?.phase===0&&originals.every(p=>battle.eligible(p)&&p.spent!==undefined&&
           board.turn.orders.filter(o=>o.units.includes(p.id)).at(-1)?.success);
@@ -35,11 +36,19 @@ function createActions(battle,geo){
             const limits=battle.paces(p,board.turn,board);
             if(road&&!p.offRoad&&p.spent>=limits.full-1e-6&&p.spent<=limits.full+limits.half+1e-6)p.road=true;
             if(p.spent>limits.full+limits.half+1e-6)delete p.road;
-            if(p.pace!==100&&board.pieces.some(t=>t.kind==="terrain"&&t.terrain==="Río"&&!t.impassable&&
+            if(p.pace!==100&&board.pieces.some(t=>t.kind==="terrain"&&geo.terrainAs(t)==="Río"&&!t.impassable&&
                 geo.travel(p,{...p,x,y}).some(path=>geo.sweeps(path,t)&&!geo.bridged(board,path,t))))p.stream=true;
           }
           Object.assign(p,{x,y});
         }
+        break;
+      }
+      case "home":{
+        const p=board.pieces.find(q=>q.id===d.id),leader=board.pieces.find(q=>q.id===d.leader);
+        const plan=battle.homePlan(board,p,leader);
+        if(!plan.pose)return false;
+        battle.detach(board,p);Object.assign(p,plan.pose);
+        board.turn.flights.find(f=>f.id===p.id).used=true;
         break;
       }
       case "handoff":
@@ -48,8 +57,14 @@ function createActions(battle,geo){
         break;
       case "phase":
         if(!valid(d.phase,0,battle.phases.length-1))return false;
+        if(d.step!==undefined&&(d.phase!==0||!valid(d.step,0,3)))return false;
         if(board.turn.phase===0&&d.phase!==0)battle.recover(board);
         board.turn.phase=d.phase;
+        if(d.phase===0){
+          if(d.step)board.turn.step=d.step;else delete board.turn.step;
+          if(d.step===2)board.turn.start??=battle.orderStart(board);
+          battle.rememberFlyers(board);
+        }
         break;
       case "pass":{
         if(board.turn.passed>=99999)return false;
@@ -58,6 +73,7 @@ function createActions(battle,geo){
         const {w,h,pieces,fallen,reserves,sceneRef,sceneName,sceneNotes,showGrid,landscape,groundColor,bonus}=board;
         board.checkpoint=structuredClone({w,h,pieces,fallen,reserves,sceneRef,sceneName,sceneNotes,showGrid,landscape,groundColor,bonus});
         board.turn=battle.nextTurn(board.turn);
+        battle.rememberFlyers(board);
         break;
       }
       case "bonus":

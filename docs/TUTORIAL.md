@@ -110,6 +110,12 @@ En **Mesa → Añadir piezas**, abre el selector de escenografía y elige **Casa
 
 Coloca un puente sobre el río y gíralo hasta alinearlo con el camino. El puente se dibuja por encima del agua. Acordad con el rival dónde se puede cruzar y cómo se resuelven los avisos de terreno. Un puente dibujado no abre automáticamente un paso en el cálculo de las cargas.
 
+### Acordar cómo se juega un terreno
+
+Con la escenografía desbloqueada, selecciona una pieza. En **Pieza → Reglas del terreno**, elige **Según el dibujo** para mantener la regla habitual o aplica otro tipo. Por ejemplo, una granja puede representar terreno abierto o un edificio aislado. Lee el resumen de acceso, visión y modificadores. La casilla **Terreno infranqueable** sigue teniendo prioridad para el acceso. El acuerdo se guarda con el escenario y con la batalla.
+
+Para un pantano, elegid **Pantano** si seguís las [aclaraciones](https://warmaster.info/en/revolution/rules/questions-and-answers) o **Pantano (tabla)** para admitir también caballería y monstruos según la [tabla de movimiento](https://warmaster.info/en/revolution/rules/movement). Para un **Vado**, coloca una pieza sobre el cauce y dale ese tratamiento. Comprueba que cubre todo el ancho del cruce. Revisad a mano los pasos oblicuos y las curvas.
+
 ## Dibujar un río o un camino
 
 1. Desbloquea el candado de la pizarra. En **Mesa → Añadir piezas** elige **Río**, **Carretera** o **Muro**. Para una sola pieza rectangular basta **＋ Tramo recto**.
@@ -227,6 +233,19 @@ En el móvil pulsa **Mover** y toca una peana. La franja junto al tablero resume
 4. Cierra con **✕** para recuperar la selección. Pulsa **Magia**, elige ejército y hechizo y sigue la indicación para dirigir el rayo o señalar el objetivo. **Volver** permite corregir la elección. **Lanzar** muestra la dificultad. Ajusta el modificador y pulsa **Tirar**. Comprobad que el origen elegido puede lanzar ese hechizo. Resolved la dispersión y los efectos por separado.
 
 ## Jugar un turno
+
+El selector junto al bando activo desglosa el [mando](https://warmaster.info/en/revolution/rules/command). Si retrocedes, verás un aviso. Las tiradas y órdenes se conservan. Puedes usar **Mover** en cualquier paso.
+
+1. **Iniciativa.** Elige cargar o evadir. Al cambiar una unidad se vuelve a calcular la visibilidad. En **Cargas → Opciones** puedes ignorar una barrera cuando la ayuda comprueba que es infranqueable para ambos y ninguno llega a rodearla en un paso. Ante una duda, deja el rival visible y revisa la ruta.
+2. **Regreso de voladores.** Selecciona la unidad y pulsa **Pieza → Regreso de voladores → Tirar 1D6**. Cierra la animación, elige un personaje y revisa la distancia disponible, el recorrido y la separación que quedará. Pulsa **Regresar** o deja la unidad donde está. Puedes volver a abrir el panel sin repetir la tirada. En Solo la máquina intenta regresar hacia el personaje más cercano si está lejos.
+3. **Órdenes.** Al entrar se guarda la posición inicial para comprobar las brigadas. Si saltas el selector, se guarda al dar la primera orden. Resuelve cada carga por separado. Antes de la siguiente orden, comprueba que las unidades de la brigada que no cargaron sigan en contacto. Puedes desagruparlas y colocarlas a mano.
+4. **Mover personajes.** Mueve los personajes al final del mando. Después elige **Disparo y magia** o **Combate**. El selector sirve de recordatorio. La unión a tropas y el número de movimientos de cada personaje se controlan en mesa.
+
+**Ejemplo de regreso.** Una unidad voladora empieza a 27 cm de su personaje más cercano. Con un 2 puede recorrer 20 cm hacia él y terminar a 7 cm si hay espacio. A 20 cm exactos al inicio no cumple la regla general. Los [Buitres](https://warmaster.info/en/revolution/armies/tomb-kings) tienen una excepción de distancia. Los [Murciélagos Vampiro](https://warmaster.info/en/revolution/armies/vampire-counts) aplican el límite normal. Una unidad [confundida puede regresar](https://warmaster.info/en/revolution/rules/flying-units), pero no recibir órdenes en ese mando. Revisad los hechizos que impidan mover y los aterrizajes que exijan recolocar peanas. En una pizarra libre, termina de desplegar antes de iniciar las maniobras. La primera traslación con ambos bandos presentes puede fijar la distancia de partida.
+
+**Evasión.** Selecciona la unidad y el rival, ajusta los centímetros y abre **Opciones**. Si hay empate, **Peanas más cercanas** indica primero la propia y después la enemiga. Elige el giro y la formación final. La línea más gruesa sigue la peana elegida. El detalle muestra el recorrido por peana. Si una excede su paso o acaba demasiado cerca de un enemigo o combate, reduce la distancia, cambia la formación o resuelve la maniobra a mano.
+
+### Planes de batalla
 
 Activa **Mesa → Planes de batalla** si queréis usar esta [regla opcional de mando](https://warmaster.info/en/revolution/rules/command). En **Solo** también puedes marcarla antes de empezar. En una sala la propone el anfitrión. Está desactivada por defecto.
 

@@ -57,7 +57,7 @@ let board=store.get("wm-board-current",null)||{id:null,nombre:"",w:180,h:120,pie
 const actions=createActions(battle,geometry);
 function dispatch(type,data){
   const ok=actions.apply(board,actions.event(board,type,data));
-  if(ok&&online?.active&&["phase","pass","move","handoff"].includes(type))online.intent={type,...data};
+  if(ok&&online?.active&&["phase","pass","move","handoff","home"].includes(type))online.intent={type,...data};
   if(!ok)notify("No se pudo aplicar la acción. Revisa la mesa.");
   return ok;
 }
@@ -499,9 +499,13 @@ $("board").addEventListener("pointerup",ev=>{
 });
 function movePieces(entries,intent){
   if(!dispatch("move",intent))return false;
-  const hazard=board.pieces.find(t=>t.kind==="terrain"&&t.impassable&&entries.some(({p,before})=>
-    battle.eligible(p)&&geometry.travel({...p,...before},p).some(path=>
-      (p.pace===100?geometry.overlap(path.to,t):geometry.sweeps(path,t))&&!geometry.bridged(board,path,t))));
+  const hazard=board.pieces.find(t=>t.kind==="terrain"&&entries.some(({p,before})=>{
+    if(!battle.eligible(p))return false;
+    if(p.pace===100)return (geometry.ruleFor(t).flyOver===false||!geometry.crossable(t,{tipo:"Infantería"}))&&
+      geometry.stands(p).some(s=>geometry.overlap(s,t)&&!geometry.bridged(board,{from:s,to:s},t));
+    return !geometry.crossable(t,p)&&geometry.travel({...p,...before},p).some(path=>
+      geometry.sweeps(path,t)&&!geometry.bridged(board,path,t));
+  }));
   if(hazard)notify(tr("Revisa el paso por ")+hazard.label+tr(" · infranqueable. Puedes deshacer el movimiento."));
   else if(entries.some(({p})=>geometry.descentIssue(board,p)))notify("Descenso cauteloso · termina a más de 1 cm del enemigo. Puedes deshacer.");
   moves.recordGroup(entries);
@@ -619,6 +623,16 @@ function renderPiecePanel(){
   $("rotation").value=p.rot;
   $("piece-coords").textContent=`X ${p.x.toFixed(1)} · Y ${p.y.toFixed(1)} cm · ${p.character?"Ø 2,5 cm · "+tr("Mando")+" "+(p.mando||"–"):dims(p).join(" × ")+" cm"}`;
   if(isTerrain){
+    $("terrain-treatment").value=p.treatment||"";
+    const rule=geometry.ruleFor(p);
+    const marsh=["Pantano","Pantano (tabla)"].includes(geometry.terrainAs(p));
+    $("terrain-effects").textContent=[
+      tr(p.impassable||rule.enter==="none"?"Infranqueable":rule.enter==="all"?"Todos los tipos":rule.enter==="infantry"?"Solo infantería":"Infantería, caballería y monstruos"),
+      rule.dense?tr("Mando")+" −1":null,rule.rough?tr("Sin bono de carga"):null,rule.broken?tr("Formación irregular"):null,
+      rule.sight==="dense"?tr("Visión limitada a 2 cm"):rule.sight?tr("Bloquea la visión"):null,
+      marsh?tr("Pantano usa la FAQ. Pantano (tabla) admite también caballería y monstruos."):null,
+      tr("El dibujo se mantiene.")
+    ].filter(Boolean).join(" · ");
     $("terrain-type").value=Object.hasOwn(terrainDefaults,p.terrain)?p.terrain:"Otro";
     const path=p.shape==="route";
     $("terrain-shape").parentElement.hidden=$("object-size").hidden=path;
@@ -637,6 +651,12 @@ function renderPiecePanel(){
 /* controles de escenografía: forma, tamaño en cm y color */
 $("objective-side").onchange=$("objective-points").onchange=()=>{
   dispatch("objective",{id:selected,side:$("objective-side").value,reward:numeric("objective-points",0,99999)});
+  renderBoard();
+};
+$("terrain-treatment").replaceChildren(new Option("Según el dibujo",""),...geometry.treatmentNames.map(name=>new Option(name,name)));
+$("terrain-treatment").onchange=e=>{
+  const p=selPiece();if(!p||p.kind!=="terrain"||board.terrainLocked)return;
+  if(e.target.value)p.treatment=e.target.value;else delete p.treatment;
   renderBoard();
 };
 $("impassable").onchange=e=>{selPiece().impassable=e.target.checked;renderBoard()};
@@ -671,7 +691,7 @@ $("terrain-color-custom").onchange=e=>{const p=selPiece();
 $("piece-label").oninput=e=>{if(online?.active)return;const p=selPiece();if(!p)return;
   p.label=e.target.value;renderBoard()};
 $("piece-label").onchange=e=>{const p=selPiece();if(p&&online?.active){p.label=e.target.value;renderBoard()}};
-$("piece-kind").onchange=e=>{const p=selPiece();if(p){battle.detach(board,p);regularize(p);p.character=e.target.value==="character";if(p.character&&!["General","Héroe","Hechicero"].includes(p.tipo))p.tipo="Héroe";renderBoard()}};
+$("piece-kind").onchange=e=>{const p=selPiece();if(p){battle.detach(board,p);regularize(p);p.character=e.target.value==="character";if(p.character)delete p.depth;if(p.character&&!["General","Héroe","Hechicero"].includes(p.tipo))p.tipo="Héroe";renderBoard()}};
 $("piece-side").onchange=e=>{const p=selPiece();if(p){battle.detach(board,p);p.side=e.target.value;renderBoard()}};
 $("piece-formation").onchange=e=>{
   const p=selPiece();

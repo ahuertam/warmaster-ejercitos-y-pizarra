@@ -69,8 +69,6 @@ const assists=(()=>{
     if(army==="beastmen"&&["Gor","Ungor"].includes(type))return "ambush";
     return null;
   }
-  // Voladores que regresan sin orden a cualquier distancia de un personaje.
-  const HOMING=["Carrion","Fell Bats"];
   // Disparo según Warmaster Revolution: reglas de Disparo, Artillería y máquinas y las
   // reglas especiales de cada ejército (2.26). Los jugadores pueden corregir cada valor.
   const SKIRMISH=["Pistoliers","Light Cavalry","Hobgoblins","Hobgoblin Wolf Riders","Gutter Runners","Ninja",
@@ -331,6 +329,6 @@ const assists=(()=>{
       score<=2?"Reserva. Repite al inicio del próximo turno propio.":
       score<=4?"Regresa al mismo punto del borde sin mover más este turno.":"Regresa al mismo punto del borde. Al inicio del turno puede mover con normalidad."];
   }
-  return {cast,trackShot,trackCast,affected,repeated,scouting,infiltrates,HOMING,projectile,shootThreshold,shooting,variableAttacks,driveBack,driveDice,combatBonus,combat,outcome,supports,trajectory,volley,messages,codes,command,incident,incidentResult};
+  return {cast,trackShot,trackCast,affected,repeated,scouting,infiltrates,projectile,shootThreshold,shooting,variableAttacks,driveBack,driveDice,combatBonus,combat,outcome,supports,trajectory,volley,messages,codes,command,incident,incidentResult};
 })();
 if(typeof module!=="undefined")module.exports=assists;

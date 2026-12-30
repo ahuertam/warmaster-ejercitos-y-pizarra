@@ -25,7 +25,7 @@ function castAgain(){
   if(!own.length)return false;
   return !(own.length===1&&own[0].spell.id==="teleport"&&own[0].success&&activeSpell().id!=="teleport");
 }
-const currentContext=()=>{const t=board.turn;return `R${t.round} · ${battle.names[t.active]} · ${battle.phases[t.phase]}`};
+const currentContext=()=>battle.rollContext(board.turn);
 // Una unidad solo puede verse afectada una vez por turno por el mismo hechizo.
 function repeatedSpell(){
   if(!battle.started(board))return false;
@@ -306,6 +306,7 @@ function resetSelection(next="move") {
 }
 function selectAttacker(p) {
   attacker=p;enemy=null;zoneDie=null;
+  $("evade-pair").replaceChildren();$("evade-turn").value="0";$("evade-shape").value=$("evade-heading").value="";
   for(const id of checkMoves)$(id).checked=false;
   $("first-stand").replaceChildren(new Option(tr("Automática"),"-1"),...geometry.stands(p).map(s=>new Option(tr("Peana ") + (s.i+1),s.i)));
   $("support-charge").replaceChildren(new Option("—",""));
@@ -359,7 +360,7 @@ function castReady(s){
   if(s.forma==="Sin plantilla")return true;
   if(!origin)return false;
   if(["Contacto","Área","Libre"].includes(s.forma))return true;
-  if(s.forma==="Bosque")return aim?.kind==="terrain"&&aim.terrain==="Bosque";
+  if(s.forma==="Bosque")return aim?.kind==="terrain"&&geometry.terrainAs(aim)==="Bosque";
   return !!aim&&(s.forma!=="Rayo"||geometry.distance(origin,aim)>0);
 }
 $("spell-back").onclick=()=>{
@@ -443,7 +444,7 @@ function spellOverlay(help) {
     }
   }
   if(s.forma==="Área"&&!aim)return svg;
-  if(!aim||s.forma==="Bosque"&&(aim.kind!=="terrain"||aim.terrain!=="Bosque")){
+  if(!aim||s.forma==="Bosque"&&(aim.kind!=="terrain"||geometry.terrainAs(aim)!=="Bosque")){
     help.textContent=prefix+(s.forma==="Bosque"?tr("Toca el bosque objetivo."):tr("Toca un objetivo para medir desde el centro del lanzador hasta el borde más cercano."));
     return svg;
   }
@@ -467,7 +468,8 @@ function currentCharge(){
   if(tool!=="charge"||!battle.eligible(attacker)||!battle.eligible(enemy)||
      battle.allied(attacker.side,enemy.side)||!board.pieces.includes(attacker)||!board.pieces.includes(enemy))return null;
   const manual=+$("defender").value,evade=mode()==="evade";
-  const plan=evade?geometry.evadePlan(board,attacker,enemy,pace(),$("burst").checked,canChooseHeading()?$("evade-heading").valueAsNumber:null):
+  const plan=evade?geometry.evadePlan(board,attacker,enemy,pace(),$("burst").checked,canChooseHeading()?$("evade-heading").valueAsNumber:null,
+    {pair:$("evade-pair").value,turn:$("evade-turn").valueAsNumber,formation:$("evade-shape").value}):
     geometry.chargePlan(board,attacker,enemy,pace(),manual,{
       first:+$("first-stand").value,pinned:$("pinned-edge").checked,stagger:$("stagger").checked,slide:$("slide-edge").checked,blocked:$("blocked-edge").checked,die:zoneDie
     });
@@ -482,6 +484,7 @@ function currentCharge(){
     if(!targets.includes(enemy))issue=targets.length?tr("Reacciona al más cercano · ")+targets.map(p=>pieceLabel(p)).join(" / "):
       tr("Sin enemigos visibles a 20 cm o menos");
   }
+  if(evade&&!issue&&!$("evade-turn").validity.valid)issue=tr("Gira entre −180° y 180°.");
   const max=evade?limits.full:limits.charge;
   if(!issue&&(evade||limits.flying)&&pace()>max)issue=tr("Máximo ")+max+" cm";
   if(!issue&&(!$("pace").validity.valid||!$("pace").value))issue=tr("Indica un paso válido");
@@ -507,6 +510,7 @@ function currentCharge(){
 $("charge-go").onclick=()=>{
   const plan=currentCharge();
   if(!plan||plan.reason||drag)return renderBoard(false);
+  if(!online?.active)battle.rememberFlyers(board);
   const entries=captureGroup(attacker),brigade=attacker.brigade,id=attacker.id;
   Object.assign(entries[0].before,{maneuver:attacker.maneuver,formation:attacker.formation,layout:attacker.layout,poses:attacker.poses});
   const stats=profileOf(attacker).unit||attacker.stats;
@@ -571,7 +575,8 @@ function chargeOverlay(help) {
   if(mode()==="evade"){
     help.textContent=[reason||tr("Evasión posible"),result.through.length?tr("Confusión")+" · "+result.through.map(p=>pieceLabel(p)).join(", "):null,cm(longest),a.brigade?tr("Se separará de la brigada"):null,
       tr("Ajusta los cm para alejarte de ")+pieceLabel(enemy)+tr(" en línea recta.")].filter(Boolean).join(" · ");
-    return svg+outline(enemy,"#ffcc7e")+line(a,result.pose,color,.45)+outline({...a,...result.pose},color);
+    for(const path of paths)svg+=polygon(geometry.corners(path.to),color)+line(path.from,path.to,color,path.from.i===result.first ? .45 : .14);
+    return svg+outline(enemy,"#ffcc7e")+polygon(geometry.corners(geometry.stands(enemy)[result.target]),"#ffcc7e");
   }
   for(const sx of [-1,1])for(const sy of [-1,1]){
     const pt=geometry.world(b,sx*b.w/2,sy*b.h/2);
@@ -660,7 +665,7 @@ for(const btn of $("panels").children)btn.onclick=()=>{
 $("close-drawer").onclick=()=>$("dock").classList.remove("open");
 document.addEventListener("keydown",ev=>{if(ev.key==="Escape")$("dock").classList.remove("open")});
 document.addEventListener("pointerdown",ev=>{
-  if(!ev.target.closest("#dock"))$("dock").classList.remove("open");
+  if(!ev.target.closest("#dock,#roll-overlay"))$("dock").classList.remove("open");
 });
 function renderPieceIndex() {
   const selectedPiece=selPiece();
@@ -735,6 +740,15 @@ $("charge-detail").onclick=()=>{
   if(supports.some(p=>p.id===old))field.value=old;
   field.disabled=!supports.length;
   $("attack-settings").hidden=mode()==="evade";
+  $("evade-settings").hidden=mode()!=="evade";
+  if(mode()==="evade"){
+    const pairs=enemy?geometry.evadePairs(attacker,enemy):[];
+    const field=$("evade-pair"),before=field.value;
+    field.replaceChildren(...pairs.map(({a,b})=>new Option((a.i+1)+" ↔ "+(b.i+1),a.i+"-"+b.i)));
+    if([...field.options].some(o=>o.value===before))field.value=before;
+    field.parentElement.hidden=pairs.length<2;
+    $("evade-shape").disabled=geometry.stands(attacker).length===1;
+  }
   $("evade-heading").parentElement.hidden=mode()!=="evade"||!canChooseHeading();
   $("burst").parentElement.hidden=mode()!=="evade";
   $("ignore-barrier").parentElement.hidden=mode()==="order";

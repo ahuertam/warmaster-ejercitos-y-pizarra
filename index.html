@@ -425,6 +425,7 @@
     <div id="unit-record" hidden>
       <label class="inline"><input id="piece-confused" type="checkbox"> Confundida</label>
       <label>Pifias acumuladas (−1)<input id="piece-blunders" type="number" min="0" max="99"></label>
+      <button id="piece-home" hidden>Regreso de voladores</button>
       <button id="reserve-unit">Dejar en reserva</button>
       <label class="inline"><input id="defended" type="checkbox"> En posición defendida</label>
       <label id="mount-field" hidden>Montura<select id="piece-mount"></select></label>
@@ -453,6 +454,8 @@
       <label>Valor en PV<input type="number" id="objective-points" min="0" max="99999"></label>
     </div>
     <div id="terrain-controls" hidden>
+      <label>Reglas del terreno<select id="terrain-treatment"></select></label>
+      <p class="hint" id="terrain-effects" aria-live="polite"></p>
       <label class="inline"><input id="impassable" type="checkbox"> Terreno infranqueable</label>
       <div class="row wrap">
         <label>Tipo de escenografía
@@ -511,6 +514,11 @@
       </select></label>
       <p id="event-advice" class="hint"></p>
       <button id="event-roll">Tirar 1D6</button>
+      <div id="home-options" hidden>
+        <label>Personaje de destino<select id="home-leader"></select></label>
+        <p id="home-path" class="hint" aria-live="polite"></p>
+        <button id="home-go" class="primary">Regresar</button>
+      </div>
     </details>
     <details id="combat-helper">
       <summary>Combate asistido</summary>
@@ -1023,6 +1031,15 @@
     <button id="zone-roll" hidden>Desempatar zonas · 1D6</button>
   </div>
   <label class="inline"><input id="ignore-barrier" type="checkbox">Ignorar barreras que ningún bando puede rodear en un movimiento</label>
+  <div id="evade-settings" hidden>
+    <label>Peanas más cercanas<select id="evade-pair"></select></label>
+    <div class="row wrap">
+      <label>Formación final<select id="evade-shape">
+        <option value="">Conservar</option><option value="line">Línea</option><option value="column">Columna</option>
+      </select></label>
+      <label>Giro (°)<input id="evade-turn" type="number" min="-180" max="180" value="0"></label>
+    </div>
+  </div>
   <label hidden>Evasión en grados desde el norte (vacío para automática)<input id="evade-heading" type="number" min="0" max="360" step="any"></label>
   <label class="inline"><input id="burst" type="checkbox">Atravesar aliados y marcar confusión</label>
   <p id="maneuver-advice" class="hint"></p>

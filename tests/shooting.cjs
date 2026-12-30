@@ -172,6 +172,34 @@ module.exports=async function shooting(browser,url){
   await page.selectOption("#concede","");
   assert.equal(await page.textContent("#battle-outcome"),"");
   await tap("#score-dialog [data-close]");
+  await page.evaluate(()=>{
+    hideRoll();loadBoard({w:120,h:90,nombre:"Mando",pieces:[
+      mkPiece({id:"fly",tipo:"Monstruo",label:"Ave",x:60,y:22,pace:100,stands:1}),
+      mkPiece({id:"ally",tipo:"General",label:"General",x:60,y:65,character:true}),
+      mkPiece({id:"rival",tipo:"Infantería",side:"b",x:99,y:65}),
+      mkPiece({id:"bog",kind:"terrain",side:"n",x:20,y:33,terrain:"Granja"})]});
+  });
+  await page.selectOption("#phase","characters");
+  await page.selectOption("#phase","home");
+  assert.match(await page.textContent("#toast"),/Paso anterior/);
+  await tap('[data-id="fly"]');
+  await tap('[data-panel="piece"]');
+  await tap("#piece-home");
+  assert.equal(await page.inputValue("#event-unit"),"fly");
+  await tap("#event-roll");
+  await tap("#finish-roll");
+  if(await page.isVisible("#finish-roll"))await tap("#finish-roll");
+  assert.equal(await page.isEnabled("#event-roll"),false);
+  assert.match(await page.textContent("#home-path"),/Distancia final/);
+  await tap("#home-go");
+  assert.ok(await page.evaluate(()=>board.pieces[0].y>22&&board.turn.flights[0].used));
+  await tap('[data-id="bog"]');
+  await tap('[data-panel="piece"]');
+  await page.selectOption("#terrain-treatment","Pantano (tabla)");
+  assert.match(await page.textContent("#terrain-effects"),/FAQ/);
+  assert.equal(await page.inputValue("#terrain-type"),"Granja");
+  await tap("#language");
+  assert.equal(await page.textContent('#phase option[value="characters"]'),"Move characters");
   assert.deepEqual(errors,[]);
   await page.close();
   console.log("Perfil táctil, disparo por peana y magia desde la unidad OK");

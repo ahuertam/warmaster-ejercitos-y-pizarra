@@ -44,10 +44,17 @@ module.exports=async function testCharges(browser,url){
     await tap('[data-id="b1"]');
     await page.fill("#pace","8");
     assert.equal(await page.textContent("#charge-go"),"Evadir");
+    await tap("#charge-detail");
+    await page.selectOption("#evade-pair","1-1");
+    await page.selectOption("#evade-shape","column");
+    await page.fill("#evade-turn","90");
+    await tap("#maneuver-dialog button.primary");
     if(process.env.WM_PREVIEW)await page.screenshot({path:process.env.WM_PREVIEW+"evade-"+width+".png"});
     await tap("#charge-go");
     assert.equal((await pieces())[0].y,78);
     assert.equal((await pieces())[0].maneuver,"evade");
+    assert.equal((await pieces())[0].formation,"column");
+    assert.equal((await pieces())[0].rot,90);
     await tap("#undo");assert.deepEqual(await pieces(),start);
     await tap("[data-tool=charge]");await page.selectOption("#charge-mode","initiative");
     await tap('[data-id="b1"]');await tap("#charge-go");

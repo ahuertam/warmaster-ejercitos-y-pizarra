@@ -26,6 +26,10 @@ Turn on **Table → Top-down terrain in my view** for illustrated scenery. [View
 
 Use the mouse wheel over the table or pinch with two fingers to zoom from 100% to 600%. Drag with two fingers to pan. Tap the percentage to fit the board. Distances and the other player's view stay unchanged.
 
+### Terrain agreements
+
+Unlock scenery and select a piece. Under **Piece → Terrain rules**, choose **Match artwork** or apply another terrain type. The scenario and battle retain that choice. **Marsh** follows the FAQ. **Marsh (table)** also admits cavalry and monsters. Place a **Ford** over the river so it covers the full crossing. Check oblique crossings by hand.
+
 ## First orders
 
 Enable **Table → Battle Plans** to use this [optional command rule](https://warmaster.info/en/revolution/rules/command). It is off by default. You can also select it when setting up a Solo game. In a room, the host proposes changes.
@@ -58,6 +62,12 @@ For three or four players, set the player count before creating the room. Send e
 GitHub Pages hosts the static app. For remote play, supply a reachable secure WebSocket room service. See the [server guide](SALAS.md) for configuration. Keep client and server versions in sync.
 
 ## Move and fight
+
+The phase selector offers **Initiative → Home back → Orders → Move characters**. Going back keeps previous rolls and orders. **Move** remains available. When you select Orders or give your first order, the game records the positions used to check brigades. Resolve charges individually and keep the remaining units of the brigade in contact. Track character attachments manually.
+
+Select a flying unit and open **Piece → Home back**. Roll once and close the animation. Choose a friendly character, check the proposed move and remaining gap, then confirm or stay put. The general [homing rule](https://warmaster.info/en/revolution/rules/flying-units) requires more than 20 cm from every friendly character at the start of command. Carrion have a distance exception. Fell Bats follow the usual distance rule. Confused flyers can home back but cannot receive orders that command phase. Check spell restrictions and alternative landing formations manually.
+
+When evading, open **Charges → Options** to choose tied stands (own stand first), rotation and final formation. Check the travel of each stand and the final 5 cm clearance from enemies and combats before confirming.
 
 Tap **Move** and select a unit. Tap its name to open **Profile**. Drag to move. The guide turns red beyond the suggested allowance. You can still place the unit. Use **Brigade** to select two to four friendly units, group them and preview line, ranks or column. For a charge choose **Charges**, select attacker and defender, review the approach and use **Charge**. Return to **Move** to handle exceptions.
 

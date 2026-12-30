@@ -1,5 +1,23 @@
 # Revisión adversarial de uso
 
+## Mando, terreno y evasión · 30 de diciembre de 2026
+
+**Comprobaciones de reglas.** Se contrastaron [mando](https://warmaster.info/en/revolution/rules/command), [movimiento](https://warmaster.info/en/revolution/rules/movement), [voladores](https://warmaster.info/en/revolution/rules/flying-units) y [aclaraciones](https://warmaster.info/en/revolution/rules/questions-and-answers). Las listas de [Reyes Funerarios](https://warmaster.info/en/revolution/armies/tomb-kings) y [Condes Vampiro](https://warmaster.info/en/revolution/armies/vampire-counts) resuelven de forma distinta la distancia de regreso.
+
+| Prueba adversarial | Resultado y corrección |
+| --- | --- |
+| Empezar a 20 cm exactos o a 20,01 cm de un personaje, moverlo y cambiar de paso | Se mide de borde a borde y se conserva la distancia inicial. Se cuenta también al aliado. Solo los Buitres tienen la excepción de distancia. |
+| Cerrar la animación en un móvil de 375 × 812 | El panel se cerraba y ocultaba el destino. Ahora se puede elegir personaje y confirmar después de cerrar el dado. |
+| Guardar entre tirada y regreso, repetir el dado, cambiar de dueño o enviar coordenadas inventadas | La sala valida jugador y destino, calcula la posición y rechaza el segundo regreso. Tras la maniobra sigue disponible el arrastre libre. |
+| Volver a mando y resolver un hechizo ya anotado | Usar el nombre del paso como identificador de tirada rompía la dispersión y los ataques de hechizos anteriores. Se conserva el identificador de fase y el informe distingue los pasos. |
+| Cargar con el centro de una brigada y separar los dos extremos | La próxima orden avisa aunque se haya desagrupado. Se excluyen quienes han cargado y se comprueba la última orden de cada jugador. |
+| Cruzar la esquina vacía de una elipse o un bosque irregular | Se usa el contorno al comprobar visibilidad, solapamiento y barrido recto. El gráfico de terreno se conserva al cambiar las reglas y exportar el escenario. |
+| Evadir con empate, girar 90°, pasar a columna y deshacer | La peana elegida sigue la recta. La ayuda mide el recorrido mayor y comprueba la separación final. Se recupera la formación previa al deshacer. |
+
+**Reproducción.** Ejecutar `npm run test:unit`, `npm run test:server` y `npm run test:browser` con Chromium de Playwright. Casos nuevos en [mando](../tests/mando.test.js), [salas](../server/test.cjs), [panel móvil](../tests/shooting.cjs) y [maniobras](../tests/charges.cjs). Las pruebas táctiles usan emulación. La revisión de la maniobra cubre 1366 × 900, 375 × 812, 568 × 320 y 320 × 568.
+
+**Límites.** El regreso conserva la formación y, si el destino está ocupado, busca un punto libre sobre la recta a intervalos de 1 mm. La exclusión de enemigos por barreras solo se aplica cuando se puede demostrar el desvío mínimo en una sección rectangular. Las curvas, los giros intermedios y otras excepciones quedan para revisión manual. Véase [pendientes de juego](../pendings.md#82-ayudas-de-juego-incompletas).
+
 ## Reglas, peanas y movimiento manual · 30 de diciembre de 2026
 
 **Primera pasada.** Se reprodujeron las diferencias de [reglamento](../pendings.md#81-correcciones-prioritarias) en Node. La [batería de regresión](../tests/reglamento.test.js) incluye bases y rotaciones reales, perfiles del catálogo, órdenes, resultado, retirada, franja de disparo, dispersión, carreteras y variantes. El arrastre manual se prueba con una unidad confundida que recorre 45 cm pese a tener paso de 10.

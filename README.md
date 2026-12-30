@@ -19,6 +19,8 @@ Herramienta independiente para construir listas y jugar con dos bandos en una me
 
 ## Reglas y medidas de mesa
 
+El [selector de mando](docs/TUTORIAL.md#jugar-un-turno) distingue iniciativa, regreso de voladores, órdenes y movimiento de personajes. En **Pieza** puedes asignar reglas al terreno sin cambiar su dibujo. **Cargas → Opciones** permite elegir la peana de evasión, el giro y la formación final.
+
 El [tutorial de juego](docs/TUTORIAL.md#perfiles-y-ruptura) explica cómo comprobar el tamaño de una peana, fijar la ruptura, dar órdenes y resolver un combate. **Mover** permite arbitrar cualquier excepción. En **Mesa → Reglas opcionales** puedes activar las variantes por separado. Consulta las [medidas especiales](docs/MINIATURAS.md#frente-y-fondo-de-las-peanas) antes de corregir una partida antigua.
 
 El [plan de asedios](docs/ASEDIOS.md) incluye dos escenarios propuestos, cuatro listas de tropas importables y [hojas de compra](docs/asedios/COMPRAS.md). La compra integrada y la resolución por secciones de muralla siguen pendientes.

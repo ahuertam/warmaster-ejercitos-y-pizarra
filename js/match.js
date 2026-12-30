@@ -77,17 +77,30 @@ document.addEventListener("keydown",ev=>{
   }
 });
 
-$("phase").innerHTML=battle.phases.map((name,i)=>`<option value="${i}">${name}</option>`).join("");
+const phaseOptions=[...battle.steps,...battle.phases.slice(1)];
+const phaseKeys=["0","home","orders","characters","1","2"];
+$("phase").replaceChildren(...phaseOptions.map((name,i)=>new Option(name,phaseKeys[i])));
+function phaseIndex(t){return t.phase?t.phase+3:battle.commandStep(t)}
+function brigadeWarning(){
+  if(board.turn.phase!==0)return "";
+  const rest=battle.players.flatMap(seat=>battle.looseBrigade(board,seat));
+  return rest.length?tr(battle.brigadeReminder)+" "+rest.map(p=>pieceLabel(p)).join(" / "):"";
+}
 $("phase").onchange=()=>{
-  dispatch("phase",{phase:+$("phase").value});
+  const step=phaseKeys.indexOf($("phase").value),prev=phaseIndex(board.turn);
+  const warning=step>=3?brigadeWarning():"";
+  if(!dispatch("phase",step<4?{phase:0,step}:{phase:step-3}))return;
   renderBoard();reviewEffects();
+  if(warning)notify(warning);
+  else if(step<prev)notify("Paso anterior. Se conservan las tiradas y órdenes realizadas.");
 };
 $("handoff").onclick=()=>{
   if(dispatch("handoff")){resetSelection();renderBoard()}
 };
 $("pass-turn").onclick=()=>{
   const next=battle.nextTurn(board.turn);
-  if(!confirm(english?`Pass the turn to ${teamName(next.active)} in round ${next.round}?`:`¿Pasar el turno al bando ${teamName(next.active)} en la ronda ${next.round}?`))return;
+  const warning=brigadeWarning();
+  if(!confirm((warning?warning+"\n\n":"")+(english?`Pass the turn to ${teamName(next.active)} in round ${next.round}?`:`¿Pasar el turno al bando ${teamName(next.active)} en la ronda ${next.round}?`)))return;
   if(!dispatch("pass"))return;
   moves.clear();
   resetSelection();
@@ -120,7 +133,8 @@ function renderMatch() {
   $("handoff").disabled=!!online?.active&&online.side!==actor;
   $("pass-turn").hidden=!$("handoff").hidden;
   $("active-side").dataset.side=turn.active;
-  $("phase").value=turn.phase;
+  $("phase").value=phaseKeys[phaseIndex(turn)];
+  $("piece-home").hidden=!battle.flyingTroop(selPiece())||!!online?.active&&online.side!==selPiece()?.side;
   $("undo").disabled=!moves.canUndo;
   $("redo").disabled=!moves.canRedo;
   const p=selPiece();
@@ -353,7 +367,7 @@ function displayRoll(d,mine=true) {
   }
   hideRoll();soundDice(d.dados.length);
   const layer=$("roll-overlay");
-  $("dock").classList.remove("open");
+  if(!(mine&&d.incident?.kind==="home"))$("dock").classList.remove("open");
   const animate=$("animate-roll").checked&&!matchMedia("(prefers-reduced-motion: reduce)").matches;
   $("roll-faces").innerHTML=d.dados.map((value,i)=>die(value,d.order||d.spell?d.success:value>=d.objetivo,i)).join("");
   $("roll-faces").classList.toggle("many",d.dados.length>12);
@@ -414,7 +428,7 @@ const nextRoll=rolls=>Math.max(Date.now(),Math.min(rolls[0]?.n||0,Date.now()+864
 function recordRoll(roll) {
   const t=board.turn;
   const d={...roll,n:nextRoll(board.rolls),cuando:new Date().toLocaleTimeString("es-ES"),
-    context:battle.started(board)?`R${t.round} · ${battle.names[t.active]} · ${battle.phases[t.phase]}`:""};
+    context:battle.started(board)?battle.rollContext(t):""};
   assists.trackCast(geometry,DATA,board,d);
   assists.trackShot(board,d);
   board.rolls.unshift(d);
@@ -671,6 +685,20 @@ $("save-roll").onclick=()=>{
   roll(numeric("fight-hits",1,100),"save");
 };
 
+$("piece-home").onclick=()=>{
+  const id=selPiece()?.id;
+  $("event-kind").value="home";$("event-helper").open=true;
+  openPanel("dice");eventOptions();$("event-unit").value=id;eventOptions();
+  $("event-helper").scrollIntoView({block:"nearest"});
+};
+$("home-leader").onchange=eventOptions;
+$("home-go").onclick=()=>{
+  const id=$("event-unit").value,leader=$("home-leader").value;
+  const unit=board.pieces.find(p=>p.id===id);
+  if(!unit||!dispatch("home",{id,leader}))return eventOptions();
+  moves.forget([unit]);resetSelection();selected=id;
+  openPanel("piece",false);renderBoard();
+};
 function eventOptions(){
   const field=$("event-unit"),before=field.value;
   const blunder=$("event-kind").value==="blunder";
@@ -681,16 +709,36 @@ function eventOptions(){
   if(pool.some(p=>p.id===before))field.value=before;
   $("event-roll").disabled=!field.value;
   const p=pool.find(p=>p.id===field.value),kind=$("event-kind").value;
-  const leaders=p?battle.troops(board,p.side).filter(t=>t.character).map(t=>pieceLabel(t)+" · "+cm(battle.commandDistance(geometry,t,p))):[];
-  const unitType=p&&profileOf(p).unit?.en,flyer=p?.pace===100;
+  $("home-options").hidden=true;
+  if(kind==="home"){
+    const state=battle.homeStatus(board,p);
+    $("event-roll").disabled=!!state.reason||!!state.roll;
+    const hint=battle.flyingTroop(p)?[
+      tr(battle.carrion(p)?"Regresa siempre al inicio de la fase de mando, sin orden.":"Antes de las órdenes, sin combate y a más de 20 cm de todo personaje aliado."),
+      state.gap<500?tr("Distancia inicial")+" · "+cm(state.gap)+".":"",
+      battle.confused(p)?tr("Puede regresar, pero no recibir órdenes mientras siga confundida."):"",
+      tr("No puede terminar en contacto con el enemigo.")
+    ]:[];
+    if(state.reason)hint.push(tr(state.reason));
+    $("event-advice").textContent=hint.filter(Boolean).join(" ");
+    if(state.reason||!state.roll)return;
+    const field=$("home-leader"),previous=field.value;
+    const leaders=battle.troops(board,p.side).filter(q=>q.character);
+    field.replaceChildren(...leaders.map((q,i)=>new Option((i+1)+". "+pieceLabel(q)+" · "+cm(battle.commandDistance(geometry,q,p)),q.id)));
+    if(leaders.some(q=>q.id===previous))field.value=previous;
+    const plan=battle.homePlan(board,p,leaders.find(q=>q.id===field.value));
+    $("home-options").hidden=false;
+    $("home-go").disabled=!plan.pose;
+    $("home-path").textContent=cm(state.roll*10)+" → "+(plan.pose?
+      cm(plan.cm)+" · "+tr("Distancia final")+" "+cm(plan.gap)+(plan.short?" · "+tr("Aterrizaje acortado"):""):tr(plan.reason));
+    return;
+  }
   $("event-advice").textContent=kind==="exit"?tr("Si se retira de un combate es baja directa. En otro caso resta las peanas perdidas.")+
       (p?.tipo==="General"?" "+tr("Si el general sale y no regresa de inmediato, la batalla termina."):p?.character?" "+tr("Un personaje unido corre la suerte de su unidad."):""):
     kind==="blunder"?tr("Elige una unidad de la orden fallida del héroe o hechicero. Con un 1 acumula −1 al mando. El general no tira."):
     kind==="giant"?tr("Tras una orden fallida al gigante. En una brigada, cada gigante tira por separado."):
     kind==="steam"?tr("Tras un doble seis en la orden: falla, no mueve y no se tira la pifia. También con el general."):
-    kind==="rocket"?tr("Si la tirada de cantidad del cohete de muerte es un 1."):
-    (assists.HOMING.includes(unitType)?tr("Regresa siempre al inicio de la fase de mando, sin orden."):tr("Antes de las órdenes, sin combate y a más de 20 cm de todo personaje aliado."))+" "+
-    tr("No puede terminar en contacto con el enemigo.")+(p&&!flyer?" "+tr("Comprueba que la unidad vuela."):"")+" "+leaders.join(" / ");
+    tr("Si la tirada de cantidad del cohete de muerte es un 1.");
 }
 $("event-helper").ontoggle=()=>{
   if(!$("event-helper").open)return;
@@ -704,7 +752,8 @@ $("event-roll").onclick=()=>{
   const incident=assists.incident(p,$("event-kind").value);
   if(online?.active)return online.send({type:"dice",count:1,target:4,incident});
   const dados=dice(1);
+  if(incident.kind==="home"&&!battle.rollHome(board,p,dados[0]))return eventOptions();
   if(incident.kind==="blunder")battle.applyBlunder(p,dados[0]);
   recordRoll({dados,objetivo:4,exitos:Number(dados[0]>=4),incident});
-  if(incident.kind==="blunder")renderBoard(false);
+  if(["blunder","home"].includes(incident.kind))renderBoard(false);
 };

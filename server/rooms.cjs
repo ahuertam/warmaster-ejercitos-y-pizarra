@@ -178,7 +178,7 @@ function createServer({origins=[],dir=null,now=Date.now,maxRooms=100}={}){
     const prev=r.data;
     if(Buffer.byteLength(JSON.stringify(result.board))>1999900)throw new Error("Mesa demasiado grande");
     const rev=prev.rev+1;
-    const labels={move:"movimiento",patch:"edición",dice:"dados",spell:"hechizo",order:"mando",phase:"fase",pass:"paso de turno",handoff:"mando aliado",replace:"mesa",setup:"despliegue"};
+    const labels={home:"regreso",move:"movimiento",patch:"edición",dice:"dados",spell:"hechizo",order:"mando",phase:"fase",pass:"paso de turno",handoff:"mando aliado",replace:"mesa",setup:"despliegue"};
     const next={...prev,rev,updated:now(),board:result.board,last:prev.names[s.side]+" · "+labels[d.type],
       seen:[...prev.seen,d.op].slice(-256),changed:{...prev.changed}};
     next.action={player:prev.names[s.side],verb:labels[d.type]};
@@ -318,7 +318,7 @@ function createServer({origins=[],dir=null,now=Date.now,maxRooms=100}={}){
     if(!/^[a-zA-Z0-9_-]{8,80}$/.test(d.op||"")||typeof d.op!=="string")throw new Error("Operación inválida");
     if(m.seen.includes(d.op))return state(r,s,{op:d.op});
     if(r.proposal)throw new Error("Hay un cambio pendiente");
-    if(d.type==="move"&&group.some(p=>busy(p.id))||d.type==="patch"&&[...d.remove,...d.put.map(p=>p.id)].some(busy))
+    if(["move","home"].includes(d.type)&&group.some(p=>busy(p.id))||d.type==="patch"&&[...d.remove,...d.put.map(p=>p.id)].some(busy))
       throw new Error("Pieza reservada");
     const result=play(m,s.side,d);
     // Las propuestas las aprueba un jugador del equipo rival; si solo hay aliados sentados,

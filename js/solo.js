@@ -274,7 +274,7 @@ const solo=(()=>{
   /* ---------- registro ---------- */
   function context(board){
     const t=board.turn;
-    return "R"+t.round+" · "+B.names[t.active]+" · "+B.phases[t.phase];
+    return B.rollContext(t);
   }
   function pushRoll(board,roll){
     board.rolls??=[];
@@ -512,6 +512,21 @@ const solo=(()=>{
       if(c&&worth(u,c.e,ctx.level))applyCharge(board,u,c,"initiative",ctx.emit);
     }
   }
+  function homeFlyers(board,seat,ctx){
+    const actions=makeActions(B,G);
+    for(const p of units(board,seat).filter(B.flyingTroop)){
+      const status=B.homeStatus(board,p);
+      if(status.reason||status.roll)continue;
+      const distance=q=>B.commandDistance(G,q,p);
+      const leader=B.troops(board,seat).filter(q=>q.character).sort((a,b)=>distance(a)-distance(b))[0];
+      if(!leader||distance(leader)<=20)continue;
+      const face=die(board);
+      if(!B.rollHome(board,p,face))continue;
+      pushRoll(board,{dados:[face],objetivo:4,incident:A.incident(p,"home")});
+      const moved=actions.apply(board,actions.event(board,"home",{id:p.id,leader:leader.id}));
+      ctx.emit(p.label+(moved?" regresa hacia "+leader.label:" se queda sin aterrizaje libre")+".",[p.id,leader.id]);
+    }
+  }
   // Personajes: se colocan detrás de la tropa que más mando necesita, sin orden (60 cm).
   function placeCharacters(board,seat,ctx){
     const team=B.team(seat);
@@ -524,7 +539,7 @@ const solo=(()=>{
       const anchor=range===Infinity?heart:[...troops].sort((x,y)=>G.distance(x,heart)-G.distance(y,heart))[0];
       for(const dy of [6,10,14,3]){
         const spot={x:Math.max(2,Math.min(board.w-2,anchor.x)),y:Math.max(2,Math.min(board.h-2,anchor.y+back*dy))};
-        if(G.distance(c,spot)>60)continue;
+        if(G.distance(c,spot)>(c.pace===100?100:60))continue;
         const end={...c,...spot};
         if(board.pieces.some(p=>p!==c&&p.kind==="unit"&&G.overlap(end,p)))continue;
         if(Math.hypot(end.x-c.x,end.y-c.y)>1){Object.assign(c,spot);ctx.emit(c.label+" se sitúa tras "+(anchor.label||"el centro")+".",[c.id])}
@@ -1082,7 +1097,11 @@ const solo=(()=>{
       if(B.score(board,"a").withdraw||B.score(board,"b").withdraw)break;
       board.turn.phase=phase;
       if(phase===1)ctx.drives=new Map();
-      if(phase===0)for(const seat of mine)initiative(board,seat,ctx);
+      if(phase===0){
+        B.rememberFlyers(board);
+        for(const seat of mine)initiative(board,seat,ctx);
+        for(const seat of mine)homeFlyers(board,seat,ctx);
+      }
       for(const seat of mine){
         // Los personajes se mueven al final del mando, tras las órdenes.
         if(phase===0){

@@ -108,6 +108,7 @@ const deployment=(()=>{
       case "start":
         check(sides.includes(d.side)&&!b.turn.passed&&!b.turn.orders.length&&!b.turn.phase);
         b.turn.starter=b.turn.active=d.side;
+        delete b.turn.step;delete b.turn.flights;delete b.turn.start;
         delete b.setup;break;
       case "close":delete b.setup;break;
       default:check(false);

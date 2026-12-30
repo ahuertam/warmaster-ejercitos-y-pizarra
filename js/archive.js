@@ -112,6 +112,7 @@ function createArchive(data) {
     }
     if(out.kind==="terrain"){
       out.terrain=text(p.terrain);
+      if(p.treatment!==undefined)out.treatment=one(p.treatment,geo.treatmentNames);
       if(p.impassable!==undefined)out.impassable=bool(p.impassable);
       const shape=one(p.shape,["blob","ellipse","rect","route"]);
       if(shape==="route"){
@@ -210,6 +211,16 @@ function createArchive(data) {
       return order;
     });
     const state={starter,active,passed,round,phase:integer(t.phase,0,2),orders};
+    if(t.step!==undefined)state.step=integer(t.step,0,3);
+    if(t.flights!==undefined){
+      state.flights=list(t.flights,1000,f=>{
+        const row={id:id(f.id),gap:number(f.gap,0,500),engaged:bool(f.engaged)};
+        if(f.roll!==undefined)Object.assign(row,{roll:integer(f.roll,1,6),x:number(f.x,0,360),y:number(f.y,0,240),rot:number(f.rot,-360,360)});
+        if(f.used!==undefined){check(row.roll);row.used=bool(f.used)}
+        return row;
+      });
+      check(new Set(state.flights.map(f=>f.id)).size===state.flights.length);
+    }
     if(t.fire!==undefined)state.fire=list(t.fire,1000,r=>({
       source:id(r.source),target:id(r.target),phase:integer(r.phase,0,2),hits:integer(r.hits,0,100),pending:bool(r.pending),
       ...(r.closed?{closed:bool(r.closed)}:{}),...(r.spell?{spell:id(r.spell)}:{}),
@@ -313,7 +324,7 @@ function createArchive(data) {
   }
   function scenario(board,nombre,notes="") {
     const pieces=board.pieces.filter(p=>p.kind==="terrain").map((p,i)=>({
-      id:"t"+i,kind:"terrain",side:"n",label:p.label||p.terrain,terrain:p.terrain,
+      id:"t"+i,kind:"terrain",side:"n",label:p.label||p.terrain,terrain:p.terrain,treatment:p.treatment,
       x:p.x,y:p.y,w:p.w,h:p.h,rot:p.rot,shape:p.shape,color:p.color,blob:p.blob,impassable:p.impassable,path:p.path,breadth:p.breadth
     }));
     return readScene({format:"warmaster-scenario",version:1,nombre,notes,w:board.w,h:board.h,pieces,alliedLayout:board.alliedLayout,sceneRef:board.sceneRef,showGrid:board.showGrid,landscape:board.landscape,groundColor:board.groundColor});

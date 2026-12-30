@@ -346,6 +346,7 @@ const soloUI=(()=>{
   // El motor escribe en español; en inglés se traducen las frases más comunes.
   const PHRASES=[[/ ordena a /g," orders "],[/ · necesita /g," · needs "],[/ · saca /g," · rolls "],[/orden recibida/g,"order received"],
     [/fallo del general · sin movimiento/g,"general's blunder · no move"],[/fallo · sin movimiento/g,"failed · no move"],[/fallo · medio paso, sin carga/g,"failed · half pace, no charge"],
+    [/ regresa hacia /g," homes back towards "],[/ se queda sin aterrizaje libre/g," has no free landing"],
     [/pifia · consulta la tabla/g,"blunder · check the table"],[/ avanza /g," advances "],[/ hacia /g," towards "],[/ carga contra /g," charges "],[/ por iniciativa/g," on initiative"],
     [/ dispara a /g," shoots at "],[/ dados a /g," dice at "],[/ impactos/g," hits"],[/ sin salvar/g," unsaved"],[/ es destruida/g," is destroyed"],
     [/ retrocede /g," is driven back "],[/ y se desbanda/g," and routs"],[/ y queda confundida/g," and is confused"],[/Combate/g,"Combat"],

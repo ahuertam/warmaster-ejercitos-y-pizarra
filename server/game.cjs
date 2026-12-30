@@ -15,7 +15,7 @@ const integer=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max;
 const random=()=>crypto.randomInt(1,7);
 const preparing=b=>b.setup&&!b.turn.passed&&!b.turn.phase&&!b.turn.orders.length;
 // El contexto es el del turno (bando activo), igual que en el cliente, tire quien tire.
-const context=t=>"R"+t.round+" · "+battle.names[t.active]+" · "+battle.phases[t.phase];
+const context=battle.rollContext;
 // Armadura de catálogo de una pieza, o null si es una pieza manual.
 function armourOf(p){
   const army=data.ejercitos.find(a=>a.slug===p.army);
@@ -105,6 +105,7 @@ function roll(board,side,d){
       const p=board.pieces.find(p=>p.id===d.incident.unit);
       check(d.count===1&&!d.shot&&!d.topic&&p?.side===side);
       result.incident=assists.incident(p,d.incident.kind);
+      if(result.incident.kind==="home")check(battle.rollHome(board,p,dados[0]));
       if(result.incident.kind==="blunder"){check(battle.eligible(p));battle.applyBlunder(p,dados[0])}
     }
   }else{
@@ -153,6 +154,7 @@ function patch(board,side,d,host,streak,keys){
   for(const p of d.put){
     const was=old.get(p.id);
     check(!foreign(was)&&!foreign(p),"Solo puedes editar tus tropas");
+    if(was?.kind==="unit"&&!was.maneuver&&p.maneuver)battle.rememberFlyers(board);
     if(was?.kind==="terrain"||p.kind==="terrain"){
       check(!board.terrainLocked,"Desbloquea la escenografía");
       agreement="Cambiar la escenografía";
@@ -232,6 +234,10 @@ function play(room,side,d){
     }
     else if(["dice","order","spell"].includes(d.type))roll(b,side,d);
     else if(d.type==="patch")agreement=patch(b,side,d,room.host,room.streak,room.keys);
+    else if(d.type==="home"){
+      check(b.pieces.some(p=>p.id===d.id&&p.side===side),"Solo puedes mover tus tropas");
+      check(actions.apply(b,actions.event(b,"home",d)),"Movimiento no permitido");
+    }
     else if(d.type==="phase"||d.type==="pass"||d.type==="handoff"){
       if(d.type==="handoff")check(side===battle.commander(b),"Es el turno de mando del aliado");
       check(battle.team(side)===b.turn.active,"Es el turno del rival");

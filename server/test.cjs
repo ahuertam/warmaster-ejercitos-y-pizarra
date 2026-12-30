@@ -514,3 +514,28 @@ test("la sala guarda peana grande, confusión y objetivos fijados al lanzar",()=
   assert.ok(cast.turn.casts[0].targets.includes("u50"));
   assert.ok(!cast.turn.casts[0].targets.includes("u51"));
 });
+
+test("regreso: la sala valida dueño, tirada única y aterrizaje sin aceptar coordenadas del cliente",()=>{
+  const b=start();
+  b.pieces=[
+    {...b.pieces[0],id:"fly",pace:100,x:40,y:20,stands:1},
+    {...b.pieces[1],id:"hero",character:true,tipo:"Héroe",x:40,y:80},
+    {...b.pieces[50],id:"foe",character:true,tipo:"General",x:120,y:80}
+  ];
+  const room={board:clean(b),host:"a",rev:0,barrier:0,changed:{}};
+  const roll={type:"dice",count:1,target:4,incident:{unit:"fly",kind:"home"},rev:0};
+  const move={type:"home",id:"fly",leader:"hero",x:101,y:77,rev:0};
+  assert.throws(()=>play(room,"b",roll));
+  assert.throws(()=>play(room,"a",move));
+  room.board=play(room,"a",roll).board;
+  const die=room.board.rolls[0].dados[0];
+  assert.throws(()=>play(room,"a",roll));
+  assert.throws(()=>play(room,"b",move));
+  assert.throws(()=>play(room,"a",{...move,leader:"foe"}));
+  room.board=play(room,"a",move).board;
+  assert.equal(room.board.pieces[0].x,40);
+  assert.equal(room.board.pieces[0].y,Math.min(20+10*die,77.75));
+  assert.throws(()=>play(room,"a",move));
+  const result=play(room,"a",{type:"move",id:"fly",dx:7,dy:0,rev:0});
+  assert.equal(result.board.pieces[0].x,47);
+});

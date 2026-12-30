@@ -10,7 +10,7 @@ journal=(()=>{
   const word=key=>translate(key,inEnglish());
   const reportSide=s=>word(battle.names[s]||"Neutral");
   const when=()=>new Date().toLocaleString(inEnglish()?"en-GB":"es-ES");
-  const stage=t=>word("Ronda ")+t.round+" · "+reportSide(t.active)+" · "+word(battle.phases[t.phase]);
+  const stage=t=>word("Ronda ")+t.round+" · "+reportSide(t.active)+" · "+word(battle.phaseName(t));
   const label=p=>reportSide(p.side)+" · "+pieceLabel(p,inEnglish())+(p.copy?" #"+p.copy:"");
   const coords=p=>"("+p.x.toFixed(1)+", "+p.y.toFixed(1)+") cm";
   function scores(b){

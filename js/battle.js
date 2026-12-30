@@ -27,6 +27,58 @@ const battle = (() => {
     return eligible(troop)&&!!leader?.character&&(troop.side===leader.side||
       !!board.sharedCommand&&leader.tipo==="General"&&allied(troop.side,leader.side));
   }
+  const steps=["Iniciativa","Regreso de voladores","Órdenes","Mover personajes"];
+  const commandStep=t=>Math.max(t.step||0,t.orders.length?2:0);
+  const phaseName=t=>t.phase===0?steps[commandStep(t)]:phases[t.phase];
+  // Las tiradas antiguas enlazan lanzamiento, dispersión y disparo por fase completa.
+  const rollContext=t=>"R"+t.round+" · "+names[t.active]+" · "+phases[t.phase];
+  const flyingTroop=p=>eligible(p)&&p.pace===100;
+  const carrion=p=>p.artId==="tomb-kings/carrion"||p.army==="tomb-kings"&&["Buitres","Carrion"].includes(p.label);
+  const engaged=(board,p)=>p.status==="En combate"||board.pieces.some(q=>eligible(q)&&!allied(q.side,p.side)&&geo.separation(p,q)<1e-6);
+  function flightStart(board,p){
+    const characters=troops(board,p.side).filter(q=>q.character);
+    const gap=Math.min(500,...characters.map(q=>commandDistance(geo,q,p)));
+    return {id:p.id,gap,engaged:engaged(board,p)};
+  }
+  function rememberFlyers(board){
+    const t=board.turn;
+    if(!t||t.flights||t.phase!==0||board.setup||board.solo?.preparing)return;
+    const flyers=troops(board,t.active).filter(flyingTroop);
+    if(flyers.length)t.flights=flyers.map(p=>flightStart(board,p));
+  }
+  function homeStatus(board,p){
+    const t=board.turn;
+    if(!flyingTroop(p))return {reason:"Comprueba que la unidad vuela."};
+    const start=t.flights?.find(f=>f.id===p.id)||flightStart(board,p);
+    let reason="";
+    if(t.phase!==0||team(p.side)!==t.active||board.setup||board.solo?.preparing)reason="Espera al mando de tu bando.";
+    else if(start.used)reason="La unidad ya ha regresado.";
+    else if(commandStep(t)>1||board.pieces.some(u=>u.maneuver==="order"))reason="El regreso se hace antes de las órdenes.";
+    else if(p.maneuver||start.engaged||engaged(board,p))reason="No puede regresar tras una maniobra o en combate.";
+    else if(!carrion(p)&&start.gap<=20+1e-7)reason="Al inicio había un personaje aliado a 20 cm o menos.";
+    else if(!troops(board,p.side).some(q=>q.character))reason="Falta un personaje aliado en la mesa.";
+    return {...start,reason};
+  }
+  function rollHome(board,p,face){
+    const state=homeStatus(board,p);
+    if(state.reason||state.roll||!Number.isInteger(face)||face<1||face>6)return false;
+    rememberFlyers(board);
+    const t=board.turn;
+    if(!t.flights.some(row=>row.id===p.id)){
+      if(t.flights.length>=1000)return false;
+      t.flights.push(flightStart(board,p));
+    }
+    Object.assign(t.flights.find(row=>row.id===p.id),{roll:face,x:p.x,y:p.y,rot:p.rot});
+    t.step=1;
+    return true;
+  }
+  function homePlan(board,p,leader){
+    const state=homeStatus(board,p);
+    if(state.reason||!state.roll)return {reason:state.reason||"Tira primero la distancia de regreso."};
+    if(leader?.kind!=="unit"||!leader.character||!board.pieces.includes(leader)||!allied(leader.side,p.side))return {reason:"Elige un personaje aliado."};
+    if(p.x!==state.x||p.y!==state.y||p.rot!==state.rot)return {reason:"La pieza ha cambiado."};
+    return geo.homePlan(board,p,leader,state.roll*10);
+  }
   function nextTurn(turn) {
     const active=turn.active==="a"?"b":"a";
     return {...firstTurn(turn.starter),active,round:turn.round+Number(active===turn.starter),
@@ -131,6 +183,8 @@ const battle = (() => {
     if(confused(p))return "Unidad confundida";
     if(p.status==="En combate")return "Unidad "+p.status.toLowerCase();
     if(init&&(t.orders.length||board.pieces.some(u=>u.maneuver==="order")))return "Ya se han dado órdenes este turno";
+    if(init&&commandStep(t)>0)return "La iniciativa se resuelve antes del regreso y las órdenes.";
+    if(!init&&commandStep(t)===3)return "Las órdenes van antes de mover personajes.";
     if(init&&p.reaction==="undead")return "Los no muertos no usan iniciativa";
     if(init&&p.tipo==="Artillería"&&mode!=="evade")return "La artillería solo puede evadir por iniciativa";
     if(mode==="evade"&&p.pace===100)return "Los voladores regresan al mando en lugar de evadir";
@@ -164,7 +218,15 @@ const battle = (() => {
     }
     return linked.size===units.length;
   }
-  // Tomar la posición inicial al emitir la primera orden permite preparar la mesa antes.
+  // Solo la última orden de cada puesto. Una orden posterior puede dividir la brigada.
+  function looseBrigade(board,seat){
+    const last=board.turn.orders.filter(o=>o.side===seat).at(-1);
+    if(!last||last.units.length<2)return [];
+    const rest=board.pieces.filter(p=>eligible(p)&&last.units.includes(p.id)&&p.maneuver!=="order");
+    return rest.length>1&&!inContact(geo,rest)?rest:[];
+  }
+  const brigadeReminder="Las unidades de la última brigada que no cargaron deben acabar en contacto sin solaparse.";
+  // Guardar al abrir Órdenes o, si se omite el selector, al emitir la primera orden.
   function orderStart(board) {
     return board.pieces.filter(eligible).map(({id,x,y,rot,formation,stands,front,depth,side,layout,poses})=>
       ({kind:"unit",id,x,y,rot,formation,stands:stands||3,front:front||4,...(depth?{depth}:{}),side,...(layout?{layout:[...layout]}:{}),
@@ -212,6 +274,7 @@ const battle = (() => {
     const warnings=[];
     if(started(board) && board.turn.active!==team(side))warnings.push("Es el turno del otro bando.");
     if(board.turn.phase!==0)warnings.push("Fuera de la fase de mando.");
+    else if(commandStep(board.turn)===3)warnings.push("Las órdenes van antes de mover personajes.");
     if(targets.length>1&&targets.some(t=>t.infiltrating))warnings.push("La infiltración se ordena a una sola unidad.");
     if(!infiltrating&&distance>range(leader.tipo)+1e-8)warnings.push("Fuera del alcance de mando.");
     if(!infiltrating&&targets.some(t=>t.pace===100&&commandDistance(geo,leader,t)>20+1e-8))
@@ -223,6 +286,7 @@ const battle = (() => {
     else if(previous.some(o=>o.leader===leader.id && !o.success))warnings.push("Este personaje ya falló una orden.");
     if(last && last.leader!==leader.id && previous.some(o=>o.leader===leader.id))
       warnings.push("Este personaje ya terminó de dar órdenes.");
+    if(looseBrigade(board,side).length)warnings.push(brigadeReminder);
     if(!followsSequence(previous,leader,targets)||targets.some(t=>log.some(o=>o.side!==side&&o.units.includes(t.id))))
       warnings.push("Revisa la secuencia de órdenes de estas tropas.");
     if(targets.some(t=>confused(t)||t.status==="En combate"))
@@ -331,7 +395,7 @@ const battle = (() => {
       get size(){return past.length},get canUndo(){return past.length>0},get canRedo(){return future.length>0}};
   }
 
-  return {sides,players,variants,commander,canCommand,names,team,allied,phases,breakInfo,excluded,started,firstTurn,nextTurn,score,freezeBreak,victory,confused,recover,applyBlunder,cost,objectives,note,due,order,resolve,
+  return {rollContext,looseBrigade,brigadeReminder,steps,commandStep,phaseName,rememberFlyers,homeStatus,rollHome,homePlan,carrion,flyingTroop,sides,players,variants,commander,canCommand,names,team,allied,phases,breakInfo,excluded,started,firstTurn,nextTurn,score,freezeBreak,victory,confused,recover,applyBlunder,cost,objectives,note,due,order,resolve,
     distancePenalty,commandDistance,range,movements,infiltrate,troops,eligible,members,group,detach,inContact,orderStart,paces,maneuverIssue};
 })();
 if(typeof module!=="undefined")module.exports=battle;
