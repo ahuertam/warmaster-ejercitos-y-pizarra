@@ -92,10 +92,10 @@ test("los escenarios exportan solo terreno y permiten dimensiones personalizadas
   assert.throws(()=>archive.read(scene));
 });
 
-test("los veintiún escenarios incluidos se pueden importar, caben en la mesa y están traducidos",()=>{
+test("los 25 escenarios incluidos se pueden importar, caben en la mesa y están traducidos",()=>{
   const geometry=require("../js/geometry");
   const names=require("node:fs").readdirSync(require("node:path").join(__dirname,"../escenarios")).map(f=>f.replace(/\.json$/,""));
-  assert.equal(names.length,23);
+  assert.equal(names.length,25);
   const i18n=require("node:fs").readFileSync(require("node:path").join(__dirname,"../js/i18n.js"),"utf8");
   for(const name of names){
     const raw=require("../escenarios/"+name+".json");
@@ -105,7 +105,7 @@ test("los veintiún escenarios incluidos se pueden importar, caben en la mesa y 
   for(const name of names){
     const scene=archive.readScene(require("../escenarios/"+name+".json"));
     assert.ok(scene.pieces.length>=8);
-    if(name.startsWith("wm")){
+    if(name.startsWith("wm")||name.startsWith("as")){
       assert.equal(scene.sceneRef,name.slice(0,4).toUpperCase());
       const {notes,nombre,...terrain}=scene;
       const game={...board,...terrain,sceneName:nombre,sceneNotes:notes,fallen:[]};
@@ -209,4 +209,17 @@ test("la partida guarda jugadores aliados y su número; dos jugadores no añaden
   assert.throws(()=>archive.read(many));
   const bad=file();bad.board.pieces[0].side="e";
   assert.throws(()=>archive.read(bad));
+});
+
+test("Asedios · terreno a escala sin ampliar los permisos de importación de otras piezas",()=>{
+  const geo=require("../js/geometry");
+  for(const type of Object.keys(geo.sections)){
+    const p={...common,id:"fort",kind:"terrain",side:"n",...geo.section(type)};
+    const scene=archive.scenario({...table,pieces:[p]},"Prueba");
+    assert.equal(scene.pieces[0].section,type);
+    assert.deepEqual(geo.dims(scene.pieces[0]),[4,p.h]);
+    for(const delta of [{w:5},{h:6},{shape:"ellipse"},{section:"unknown"},{terrain:"Bosque"}])
+      assert.throws(()=>archive.readScene({...scene,pieces:[{...p,...delta}]}));
+    if(p.h<3)assert.throws(()=>archive.readScene({...scene,pieces:[{...p,section:undefined}]}));
+  }
 });

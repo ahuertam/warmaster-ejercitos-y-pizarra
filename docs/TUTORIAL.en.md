@@ -26,6 +26,12 @@ Turn on **Table → Top-down terrain in my view** for illustrated scenery. [View
 
 Use the mouse wheel over the table or pinch with two fingers to zoom from 100% to 600%. Drag with two fingers to pan. Tap the percentage to fit the board. Distances and the other player's view stay unchanged.
 
+### Manual sieges
+
+Open **Armies → Prepare siege**, choose the scenario and role, then load one of the four 2,000-point examples or buy supplies. Select a purchase to assign it. In The Watchtower, place troops inside at triple cost or within 20 cm. Apply and save the list. Keep the list file private as it includes secret sally ports.
+
+Choose **Board → Table → Scenarios → Sieges** and apply the matching map. Deploy each army, move troops into position and add sections manually. The map contains public terrain only. Purchases stay in the list. Resolve occupation, relief, damage and victory manually. For a field battle, keep troops only, switch maps and redeploy both armies.
+
 ### Terrain agreements
 
 Unlock scenery and select a piece. Under **Piece → Terrain rules**, choose **Match artwork** or apply another terrain type. The scenario and battle retain that choice. **Marsh** follows the FAQ. **Marsh (table)** also admits cavalry and monsters. Place a **Ford** over the river so it covers the full crossing. Check oblique crossings by hand.

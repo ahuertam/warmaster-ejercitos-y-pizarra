@@ -21,6 +21,7 @@ journal=(()=>{
       return reportSide(side)+" · "+points+word(" PV · Ruptura ")+s.lost+" / "+(s.threshold||"–")+
         (s.general?word(" · General caído"):s.withdraw?word(" · Umbral alcanzado"):"");
     });
+    if(!verdict&&battle.manualSiege(b))lines.push(word("Asedio · Resolved la victoria según el escenario."));
     if(verdict?.concede)lines.push(word("Rendición")+" · "+reportSide(verdict.concede));
     if(verdict)lines.push(verdict.winner?(inEnglish()?"Victory · ":"Victoria · ")+reportSide(verdict.winner):inEnglish()?"Draw":"Empate");
     return lines;

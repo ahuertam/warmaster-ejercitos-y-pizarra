@@ -80,7 +80,7 @@ function renderCatalog() {
   }
   const header=["Ataques","Impactos","Armadura","Mando","Peanas"].map(tr);
   const rows=visible.map(u=>{
-    const i=all.indexOf(u),[min,max]=rules.limits(u,current.objetivo);
+    const i=all.indexOf(u),[min,max]=rules.limits(u,current.objetivo,current.siege);
     const stats=[u.ataques,u.impactos,u.armadura,u.mando,u.peanas||null];
     const glyph=emblem(u),n=amount(u.nombre);
     const label=esc(unitName(u));
@@ -127,6 +127,7 @@ function change(u,delta) {
   if(row)row.cantidad+=delta;
   else if(delta>0) current.unidades.push({nombre:u.nombre,tipo:u.tipo,puntos:u.puntos,cantidad:delta});
   current.unidades=current.unidades.filter(x=>x.cantidad>0);
+  if(current.siege&&delta<0)rules.siege.prune(current.siege,rules.roster(current).units);
   dirty=true;renderEditor();
 }
 function listWarning(warning){
@@ -170,12 +171,16 @@ function renderEditor() {
   $("list-to-board").disabled=!current.unidades.length;
   const {pending,units}=rules.roster(current);
   const army=rules.army(current)?.slug;
-  const {counted,threshold}=battle.breakInfo(units.map(({profile,row})=>({
+  renderSiegeSummary();
+  const garrison=new Set(current.siege?.guard.map(g=>g.unit));
+  const {counted,threshold}=battle.breakInfo(units.filter(u=>!garrison.has(rules.siege.key(u))).map(({profile,row})=>({
     army,label:row.nombre,character:!!profile&&geometry.baseFormat(profile)==="round",
     artId:profile?.en?miniatures.key(army,profile):undefined
   })));
   $("list-break").textContent=tr("Ruptura")+" "+(threshold||"–")+" · "+countText(counted)+
     (army==="bretonnia"?" · "+tr("Solo caballeros"):army==="nippon"&&counted?" · Nippon +1":"");
+  if(current.siege?.scene==="brecha"&&current.siege.side==="defensa")
+    $("list-break").textContent=english?"Defender · no break point":"Defensa · sin ruptura";
   $("equip-open").disabled=!units.length;
   renderMounts(units);
   $("equip-summary").textContent=[current.equipment?.length?current.equipment.length+(english?" assignments":" asignaciones"):"",
@@ -192,7 +197,7 @@ function renderMounts(units){
     const now=u.gear.find(g=>g.mount)?.name||"";
     const full=m=>{
       if(m.nombre===now)return false;
-      const max=rules.limits(m,current.objetivo)[1];
+      const max=rules.limits(m,current.objetivo,current.siege)[1];
       return max>0&&current.equipment?.filter(e=>e.upgrade===m.nombre).length>=max;
     };
     return `<li><label>${esc(listLabel(u.row.nombre))} · ${u.copy}<select data-rider="${esc(u.row.nombre)}" data-copy="${u.copy}">
@@ -245,9 +250,12 @@ $("custom-add").onclick=()=>{
   }catch{notify("Revisa el nombre, los límites y los puntos. Usa un nombre único.")}
 };
 
+function savedTotal(l){
+  try{return rules.total(rules.read(l,{lenient:true}))}catch{return "?"}
+}
 $("saved-open").onclick=()=>{
   const lists=savedLists();
-  $("saved-lists").innerHTML=lists.map((l,i)=>`<li><span><strong>${esc(l.nombre||tr("Sin nombre"))}</strong><small>${esc(tr(l.ejercito))} · ${Array.isArray(l.unidades)?rules.total(l):"?"} pts</small></span>
+  $("saved-lists").innerHTML=lists.map((l,i)=>`<li><span><strong>${esc(l.nombre||tr("Sin nombre"))}</strong><small>${esc(tr(l.ejercito))} · ${savedTotal(l)} pts</small></span>
     <button data-load="${i}">${tr("Abrir")}</button><button data-dellist="${i}">${tr("Borrar")}</button></li>`).join("")||"<li>"+tr("Ninguna lista guardada.")+"</li>";
   $("saved-lists").onclick=e=>{
     const {load,dellist}=e.target.dataset;
@@ -367,6 +375,12 @@ $("list-to-board").onclick=()=>{
   const {pending}=rules.roster(current);
   $("deploy-warning").hidden=!pending;
   $("deploy-warning").textContent=english?pending+" upgrades without a bearer will be left out. Assign them under Upgrades and items.":pending+" mejoras sin portador. No se incluirán en mesa. Puedes asignarlas en Mejoras y objetos.";
+  if(current.siege){
+    $("deploy-warning").hidden=false;
+    $("deploy-warning").textContent=(pending?$("deploy-warning").textContent+" ":"")+
+      (english?"Siege · Only troops deploy. Choose the Siege map in Table and track equipment, relief and victory manually.":
+        "Asedio · Solo se despliegan las tropas. Elige el mapa en Mesa → Escenarios → Asedios y lleva material, socorro y victoria a mano.");
+  }
   $("deploy-dialog").showModal();
 };
 function boardProfile(profile) {return solo.boardProfile(profile)}
@@ -381,7 +395,10 @@ function deploy(side) {
       if(army==="empire"&&profile.en==="Flagellants")stats.reaction="frenzy";
     }
     if(gear.some(e=>e.support))stats.stands=Math.min(4,stats.stands+1);
-    return {label:row.nombre,points:row.puntos,initial:stats.stands,...stats,copy,gear,army:rules.army(current)?.slug};
+    const s=current.siege;
+    const excluded=s?.side==="defensa"&&(s.scene==="brecha"||s.guard.some(g=>g.unit===rules.siege.key({row,copy})));
+    return {label:row.nombre,points:row.puntos,initial:stats.stands,...stats,copy,gear,army:rules.army(current)?.slug,
+      ...(excluded&&!stats.character?{noBreak:true}:{})};
   });
   if(!units.length)return notify("Añade alguna unidad que se pueda desplegar.");
   const spacing=Math.max(14,...units.map(u=>u.stands*u.front+1));
@@ -399,7 +416,7 @@ function deploy(side) {
     const used=Math.min(columns,units.length-row*columns);
     const x=from+width/2+(i%columns-(used-1)/2)*width/columns,dy=Math.min(8,depth/2-rows*step+step/2)+row*step;
     if(horizontal){
-      const offset=board.sceneRef==="WM04"?(team==="a"?0:15):(team==="a"?Math.max(0,depth/2-50):0);
+      const offset=board.sceneRef?.startsWith("AS")?0:board.sceneRef==="WM04"?(team==="a"?0:15):(team==="a"?Math.max(0,depth/2-50):0);
       const inset=Math.min(offset+dy,depth/2-(rows-row-.5)*step);
       return mkPiece({...u,side,x:team==="a"?inset:depth-inset,y:x,rot:team==="a"?90:-90});
     }
@@ -427,7 +444,7 @@ $("purple").onclick=()=>deploy("d");
 new IntersectionObserver(([entry])=>{
   $("jump").hidden=entry.isIntersecting;
 }).observe($("roster"));
-openList(current);
+
 
 // Recoloca copias antes de tocar la mesa. Las tropas mantienen atributos y medidas.
 $("realign").onclick=()=>{

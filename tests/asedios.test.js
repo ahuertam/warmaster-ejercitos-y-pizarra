@@ -1,5 +1,5 @@
 "use strict";
-// Comprueba los datos de diseño y los cuatro ejemplos, sin activar el modo en el cliente.
+// Los ejemplos de diseño y el catálogo integrado deben coincidir.
 const test=require("node:test");
 const assert=require("node:assert/strict");
 const data=require("../data/armies.json");
@@ -72,3 +72,79 @@ for(const scene of ["brecha","atalaya"])for(const side of ["defensa","ataque"]){
     assert.equal(rules.total(list)+extras+surcharge,2000);
   });
 }
+
+const vm=require("node:vm"),fs=require("node:fs");
+const bundled=JSON.parse(vm.runInNewContext(fs.readFileSync(require.resolve("../js/siege-data.js"),"utf8")+
+  ";JSON.stringify({data:SIEGE_DATA,lists:SIEGE_LISTS})"));
+const engine=rules.siege;
+test("Asedios · los cuatro borradores locales incluyen el catálogo y cuadran al importar y duplicar",()=>{
+  assert.deepEqual(bundled.data,siege);
+  assert.deepEqual(Object.keys(bundled.lists),Object.keys(examples));
+  for(const [name,src] of Object.entries(bundled.lists)){
+    const list=rules.read(src),copy=rules.read(list);
+    assert.deepEqual(list,src);
+    assert.equal(rules.total(list),2000);
+    assert.deepEqual(rules.budget(list).warnings,[]);
+    assert.equal(rules.subtotal(list),rules.total(rules.read(require("../docs/asedios/"+name+".json"))));
+    if(name==="atalaya-defensa"){
+      const b=rules.budget(list);
+      assert.equal(b.guard,495);assert.equal(b.guardCap,500);assert.equal(b.surcharge,110);
+      copy.siege.guard[0].position="around";
+      assert.equal(rules.total(copy),1890);
+    }
+    const p=copy.siege.purchases.find(p=>p.target!==undefined);
+    delete p.target;
+    assert.equal(rules.budget(rules.read(copy)).pending,1);
+    assert.equal(rules.budget(list).pending,0);
+  }
+});
+test("Asedios · ningún precio, rol, portador, versión o vínculo inventado se acepta al importar",()=>{
+  for(const change of [
+    s=>s.version++,s=>s.side="ataque",s=>s.scene="__proto__",s=>s.purchases[0].points=0,
+    s=>s.purchases[0].item="__proto__",s=>s.purchases[0].id=0,s=>s.purchases[0].id=2,
+    s=>s.purchases.at(-1).target=400,s=>s.purchases.at(-1).target=s.purchases.at(-2).target,
+    s=>s.guard.push({unit:"?",position:"inside"}),s=>s.purchases.push({id:26,item:"ram"})
+  ]){
+    const bad=structuredClone(bundled.lists["brecha-defensa"]);
+    change(bad.siege);
+    assert.throws(()=>rules.read(bad,{lenient:true}));
+  }
+  const bad=structuredClone(bundled.lists["atalaya-ataque"]);
+  bad.siege.purchases[0].item="ladders";
+  assert.throws(()=>rules.read(bad));
+  const guard=structuredClone(bundled.lists["atalaya-defensa"]);
+  guard.siege.guard.push(guard.siege.guard[0]);
+  assert.throws(()=>rules.read(guard));
+});
+test("Asedios · al retirar y reponer secciones o portadores se conserva el gasto sin reasignar",()=>{
+  const defenders=rules.read(bundled.lists["brecha-defensa"]),s=defenders.siege;
+  engine.remove(s,3);
+  assert.equal(engine.add(s,"wall").id,3);
+  assert.equal(rules.budget(rules.read(defenders)).pending,1);
+  const attackers=rules.read(bundled.lists["brecha-ataque"]);
+  const row=attackers.unidades.find(u=>u.nombre==="Guerreros orcos");
+  row.cantidad--;
+  engine.prune(attackers.siege,rules.roster(attackers).units);
+  row.cantidad++;
+  assert.equal(rules.budget(rules.read(attackers)).pending,1);
+  assert.equal(rules.total(attackers),2000);
+  engine.add(attackers.siege,"bombard");
+  assert.ok(rules.budget(attackers).warnings.some(([code])=>code==="breaches"));
+});
+test("Asedios · máximos del defensor a 1500, mínimos y límites fijos",()=>{
+  const def=engine.blank("brecha","defensa"),atk=engine.blank("brecha","ataque");
+  const u={min:1,max:2};
+  assert.deepEqual(rules.limits(u,1500,def),[1,4]);
+  assert.deepEqual(rules.limits(u,1500,atk),[1,2]);
+  assert.deepEqual(rules.limits(u,1500),[1,2]);
+  assert.deepEqual(rules.limits({...u,fijo:true},1500,def),[1,2]);
+  assert.equal(engine.allowed(atk,"bretonnia",engine.byId.get("bombard")),false);
+});
+test("Asedios · el ariete cubierto puede compartir torre y portador, con coste independiente",()=>{
+  const list=rules.read(bundled.lists["brecha-ataque"]);
+  const purchase=id=>list.siege.purchases.find(p=>p.item===id);
+  purchase("ram").target=purchase("siege-tower").target;
+  assert.equal(rules.total(rules.read(list)),2000);
+  purchase("log").target=purchase("ram").target;
+  assert.throws(()=>rules.read(list));
+});

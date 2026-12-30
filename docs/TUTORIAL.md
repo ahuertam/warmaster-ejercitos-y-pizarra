@@ -60,9 +60,22 @@ Abre **Mesa**, activa **Escenografía cenital en mi vista** y entra en **Escenar
 
 ![La vega del puente en PC con miniaturas azules y la rejilla desactivada](capturas/mesa.png)
 
+### Asedios
+
+1. En **Ejércitos → Mi lista → Preparar asedio** selecciona el escenario y el rol. Usa **Cargar ejemplo** para empezar con 2.000 puntos o añade material a tus tropas. Toca una compra para cambiar su destino. El número de cada sección en la primera línea de AS01 corresponde al ejemplo defensor. Al retirar un portador, la compra se queda sin asignar.
+2. En **La atalaya** selecciona cada integrante de la guarnición. **En la torre ×3** añade el doble del coste que ya figura en tropas. **A 20 cm** solo lo incluye en el límite del 25 %. El ejemplo gasta 495 de 500 incluyendo aceite. Los avisos de cupos y gasto permiten acordar excepciones.
+3. Pulsa **Aplicar** y **Guardar lista**. Para duplicar una lista de asedio guardada elige **Aplicar en una copia** y guárdala con otro nombre. En móvil se recupera desde **Opciones → Mis listas**. Cerrar el diálogo sin aplicar descarta el borrador. El JSON de lista incluye las poternas secretas, evita compartirlo con el rival.
+4. Abre **Pizarra → Mesa → Escenarios → Asedios** y aplica [A la brecha](../escenarios/as01-brecha.json) o [La atalaya](../escenarios/as02-atalaya.json). Despliega desde cada lista y coloca las tropas a mano. La plantilla propone ataque azul desde la izquierda y defensa roja. La guía campal, si se activa, sustituye las franjas. Si mueves los muros, comprueba las distancias con **Medir**.
+5. Con **Mesa → ＋ Sección** añade tramos, gíralos o duplícalos y bloquea la escenografía. El mapa guarda las secciones públicas. Las compras no se colocan solas. La defensa de la brecha y la guarnición de la atalaya se excluyen del recuento de ruptura al desplegar sus listas. Para volver a una batalla normal, usa **Volver a lista campal**, cambia de mapa y vuelve a desplegar ambos bandos.
+6. Resolved puertas, ocupación, daños, socorro y victoria a mano con la [hoja de compras](asedios/COMPRAS.md). El marcador muestra los PV de mesa y respeta la rendición. Usa las notas del informe para registrar el desenlace. No hay automatización de asedios en salas ni contra la máquina.
+
+| Guarnición en móvil | Mapas de asedio |
+| --- | --- |
+| <img src="capturas/asedio-lista.png" width="240" alt="Guarnición de 495 puntos"> | <img src="capturas/asedio-mapas.png" width="240" alt="Vista previa de la brecha"> |
+
 ### Batallas WM
 
-En **Pizarra → Mesa → Escenarios**, abre **Batallas WM**, toca un mapa y pulsa **Aplicar escenario**. Desbloquea el candado si está desactivado el botón. Para volver a los otros cinco mapas pulsa **Originales**. El desplegable con el nombre de la batalla, en **Mesa**, recuerda cómo preparar las fuerzas y resolver los objetivos.
+En **Pizarra → Mesa → Escenarios**, abre **Batallas WM**, toca un mapa y pulsa **Aplicar escenario**. Desbloquea el candado si está desactivado el botón. Para volver a los 18 mapas originales pulsa **Originales**. El desplegable con el nombre de la batalla, en **Mesa**, recuerda cómo preparar las fuerzas y resolver los objetivos.
 
 Se han reconstruido los croquis en una mesa de **180 × 120 cm**. Las medidas y posiciones sin cota en los documentos son aproximaciones. Puedes mover, girar, duplicar o retirar el terreno. Guarda tus cambios con **Exportar mi terreno**. La partida y el escenario conservan la referencia WM aunque les cambies el nombre.
 

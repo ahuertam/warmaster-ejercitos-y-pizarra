@@ -222,6 +222,7 @@ function renderScore() {
   for(const [i,s] of battle.sides.entries())$("concede").options[i+1].textContent=teamName(s);
   $("battle-outcome").textContent=end?(end.winner?(english?"Victory · ":"Victoria · ")+teamName(end.winner):english?"Draw":"Empate")+
     (end.concede?" · "+tr("Rendición")+" · "+teamName(end.concede):end.withdraw.length?(english?" · Withdrawal · ":" · Retirada · ")+end.withdraw.map(s=>teamName(s)).join(", "):""):"";
+  if(!end&&battle.manualSiege(board))$("battle-outcome").textContent=tr("Asedio · Resolved la victoria según el escenario.");
   $("player-results").hidden=playerCount()<3;
   $("player-results").textContent=playerSides().map(s=>sideName(s)+" · "+
     tr("Bajas causadas")+" "+board.fallen.filter(p=>p.killedBy===s).length+" · "+

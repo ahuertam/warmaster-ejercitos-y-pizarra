@@ -127,7 +127,9 @@ const battle = (() => {
     const unpinned={...board,terms:null};
     (board.terms??={}).thresholds=Object.fromEntries(sides.map(s=>[s,score(unpinned,s).threshold]));
   }
+  const manualSiege=board=>!board.solo&&["AS01","AS02"].includes(board.sceneRef);
   function victory(board){
+    if(manualSiege(board)&&!board.terms?.concede)return null;
     const a=score(board,"a"),b=score(board,"b");
     const limit=board.solo?.rounds??board.terms?.limit,concede=board.terms?.concede;
     if(!concede&&!a.withdraw&&!b.withdraw&&!(limit&&board.turn.round>limit))return null;
@@ -395,7 +397,7 @@ const battle = (() => {
       get size(){return past.length},get canUndo(){return past.length>0},get canRedo(){return future.length>0}};
   }
 
-  return {rollContext,looseBrigade,brigadeReminder,steps,commandStep,phaseName,rememberFlyers,homeStatus,rollHome,homePlan,carrion,flyingTroop,sides,players,variants,commander,canCommand,names,team,allied,phases,breakInfo,excluded,started,firstTurn,nextTurn,score,freezeBreak,victory,confused,recover,applyBlunder,cost,objectives,note,due,order,resolve,
+  return {rollContext,looseBrigade,brigadeReminder,steps,commandStep,phaseName,rememberFlyers,homeStatus,rollHome,homePlan,carrion,flyingTroop,sides,players,variants,commander,canCommand,names,team,allied,phases,breakInfo,excluded,started,firstTurn,nextTurn,score,freezeBreak,manualSiege,victory,confused,recover,applyBlunder,cost,objectives,note,due,order,resolve,
     distancePenalty,commandDistance,range,movements,infiltrate,troops,eligible,members,group,detach,inContact,orderStart,paces,maneuverIssue};
 })();
 if(typeof module!=="undefined")module.exports=battle;

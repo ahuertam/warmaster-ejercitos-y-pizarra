@@ -2,6 +2,8 @@
 
 function createRules(data) {
   const magic = typeof module === "undefined" ? MAGIC : require("./items");
+  const siege=typeof module==="undefined"?createSiege(SIEGE_DATA,geometry):
+    require("./siege")(require("../data/asedios.json"),require("./geometry"));
   const substitutions = {
     empire: ["Crossbowmen", "Handgunners", 1],
     "dogs-of-war": ["Crossbowmen", "Handgunners", 1],
@@ -54,8 +56,12 @@ function createRules(data) {
     const allowed = RIDERS[slug+"/"+mount.en];
     return !allowed || !rider.en || allowed.includes(rider.en);
   }
-  const total = list => list.unidades.reduce((s,u) => s + u.puntos * u.cantidad, 0)
+  const subtotal = list => list.unidades.reduce((s,u) => s + u.puntos * u.cantidad, 0)
     +(list.equipment||[]).reduce((s,e)=>s+(e.item||e.magic?e.points||0:0),0);
+  function budget(list){
+    return siege.budget(list.siege,army(list)?.slug,roster(list).units,subtotal(list),list.objetivo);
+  }
+  const total=list=>list.siege?budget(list).total:subtotal(list);
   const count = list => list.unidades.reduce((s,u) => s + u.cantidad, 0);
   function group(u) {
     if (u.personal) return "Propias";
@@ -68,10 +74,10 @@ function createRules(data) {
     const allies = (a?.aliados || []).map(i => ({...data.renombre[i], renombre:true}));
     return [...(a?.unidades || []), ...(includeAllies ? allies : []), ...list.propias];
   }
-  function limits(u, target) {
+  function limits(u, target, mode) {
     const blocks = Math.floor(target / 1000);
     if (u.fijo || u.personal) return [u.min,u.max];
-    return [u.min * blocks, u.max * Math.max(1,blocks)];
+    return [u.min * blocks, u.max * Math.max(1,mode?.side==="defensa"?Math.ceil(target/1000):blocks)];
   }
   // La copia se identifica por perfil y ordinal, incluso si se reordena la lista.
   function roster(list) {
@@ -140,7 +146,7 @@ function createRules(data) {
         warnings.push(`${row.nombre} · perfil fuera de catálogo. Se conserva su coste.`);
     }
     for (const u of units) {
-      const [min,max] = limits(u,list.objetivo);
+      const [min,max] = limits(u,list.objetivo,list.siege);
       const n = qty(u);
       const credit = base && u.en === base && blocks ? Math.min(blocks * rate,byName(substitute)) : 0;
       if (n + credit < min) missing.push({unit:u, amount:min-n-credit});
@@ -155,7 +161,7 @@ function createRules(data) {
         warnings.push(`${mount?.nombre||en} · necesita ${required?.nombre||need}.`);
       }
     }
-    if (a?.slug === "chaos-dwarfs" && byName("Earthshaker Cannon")+byName("Death Rocket")>Math.max(1,blocks))
+    if (a?.slug === "chaos-dwarfs" && byName("Earthshaker Cannon")+byName("Death Rocket")>Math.max(1,list.siege?.side==="defensa"?Math.ceil(list.objetivo/1000):blocks))
       warnings.push("Cañones estremecedores y cohetes comparten el máximo.");
     const hired = units.filter(u=>u.renombre).reduce((s,u)=>s+qty(u),0);
     if (hired > blocks) warnings.push(`Renombre · máximo ${blocks} en total.`);
@@ -215,6 +221,7 @@ function createRules(data) {
       }
       roster(list);
     }
+    if(raw.siege!==undefined)list.siege=siege.read(raw.siege,army(list)?.slug,roster(list).units);
     return list;
   }
   // Monturas del ejército que puede llevar un personaje de la lista.
@@ -222,6 +229,6 @@ function createRules(data) {
     const a = army(list);
     return (a?.unidades||[]).filter(u => isMount(u) && canRide(a.slug, rider, u));
   }
-  return {army, total, count, catalog, group, limits, review, read, roster, mountsFor, canRide, isMount};
+  return {army, siege, budget, subtotal, total, count, catalog, group, limits, review, read, roster, mountsFor, canRide, isMount};
 }
 if (typeof module !== "undefined") module.exports = createRules;

@@ -1,6 +1,6 @@
 # Plan de asedios para la pizarra
 
-**Propuesta para revisión · 30 de diciembre de 2026.** Ya se pueden importar las cuatro listas de tropas y usar las [hojas de compra](asedios/COMPRAS.md) a mano. La nueva interfaz, los mapas y las ayudas descritas aquí quedan para implementación. [Catálogo de 18 compras](../data/asedios.json) · [Ejemplos por copia](asedios/compras.json) · [Pruebas de los ejemplos](../tests/asedios.test.js).
+**Primera entrega local.** Disponibles el [editor de compras, los cuatro ejemplos y los dos mapas manuales](TUTORIAL.md#asedios). El [catálogo de 18 compras](../data/asedios.json) y las [asignaciones](asedios/compras.json) se empaquetan con `node scripts/asedios.cjs`. Los [mapas](../escenarios) se regeneran con `node scripts/escenarios.cjs`. La lista admite el bloque opcional `siege` v1. Los formatos v1 de partida y escenario se amplían con AS01, AS02 y el campo `section` en los tramos. Usar clientes actualizados. La mesa y las compras se guardan por separado. El resto del documento describe el objetivo y las revisiones previas. La fuente de asedios advierte que el capítulo aún no está actualizado a 2.1.0.
 
 ## Resultado que buscamos
 

@@ -89,6 +89,8 @@
         <div id="list-break"></div>
         <progress id="progress" value="0" max="2000" aria-label="Puntos utilizados"></progress>
       </div>
+      <button id="siege-open" aria-haspopup="dialog" data-icon="flag">Preparar asedio</button>
+      <div id="siege-summary" class="hint" hidden></div>
       <ul id="list-units" class="units"></ul>
       <div id="list-mounts" hidden>
         <h3>Monturas de personajes <button class="help-link" data-help="mounts" aria-label="Ayuda de monturas y objetos" title="Ayuda de monturas y objetos">?</button></h3>
@@ -366,6 +368,10 @@
       <button id="add-terrain">＋ Escenografía</button>
       <button id="trace-terrain" hidden>Trazar en la mesa</button>
     </div>
+    <div id="section-tools" class="row wrap tools" hidden>
+      <select id="section-type" aria-label="Fortificaciones"></select>
+      <button id="section-add">＋ Sección</button>
+    </div>
     <h3>Fichas sueltas</h3>
     <div class="row wrap" id="tokens">
       <button>Carga</button><button>Herida</button><button>Confusión</button>
@@ -609,6 +615,33 @@
 </section>
 </main>
 <footer><small>Proyecto independiente · <a href="https://warmaster.info/en/revolution/armies/" target="_blank" rel="noopener">Warmaster Revolution Armies 2.26 ↗</a></small></footer>
+<dialog id="siege-dialog" aria-labelledby="siege-title">
+  <div class="heading"><h2 id="siege-title">Asedio</h2><button data-close aria-label="Cerrar" data-icon="close"></button></div>
+  <div id="siege-content">
+    <div class="siege-fields">
+      <label>Escenario<select id="siege-scene"><option value="brecha">A la brecha</option><option value="atalaya">La atalaya</option></select></label>
+      <label>Rol<select id="siege-side"><option value="defensa">Defensa</option><option value="ataque">Ataque</option></select></label>
+    </div>
+    <button id="siege-example"></button>
+    <div id="siege-details" class="hint"></div>
+    <div id="siege-guard" hidden>
+      <h3>Guarnición</h3>
+      <select id="siege-unit" aria-label="Unidad"></select>
+      <div class="row wrap"><button id="siege-inside">En la torre ×3</button><button id="siege-around">A 20 cm</button></div>
+      <div id="siege-members"></div>
+    </div>
+    <h3>Material de asedio</h3>
+    <div class="row"><select id="siege-item" aria-label="Material de asedio"></select><button id="siege-add">Añadir</button></div>
+    <div id="siege-purchases"></div>
+    <div id="siege-assignment" hidden>
+      <label id="siege-target-label" for="siege-target"></label><select id="siege-target"></select>
+    </div>
+    <p class="hint">Las compras se guardan en la lista. En mesa, resuelve el asedio a mano. El archivo incluye las poternas secretas.</p>
+    <button id="siege-copy">Aplicar en una copia</button>
+    <button id="siege-clear" class="quiet">Volver a lista campal</button>
+  </div>
+  <div class="row wrap siege-footer"><strong id="siege-total" aria-live="polite"></strong><button class="primary right" id="siege-apply">Aplicar</button></div>
+</dialog>
 <dialog id="size-dialog">
   <div class="heading"><h2>Tamaño de mesa</h2><button data-close aria-label="Cerrar" data-icon="close"></button></div>
   <p>Las piezas conservan sus medidas en centímetros. Comprueba las posiciones después del cambio.</p>
@@ -630,6 +663,7 @@
   </div>
   <div id="scene-groups" role="group" aria-label="Colección de escenarios">
     <button id="scene-original" aria-pressed="true">Originales</button>
+    <button id="scene-siege" aria-pressed="false">Asedios</button>
     <button id="scene-wm" aria-pressed="false">Batallas WM</button>
   </div>
   <div id="scene-list"></div>
@@ -1074,6 +1108,8 @@
 <script src="js/data.js"></script>
 <script src="js/items.js"></script>
 <script src="js/help.js"></script>
+<script src="js/siege-data.js"></script>
+<script src="js/siege.js"></script>
 <script src="js/rules.js"></script>
 <script src="js/icons.js"></script>
 <script src="js/geometry.js"></script>
@@ -1093,6 +1129,7 @@
 <script src="js/terrain.js"></script>
 <script src="js/match.js"></script>
 <script src="js/armies.js"></script>
+<script src="js/siege-ui.js"></script>
 <script src="js/brigades.js"></script>
 <script src="js/formation.js"></script>
 <script src="js/setup.js"></script>

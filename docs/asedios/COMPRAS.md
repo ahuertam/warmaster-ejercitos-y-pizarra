@@ -2,7 +2,7 @@
 
 [Plan y escenarios](../ASEDIOS.md) · [Catálogo en JSON](../../data/asedios.json) · [Asignaciones de ejemplo](compras.json)
 
-Estas hojas se pueden usar en mesa mientras se prepara la integración. En **Ejércitos → Importar** abre uno de los cuatro archivos de tropas de abajo. El editor actual solo suma esas tropas. Lleva el material y el suplemento de la guarnición en esta hoja. El catálogo y las asignaciones son datos de diseño y se guardan aparte.
+Usa **Ejércitos → Preparar asedio**, elige escenario y rol, pulsa **Cargar ejemplo** y **Aplicar**. Los cuatro ejemplos integrados incluyen compras y asignaciones. Los JSON de tropas de abajo permiten partir del ejército sin material. Para personalizarlo abre el editor de asedios y añade las compras. El [tutorial](../TUTORIAL.md#asedios) explica cómo llevarlo a la mesa. El JSON completo de la lista incluye los destinos de las poternas. Guárdalo en privado.
 
 La referencia de precios, perfiles y restricciones es [Siege & Fortresses, listas y reglas particulares](https://warmaster.info/en/revolution/rules/siege-and-fortresses). Se usa el [sistema de mínimos y máximos por millar](https://warmaster.info/en/revolution/armies/picking-the-army) con las excepciones del asedio. Todas las medidas están en centímetros.
 

@@ -1,5 +1,12 @@
 # Revisión adversarial de uso
 
+## Asedios locales
+
+- Los JSON de compra se validan incluso al abrir listas antiguas. Las pruebas alteran precios, roles, versiones, identificadores y enlaces. Al borrar una unidad o una sección se libera su material y volver a añadirla no lo recupera por error. La combinación de torre de asedio y ariete cubierto conserva los dos importes.
+- Los 23 escenarios anteriores siguen siendo válidos. La altura de 1 o 2 cm solo se admite para secciones compatibles. El mapa no contiene los portadores privados. Las referencias AS se mantienen al guardar y volver a abrir. El resultado campal producía veredictos incorrectos en asedios, por lo que ambos mapas dejan la victoria al árbitro salvo rendición.
+- En Chromium a 320 × 680 y 1320 × 850 se comprueban cancelación, cambio de portador, exportación e importación, apertura desde Mis listas, ruptura al desplegar, cambio de mapa y recarga sin red. En móvil se accede a Mis listas desde Opciones y se vuelve a abrir Mesa tras aplicar el mapa.
+- Pruebas en `tests/asedios.test.js`, `tests/archive.test.js`, `tests/battle.test.js` y `tests/siege.cjs`. Quedan pendientes dispositivos físicos y la resolución asistida de asedios.
+
 ## Bestiario · 30 de diciembre de 2026
 
 La comparación de [miniaturas ampliadas](capturas/bestiario.png) y peanas reducidas mostró que varias monturas tenían el mismo cuerpo de ave y que los mastines perdían las patas entre las púas. Se separaron las anatomías, se modificaron las poses y se revisaron las dos series. El gráfico del mamut se genera aparte del elefante. Las dos alfombras conservan un contorno rectangular.

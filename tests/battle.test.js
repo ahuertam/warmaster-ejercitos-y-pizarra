@@ -375,3 +375,13 @@ test("las tropas de los aliados son elegibles, cargan en el turno de su equipo y
   assert.equal(battle.group(board,[g1,g2],"x"),true);
   assert.equal(battle.maneuverIssue({...board,turn:battle.nextTurn(board.turn)},g1,"charge"),"Es el turno del otro bando");
 });
+
+test("Asedios · el cierre campal no suplanta al escenario y la rendición explícita sigue disponible",()=>{
+  const board={pieces:[unit("b",60,20,"b")],fallen:[leader],turn:battle.firstTurn()};
+  assert.equal(battle.victory(board).winner,"b");
+  for(const sceneRef of ["AS01","AS02"]){
+    const siege={...board,sceneRef};
+    assert.equal(battle.victory(siege),null);
+    assert.equal(battle.victory({...siege,terms:{concede:"b"}}).winner,"a");
+  }
+});

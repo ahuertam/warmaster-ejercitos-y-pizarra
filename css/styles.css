@@ -933,3 +933,26 @@ html[lang=en] [data-lang=es],html:not([lang=en]) [data-lang=en]{display:none}
   #solo-bar .solo-actions button{min-height:30px;padding:3px 8px;font-size:13px}
 }
 .wide-table #solo-bar{margin-bottom:4px}
+
+/* Compras de asedio. Mantener el saldo y la confirmación visibles al desplazar la lista. */
+#siege-open{width:100%;margin:10px 0 4px;color:var(--gold)}
+#siege-dialog[open]{display:flex;flex-direction:column;width:min(580px,96vw);max-height:94dvh;padding:14px}
+#siege-dialog .heading{margin:0 0 8px}
+#siege-content{min-height:0;overflow:auto;overscroll-behavior:contain;padding:2px 4px 8px}
+#siege-dialog button,#siege-dialog select{min-height:44px}
+#siege-dialog select{width:100%;min-width:0}
+#siege-example{width:100%;margin:8px 0}
+#siege-details,#siege-summary{line-height:1.55;overflow-wrap:anywhere}
+#siege-dialog h3{margin:14px 0 6px;font-size:1rem}
+#siege-guard .row{margin-top:5px}
+.siege-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.siege-line{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--line);font-size:.88rem}
+.siege-line>:first-child{flex:1;min-width:0;text-align:left;overflow-wrap:anywhere;white-space:normal}
+.siege-line button{padding:5px 10px}
+.siege-line [aria-pressed=true]{color:var(--gold);border-color:var(--gold)}
+#siege-assignment{position:sticky;bottom:0;background:var(--deep);padding:10px;border:1px solid var(--line);border-radius:8px}
+.siege-footer{padding-top:10px;border-top:1px solid var(--line);color:var(--gold)}
+@media(max-width:440px){
+  #scene-groups button{font-size:12px;padding:5px 2px;min-height:44px}
+  #siege-dialog select{padding-left:6px}
+}

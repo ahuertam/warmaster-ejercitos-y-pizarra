@@ -27,7 +27,7 @@ El [selector de mando](docs/TUTORIAL.md#jugar-un-turno) distingue iniciativa, re
 
 El [tutorial de juego](docs/TUTORIAL.md#perfiles-y-ruptura) explica cómo comprobar el tamaño de una peana, fijar la ruptura, dar órdenes y resolver un combate. **Mover** permite arbitrar cualquier excepción. En **Mesa → Reglas opcionales** puedes activar las variantes por separado. Consulta las [medidas especiales](docs/MINIATURAS.md#frente-y-fondo-de-las-peanas) antes de corregir una partida antigua.
 
-El [plan de asedios](docs/ASEDIOS.md) incluye dos escenarios propuestos, cuatro listas de tropas importables y [hojas de compra](docs/asedios/COMPRAS.md). La compra integrada y la resolución por secciones de muralla siguen pendientes.
+En **Ejércitos → Preparar asedio** puedes comprar material y cargar cuatro ejemplos de 2.000 puntos. En **Mesa → Escenarios → Asedios** hay dos mapas para [jugar a mano](docs/TUTORIAL.md#asedios). Consulta las [hojas de compra](docs/asedios/COMPRAS.md) y el [plan de automatización](docs/ASEDIOS.md).
 
 ## Solo contra la máquina
 

@@ -1,6 +1,6 @@
 # Dos jugadores en una mesa
 
-**Ampliación prevista.** [Asedios en la pizarra y colección de escenarios](ASEDIOS.md), con [presupuestos y listas de compra](asedios/COMPRAS.md). La propuesta tiene dos revisiones de diseño. El modo de juego sigue pendiente.
+**Asedios locales.** [Presupuestos y mapas manuales](TUTORIAL.md#asedios) disponibles. El [plan de asedios](ASEDIOS.md) recoge los siguientes pasos de integración, reglas y salas.
 
 ## 1. Partida local
 

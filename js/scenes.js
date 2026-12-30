@@ -1,6 +1,7 @@
 "use strict";
 
 function applySize(w,h,scene=null) {
+  if(soloMode&&scene?.sceneRef?.startsWith("AS"))return false;
   if(board.terrainLocked&&(scene||board.pieces.some(p=>p.kind==="terrain")))return false;
   const next=structuredClone(board);
   if(scene)next.pieces=next.pieces.filter(p=>p.kind!=="terrain");
@@ -77,12 +78,14 @@ function scenePreview(scene,index=-1) {
     scene.sceneRef?tr("Mapa editable. Conservas tus tropas. Ajusta el despliegue y resuelve las reglas especiales a mano.")+
       (board.setup?tr(" La guía activa sustituye las zonas del mapa."):""):
     tr("Se sustituirán el terreno y el tamaño de la mesa. Las tropas se adaptarán al espacio. Se conservan el turno y las tiradas.");
-  $("scene-apply").disabled=!!board.terrainLocked||!!hostOnly;
+  const unsupported=soloMode&&scene.sceneRef?.startsWith("AS");
+  if(unsupported)$("scene-impact").textContent=english?"Open sieges in Board.":"Abre los asedios en Pizarra.";
+  $("scene-apply").disabled=!!board.terrainLocked||!!hostOnly||!!unsupported;
 }
-function sceneGroup(wm,initial=null){
-  const list=SCENARIOS.filter(scene=>!!scene.sceneRef===wm);
-  $("scene-original").setAttribute("aria-pressed",!wm);
-  $("scene-wm").setAttribute("aria-pressed",wm);
+const collection=scene=>scene.sceneRef?.startsWith("AS")?"siege":scene.sceneRef?"wm":"original";
+function sceneGroup(group,initial=null){
+  const list=SCENARIOS.filter(scene=>collection(scene)===group);
+  for(const name of ["original","wm","siege"])$("scene-"+name).setAttribute("aria-pressed",group===name);
   $("scene-list").replaceChildren(...list.map((scene,i)=>{
     const b=document.createElement("button");
     b.textContent=scenarioText(scene.nombre,"nombre");b.onclick=()=>scenePreview(scene,i);
@@ -91,10 +94,12 @@ function sceneGroup(wm,initial=null){
   const i=Math.max(0,list.findIndex(scene=>scene.sceneRef?scene.sceneRef===initial?.sceneRef:scene.nombre===initial?.sceneName));
   scenePreview(list[i],i);
 }
-$("scene-original").onclick=()=>sceneGroup(false);
-$("scene-wm").onclick=()=>sceneGroup(true);
+$("scene-original").onclick=()=>sceneGroup("original");
+$("scene-wm").onclick=()=>sceneGroup("wm");
+$("scene-siege").onclick=()=>sceneGroup("siege");
 $("scenes-open").onclick=()=>{
-  sceneGroup(!!board.sceneRef,board);
+  $("scene-siege").hidden=soloMode;
+  sceneGroup(collection(board),board);
   $("scene-name").value=board.sceneName||board.nombre||tr("Mi escenario");
   $("scenes-dialog").showModal();
   $("scenes-dialog").scrollTop=0;

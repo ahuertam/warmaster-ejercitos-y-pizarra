@@ -37,8 +37,8 @@ const soloUI=(()=>{
     const lists=savedLists();
     const mine=$("solo-mine");
     mine.replaceChildren(
-      ...(current.unidades.length?[new Option(tr("Lista del editor")+" · "+(current.nombre||tr(current.ejercito))+" · "+rules.total(current)+" pts","current")]:[]),
-      ...lists.map((l,i)=>new Option((l.nombre||tr(l.ejercito))+" · "+rules.total(l)+" pts","saved:"+i)),
+      ...(current.unidades.length&&!current.siege?[new Option(tr("Lista del editor")+" · "+(current.nombre||tr(current.ejercito))+" · "+rules.total(current)+" pts","current")]:[]),
+      ...lists.flatMap((l,i)=>l.siege?[]:[new Option((l.nombre||tr(l.ejercito))+" · "+rules.total(l)+" pts","saved:"+i)]),
       new Option(tr("Generar una lista al azar"),"random"));
     for(const id of ["solo-mine-army","solo-cpu-army"]){
       const field=$(id),before=field.value;
@@ -48,7 +48,7 @@ const soloUI=(()=>{
     if(!$("solo-mine-army").value)$("solo-mine-army").value=current.ejercito;
     const scene=$("solo-scene"),picked=scene.value;
     scene.replaceChildren(new Option(tr("Campo abierto"),"none"),new Option(tr("Al azar"),"random"),
-      ...SCENARIOS.map((s,i)=>[s,i]).filter(([s])=>!["WM04","WM10"].includes(s.sceneRef)).map(([s,i])=>new Option(tr(s.nombre),String(i))));
+      ...SCENARIOS.map((s,i)=>[s,i]).filter(([s])=>!["WM04","WM10","AS01","AS02"].includes(s.sceneRef)).map(([s,i])=>new Option(tr(s.nombre),String(i))));
     scene.value=picked||"random";
     const challenge=$("solo-challenge"),chosen=challenge.value,won=store.get(WON,[]);
     challenge.replaceChildren(new Option(tr("Partida libre"),""),
@@ -116,7 +116,7 @@ const soloUI=(()=>{
     // En 2 contra 2 los puntos elegidos se reparten; con «Los de tu lista», cada jugador lleva esos puntos.
     const share=players===4&&(ch||$("solo-points").value!=="list")?Math.round(points/2/50)*50:points;
     const sceneValue=$("solo-scene").value;
-    const options=SCENARIOS.filter(s=>!["WM04","WM10"].includes(s.sceneRef));
+    const options=SCENARIOS.filter(s=>!["WM04","WM10","AS01","AS02"].includes(s.sceneRef));
     const scene=ch?SCENARIOS.find(s=>s.nombre===ch.escenario)||null:
       sceneValue==="none"?null:sceneValue==="random"?options[Math.abs(seed)%options.length]:SCENARIOS[+sceneValue];
     if(ch&&mineList&&!ch.tu&&rules.total(mineList)>ch.puntos*1.1)

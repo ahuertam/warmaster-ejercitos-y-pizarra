@@ -3,6 +3,16 @@
 // Coordenadas SVG en cm. A 0° el frente está arriba. Los giros positivos son horarios.
 const geometry = (()=>{
   const epsilon=1e-7;
+  // El frente de una sección ocupa cuatro centímetros. El fondo no depende del dibujo.
+  const sections={
+    wall:["Muro",2,"#a09986"],gate:["Muro",2,"#b47942"],tower:["Torre",4,"#918c83"],
+    "gate-tower":["Torre",4,"#b47942"],palisade:["Empalizada",2,"#ad7f54"],
+    "wood-tower":["Torre",4,"#855832"],earthwork:["Muro",1,"#735340"]
+  };
+  function section(type){
+    const [terrain,h,color]=sections[type];
+    return {section:type,terrain,w:4,h,color,shape:"rect"};
+  }
   // Reglas de cada tipo de escenografía (Warmaster Revolution · Terreno).
   // sight: "dense" deja ver 2 cm dentro y tapa después; "block" tapa siempre; null no tapa.
   // enter: "all", "infantry", "ford" (infantería, caballería y monstruos) o "none".
@@ -890,7 +900,7 @@ const geometry = (()=>{
     if(!reason&&longest>(unit.pace||20)+epsilon)reason="Una peana supera el paso completo. Reduce la distancia o el giro.";
     return {pose,paths,reason,longest,through,first:a.i,target:b.i};
   }
-  return {evadePairs,homePlan,terrainAs,ruleFor,treatmentNames,separatedByBarrier,bridged,ground,protectedUnit,onRoad,descentIssue,standDepth,team,allied,TERRAIN,terrainRule,screens,posed,envelop,sight,shootingSight,canContact,routeIssue,blocksSight,ranks,trace,fits,fitGroup,rotateGroup,lineUp,resize,dims,world,local,stands,corners,contour,constrain,pointDistance,distance,sector,separation,overlap,crosses,charge,chargePlan,initiativeTargets,evadePlan,sweeps,
+  return {sections,section,evadePairs,homePlan,terrainAs,ruleFor,treatmentNames,separatedByBarrier,bridged,ground,protectedUnit,onRoad,descentIssue,standDepth,team,allied,TERRAIN,terrainRule,screens,posed,envelop,sight,shootingSight,canContact,routeIssue,blocksSight,ranks,trace,fits,fitGroup,rotateGroup,lineUp,resize,dims,world,local,stands,corners,contour,constrain,pointDistance,distance,sector,separation,overlap,crosses,charge,chargePlan,initiativeTargets,evadePlan,sweeps,
     validLayout,parts,edgeDistance,travel,stride,crossable,baseFormat};
 })();
 if(typeof module!=="undefined")module.exports=geometry;

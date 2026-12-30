@@ -201,4 +201,21 @@ scenario("alianza-esquinas","2 vs 2 · Las cuatro atalayas","Un ejército por es
     ...[36,204].flatMap(x=>[tower(x,40),tower(x,110),hill(x,75,26,20,0)]),
     ...[83,157].flatMap(x=>[grove(x,46,26,16,12),grove(x,104,26,16,-12)]),
     ruin(120,75,20,16,0,"Mercado")]),"tierra",undefined,"corners");
+// Los números del frente siguen la lista de ejemplo. Ninguna asignación privada pasa al mapa.
+const section=(type,x,y,rot,label)=>({...require("../js/geometry").section(type),x,y,rot,label});
+const front=require("../docs/asedios/compras.json")["brecha-defensa"].frente;
+const labels={wall:"Muralla",gate:"Portón",tower:"Torre"};
+scenario("as01-brecha","AS01 · A la brecha","Ataque desde la izquierda a más de 40 cm del muro. Sal por el borde derecho entre los laterales con una unidad no voladora por orden. Defensa sin ruptura. Final de ronda 7–9 a 4+, límite 10. Ajusta las guías a mano si editas el frente.",120,120,[
+  hill(22,28,30,18,-18),grove(35,97,26,17,14),grove(57,15,20,13),ruin(43,54,10,8,15),
+  hill(74,101,21,14,9),trace("Carretera",4,[[2,68],[32,69],[64,48],[94,48]]),
+  ...front.map((type,i)=>section(type,type==="tower"?98:97,36+i*4,90,labels[type]+" #"+(i+1))),
+  ...[35,85].flatMap(y=>Array.from({length:5},(_,i)=>section("wall",102+4*i,y,0,"Lateral "+(i+1))))
+],"tierra","AS01");
+scenario("as02-atalaya","AS02 · La atalaya","Atacante a 60 cm o más de la puerta oeste. Guarnición a 20 cm de la torre. Socorro por la derecha desde el segundo turno del defensor a 5+. Resuelve la ocupación a mano al final de la ronda 8.",180,120,[
+  hill(32,23,36,22,-10),hill(138,96,32,18,18),grove(46,102,24,16),grove(152,19,32,20,8),
+  grove(95,12,24,13),ruin(56,44,13,9,-18),ruin(119,74,9,12,24),
+  trace("Carretera",4,[[2,84],[52,80],[72,60],[88,60]]),
+  trace("Carretera",4,[[92,60],[120,48],[145,48],[178,65]]),
+  section("tower",90,60,90,"Atalaya")
+],"pradera","AS02");
 fs.writeFileSync(path.join(root,"js/scenarios.js"),"// Generado con node scripts/escenarios.cjs\nconst SCENARIOS="+JSON.stringify(catalog)+";\n");

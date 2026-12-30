@@ -178,6 +178,9 @@ function shapeSvg(p,w,h,fill,scope="table"){
   const shape=p.shape==="ellipse"?`ellipse rx="${w/2}" ry="${h/2}"`:
     p.shape==="blob"?`polygon points="${blobPoints(p,w,h)}" stroke-linejoin="round"`:rect;
   const base=`<${shape} ${common}/>`;
+  if(p.section==="gate"||p.section==="gate-tower")return base+
+    '<path d="M-1.6 0H1.6M-1.35 -.8V.8M1.35 -.8V.8" stroke="#422815" stroke-width=".52"/>'+
+    '<path d="M-1.1 0H1.1" stroke="#ffd47e" stroke-width=".29"/>';
   if($("terrain-art").checked){
     const detail=sceneryArt(p,shape,scope);
     if(detail)return base+detail;
@@ -199,7 +202,7 @@ function gridSvg({w,h,showGrid,groundColor,landscape}){
 }
 // Las zonas impresas son orientativas. La guía opcional tiene sus propias franjas.
 function lengthwise(table){
-  return !table.setup&&["WM04","WM10"].includes(table.sceneRef);
+  return !table.setup&&["WM04","WM10","AS01","AS02"].includes(table.sceneRef);
 }
 function zonesSvg(table){
   const {w,h,pieces,sceneRef,setup}=table;
@@ -213,7 +216,14 @@ function zonesSvg(table){
     return rect(x,y,size,height,side)+rect(x+width-size,y,size,height,ally[side]);
   };
   let zones;
-  if(lengthwise(table)){
+  if(!setup&&sceneRef==="AS01"){
+    // Las bandas solo describen la plantilla inicial.
+    zones=w===120&&h===120?band(0,0,56,h,"a")+band(96,36,24,48,"b"):"";
+  }else if(!setup&&sceneRef==="AS02"){
+    const tower=pieces.find(p=>p.section==="tower");
+    zones=tower?band(0,0,Math.max(0,tower.x-62),h,"a")+
+      `<rect x="${tower.x-22}" y="${tower.y-22}" width="44" height="44" rx="20" fill="#e18250" fill-opacity=".12" stroke="#ffd484" stroke-width=".34" stroke-dasharray="1 .6"/>`:"";
+  }else if(lengthwise(table)){
     const montfort=sceneRef==="WM04";
     const left=montfort?20:w/2-30,right=montfort?w-35:w/2+30;
     zones=band(0,0,left,h,"a")+band(right,0,w-right,h,"b");
@@ -285,6 +295,8 @@ function renderBoard(persist=true){
   let g=terrainPatterns("table")+landscapeSvg(board,"table")+gridSvg(board);
   g+=zonesSvg(board);
   $("battle-brief").hidden=!board.sceneRef;
+  $("section-tools").hidden=!board.sceneRef?.startsWith("AS");
+  $("section-add").disabled=!!board.terrainLocked;
   $("battle-title").textContent=scenarioText(board.sceneName,"nombre")||tr("Batalla");
   $("battle-notes").textContent=scenarioText(board.sceneNotes,"notes")||"";
   const pending=new Set(board.setup?deployment.next(board):[]);
@@ -635,7 +647,8 @@ function renderPiecePanel(){
     ].filter(Boolean).join(" · ");
     $("terrain-type").value=Object.hasOwn(terrainDefaults,p.terrain)?p.terrain:"Otro";
     const path=p.shape==="route";
-    $("terrain-shape").parentElement.hidden=$("object-size").hidden=path;
+    $("terrain-type").parentElement.hidden=!!p.section;
+    $("terrain-shape").parentElement.hidden=$("object-size").hidden=path||!!p.section;
     $("route-properties").hidden=!path;
     $("route-width").value=p.breadth||4;
     for(const o of $("terrain-type").options)o.disabled=path&&!terrainDefaults[o.value].linear;
@@ -666,7 +679,7 @@ $("terrain-type").onchange=e=>{const p=selPiece();if(!p||p.kind!=="terrain")retu
 $("terrain-shape").onchange=e=>{const p=selPiece();if(!p||p.kind!=="terrain")return;
   p.shape=e.target.value;if(p.shape==="blob"&&!p.blob)p.blob=newBlob();renderBoard()};
 $("terrain-blob-new").onclick=()=>{const p=selPiece();if(p&&p.kind==="terrain"){p.blob=newBlob();renderBoard()}};
-const setTerrainSize=(key,v)=>{const p=selPiece();if(!p||p.kind!=="terrain")return;
+const setTerrainSize=(key,v)=>{const p=selPiece();if(!p||p.kind!=="terrain"||p.section)return;
   const size=Math.max(key==="w"?4:3,Math.min(key==="w"?80:60,Math.round(v)||p[key]));
   if(!geometry.fits({...p,[key]:size},board)){
     renderPiecePanel();return notify("El terreno no cabe con esas medidas.");

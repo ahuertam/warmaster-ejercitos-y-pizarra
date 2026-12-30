@@ -1,7 +1,7 @@
-// recursos: bdba013e13478667
+// recursos: 3ee4bd7faae7c5b5
 const prefix="warmaster-"+self.registration.scope+"-";
-const version=prefix+"2.26-114";
-const assets=["index.html","css/styles.css","css/hud.css","js/data.js","js/items.js","js/help.js","js/rules.js","js/icons.js","js/geometry.js","js/formation.js","js/deployment.js","js/setup.js","js/bestiary.js","js/miniatures.js","js/art.js",
+const version=prefix+"2.26-117";
+const assets=["index.html","css/styles.css","css/hud.css","js/data.js","js/items.js","js/help.js","js/siege-data.js","js/siege.js","js/siege-ui.js","js/rules.js","js/icons.js","js/geometry.js","js/formation.js","js/deployment.js","js/setup.js","js/bestiary.js","js/miniatures.js","js/art.js",
   "js/i18n.js","js/app.js","js/session.js","js/report.js","js/scenery.js","js/terrain.js","js/actions.js","js/solo.js","js/challenges.js","js/solo-ui.js","js/hud.js","js/solo-worker.js","js/battle.js","js/assist.js","js/spells.js","js/archive.js","js/match.js","js/armies.js","js/shooting.js","js/tools.js","js/brigades.js","js/scenarios.js","js/scenes.js","js/online.js","js/install.js","assets/crest.svg","assets/campana.jpg",
   "assets/icon-192.png","assets/icon-512.png","manifest.webmanifest"];
 self.addEventListener("install",event=>{

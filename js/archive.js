@@ -115,7 +115,11 @@ function createArchive(data) {
       if(p.treatment!==undefined)out.treatment=one(p.treatment,geo.treatmentNames);
       if(p.impassable!==undefined)out.impassable=bool(p.impassable);
       const shape=one(p.shape,["blob","ellipse","rect","route"]);
-      if(shape==="route"){
+      if(p.section!==undefined){
+        const id=one(p.section,Object.keys(geo.sections)),spec=geo.section(id);
+        check(shape===spec.shape&&out.terrain===spec.terrain&&p.w===spec.w&&p.h===spec.h);
+        out.section=id;out.w=p.w;out.h=p.h;
+      }else if(shape==="route"){
         check(geo.terrainRule(p.terrain).route&&Object.hasOwn(geo.TERRAIN,p.terrain));
         out.breadth=integer(p.breadth,2,12);
         out.path=list(p.path,120,a=>({x:number(a.x,-180,180),y:number(a.y,-120,120)}));
@@ -190,7 +194,7 @@ function createArchive(data) {
     if(result.players)for(const k of ["sequential","sharedCommand"])if(raw[k]!==undefined&&bool(raw[k]))result[k]=true;
     if(raw.bonus!==undefined)result.bonus={a:integer(raw.bonus.a,-99999),b:integer(raw.bonus.b,-99999)};
     if(raw.alliedLayout!==undefined)result.alliedLayout=one(raw.alliedLayout,["flanks","corners"]);
-    if(raw.sceneRef!==undefined)result.sceneRef=one(raw.sceneRef,["WM02","WM04","WM06","WM10","WM11"]);
+    if(raw.sceneRef!==undefined)result.sceneRef=one(raw.sceneRef,["WM02","WM04","WM06","WM10","WM11","AS01","AS02"]);
     if(raw.sceneName!==undefined)result.sceneName=text(raw.sceneName);
     if(raw.sceneNotes!==undefined)result.sceneNotes=text(raw.sceneNotes,400);
     return result;
@@ -324,7 +328,7 @@ function createArchive(data) {
   }
   function scenario(board,nombre,notes="") {
     const pieces=board.pieces.filter(p=>p.kind==="terrain").map((p,i)=>({
-      id:"t"+i,kind:"terrain",side:"n",label:p.label||p.terrain,terrain:p.terrain,treatment:p.treatment,
+      id:"t"+i,kind:"terrain",side:"n",label:p.label||p.terrain,terrain:p.terrain,treatment:p.treatment,section:p.section,
       x:p.x,y:p.y,w:p.w,h:p.h,rot:p.rot,shape:p.shape,color:p.color,blob:p.blob,impassable:p.impassable,path:p.path,breadth:p.breadth
     }));
     return readScene({format:"warmaster-scenario",version:1,nombre,notes,w:board.w,h:board.h,pieces,alliedLayout:board.alliedLayout,sceneRef:board.sceneRef,showGrid:board.showGrid,landscape:board.landscape,groundColor:board.groundColor});
