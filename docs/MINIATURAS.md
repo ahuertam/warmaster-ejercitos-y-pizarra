@@ -4,11 +4,30 @@ El objetivo es reconocer desde arriba el bando, el frente y la clase de tropa in
 
 ![Muestra de miniaturas a escala de galería](../assets/unidades/muestra.svg)
 
+## Bestiario y monturas
+
+![Dieciséis miniaturas de la serie principal](capturas/bestiario.png)
+
+La lámina amplía cada figura para comparar las siluetas. En la mesa se mantiene la escala física. En **Mesa → Aspecto de las fichas → Galería** puedes revisar cada ejército y alternar las dos series. El aspecto es local y opcional. **Clásicas** sigue siendo la opción inicial.
+
+Esta revisión cambia 32 perfiles en las dos series, 64 SVG. El [bestiario vectorial](../js/bestiary.js) dibuja las criaturas, mientras que [miniatures.js](../js/miniatures.js) elige el perfil, aporta la librea y coloca al jinete correspondiente.
+
+| Grupo | Rasgos para identificarlo en la mesa |
+| --- | --- |
+| Mamut de guerra | Manto lanudo, defensas marfileñas curvadas hacia dentro, trompa anillada y plataforma de madera con escudos. Mantiene 4 × 6 cm. |
+| Albión | La Bestia del Pantano lleva raíces, juncos y restos de huesos. El gigante empuña una maza y lleva pintura azul y tela de cuadros. |
+| Águilas y halcones | Pico curvo, cuello corto y plumas separadas. Las alas se recogen en picado en la base larga y se abren alrededor del jinete en la redonda. |
+| Grifo e hipogrifo | El grifo tiene garras delanteras, patas de león y cola con mechón. El hipogrifo se distingue por los cascos y la cola de caballo. |
+| Arabia | Cenefa, medallón y flecos en ambos extremos de la alfombra. La tropa lleva un arquero y la montura conserva al personaje. |
+| Enanos del Caos | El Gran Tauro tiene alas de membrana, cuernos abiertos y argolla nasal. El lammasu lleva cuernos en espiral, colmillos y melena rizada. |
+| Mastines y engendros | Los mastines corren con las extremidades desfasadas, fauces y púas en el lomo. La boca del engendro está rodeada de ojos, pinzas y tentáculos. |
+| Dragones y otras monturas aladas | El dragón del Caos tiene dos cabezas. El celestial y el Tatsu tienen cuerpo serpentino. La mantícora lleva melena y aguijón, y la serpiente alada tiene dos patas y cola con púa. |
+
 ## Primera colección
 
 [Inventario verificado por ejército](COBERTURA.md) con los perfiles de las listas, las dos series de miniaturas y los casos especiales de despliegue.
 
-La [biblioteca por ejército](../assets/unidades/) contiene **768 ilustraciones SVG**: 335 perfiles con peana y 49 monturas o carros de mando, cada uno con su versión alternativa. Una pieza se identifica con una clave como `empire/halberdiers`. El [inventario](../assets/unidades/catalogo.json) recoge el nombre en español, el ejército, el tipo, la familia de dibujo y el formato. El generador combina 61 familias de modelos con el cuerpo, el equipo y los colores de cada regimiento. Los perfiles se distinguen por su silueta y detalles, aunque compartan elementos como el arma o la montura.
+La [biblioteca por ejército](../assets/unidades/) contiene **768 ilustraciones SVG**: 335 perfiles con peana y 49 monturas o carros de mando, cada uno con su versión alternativa. Una pieza se identifica con una clave como `empire/halberdiers`. El [inventario](../assets/unidades/catalogo.json) recoge el nombre en español, el ejército, el tipo, la familia de dibujo y el formato. El generador combina 68 familias de modelos con el cuerpo, el equipo y los colores de cada regimiento. Los perfiles se distinguen por su silueta y detalles, aunque compartan elementos como el arma o la montura.
 
 | Formato de peana | Cantidad | Lienzo SVG | Ejemplo |
 | --- | ---: | --- | --- |
@@ -73,7 +92,7 @@ npm run sw
 node --test tests/*.test.js
 ```
 
-El primer comando escribe los SVG, el inventario y la muestra. Sobrescribe los archivos generados. Los originales editables son las funciones vectoriales en `js/miniatures.js`. El segundo comando comprueba la coincidencia entre el código y los archivos sin modificar nada. La prueba de navegador se ejecuta con el procedimiento del [README](../README.md#mantenimiento-y-pruebas).
+El primer comando escribe los SVG, el inventario y la muestra. Sobrescribe los archivos generados. Los originales editables son las funciones vectoriales en `js/miniatures.js` y `js/bestiary.js`. El segundo comando comprueba la coincidencia entre el código y los archivos sin modificar nada. La prueba de navegador se ejecuta con el procedimiento del [README](../README.md#mantenimiento-y-pruebas).
 
 ## Integración y nitidez
 

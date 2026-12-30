@@ -83,3 +83,31 @@ test("cada combinación autorizada de montura y jinete conserva el personaje en 
   }
   assert.equal(total,234);
 });
+
+test("el bestiario distingue anatomías sin depender del color, del reflejo ni del jinete",()=>{
+  const shape=(id,suffix)=>{
+    const e=list.find(a=>a.id===id+suffix);
+    assert.ok(e,id);
+    // Solo comparar trazados, sin colores, posición ni escala de la figura.
+    return [...art.draw(e).matchAll(/<path d="([^"]+)"/g)].map(([,d])=>d).join("|");
+  };
+  for(const suffix of ["","-alt"]){
+    for(const ids of [
+      ["norse/war-mammoth","araby/elephants","lizardmen/stegadon"],
+      ["albion/fenbeast","wood-elves/treeman","albion/giant","orcs/giant"],
+      ["high-elves/giant-eagles","tomb-kings/carrion"],
+      ["chaos/chaos-spawn","daemons/daemon-beasts","chaos/chaos-hounds","albion/wolfhounds"]
+    ])assert.equal(new Set(ids.map(id=>shape(id,suffix))).size,ids.length);
+    // Comparar las monturas con el mismo jinete y el mismo esquema de colores.
+    const rider=list.find(e=>e.id==="chaos-dwarfs/general");
+    assert.ok(rider);
+    const mounts=["empire/griffon","bretonnia/hippogriff","high-elves/giant-eagle",
+      "chaos-dwarfs/lammasu","chaos-dwarfs/great-taurus","araby/flying-carpet",
+      "high-elves/dragon","chaos/chaos-dragon","orcs/wyvern","dark-elves/manticore","cathay/celestial-dragon"];
+    const shapes=mounts.map(id=>{
+      const e=list.find(a=>a.id===id+suffix);
+      return art.draw({...e,army:rider.army},rider).replace(/#[0-9a-f]{6}/gi,"");
+    });
+    assert.equal(new Set(shapes).size,mounts.length);
+  }
+});

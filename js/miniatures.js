@@ -39,6 +39,8 @@ const miniatures=(()=>{
   const place=(svg,x=0,y=0,z=1,angle=0)=>'<g transform="translate('+x+' '+y+') rotate('+angle+') scale('+z+')">'+svg+'</g>';
   const pair=svg=>svg+'<g transform="scale(-1 1)">'+svg+'</g>';
   const shade=(x,y,w,h)=>'<ellipse cx="'+x+'" cy="'+y+'" rx="'+w+'" ry="'+h+'" fill="#111223" opacity=".48"/>';
+  const bestiary=(typeof module==="undefined"?createBestiary:require("./bestiary"))(
+    {path,spot,glint,place,pair,shade,warrior,ink,light,steel,brass});
   function weapon(model,trim){
     if(model==="claws")return pair(path("M14-7 12-22 16-18 20-26 21-18 27-22 24-5Z",light));
     if(model==="sling")return path("M17 7Q5-29 20-33Q35-29 17 7","none",wood,3)+spot(20,-32,5,steel);
@@ -71,7 +73,7 @@ const miniatures=(()=>{
   function appearance(army,name,alt){
     const p=[...palettes[army]];
     if(variants[name])p[0]=variants[name];
-    p.name=name;p.army=army;
+    p.name=name;p.army=army;p.alt=!!alt;
     p.head=peoples.find(([re])=>re.test(name))?.[1]||HEAD_BY_ARMY[army];
     const hides={rat:"#a58574",seer:"#f1efe4",skull:"#f3e5bc",skink:"#46b9cc",troll:"#6b9982",
       orc:"#81a652",goblin:"#94be57",ogre:"#d59465",giant:"#bc845a",ghoul:"#a2ae87",
@@ -202,14 +204,6 @@ const miniatures=(()=>{
       pair(path("M10-42 23-83 22-46Z",light))+path("M-5-71L0-91 5-71Z",light)+
       path("M-30-14H30V36H-30Z","#836032",p[1],4)+path("M-25-8H25V30H-25Z",p[0]);
   }
-  function flyingUnit(p,m){
-    const dragon=m==="dragon-rider",pegasus=m==="pegasus-rider";
-    return (dragon?path("M-8 0Q-26 57 29 89Q7 42 13 0Z",p[2]):"")+
-      place(wings(p,dragon),0,-8,.52)+
-      (pegasus?place(mount(p),0,1,.91):dragon?place(HEADS.drake(p[0],p[1],"#478a6e"),0,-34,1.25):
-        path("M-11-18 0-51 11-18Z",light))+
-      place(warrior(p,m==="hawk-rider"?"bow":"spear"),0,6,.82);
-  }
   function mount(p,beast=false){
     const kind=animalKind(p);
     if(kind)return animal(p,kind);
@@ -308,7 +302,6 @@ const miniatures=(()=>{
       spot(14,38,7,light)+path("M4 71H19","none",light,8))+place(warrior(p,"axe"),0,-17,1.31);
     if(model==="giant")return pair(path("M4 -15L7 43L3 60L21 66L30 58L21 28L30 -14Z",wood)+
       path("M6 22L24 25L27 40L5 35Z",iron))+place(warrior(p,"axe"),0,-13,1.35);
-    if(model==="hydra"&&p.name==="chaos-spawn")return brood(p);
     if(model==="hydra")return path("M1 88Q31 54 4 25","none",skin,15)+
       [-25,0,25].map(x=>place(path("M0 42Q22 12 0 -45","none",skin,16)+path("M-11 -54L0 -76L11 -54L8 -34H-8Z",skin)+pair(spot(6,-53,2,light)),x,0,.98,-x*.42)).join("")+
       spot(0,20,29,skin)+pair(path("M4 13L23 -2L16 29Z",trim));
@@ -316,16 +309,14 @@ const miniatures=(()=>{
       pair(path("M10 -42Q35 -60 24 -83Q46 -56 21 -34Z",light)+path("M12 -43Q58 -51 40 -10L13 5Z",iron))+
       path("M0 -50Q-49 -27 -29 51Q-7 85 29 51Q49 -31 0 -50Z",iron)+path("M-32 -6H32V45L0 55L-32 45Z",cloth,trim,5)+place(rider||warrior(p,"spear"),0,14,.82);
     if(model==="tree"){
-      const ancient=p.name==="treeman-ancient",fen=p.name==="fenbeast";
-      const canopy=fen?"#506952":cloth;
+      const ancient=p.name==="treeman-ancient",canopy=cloth;
       return path("M0 73L-21 49L-9 12L-33-34L34-54L22 40Z",wood)+
         pair(path("M10 24L38-19 31-37 45-54M38-19 44-27M13 44 31 62","none",wood,6))+
         [[0,-40],[-24,-14],[21,29],[-18,39],[25,-18],[0,2]].map(([x,y])=>place(spot(0,0,20,canopy)+
-          glint("M-14-4-4-14 10-6-2-3-9 10Z",fen?"#8eaa76":"#9ec25d"),x,y)).join("")+
-        path("M-19-20-10-30 4-23 21-33 14 2 0 18-17 1Z",fen?"#4d4830":wood)+
+          glint("M-14-4-4-14 10-6-2-3-9 10Z","#9ec25d"),x,y)).join("")+
+        path("M-19-20-10-30 4-23 21-33 14 2 0 18-17 1Z",wood)+
         pair(path("M3-10 15-17 10-6 4-5Z",ancient?"#73ffe3":"#ffe68a"))+
-        (ancient?pair(path("M7-23 23-39 16-57M23-39 34-48","none",trim,5)):fen?
-          pair(path("M2 9Q14 26 9 44M14 9Q21 27 23 38","none","#a7b379",4)):"");
+        (ancient?pair(path("M7-23 23-39 16-57M23-39 34-48","none",trim,5)):"");
     }
     return place(mount(p,true),0,1,1.08)+place(warrior(p,"axe"),0,-5,1.24);
   }
@@ -446,16 +437,21 @@ const miniatures=(()=>{
   }
   // Monturas y carros de mando: el personaje se dibuja sobre ellos.
   const STEEDS={
-    pegasus:/Pegasus/,cauldron:/Cauldron/,dragon:/Dragon|Tatsu/,feather:/Griffon|Hippogriff|Giant Eagle|Warhawk|Lammasu/,
+    pegasus:/Pegasus/,cauldron:/Cauldron/,dragon:/Dragon|Tatsu/,griffon:/Griffon|Hippogriff/,raptor:/Giant Eagle|Warhawk/,infernal:/Lammasu|Great Taurus/,
     bat:/Manticore|Wyvern|Winged Nightmare|Djinn/,elephant:/Elephant/,carpet:/Flying Carpet/,
-    horse:/Unicorn|Qilin/,beast:/Carnosaur|Stegadon|Great Taurus|Bull Rhinox|Bear|Yozhin|Tiger|Giant Stag|Rat Ogre/
+    horse:/Unicorn|Qilin/,beast:/Carnosaur|Stegadon|Bull Rhinox|Bear|Yozhin|Tiger|Giant Stag|Rat Ogre/
   };
   // Piel de cada montura para distinguirlas dentro de un mismo ejército.
   const HIDES={Tiger:"#d9822b",Qilin:"#79c2b2",Bear:"#6b4a32",Yozhin:"#55703c","Giant Stag":"#9a6b3f",Unicorn:"#efeee6",
-    Carnosaur:"#7a8f3a","Stegadon Mount":"#5a8a6a","Great Taurus":"#8c2f1f","Bull Rhinox":"#77706a","Rat Ogre Bodyguard":"#7a5a4a"};
+    Carnosaur:"#7a8f3a","Stegadon Mount":"#5a8a6a","Bull Rhinox":"#77706a","Rat Ogre Bodyguard":"#7a5a4a"};
   const mountTypes=["Montura monstruosa","Montura especial","Carro de mando"];
   function modelFor({tipo,en:n,ataques}){
     if(mountTypes.includes(tipo))return "steed-"+(Object.keys(STEEDS).find(k=>STEEDS[k].test(n))||"chariot");
+    if(n==="War Mammoth")return "mammoth";
+    if(n==="Giant Eagles")return "raptor";
+    if(n==="Fenbeast")return "fenbeast";
+    if(n==="Chaos Spawn")return "spawn";
+    if(n==="Chaos Hounds"||n==="Daemon Hounds")return "hound";
     if(n==="Miners")return "pick";
     if(n==="Bears")return "bear";
     if(n==="Stegadon")return "stegadon";
@@ -491,10 +487,10 @@ const miniatures=(()=>{
     if(/Magic Carpets/.test(n))return "carpet";
     if(/Hounds|hounds|Wolves|Sabretusks|Komainu|Salamanders|Squig Herd/.test(n))return "wolf";
     if(/Harpies|Bats|Dragon Rider|Dragonlord|Terradons|Daemon Flyers|Greater Daemon/.test(n))return "bat";
-    if(/Birdmen|Tengu|Valkyries|Eagles|Warhawk|Carrion|Pegasus/.test(n))return "eagle";
-    if(/Elephants|Mammoth|Stegadon/.test(n))return "elephant";
-    if(/Hydra|Spawn/.test(n))return "hydra";
-    if(/Treeman|Fenbeast/.test(n))return "tree";
+    if(/Birdmen|Tengu|Valkyries|Carrion/.test(n))return "eagle";
+    if(/Elephants/.test(n))return "elephant";
+    if(/Hydra/.test(n))return "hydra";
+    if(/Treeman/.test(n))return "tree";
     if(tipo==="Monstruo")return "giant";
     if(/Wolf Riders|Wolfboyz|Boar Riders|Cold One|Rhinox|Raiders/.test(n))return ataques.includes("/")?"beast-bow":"beast-rider";
     if(tipo==="Caballería")return /Pistoliers/.test(n)?"pistol":
@@ -546,22 +542,19 @@ const miniatures=(()=>{
     "tichi-huichis-raiders":"#ac6436"
   };
   function steed(p,m,rider){
-    const hide=p[2];
-    // Cuello y cabeza al frente (norte) para que la bestia se lea por encima del jinete.
-    const head=(c,beak)=>path("M0-10V-27","none",c,8)+place(path("M-6 -14Q-8 -30 -6 -38H6Q8 -30 6 -14Z",c)+path("M-9 -38L0 -52L9 -38L5 -30H-5Z",c)+
-      (beak?path("M-3 -50L0 -58L3 -50Z",p[1]):pair(path("M5 -44L12 -52L9 -40Z",c)))+pair(spot(4,-42,1.6,ink,"none")),0,-8,.62);
-    if(m==="steed-dragon")return path("M-6 4Q-16 39 15 44L6 30 9 6Z",hide)+
-      place(wings(p,true),0,2,.46)+head(hide)+place(rider,0,8,.53);
-    if(m==="steed-feather")return place(wings(p,false),0,3,.46)+head(light,true)+place(rider,0,9,.52);
+    if(m==="steed-dragon")return bestiary.wyrm(p,rider);
+    if(m==="steed-raptor")return bestiary.eagle(p,rider,p.name==="warhawk");
+    if(m==="steed-griffon")return bestiary.griffon(p,rider,p.name==="hippogriff");
+    if(m==="steed-infernal")return bestiary.infernal(p,rider,p.name==="lammasu");
     if(p.name==="djinn")return path("M10 40Q-57 24-19-7T36-5Q43 24 3 27Z","#539fba",p[1],3)+
       path("M-25 21Q-40-18 3-18T19 11","none","#acf6ee",4)+place(rider,0,-8,.75);
-    if(m==="steed-bat")return place(wings(p,true),0,4,.46)+head(hide)+place(rider,0,10,.54);
+    if(m==="steed-bat")return bestiary.wyrm(p,rider);
     if(m==="steed-pegasus")return place(wings(p,false),0,6,.44)+place(mount(p),0,4,.5)+place(rider,0,4,.42);
     if(m==="steed-cauldron")return place(engine(p,"bell"),0,4,.5)+place(rider,0,26,.38);
     if(m==="steed-elephant")return place(beast(p,"elephant",rider),0,2,.5);
     if(p.name==="stegadon-mount")return place(dinosaur(p),0,0,.49)+place(rider,0,6,.4);
     if(p.name==="horn-of-resounding")return place(rider,0,0,.79)+path("M-25-4Q-27 23 0 28L-5 38Q-38 34-32-4Z",light,brass,2);
-    if(m==="steed-carpet")return place(path("M-39 -72L0 -85L39 -72V72L0 85L-39 72Z",p[0],p[1],5),0,0,.52)+place(rider,0,0,.6);
+    if(m==="steed-carpet")return bestiary.carpet(p,rider,true);
     if(p.name==="rat-ogre-bodyguard")return place(warrior(p,"axe"),0,0,1.03)+place(rider,0,15,.53);
     if(m==="steed-horse"||m==="steed-beast"){
       const horn=p.name==="unicorn"?path("M-2-32 0-46 2-32Z",light,brass,1):"";
@@ -579,11 +572,16 @@ const miniatures=(()=>{
       const person=rider?.model==="hero"?appearance(army,rider.id.split("/")[1].replace(/-alt$/,""),alt):appearance(army,"",alt);
       art=steed(p,m,hero(person,rider?.type||"Héroe"));
     }
+    else if(m==="giant"&&army==="albion")art=bestiary.hillGiant(p);
+    else if(m==="raptor")art=bestiary.eagle(p);
+    else if(m==="hawk-rider")art=bestiary.eagle(p,warrior(p,"bow"),true,true);
+    else if(["mammoth","hound","spawn","fenbeast","carpet"].includes(m))art=bestiary[m](p);
     else if(m==="brood")art=brood(p);
     else if(m==="winged")art=place(wings(p,true),0,-17,.5)+place(warrior(p,"axe"),0,11,1.36);
     else if(m==="stegadon")art=dinosaur(p)+pair(place(warrior(appearance(army,"skinks",alt),"bow"),13,10,.4));
     else if(m==="bear")art=[-55,0,55].map((x,i)=>place(animal(p,"bear"),x,0,i===1?.59:.51)).join("");
-    else if(["dragon-rider","hawk-rider","pegasus-rider"].includes(m))art=flyingUnit(p,m);
+    else if(m==="dragon-rider")art=bestiary.wyrm(p,warrior(p,"spear"),true);
+    else if(m==="pegasus-rider")art=place(wings(p,false),0,-8,.52)+place(mount(p),0,1,.91)+place(warrior(p,"spear"),0,6,.82);
     else if(m==="duo"){
       const hunters=name==="the-witch-hunters";
       const left=appearance(hunters?"witch-hunters":"dwarfs",hunters?"hunter":"troll-slayers",alt);
@@ -600,7 +598,6 @@ const miniatures=(()=>{
     else if(["thrower","cannon","tank","catapult","bell","wagon","volley"].includes(m))art=engine(p,m);
     else if(m==="rotor")art=engine(p,"tank")+pair(path("M0 0L-34 -73L-22 -80L8 -12Z",steel))+place(pair(path("M0 0L-34 -73L-22 -80L8 -12Z",iron)),0,0,1,180)+spot(0,0,10,brass);
     else if(m==="chariot")art=place(engine(p,"wagon"),0,42,.67)+pair(place(mount(p),22,-32,.72));
-    else if(m==="carpet")art=path("M-39 -72L0 -85L39 -72V72L0 85L-39 72Z",p[0],p[1],5)+place(warrior(p,"bow"),0,0,1.1);
     else if(["knight","pistol","rider-bow","rider-sword","beast-rider","beast-bow","rider-crossbow"].includes(m)){
       const arm={pistol:"gun","rider-bow":"bow","beast-bow":"bow","rider-sword":"sword","rider-crossbow":"crossbow"}[m]||"spear";
       const plumes=name==="winged-lancers"?pair(path("M16-12L36-39 33 3 39 15 26 13 32 30 19 26Z",light)):"";

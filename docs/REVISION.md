@@ -1,5 +1,11 @@
 # Revisión adversarial de uso
 
+## Bestiario · 30 de diciembre de 2026
+
+La comparación de [miniaturas ampliadas](capturas/bestiario.png) y peanas reducidas mostró que varias monturas tenían el mismo cuerpo de ave y que los mastines perdían las patas entre las púas. Se separaron las anatomías, se modificaron las poses y se revisaron las dos series. El gráfico del mamut se genera aparte del elefante. Las dos alfombras conservan un contorno rectangular.
+
+La primera comprobación de límites detectó cuatro desbordamientos, en el gigante de Albión y la Bestia del Pantano de ambas series. Se recolocaron la maza y la mano dentro del dibujo. [La prueba en navegador](../tests/art.cjs) revisa 768 dibujos y 234 combinaciones adicionales con jinete, comprueba los píxeles fuera de las peanas redondas, la exportación y la recarga sin conexión. [La prueba de formas](../tests/art.test.js) compara familias sin depender del color. La identificación a simple vista requiere además revisar las láminas y probar dispositivos físicos.
+
 ## Mando, terreno y evasión · 30 de diciembre de 2026
 
 **Comprobaciones de reglas.** Se contrastaron [mando](https://warmaster.info/en/revolution/rules/command), [movimiento](https://warmaster.info/en/revolution/rules/movement), [voladores](https://warmaster.info/en/revolution/rules/flying-units) y [aclaraciones](https://warmaster.info/en/revolution/rules/questions-and-answers). Las listas de [Reyes Funerarios](https://warmaster.info/en/revolution/armies/tomb-kings) y [Condes Vampiro](https://warmaster.info/en/revolution/armies/vampire-counts) resuelven de forma distinta la distancia de regreso.

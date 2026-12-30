@@ -94,6 +94,8 @@ Con **Mover**, toca una peana. En móvil aparece una franja con el perfil, los p
 
 ## Miniaturas cenitales
 
+[Ver el bestiario y las monturas](docs/capturas/bestiario.png) · [Diseño y medidas de cada peana](docs/MINIATURAS.md)
+
 Consulta la [cobertura por ejército](docs/COBERTURA.md) para localizar una unidad, montura o apoyo. La [lámina de escenografía](docs/capturas/escenografia.png) muestra los 28 tipos de pieza y los seis trazados.
 
 En **Pizarra → Mesa → Aspecto de las fichas** elige **Clásicas** (opción inicial), **Miniaturas** o **Miniaturas con nombre**.

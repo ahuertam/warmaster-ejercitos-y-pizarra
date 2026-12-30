@@ -55,5 +55,28 @@ module.exports=async(browser,folder)=>{
       svg{background:#405261;outline:1px solid #72818b}
     </style><main>${rows.join("")}</main>`);
     await page.locator("main").screenshot({path:folder+"comparativa.png"});
+    const picks=["norse/war-mammoth","albion/fenbeast","albion/giant","araby/magic-carpets",
+      "chaos/chaos-hounds","chaos/chaos-spawn","high-elves/giant-eagles","high-elves/giant-eagle",
+      "chaos-dwarfs/great-taurus","chaos-dwarfs/lammasu","empire/griffon","bretonnia/hippogriff",
+      "chaos/chaos-dragon","dark-elves/manticore","orcs/wyvern","cathay/celestial-dragon"];
+    const cards=picks.map(key=>{
+      const e=profile(key);
+      return '<article>'+sample(e,184)+'<small>'+e.faction+'</small><b>'+e.name+'</b></article>';
+    });
+    await page.setContent(`<style>
+      body{margin:0;font:18px system-ui;color:#fbefd9;background:#131a23}
+      main{width:1030px;padding:32px}
+      header{display:flex;align-items:center;justify-content:space-between;margin:0 6px 24px}
+      h1{font-size:30px;font-weight:600;margin:0}
+      small{font-size:13px;font-weight:600;letter-spacing:1.6px;text-transform:uppercase;color:#e9ba73}
+      section{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+      article,.cell{display:grid;place-items:center}
+      article{background:#202b38;border-radius:12px;padding:22px 4px 18px}
+      .cell{margin-bottom:14px}
+      svg{background:#435a6d;outline:1px solid #718491}
+      b{margin-top:4px;font-weight:500}
+    </style><main><header><h1>Bestiario y monturas</h1><small>Warmaster · Vista cenital</small></header>
+      <section>${cards.join("")}</section></main>`);
+    await page.locator("main").screenshot({path:folder+"bestiario.png"});
   }finally{await page.close()}
 };
