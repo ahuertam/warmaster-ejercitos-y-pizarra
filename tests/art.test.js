@@ -19,7 +19,7 @@ test("cada perfil con peana tiene una ilustración vectorial reproducible y sin 
     const svg=art.file(entry);
     assert.equal(fs.readFileSync(path.join(__dirname,"../assets/unidades",entry.id+".svg"),"utf8"),svg);
     assert.doesNotMatch(svg,/<image|<script|href=|NaN|undefined|<text|foreignObject/);
-    assert.equal(entry.w/entry.h,{wide:2,tall:.5,round:1}[entry.shape]);
+    assert.equal(entry.w/entry.h,{wide:2,tall:.5,large:2/3,round:1}[entry.shape]);
   }
 });
 

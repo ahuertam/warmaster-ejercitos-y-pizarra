@@ -16,16 +16,16 @@ const geometry = (()=>{
     "Seto":{enter:"ford",low:true,route:true},
     "Empalizada":{enter:"ford",low:true,route:true},
     "Puente":{enter:"all",low:true},
-    "Edificio":{sight:"dense",enter:"all"},
+    "Edificio":{sight:"block",enter:"none"},
     "Casa":{sight:"dense",enter:"all"},
     "Granja":{sight:"dense",enter:"all"},
     "Ruinas":{sight:"dense",enter:"infantry"},
     "Huerto":{enter:"infantry"},
     "Viñedo":{enter:"infantry"},
-    "Trigal":{enter:"all"},
+    "Trigal":{enter:"ford"},
     "Pantano":{enter:"infantry",low:true},
     "Lago":{enter:"none",low:true},
-    "Duna":{sight:"block",enter:"all"},
+    "Duna":{sight:"block",enter:"ford"},
     "Monolito":{sight:"block",enter:"none"},
     "Torre":{sight:"dense",enter:"all"},
     "Molino":{sight:"dense",enter:"all"},
@@ -38,6 +38,90 @@ const geometry = (()=>{
     "Otro":{enter:"none"}
   };
   const terrainRule=t=>TERRAIN[t]||TERRAIN.Otro;
+  // La visibilidad y la penalización de mando son propiedades distintas (por ejemplo, dunas).
+  for(const name of ["Bosque","Bosque muerto","Ruinas","Huerto","Viñedo"])Object.assign(TERRAIN[name],{dense:true,difficult:true});
+  for(const name of ["Casa","Granja","Torre","Molino","Tienda"])Object.assign(TERRAIN[name],{dense:true,broken:true,town:true});
+  for(const name of ["Pantano","Duna","Río"])Object.assign(TERRAIN[name],{dense:true,rough:true});
+  TERRAIN["Río"].broken=true;TERRAIN.Trigal.rough=true;
+  // Solo se descuenta el tramo de cauce que cubre por completo el tablero del puente.
+  function bridged(board,path,river){
+    if(river.terrain!=="Río")return false;
+    const bridges=board.pieces.filter(t=>t.kind==="terrain"&&t.terrain==="Puente"&&!t.impassable);
+    if(!bridges.length||Math.abs(path.from.rot-path.to.rot)>epsilon)return false;
+    const a=path.from,b=path.to,offset=local(a,b);
+    // Para una traslación sin giro, recortar la huella barrida por cada orilla.
+    if(Math.abs(offset.x)>epsilon&&Math.abs(offset.y)>epsilon)return false;
+    const footprint=corners({...mix(a,b,.5),rot:a.rot,w:a.w+Math.abs(offset.x),h:a.h+Math.abs(offset.y)});
+    return parts(river).every(section=>{
+      let polygon=footprint.map(v=>local(section,v));
+      for(const [key,r] of [["x",section.w/2],["y",section.h/2]])for(const sign of [-1,1]){
+        const before=polygon;polygon=[];
+        for(const [i,p] of before.entries()){
+          const q=before[(i+1)%before.length],u=p[key]*sign-r,v=q[key]*sign-r;
+          if(u<=0)polygon.push(p);
+          if((u<=0)!==(v<=0))polygon.push(mix(p,q,u/(u-v)));
+        }
+      }
+      return !polygon.length||bridges.some(t=>polygon.every(v=>{
+        const p=local(t,world(section,v.x,v.y));
+        return Math.abs(p.x)<=t.w/2+epsilon&&Math.abs(p.y)<=t.h/2+epsilon;
+      }));
+    });
+  }
+  function ground(board,p){
+    const effects={};
+    if(!board||!p||p.character)return effects;
+    for(const t of board.pieces){
+      if(t.kind!=="terrain"||!overlap(t,p))continue;
+      if(t.terrain==="Río"&&stands(p).every(s=>bridged(board,{from:s,to:s},t)))continue;
+      const rule=terrainRule(t.terrain);
+      for(const field of ["rough","dense","broken"])if(rule[field])effects[field]=true;
+      if(rule.town&&["Infantería","Artillería"].includes(p.tipo)||rule.difficult&&p.tipo==="Infantería")effects.defended=true;
+    }
+    return effects;
+  }
+  function protectedUnit(board,p){
+    return p.defended||!ground(board,p).defended||p.maneuver&&p.maneuver!=="evade"||p.pursuit?p:{...p,defended:true};
+  }
+  // Tramo recto en columna. Cada esquina de cada peana debe permanecer sobre la vía.
+  function onRoad(board,units,ends){
+    const roads=board.pieces.filter(t=>t.kind==="terrain"&&!t.impassable&&t.terrain==="Carretera");
+    if(!roads.length||!units.length||units.some(p=>p.kind!=="unit"||p.character||p.pace===100||p.formation!=="column"&&number(p)>1))return false;
+    const bridges=board.pieces.filter(t=>t.kind==="terrain"&&t.terrain==="Puente"&&!t.impassable&&roads.some(r=>separation(t,r)<epsilon));
+    const lanes=[...roads,...bridges].flatMap(parts);
+    const across=units.flatMap(p=>corners(p).map(pt=>local(units[0],pt).x));
+    if(units.length>1&&Math.max(...across)-Math.min(...across)>4+epsilon)return false;
+    // Intervalos exactos de la trayectoria de cada esquina dentro de cada tramo.
+    function covered(a,b){
+      const intervals=[];
+      for(const lane of lanes){
+        const from=local(lane,a),to=local(lane,b);
+        let start=0,end=1;
+        for(const [key,r] of [["x",lane.w/2],["y",lane.h/2]]){
+          const d=to[key]-from[key];
+          if(Math.abs(d)<epsilon){if(Math.abs(from[key])>r+epsilon)end=-1;continue}
+          const u=(-r-from[key])/d,v=(r-from[key])/d;
+          start=Math.max(start,Math.min(u,v));end=Math.min(end,Math.max(u,v));
+        }
+        if(end>=start)intervals.push([start,end]);
+      }
+      let reach=0;
+      for(const [start,end] of intervals.sort((x,y)=>x[0]-y[0])){
+        if(start>reach+epsilon)return false;
+        reach=Math.max(reach,end);
+      }
+      return reach>=1-epsilon;
+    }
+    return units.every((p,i)=>{
+      const end=ends[i],delta=local(p,end);
+      if(end.rot!==p.rot||p.formation!==end.formation||Math.abs(delta.x)>epsilon||delta.y>=0)return false;
+      if(board.pieces.some(e=>e.kind==="unit"&&!e.character&&e.side!=="n"&&!allied(e.side,p.side)&&separation(end,e)<epsilon))return false;
+      return travel(p,end).every(({from,to})=>{
+        const finish=corners(to);
+        return corners(from).every((a,j)=>covered(a,finish[j]))&&covered(from,to);
+      });
+    });
+  }
   // Hasta cuatro jugadores en dos equipos: Verde (c) es aliado de Azul (a) y Morado (d) de Rojo (b).
   // El turno, las cargas, el combate y la puntuación se resuelven por equipo.
   const team=s=>s==="c"?"a":s==="d"?"b":s;
@@ -56,7 +140,8 @@ const geometry = (()=>{
   // El perfil fija el frente físico. La ilustración se adapta a la peana.
   function baseFormat(u){
     if(["General","Héroe","Hechicero"].includes(u.tipo)||u.mando&&u.mando!=="–")return "round";
-    const narrow=["Pikemen","Pirazzo’s Lost Legion","Alcatani Fellowship","Ricco’s Republican Guard","Leopold’s Leopard Company"].includes(u.en);
+    if(["War Mammoth","Stegadon","Screaming Bell","Trebuchet"].includes(u.en))return "large";
+    const narrow=["Ulfwerener","Pikemen","Pirazzo’s Lost Legion","Alcatani Fellowship","Ricco’s Republican Guard","Leopold’s Leopard Company"].includes(u.en);
     const broad=["Harpies","Daemon Flyers","Fell Bats","Tengu","Birdmen","Birdmen of Catrazza"].includes(u.en);
     return u.personal||u.tipo==="Infantería"&&!narrow||broad?"wide":"tall";
   }
@@ -77,12 +162,13 @@ const geometry = (()=>{
     }
     return found.size===n;
   }
+  const standDepth=p=>p.depth===6?6:8/(p.front||4);
   function dims(p) {
     if(p.kind==="terrain")return [p.w,p.h];
     if(p.kind==="marker")return [4,4];
     if(p.kind==="ruler")return [p.length,1.6];
     if(p.character)return [2.5,2.5];
-    const w=p.front||4,h=8/w,n=number(p);
+    const w=p.front||4,h=standDepth(p),n=number(p);
     if(custom(p)){
       const {cols,rows}=grid(p.layout);
       return [cols*w,rows*h];
@@ -95,7 +181,7 @@ const geometry = (()=>{
   }
   function stands(p) {
     if(p.character)return [{x:p.x,y:p.y,rot:p.rot,w:2.5,h:2.5,i:0}];
-    const n=number(p),w=p.front||4,h=8/w;
+    const n=number(p),w=p.front||4,h=standDepth(p);
     if(posed(p))return p.poses.map((q,i)=>({...world(p,q.x,q.y),rot:p.rot+q.r,w,h,i}));
     if(custom(p)){
       const {xs,ys,left,top,cols,rows}=grid(p.layout);
@@ -138,6 +224,9 @@ const geometry = (()=>{
     return stands(after).map((end,i)=>{
       const from=start[i],turn=((end.rot-from.rot)%360+540)%360-180,a=rad(turn);
       const ends=corners(end),pts=corners(from);
+      // FAQ: media vuelta sobre la misma base, sin barrer el semicírculo exterior.
+      if(Math.abs(Math.abs(turn)-180)<epsilon&&distance(from,end)<epsilon)
+        return {from,to:end,cm:Math.hypot(from.w,from.h)};
       if(Math.abs(turn)<1e-6)return {from,to:end,cm:Math.max(...pts.map((pt,j)=>distance(pt,ends[j])))};
       // z2 = c + e^(ia)(z1 - c)  →  c = (z2 - e^(ia) z1) / (1 - e^(ia))
       const c=Math.cos(a),s=Math.sin(a);
@@ -255,9 +344,10 @@ const geometry = (()=>{
   }
   const zones=["Frente","Flanco derecho","Retaguardia","Flanco izquierdo"];
   function sector(attacker,target) {
+    const [width,height]=target.kind?dims(target):[target.w,target.h];
     const scores=zones.map((name,i)=>{
       const axis={...target,rot:target.rot+90*i};
-      const w=i%2?target.h:target.w,h=i%2?target.w:target.h;
+      const w=i%2?height:width,h=i%2?width:height;
       let total=0;
       for(const part of parts(attacker)){
         let poly=corners(part).map(pt=>local(axis,pt));
@@ -341,6 +431,36 @@ const geometry = (()=>{
     }
     return null;
   }
+  // Solo el disparo exige una franja recta de 1 cm. La visión de carga sigue siendo puntual.
+  function shootingSight(a,b,omni,obstacles){
+    const edges=corners(a),target=corners(b);
+    const ends=target.flatMap((p,i)=>[mix(p,target[(i+1)%4],.5),p]);
+    const d=distance(a,b)+Math.hypot(a.w,a.h)+Math.hypot(b.w,b.h);
+    const near=obstacles.filter(o=>edgeDistance(a,o)<=d);
+    for(let i=0;i<(omni?4:1);i++){
+      const left=edges[i],right=edges[(i+1)%4],length=distance(left,right);
+      const rot=a.rot+90*i;
+      // Buscar primero por el centro y luego desplazarse hasta ambos extremos útiles.
+      const offsets=[.5,.5/length,1-.5/length,.25,.75];
+      for(const to of ends){
+        if(local({...a,rot},to).y>=-(i%2?a.w:a.h)/2+epsilon)continue;
+        for(const f of offsets){
+          if(Math.min(f,1-f)*length<.5-epsilon)continue;
+          const from=mix(left,right,f);
+          if(crosses(from,to,b)||near.some(o=>blocksSight(from,to,o)))continue;
+          const strip=point=>({...point,w:1,h:0,rot});
+          const path={from:strip(from),to:strip(to)};
+          if(near.some(o=>{
+            if(!sweeps(path,o))return false;
+            if(o.kind!=="terrain"||terrainRule(o.terrain).sight!=="dense")return true;
+            return [-.5,.5].some(x=>blocksSight(world(path.from,x,0),world(path.to,x,0),o));
+          }))continue;
+          return {from,to};
+        }
+      }
+    }
+    return null;
+  }
   function charge(attacker,enemy,pieces,omni=false,manual=-1,opt={}) {
     const A=stands(attacker),B=stands(enemy);
     const others=pieces.filter(p=>p!==attacker&&p!==enemy&&p.kind==="unit"&&!p.character);
@@ -390,10 +510,10 @@ const geometry = (()=>{
       (p.kind==="terrain"||p.kind==="unit"&&!p.character));
   }
   // Terreno por tipo de tropa según Warmaster Revolution (Movimiento · Terreno).
-  // Colinas, dunas, caminos, puentes, cultivos y poblaciones (torres, molinos, tiendas) admiten a todos.
-  // Bosques (también muertos), ruinas, huertos, viñedos, pantanos, cementerios y cráteres, solo a la infantería. Ríos vadeables, muros, setos y empalizadas,
+  // Colinas, caminos, puentes y poblaciones (torres, molinos, tiendas) admiten a todos.
+  // Bosques (también muertos), ruinas, huertos, viñedos, pantanos, cementerios y cráteres, solo a la infantería. Dunas, trigales, ríos vadeables, muros, setos y empalizadas,
   // a infantería, caballería y monstruos. Un río infranqueable equivale a un río profundo.
-  // Lagos, barrancos, monolitos, rocas y Otro no se cruzan; se revisan a mano si los jugadores acuerdan otra cosa.
+  // Edificios aislados, lagos, barrancos, monolitos, rocas y Otro no se cruzan; se revisan a mano si los jugadores acuerdan otra cosa.
   function crossable(t,unit){
     if(t.impassable)return false;
     const enter=terrainRule(t.terrain).enter;
@@ -407,13 +527,13 @@ const geometry = (()=>{
   // trayecto en paths por {from,via,to,cm}. Sin pace, solo se admiten rectas.
   function routeIssue(board,end,paths,others,flying=false,pace=0){
     if(!fits(end,board,true))return "La formación saldría de la mesa";
-    const blockers=others.filter(p=>!(p.kind==="terrain"&&crossable(p,end))&&
-      !(flying&&p.kind==="terrain"&&!p.impassable&&terrainRule(p.terrain).flyOver!==false));
+    const blockers=others.filter(p=>p.kind!=="terrain"||(flying?
+      terrainRule(p.terrain).flyOver===false||!crossable(p,{tipo:"Infantería"}):!crossable(p,end)));
     const message=p=>p.kind==="terrain"?"Revisa el terreno en la trayectoria":"Otra unidad interfiere con la formación";
-    for(const p of blockers)if(overlap(end,p))return message(p);
+    for(const p of blockers)if(overlap(end,p)&&!stands(end).every(s=>bridged(board,{from:s,to:s},p)))return message(p);
     if(flying)return "";
     for(const [i,path] of paths.entries()){
-      const hit=blockers.find(p=>sweeps(path,p));
+      const hit=blockers.find(p=>sweeps(path,p)&&!bridged(board,path,p));
       if(!hit)continue;
       const bent=pace?detour(board,path,blockers,pace):null;
       if(!bent)return message(hit);
@@ -525,15 +645,21 @@ const geometry = (()=>{
     return {unit:{...centre,formation:"posed",poses},moved:placed.size,
       travel:Math.max(...[...placed].map(([i,q])=>Math.max(...corners(own[i]).map((pt,j)=>distance(pt,corners(q)[j])))))};
   }
+  function canContact(attacker,target){
+    if(!target.fortified||!["Infantería","Artillería"].includes(target.tipo))return true;
+    return attacker.tipo==="Infantería"||attacker.pace===100||attacker.tipo==="Monstruo"&&
+      (/(^|\/)\w*[-]?giant$/.test(attacker.artId||"")||/^(?:(?:bone|storm|slave) giant|giant|gigante(?: de hueso[s]?| esclavo| de (?:las )?tormentas?)?)$/i.test(attacker.stats?.en||attacker.label));
+  }
   function chargePlan(board,attacker,enemy,pace,manual=-1,opt={}){
     // Para cargar hace falta visión frontal incluso si la unidad ve en 360°.
     const result=charge(attacker,enemy,board.pieces,false,manual,opt);
     const {a,dest,zone,visible,gap,terrain}=result;
     const others=obstacles(board,attacker,enemy);
-    const flying=attacker.pace===100;
+    const flying=attacker.pace===100&&!opt.ground;
     let reason="";
     if(gap>pace+epsilon)reason="Fuera de alcance";
     else if(!visible)reason=terrain?"Revisa la visión y el terreno":"Sin visión frontal detectada";
+    else if(!canContact(attacker,enemy))reason="Solo infantería, voladores o gigantes pueden contactar con fortificados.";
     else if(gap>result.nearest+epsilon&&!(opt.blocked&&zone.i===result.nearestZone))reason="Elige la peana visible más cercana";
     else if(zone.tie)reason="Empate de zonas · decide con 1D6";
     else if(separation(attacker,enemy)<epsilon)reason="Las unidades ya están en contacto";
@@ -591,6 +717,7 @@ const geometry = (()=>{
     options.sort((a,b)=>Number(!!a.reason)-Number(!!b.reason)||Math.abs(a.offset)-Math.abs(b.offset)||b.target-a.target||b.extra-a.extra||Number(a.pose.formation==="custom")-Number(b.pose.formation==="custom")||a.bent-b.bent||a.longest-b.longest);
     const chosen=options[0],end={...attacker,...chosen.pose};
     const contacts=board.pieces.filter(t=>t.kind==="unit"&&!t.character&&allied(t.side,enemy.side)&&separation(end,t)<epsilon);
+    if(!chosen.reason&&contacts.some(t=>!canContact(attacker,t)))chosen.reason="Solo infantería, voladores o gigantes pueden contactar con fortificados.";
     return {...result,...chosen,contacts,dest:{...dest,...world(dest,chosen.offset,0)}};
   }
   function initiativeTargets(board,unit,omni=false,ignoreFortified=false,barrier=false){
@@ -623,22 +750,26 @@ const geometry = (()=>{
     for(const a of stands(unit))for(const b of stands(enemy)){project(a,b,1);project(b,a,-1)}
     return vector;
   }
-  function evadePlan(board,unit,enemy,cm,burst=false){
-    const v=away(unit,enemy);
+  function descentIssue(board,p){
+    return !!board.variants?.descent&&board.turn?.phase===0&&p.kind==="unit"&&p.pace===100&&
+      board.pieces.some(q=>q.kind==="unit"&&!q.character&&q.side!=="n"&&!allied(q.side,p.side)&&separation(q,p)<=1+epsilon);
+  }
+  function evadePlan(board,unit,enemy,cm,burst=false,heading=null){
+    const v=Number.isFinite(heading)?{x:Math.sin(rad(heading)),y:-Math.cos(rad(heading))}:away(unit,enemy);
     const pose={x:unit.x+v.x*cm,y:unit.y+v.y*cm,rot:unit.rot};
     const end={...unit,...pose},paths=travel(unit,end);
     const others=obstacles(board,unit,enemy);
     const through=burst?others.filter(p=>p.kind==="unit"&&allied(p.side,unit.side)&&p.status!=="En combate"&&
       !board.pieces.some(q=>q.kind==="unit"&&!q.character&&allied(q.side,enemy.side)&&separation(q,p)<epsilon)&&
       !overlap(end,p)&&paths.some(path=>sweeps(path,p))):[];
-    let reason=routeIssue(board,end,paths,others.filter(p=>!through.includes(p)));
+    let reason=routeIssue(board,end,paths,[enemy,...others].filter(p=>!through.includes(p)));
     const troops=[enemy,...others].filter(p=>p.kind==="unit");
     if(!reason&&troops.some(p=>separation(end,p)<5-epsilon&&
       (allied(p.side,enemy.side)||p.status==="En combate"||troops.some(q=>allied(q.side,enemy.side)&&separation(p,q)<epsilon))))
       reason="La evasión debe acabar a 5 cm o más del enemigo y de los combates";
     return {pose,paths,reason,longest:cm,through};
   }
-  return {team,allied,TERRAIN,terrainRule,screens,posed,envelop,sight,routeIssue,blocksSight,ranks,trace,fits,fitGroup,rotateGroup,lineUp,resize,dims,world,local,stands,corners,contour,constrain,pointDistance,distance,sector,separation,overlap,crosses,charge,chargePlan,initiativeTargets,evadePlan,sweeps,
+  return {bridged,ground,protectedUnit,onRoad,descentIssue,standDepth,team,allied,TERRAIN,terrainRule,screens,posed,envelop,sight,shootingSight,canContact,routeIssue,blocksSight,ranks,trace,fits,fitGroup,rotateGroup,lineUp,resize,dims,world,local,stands,corners,contour,constrain,pointDistance,distance,sector,separation,overlap,crosses,charge,chargePlan,initiativeTargets,evadePlan,sweeps,
     validLayout,parts,edgeDistance,travel,stride,crossable,baseFormat};
 })();
 if(typeof module!=="undefined")module.exports=geometry;

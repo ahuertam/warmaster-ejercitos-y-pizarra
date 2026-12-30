@@ -206,6 +206,13 @@ Toca una unidad y abre **Pieza** o pulsa **Perfil**. En una sala, tocar la unida
 
 Al arrastrar, sigue la distancia de la guía y las líneas. **Verde** indica que sigues dentro del paso ordinario. **Rojo** indica que lo has superado. Vuelve hacia el origen y verás el cambio en directo. Puedes soltar la unidad en cualquiera de los dos casos.
 
+### Corregir una medida o fijar la ruptura
+
+1. Selecciona la tropa y abre **Perfil**. Lee **Peana** como frente × fondo en centímetros. El mamut de guerra ocupa 4 × 6 y el gigante 2 × 4. Las [excepciones de peana](MINIATURAS.md#frente-y-fondo-de-las-peanas) se aplican al desplegar listas nuevas.
+2. En una mesa guardada con anterioridad, cambia **Pieza → Tamaño de peana** si hace falta. Se mantiene el centro siempre que quepa en la mesa. Comprueba los vecinos después de ampliar la base.
+3. Tras desplegar y contar las reservas, abre **Partida → Duración, ruptura y rendición**. Fija la ruptura si vas a añadir invocaciones o retirar piezas manualmente. Desmarca la casilla para recalcular y vuelve a marcarla para fijar el nuevo valor.
+4. Indica el número de rondas o deja 0 para jugar sin límite. Si un bando concede, elige su nombre en **Rendición**. Vuelve a la raya para rectificar. Si el ejército se retira por ruptura o pérdida del general y lleva más PV, el resultado es empate. **Mover** sigue disponible.
+
 ## Disparar y lanzar magia
 
 En el móvil pulsa **Mover** y toca una peana. La franja junto al tablero resume ataques, impactos, armadura, peanas y puntos. Pulsa el nombre para ampliar el perfil. Si cuesta seleccionar la unidad, usa **Tropas** y **+**. El botón ⛶ conserva las herramientas al ampliar la mesa.
@@ -239,6 +246,16 @@ En la primera ronda, **cada personaje de ambos bandos** suma 1 a su Mando en su 
 En **Brigada → Formación**, elige línea, filas o columna y revisa la vista previa. En **Cargas → Opciones**, selecciona la primera peana, el apoyo o los ajustes de contacto. Para una evasión puedes permitir atravesar aliados con confusión. **Dados → Combate asistido** calcula ataques, pérdidas y retirada a partir de los datos que introduces. En el mismo panel hay una ayuda para el regreso de voladores, las pifias y las salidas.
 
 Las ayudas no resuelven todas las excepciones del reglamento. Conservad el movimiento manual para los casos acordados entre jugadores.
+
+### Resolver las excepciones
+
+- **Mesa → Reglas opcionales** permite activar por separado caballería pesada, caballería ligera, infantería ligera, descenso cauteloso y avance impetuoso. En Solo se eligen al crear la partida. En sala las propone el anfitrión.
+- Si un héroe o un hechicero obtiene doble seis, abre **Dados → Incidencias**, elige la pifia y selecciona una tropa de la orden. Un 1 suma una penalización permanente a esa tropa. Corrígela en **Pieza → Pifias acumuladas**. El doble seis del general termina las órdenes sin esta tirada.
+- **Pieza → Confundida** puede coexistir con **En combate**. El marcador de confusión se recupera al salir de mando en el propio turno. Si la unidad se confunde después, durará hasta el final de su próximo mando.
+- En **Cargas → Opciones**, un apoyo de infantería que comienza detrás puede acabar detrás o en un costado. Si activaste caballería ligera y tienes armadura 6+, elige **Evadir** e indica el rumbo en grados, con 0 hacia arriba y 90 a la derecha.
+- Para aprovechar una carretera, da una orden y avanza recto en columna hasta agotar el paso, con todas las peanas dentro de la vía. Comprueba el medio paso adicional y el +1 en la orden siguiente. Resuelve curvas y vados a mano.
+- En **Dados → Combate asistido**, cuenta apoyos antes de retirar bajas. Indica la maniobra y, en persecución del mismo rival, la distancia de retirada. Con 6 cm se suman tres ataques por peana. En empate, pulsa **Tirar repliegue** una vez por bando. El resultado es una distancia máxima compartida.
+- En **Disparar**, revisa las peanas habilitadas y los avisos si ya han tirado. Los tiros repetidos se acumulan. En magia, una dispersión permite volver a afectar a la misma unidad con otro lanzador. Vaciar los dados conserva los usos del turno.
 
 ### Sonido y música
 

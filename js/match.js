@@ -24,16 +24,18 @@ function initMatch() {
 }
 function resetMatch(starter="a") {
   moves.clear();
-  for(const p of [...board.pieces,...board.fallen,...(board.reserves||[])]){delete p.maneuver;delete p.spent}
+  for(const p of [...board.pieces,...board.fallen,...(board.reserves||[])]){delete p.road;delete p.offRoad;delete p.stream;delete p.maneuver;delete p.spent}
   for(const n of board.notes||[])if(n.due!==null)n.due=Math.max(1,n.due-board.turn.passed*battle.phases.length);
   board.turn=battle.firstTurn(starter);
   delete board.checkpoint;
+  if(board.terms)delete board.terms.concede;
 }
 // Giros, reformas y maniobras asistidas consumen el mismo saldo que el arrastre.
 // Se mide la peana que más se desplaza. Solo cuentan las unidades con orden este turno.
 function spend(entries){
   for(const {p,before} of entries){
     if(p.spent===undefined||!battle.eligible(p))continue;
+    if(p.road||p.formation!==before.formation&&before.formation){delete p.road;p.offRoad=true}
     p.spent+=Math.max(0,...geometry.stride({...p,...before},p).map(s=>s.cm));
   }
 }
@@ -182,6 +184,7 @@ function renderScore() {
   $("starter").value=turn.starter;
   $("starter").disabled=!!(turn.passed||turn.orders.length);
   $("restore-turn").hidden=!board.checkpoint;
+  const end=battle.victory(board);
   const scores=Object.fromEntries(battle.sides.map(s=>[s,battle.score(board,s)]));
   $("score-results").innerHTML=battle.sides.map(side=>{
     const s=scores[side];
@@ -191,10 +194,20 @@ function renderScore() {
     $("starter").options[side==="a"?0:1].textContent=teamName(side);
     return `<div data-side="${side}"><strong>${teamName(side)}</strong>
       <span>${tr("Ruptura")} · ${s.lost} / ${s.threshold||"–"} ${english?"losses":"bajas"}</span>
-      <b>${base+bonus+goals} ${english?"VP":"PV"}</b>
+      <b>${end?.points[side]??(base+bonus+goals)} ${english?"VP":"PV"}</b>
       <span>${english?`${base} casualties · ${goals} objectives · ${bonus} scenario`:`${base} por bajas · ${goals} por objetivos · ${bonus} de escenario`}</span>
       ${s.withdraw?`<small>${tr(s.general?"General caído":"Ruptura")} · ${english?"check withdrawal":"revisar retirada"}</small>`:""}</div>`;
   }).join("");
+  const edit=!online?.active||online.host&&!online.secret;
+  $("round-limit").value=board.solo?.rounds??board.terms?.limit??0;
+  $("round-limit").disabled=!edit||!!board.solo;
+  $("freeze-break").checked=!!board.terms?.thresholds;
+  $("freeze-break").disabled=!edit;
+  $("concede").disabled=!edit||!!board.solo?.over;
+  $("concede").value=board.terms?.concede||"";
+  for(const [i,s] of battle.sides.entries())$("concede").options[i+1].textContent=teamName(s);
+  $("battle-outcome").textContent=end?(end.winner?(english?"Victory · ":"Victoria · ")+teamName(end.winner):english?"Draw":"Empate")+
+    (end.concede?" · "+tr("Rendición")+" · "+teamName(end.concede):end.withdraw.length?(english?" · Withdrawal · ":" · Retirada · ")+end.withdraw.map(s=>teamName(s)).join(", "):""):"";
   $("player-results").hidden=playerCount()<3;
   $("player-results").textContent=playerSides().map(s=>sideName(s)+" · "+
     tr("Bajas causadas")+" "+board.fallen.filter(p=>p.killedBy===s).length+" · "+
@@ -232,6 +245,18 @@ for(const side of battle.sides){
     renderBoard();renderScore();
   };
 }
+$("battle-terms").onchange=e=>{
+  const terms=board.terms??={};
+  if(e.target.id==="round-limit")terms.limit=numeric("round-limit",0,99);
+  if(e.target.id==="freeze-break"){
+    if(e.target.checked)battle.freezeBreak(board);else delete terms.thresholds;
+  }
+  if(e.target.id==="concede"){
+    if(e.target.value)terms.concede=e.target.value;else delete terms.concede;
+  }
+  if(!Object.keys(terms).length)delete board.terms;
+  renderBoard();renderScore();
+};
 $("score-open").onclick=()=>{renderScore();$("score-dialog").showModal()};
 $("starter").onchange=e=>{
   resetMatch(e.target.value);renderBoard();renderScore();
@@ -284,7 +309,7 @@ function orderNote(d,inEnglish=english){
   const c=d.command;
   if(!c||!inEnglish)return d.note||"";
   return [c.targets.join(", "),"Command "+c.base,c.planBonus?"Battle Plans +1":"","Order "+c.ordinal,cm(c.distance)+" (−"+c.penalty+")",
-    c.casualties?"Casualties −"+c.casualties:"",c.nearby?"Enemy nearby −1":"",c.dense?"Terrain −1":"",
+    c.road?"Road +1":"",c.heavy?"Heavy cavalry −1":"",c.blunders?"Blunders −"+c.blunders:"",c.casualties?"Casualties −"+c.casualties:"",c.nearby?"Enemy nearby −1":"",c.dense?"Terrain −1":"",
     c.adjustment?"Modifier "+c.adjustment:"",...c.warnings.map(w=>translate(w,true))].filter(Boolean).join(" · ");
 }
 function describeRoll(d,inEnglish=english) {
@@ -298,7 +323,7 @@ function describeRoll(d,inEnglish=english) {
       " · "+d.exitos+"/"+d.dados.length+" (≥"+d.objetivo+")";
   }
   if(d.drive){
-    const r=assists.driveBack(d.dados,d.drive.full);
+    const r=assists.driveBack(d.dados,d.drive.full,d.drive.skulls);
     return [translate("Retroceso",inEnglish),d.drive.actor,cm(r.total),
       d.drive.ignored?translate("Impactos ignorados",inEnglish)+" "+d.drive.ignored:null,
       r.confused?translate("Confundida",inEnglish):null,r.rout?translate("Desbandada",inEnglish):null,
@@ -312,6 +337,7 @@ function describeRoll(d,inEnglish=english) {
     const result=d.success?(inEnglish?"Cast · check dispel":"Lanzado · revisar dispersión"):(inEnglish?"Failed":"Fallido");
     return name+" · "+d.dados[0]+(modifier>=0?" + ":" − ")+Math.abs(modifier)+" / "+d.objetivo+"+ · "+result;
   }
+  if(d.topic==="fallback")return (inEnglish?"Fall back up to ":"Repliegue hasta ")+cm(d.dados.reduce((a,b)=>a+b,0));
   if(["attack","save"].includes(d.topic))return translate(d.topic==="attack"?"Ataques":"Armadura",inEnglish)+" · "+
     d.exitos+"/"+d.dados.length+" (≥"+d.objetivo+")";
   if(inEnglish)return d.order?`${d.actor} · ${d.sum} vs ${d.objetivo} · ${translate(d.result,true)}`:
@@ -363,7 +389,7 @@ function displayRoll(d,mine=true) {
     $("spell-drive").textContent=tr("Retroceso")+" "+push.count+"D6";
     $("spell-drive").onclick=()=>{
       hideRoll();
-      const drive={unit:target.id,actor:target.label,ignored:push.ignored,full:battle.paces(target,board.turn).full||0};
+      const drive={unit:target.id,actor:target.label,ignored:push.ignored,full:battle.paces(target,board.turn).full||0,...(push.skulls?{skulls:push.skulls}:{})};
       if(online?.active)return online.send({type:"dice",count:push.count,target:6,drive});
       const dados=dice(push.count);recordRoll({dados,objetivo:6,exitos:dados.filter(n=>n===6).length,drive});
     };
@@ -389,6 +415,8 @@ function recordRoll(roll) {
   const t=board.turn;
   const d={...roll,n:nextRoll(board.rolls),cuando:new Date().toLocaleTimeString("es-ES"),
     context:battle.started(board)?`R${t.round} · ${battle.names[t.active]} · ${battle.phases[t.phase]}`:""};
+  assists.trackCast(geometry,DATA,board,d);
+  assists.trackShot(board,d);
   board.rolls.unshift(d);
   board.rolls=board.rolls.slice(0,50);
   store.set("wm-board-current",board);
@@ -460,10 +488,10 @@ function updateOrder() {
   });
   const penalty=n=>n?" (−"+n+")":"";
   const breakdown=[`Distancia ${cm(spec.distance)}${penalty(spec.penalty)}`,`Orden ${spec.repeats+1}${penalty(spec.repeats)}`,
-    spec.planBonus?"Planes de batalla +1":"",spec.infiltrating?"Infiltración":"",spec.casualties?"Bajas −"+spec.casualties:"",spec.nearby?"Enemigo cercano −1":"",spec.dense?"Terreno −1":"",
+    spec.planBonus?"Planes de batalla +1":"",spec.infiltrating?"Infiltración":"",spec.road?"Carretera +1":"",spec.heavy?"Caballería pesada −1":"",spec.blunders?"Pifias −"+spec.blunders:"",spec.casualties?"Bajas −"+spec.casualties:"",spec.nearby?"Enemigo cercano −1":"",spec.dense?"Terreno −1":"",
     spec.adjustment?"Ajuste "+spec.adjustment:""].filter(Boolean).join(" · ");
   $("calculation").innerHTML=`<strong>2D6 ≤ ${spec.total}</strong><p>${english?[`Distance ${cm(spec.distance)}${penalty(spec.penalty)}`,`Order ${spec.repeats+1}${penalty(spec.repeats)}`,
-    spec.planBonus?"Battle Plans +1":"",spec.infiltrating?"Infiltration":"",spec.casualties?"Losses −"+spec.casualties:"",spec.nearby?"Enemy nearby −1":"",spec.dense?"Terrain −1":"",
+    spec.planBonus?"Battle Plans +1":"",spec.infiltrating?"Infiltration":"",spec.road?"Road +1":"",spec.heavy?"Heavy cavalry −1":"",spec.blunders?"Blunders −"+spec.blunders:"",spec.casualties?"Losses −"+spec.casualties:"",spec.nearby?"Enemy nearby −1":"",spec.dense?"Terrain −1":"",
     spec.adjustment?"Modifier "+spec.adjustment:""].filter(Boolean).join(" · "):breakdown}</p>
     <span class="warn">${esc(spec.warnings.map(tr).join(" "))}</span>
     ${targets.length>1?"<p>"+tr("Al tirar, estas tropas quedarán agrupadas. Podrás separarlas sin perder la orden.")+"</p>":targets[0].brigade?"<p>"+tr("Al tirar, esta unidad saldrá de la brigada.")+"</p>":""}`;
@@ -493,7 +521,7 @@ $("command-roll").onclick=()=>{
   if(targets.length===1)battle.detach(board,targets[0]);
   board.turn.orders.push({leader:leader.id,units:targets.map(t=>t.id),side:leader.side,
     general:leader.tipo==="General",success:outcome.success,doubleSix:outcome.sum===12});
-  for(const p of targets)p.spent=0;
+  for(const p of targets){p.spent=0;delete p.road;delete p.offRoad}
   leader.mando=String(spec.base);
   const back=battle.infiltrate(board,targets,outcome.success);
   if(back.length)moves.forget(back);
@@ -580,8 +608,15 @@ function loadFighter(id){
   }
 }
 function combatSummary(){
+  const fighter=board.pieces.find(p=>p.id===$("fight-unit").value);
+  const target=board.pieces.find(p=>p.id===$("fight-target").value);
+  const mode=$("fight-mode").value;
+  $("fight-chase").parentElement.hidden=mode!=="pursuit";
+  const extra=geometry.ground(board,target).rough&&mode!=="pursuit"?0:assists.combatBonus(board,fighter,target&&geometry.protectedUnit(board,target),mode,numeric("fight-chase",0,360));
+  const confused=fighter&&battle.confused(fighter);
+  $("fight-modifiers").textContent=[extra?"+"+extra+" "+tr("por peana"):"",confused?tr("Confundida")+" −1":""].filter(Boolean).join(" · ");
   const calc=assists.combat({stands:numeric("fight-count",1,4),attacks:numeric("fight-attacks",0,20),
-    bonus:numeric("fight-bonus",-12,12),hits:numeric("fight-hits",0,100),saves:numeric("fight-stopped",0,100),
+    bonus:numeric("fight-bonus",-12,12)+extra-Number(!!confused),hits:numeric("fight-hits",0,100),saves:numeric("fight-stopped",0,100),
     health:numeric("fight-health",1,99),difference:numeric("fight-diff",0,999),losers:numeric("fight-losers",1,100)});
   $("fight-roll").textContent=tr("Tirar ataques")+" · "+calc.dice+"D6";
   $("save-roll").disabled=!+$("fight-save").value||!+$("fight-hits").value;
@@ -589,16 +624,20 @@ function combatSummary(){
   $("fight-retreat").textContent=tr("Retirada")+" · "+calc.retreat+" cm";
   const result=assists.outcome({dealt:numeric("fight-dealt",0,100),taken:numeric("fight-taken",0,100),
     ours:numeric("fight-support",0,40),theirs:numeric("fight-rival-support",0,40),losers:numeric("fight-losers",1,100)});
-  $("fight-outcome").textContent=result.mine+" − "+result.rival+" · "+tr(result.winner==="draw"?"Empate: ambos bandos retroceden.":
+  $("fallback-roll").hidden=result.winner!=="draw";
+  $("fight-outcome").textContent=result.mine+" − "+result.rival+" · "+tr(result.winner==="draw"?"Empate. Tirad 3D6 por bando para el repliegue máximo. Alternad unidades empezando por quien juega después. Defendidas y fortificadas pueden quedarse.":
     result.winner==="ours"?"Gana el atacante.":"Gana el defensor.")+(result.difference?" "+tr("El vencedor puede perseguir a paso completo con +1 ataque, retroceder hasta 3D6 cm o mantenerse. Si destruye al enemigo, puede avanzar 20 cm. La infantería no persigue a caballería ni carros; la artillería y las unidades fortificadas no persiguen."):"");
   return calc;
 }
+$("fallback-roll").onclick=()=>roll(3,"fallback");
 $("combat-helper").ontoggle=combatOptions;
 // Cuenta las peanas de apoyo del combate del atacante elegido. Los valores se pueden corregir.
 $("fight-supports").onclick=()=>{
   const p=board.pieces.find(q=>q.id===$("fight-unit").value);
   if(!p)return;
-  const count=assists.supports(geometry,board,p);
+  const participants=new Set(),count=assists.supports(geometry,board,p,participants);
+  const margin=numeric("fight-dealt",0,100)+count[battle.team(p.side)]-numeric("fight-taken",0,100)-count[opponent(battle.team(p.side))];
+  if(margin)$("fight-losers").value=Math.max(1,[...participants].filter(t=>battle.allied(t.side,p.side)===(margin<0)).length);
   $("fight-support").value=count[battle.team(p.side)];
   $("fight-rival-support").value=count[battle.team(p.side)==="a"?"b":"a"];
   $("fight-support").dispatchEvent(new Event("input",{bubbles:true}));
@@ -634,7 +673,10 @@ $("save-roll").onclick=()=>{
 
 function eventOptions(){
   const field=$("event-unit"),before=field.value;
-  const pool=board.pieces.filter(p=>p.kind==="unit"&&(!online?.active||online.side===p.side));
+  const blunder=$("event-kind").value==="blunder";
+  let pool=board.pieces.filter(p=>p.kind==="unit"&&(!blunder||battle.eligible(p))&&(!online?.active||online.side===p.side));
+  const last=board.turn.orders.at(-1);
+  if(blunder&&last?.doubleSix&&!last.general&&pool.some(p=>last.units.includes(p.id)))pool=pool.filter(p=>last.units.includes(p.id));
   field.replaceChildren(...pool.map((p,i)=>new Option((i+1)+". "+pieceLabel(p),p.id)));
   if(pool.some(p=>p.id===before))field.value=before;
   $("event-roll").disabled=!field.value;
@@ -643,7 +685,7 @@ function eventOptions(){
   const unitType=p&&profileOf(p).unit?.en,flyer=p?.pace===100;
   $("event-advice").textContent=kind==="exit"?tr("Si se retira de un combate es baja directa. En otro caso resta las peanas perdidas.")+
       (p?.tipo==="General"?" "+tr("Si el general sale y no regresa de inmediato, la batalla termina."):p?.character?" "+tr("Un personaje unido corre la suerte de su unidad."):""):
-    kind==="blunder"?tr("Tras doble seis de héroe o hechicero. El general detiene el movimiento sin tirar aquí."):
+    kind==="blunder"?tr("Elige una unidad de la orden fallida del héroe o hechicero. Con un 1 acumula −1 al mando. El general no tira."):
     kind==="giant"?tr("Tras una orden fallida al gigante. En una brigada, cada gigante tira por separado."):
     kind==="steam"?tr("Tras un doble seis en la orden: falla, no mueve y no se tira la pifia. También con el general."):
     kind==="rocket"?tr("Si la tirada de cantidad del cohete de muerte es un 1."):
@@ -662,5 +704,7 @@ $("event-roll").onclick=()=>{
   const incident=assists.incident(p,$("event-kind").value);
   if(online?.active)return online.send({type:"dice",count:1,target:4,incident});
   const dados=dice(1);
+  if(incident.kind==="blunder")battle.applyBlunder(p,dados[0]);
   recordRoll({dados,objetivo:4,exitos:Number(dados[0]>=4),incident});
+  if(incident.kind==="blunder")renderBoard(false);
 };

@@ -14,12 +14,16 @@ journal=(()=>{
   const label=p=>reportSide(p.side)+" · "+pieceLabel(p,inEnglish())+(p.copy?" #"+p.copy:"");
   const coords=p=>"("+p.x.toFixed(1)+", "+p.y.toFixed(1)+") cm";
   function scores(b){
-    return battle.sides.map(side=>{
+    const verdict=battle.victory(b);
+    const lines=battle.sides.map(side=>{
       const s=battle.score(b,side);
-      const points=battle.score(b,opponent(side)).conceded+battle.objectives(b,side)+(b.bonus?.[side]||0);
+      const points=verdict?.points[side]??(battle.score(b,opponent(side)).conceded+battle.objectives(b,side)+(b.bonus?.[side]||0));
       return reportSide(side)+" · "+points+word(" PV · Ruptura ")+s.lost+" / "+(s.threshold||"–")+
         (s.general?word(" · General caído"):s.withdraw?word(" · Umbral alcanzado"):"");
     });
+    if(verdict?.concede)lines.push(word("Rendición")+" · "+reportSide(verdict.concede));
+    if(verdict)lines.push(verdict.winner?(inEnglish()?"Victory · ":"Victoria · ")+reportSide(verdict.winner):inEnglish()?"Draw":"Empate");
+    return lines;
   }
   function roster(b){
     return battle.sides.map(side=>{
@@ -140,7 +144,7 @@ journal=(()=>{
       if(p.kind==="unit"&&!pieces.has(p.id))events.push(label(p)+(fallen.has(p.id)?word(" · Baja"):word(" · Retirada de la mesa")));
     }
     const now=scores(b);
-    if(now.some((line,i)=>line!==log.scores[i]))events.push(...now);
+    if(now.length!==log.scores.length||now.some((line,i)=>line!==log.scores[i]))events.push(...now);
     if(!events.length&&(log.name!==(b.nombre||scenarioText(b.sceneName,"nombre",inEnglish())||word("Batalla"))||roster(b).some((line,i)=>line!==log.roster[i])))
       events.push(word("Actualización de la mesa"));
     previous=structuredClone(b);

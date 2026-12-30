@@ -22,6 +22,8 @@ module.exports=async function shooting(browser,url){
   await tap("#language");await shot("shot-en");await tap("#language");
   await tap("#shot-review");
   assert.equal(await page.inputValue("#shot-dice"),"3");
+  // Esta primera salva falla para que solo cuenten los tres impactos posteriores del hechizo.
+  await page.evaluate(()=>{Math.random=()=>0});
   await tap("#shot-fire");
   assert.equal(await page.locator(".die").count(),3);
   assert.equal(await page.evaluate(()=>archive.read(JSON.parse(archive.write(board))).rolls[0].shot.distance),26);
@@ -128,6 +130,48 @@ module.exports=async function shooting(browser,url){
   assert.deepEqual(back.drive,{unit:"target",actor:"Alabarderos",ignored:1,full:back.drive.full});
   assert.match(await page.textContent("#dice-result"),/Retroceso · Alabarderos · 12(\.0)? cm · Impactos ignorados 1 · Confundida/);
   assert.ok(await page.isHidden("#shot-drive"),"un solo retroceso por disparo");
+  // La medida física también debe verse en el perfil táctil y atravesar el archivo.
+  await page.evaluate(()=>{
+    hideRoll();
+    const u=DATA.ejercitos.find(a=>a.slug==="norse").unidades.find(u=>u.en==="War Mammoth");
+    loadBoard({w:120,h:90,nombre:"Mamut",pieces:[
+      mkPiece({id:"m",label:u.nombre,army:"norse",x:60,y:57,artId:"norse/war-mammoth",...boardProfile(u)}),
+      mkPiece({id:"r",label:"Rival",side:"b",x:60,y:30})]});
+  });
+  await tap('[data-id="m"]');await tap("#profile-open");
+  assert.match(await page.textContent("#profile-dialog"),/4 × 6 cm/);
+  await tap("#profile-dialog [data-close]");
+  assert.equal(await page.inputValue("#piece-front"),"large");
+  assert.deepEqual(await page.evaluate(()=>dims(archive.read(JSON.parse(archive.write(board))).pieces[0])),[4,6]);
+  const dimensions=await page.evaluate(()=>{
+    const measures=[];
+    for(const choice of ["2","4","large"]){
+      const size=$("piece-front");size.value=choice;size.dispatchEvent(new Event("change"));
+      measures.push(dims(board.pieces.find(p=>p.id==="m")));
+    }
+    return measures;
+  });
+  assert.deepEqual(dimensions,[[2,4],[4,2],[4,6]]);
+  const weapons=await page.evaluate(()=>{
+    const shot=(army,label,y,cover,maneuver)=>{
+      const gun=mkPiece({id:"gun",army,tipo:"Artillería",label,x:60,y:60,stands:2,front:2});
+      const target=mkPiece({id:"enemy",army:"empire",tipo:"Infantería",label:"Alabarderos",x:60,y,side:"b",stands:3,rot:180,maneuver,...cover});
+      loadBoard({w:120,h:90,nombre:"Armas",pieces:[gun,target]});
+      origin=board.pieces[0];aim=board.pieces[1];$("shot-range").value=40;
+      const plan=shotPlan();
+      return [plan.hit,plan.dice,plan.armour,plan.paths.length];
+    };
+    return [shot("empire","Cañón",35,{defended:true}),shot("empire","Cañón",35,{fortified:true}),
+      shot("empire","Cañón",57,{},"order"),shot("high-elves","Lanzavirotes élfico",35,{})];
+  });
+  assert.deepEqual(weapons,[[4,4,0,2],[5,4,0,2],[4,4,6,0],[4,6,6,0]]);
+  await page.evaluate(()=>$("score-open").click());
+  await tap("#battle-terms summary");await page.check("#freeze-break");
+  await page.selectOption("#concede","a");
+  assert.match(await page.textContent("#battle-outcome"),/Victoria · Rojo/);
+  await page.selectOption("#concede","");
+  assert.equal(await page.textContent("#battle-outcome"),"");
+  await tap("#score-dialog [data-close]");
   assert.deepEqual(errors,[]);
   await page.close();
   console.log("Perfil táctil, disparo por peana y magia desde la unidad OK");

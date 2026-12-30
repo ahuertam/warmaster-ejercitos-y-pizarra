@@ -69,6 +69,16 @@ Tap **Move** and select a unit. Tap its name to open **Profile**. Drag to move. 
 - **Magic** uses the selected unit as the origin. Check that the caster is eligible, choose a spell and tap a target or direction if prompted. **Back** lets you correct the template. Select **Cast**, check the modifier and roll. Resolve dispels and effects separately.
 - **Dice → Combat helper** estimates attacks, saves, losses and retreat distance. Apply the result on the board. Check losses and break points in **Game** before **End turn**.
 
+## Check a ruling
+
+Open **Profile** to see frontage × depth in centimetres. War Mammoths, Stegadons, Screaming Bells and Bretonnian Trebuchets use 4 × 6 cm. Giants use 2 × 4 cm. Existing saves preserve the original footprint. Use **Piece → Stand size** to correct it, then check neighbouring stands.
+
+Under **Length, break point and concession**, lock break points after deployment, including reserves. Set rounds to 0 for an unlimited game. A withdrawing side with more points draws. Conceding sets that side’s points to zero. You can still move pieces manually.
+
+Choose **Optional rules** on the table or when starting Solo. For light cavalry evasion, enter a heading clockwise from north. Heavy cavalry with 4+ armour receives the extra penalty from the second order. March straight down a road in column for the road movement and command bonuses. Check bends and fords manually.
+
+Select the affected troop when resolving a hero or wizard blunder. A roll of 1 penalises that troop for the rest of the battle. Confusion can coexist with combat and clears at the end of the unit’s own Command phase. Count supports before removing casualties. On a draw roll 3D6 once per side for the maximum fall back. Pursuit against the same enemy adds one attack plus one for each full 3 cm of retreat.
+
 ## Keep a record
 
 Use the camera button to download the board. In **Files**, start a battle report before the first turn and download it as HTML when finished. Export the complete battle as JSON to continue on another device. Save the current game before importing a different one.

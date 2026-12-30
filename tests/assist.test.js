@@ -128,7 +128,7 @@ test("infiltración, emboscada y tablas de pifia y salida según las reglas",()=
   assert.equal(assist.infiltrates({en:"Rangers"},"dwarfs"),"infiltrate");
   assert.equal(assist.infiltrates({en:"Gor"},"beastmen"),"ambush");
   assert.equal(assist.infiltrates({en:"Gor"},"chaos"),null);
-  assert.match(assist.incidentResult({kind:"blunder"},1)[1],/personaje sufre −1/);
+  assert.match(assist.incidentResult({kind:"blunder"},1)[1],/unidad elegida sufre −1/);
   assert.match(assist.incidentResult({kind:"exit",lost:1},6)[2],/puede mover con normalidad/);
   assert.equal(assist.incidentResult({kind:"exit",lost:2},2)[2],"Baja");
 });
@@ -239,7 +239,7 @@ test("escenografía ampliada: quién cruza cada terreno, qué tapa la visión y 
   for(const x of ["Cementerio","Cráter","Bosque muerto"])assert.deepEqual([may(x,foot),may(x,horse)],[true,false],x);
   assert.equal(may("Barranco",foot),false);
   assert.ok(geo.terrainRule("Barranco").route);
-  assert.equal(may("Duna",cart),true);
+  assert.equal(may("Duna",cart),false);
   assert.deepEqual(["Ruinas","Duna","Monolito","Lago","Seto","Pantano"].map(x=>geo.screens(t(x))),[true,true,true,false,false,false]);
   // Las ruinas son densas: se ve 2 cm dentro, no a través.
   const ruins={...t("Ruinas"),w:20,h:20};

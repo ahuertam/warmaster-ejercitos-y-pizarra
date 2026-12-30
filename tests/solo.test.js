@@ -81,7 +81,7 @@ test("la retirada va recta hacia atrás y, si no cabe, pide colocarla a mano",()
 
 test("la mayoría de las retiradas se colocan solas",()=>{
   let retreats=0,pending=0;
-  for(const seed of [21]){
+  for(const seed of [21,22,23,24,25,26]){
     const levels={a:"veterano",b:"veterano"};
     const board=game(seed,levels);
     pending+=play(board,levels).pending;

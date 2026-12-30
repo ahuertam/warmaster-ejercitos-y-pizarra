@@ -17,6 +17,12 @@ Herramienta independiente para construir listas y jugar con dos bandos en una me
 - **GitHub Pages**. El proyecto admite la publicación de la raíz de la rama `main` en [la ruta del repositorio](https://ahuertam.github.io/warmaster-ejercitos-y-pizarra/). Los recursos, el manifiesto y el alcance del servicio de caché usan rutas relativas. No se necesita un servidor de aplicación.
 - **Instalación en PC**. Abre la versión HTTPS o localhost con Chrome o Edge. Pulsa el icono del monitor o usa la opción de instalación del navegador. La primera carga completa guarda los archivos para el modo sin conexión. Para publicar cambios en estos archivos, actualiza el identificador de versión en `sw.js` y su lista de recursos. Cierra las ventanas de la versión anterior para activar la actualización.
 
+## Reglas y medidas de mesa
+
+El [tutorial de juego](docs/TUTORIAL.md#perfiles-y-ruptura) explica cómo comprobar el tamaño de una peana, fijar la ruptura, dar órdenes y resolver un combate. **Mover** permite arbitrar cualquier excepción. En **Mesa → Reglas opcionales** puedes activar las variantes por separado. Consulta las [medidas especiales](docs/MINIATURAS.md#frente-y-fondo-de-las-peanas) antes de corregir una partida antigua.
+
+El [plan de asedios](docs/ASEDIOS.md) incluye dos escenarios propuestos, cuatro listas de tropas importables y [hojas de compra](docs/asedios/COMPRAS.md). La compra integrada y la resolución por secciones de muralla siguen pendientes.
+
 ## Solo contra la máquina
 
 **Solo** guarda su propia mesa. Puedes usar una lista del editor o generar una, elegir nivel, rival, puntos, escenario y semilla, y jugar 1 contra 1 o 2 contra 2 con un aliado humano o automático.

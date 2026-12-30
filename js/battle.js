@@ -8,6 +8,7 @@ const battle = (() => {
   const players = ["a","b","c","d"];
   const names = {a:"Azul",b:"Rojo",c:"Verde",d:"Morado"};
   const {team,allied} = geo;
+  const variants=["heavy","lightHorse","lightFoot","descent","forceful"];
   const phases = ["Mando e iniciativa","Disparo y magia","Combate"];
   // Tropas de un equipo (con su aliado). Para las de un solo jugador, filtra por p.side.
   const troops = (board,side) => board.pieces.filter(p => p.kind==="unit" && allied(p.side,side));
@@ -62,7 +63,7 @@ const battle = (() => {
     const value=p=>p.noVP?0:cost(p);
     const reduced=alive.filter(p=>!p.character && p.initial>=3 && p.stands===1);
     const lost=dead.filter(counts).length+reduced.filter(counts).length/2;
-    const {threshold}=breakInfo([...alive,...dead]);
+    const threshold=board.terms?.thresholds?.[team(side)]??breakInfo([...alive,...dead]).threshold;
     const conceded=dead.reduce((sum,p)=>sum+value(p),0)
       +reduced.reduce((sum,p)=>sum+5*Math.ceil(value(p)/10),0);
     // Con aliados hay un general por ejército: el equipo se retira cuando caen todos.
@@ -70,6 +71,33 @@ const battle = (() => {
     return {lost,threshold,conceded,general,withdraw:general || (threshold>0 && lost>=threshold)};
   }
 
+  function freezeBreak(board){
+    const unpinned={...board,terms:null};
+    (board.terms??={}).thresholds=Object.fromEntries(sides.map(s=>[s,score(unpinned,s).threshold]));
+  }
+  function victory(board){
+    const a=score(board,"a"),b=score(board,"b");
+    const limit=board.solo?.rounds??board.terms?.limit,concede=board.terms?.concede;
+    if(!concede&&!a.withdraw&&!b.withdraw&&!(limit&&board.turn.round>limit))return null;
+    const points={a:b.conceded+objectives(board,"a")+(board.bonus?.a||0),
+      b:a.conceded+objectives(board,"b")+(board.bonus?.b||0)};
+    if(concede){
+      points[concede]=0;
+      return {winner:concede==="a"?"b":"a",points,withdraw:[],concede};
+    }
+    const winner=points.a>points.b&&!a.withdraw?"a":points.b>points.a&&!b.withdraw?"b":null;
+    return {winner,points,withdraw:sides.filter(s=>s==="a"?a.withdraw:b.withdraw)};
+  }
+  const confused=p=>!!p.confused||p.status==="Confundida";
+  function recover(board,seats=players.filter(s=>team(s)===board.turn.active)){
+    for(const p of board.pieces)if(p.kind==="unit"&&seats.includes(p.side)){
+      if(p.status==="Confundida")p.status="";
+      delete p.confused;
+    }
+  }
+  function applyBlunder(p,face){
+    if(face===1&&eligible(p))p.blunders=Math.min(99,(p.blunders||0)+1);
+  }
   function distancePenalty(distance) {
     return Math.max(0,Math.ceil((distance-1e-8)/20)-1);
   }
@@ -83,24 +111,25 @@ const battle = (() => {
   function eligible(p) {
     return p?.kind==="unit" && !p.character && players.includes(p.side);
   }
-  function paces(p,turn){
+  function paces(p,turn,board){
     const full=p.character&&p.pace!==100?60:p.pace||20,flying=full===100;
     const half=p.character?60:flying?10:full/2;
-    const irregular=p.formation==="custom"&&p.layout.some(i=>i%4!==p.layout[0]%4)&&
+    const irregular=!!geo.ground(board,p).broken||p.formation==="custom"&&p.layout.some(i=>i%4!==p.layout[0]%4)&&
       p.layout.some(i=>Math.floor(i/4)!==Math.floor(p.layout[0]/4));
     const orders=turn.orders.filter(o=>o.units.includes(p.id));
     const failed=orders.at(-1)?.success===false;
-    const normal=irregular||p.fortified||failed?half:full;
+    const normal=irregular||p.fortified||failed?half:full+(p.road?half:0);
     const halted=failed&&(orders.length>1||orders.at(-1).doubleSix);
     return {full,half,flying,failed,irregular,charge:flying?(irregular?10:60):full,
-      move:p.maneuver||["En combate","Confundida"].includes(p.status)||halted?0:normal};
+      move:p.maneuver||confused(p)||p.status==="En combate"||halted?0:normal};
   }
   function maneuverIssue(board,p,mode){
     const t=board.turn,init=mode!=="order";
     if(t.phase!==0)return "Fuera de la fase de mando e iniciativa";
     if(t.active!==team(p.side))return "Es el turno del otro bando";
     if(p.maneuver)return "La unidad ya cargó o evadió este turno";
-    if(["En combate","Confundida"].includes(p.status))return "Unidad "+p.status.toLowerCase();
+    if(confused(p))return "Unidad confundida";
+    if(p.status==="En combate")return "Unidad "+p.status.toLowerCase();
     if(init&&(t.orders.length||board.pieces.some(u=>u.maneuver==="order")))return "Ya se han dado órdenes este turno";
     if(init&&p.reaction==="undead")return "Los no muertos no usan iniciativa";
     if(init&&p.tipo==="Artillería"&&mode!=="evade")return "La artillería solo puede evadir por iniciativa";
@@ -137,8 +166,8 @@ const battle = (() => {
   }
   // Tomar la posición inicial al emitir la primera orden permite preparar la mesa antes.
   function orderStart(board) {
-    return board.pieces.filter(eligible).map(({id,x,y,rot,formation,stands,front,side,layout,poses})=>
-      ({kind:"unit",id,x,y,rot,formation,stands:stands||3,front:front||4,side,...(layout?{layout:[...layout]}:{}),
+    return board.pieces.filter(eligible).map(({id,x,y,rot,formation,stands,front,depth,side,layout,poses})=>
+      ({kind:"unit",id,x,y,rot,formation,stands:stands||3,front:front||4,...(depth?{depth}:{}),side,...(layout?{layout:[...layout]}:{}),
         ...(formation==="posed"&&poses?{poses:structuredClone(poses)}:{})}));
   }
   // Tras dividir ABCD, se puede terminar A y pasar a BCD, pero no volver a A.
@@ -161,7 +190,7 @@ const battle = (() => {
   function order(geo,board,leader,targets,{base,dense,adjustment}) {
     // Solo cuenta como infiltración la orden a una única unidad infiltrada.
     const infiltrating=targets.length===1&&!!targets[0].infiltrating;
-    if(infiltrating)dense=false;
+    dense=!infiltrating&&!!(dense||targets.some(t=>t.stream||geo.ground(board,t).dense));
     const log=board.turn.orders;
     const side=leader.side;
     const previous=log.filter(o=>o.side===side);
@@ -176,7 +205,10 @@ const battle = (() => {
     // Planes de batalla (opcional). Cada personaje gasta el bono al tirar, incluso si falla.
     const planBonus=board.battlePlans && board.turn.round===1 && board.turn.active===team(side) &&
       base<10 && !previous.some(o=>o.leader===leader.id) ? 1 : 0;
-    const total=base+planBonus-penalty-repeats-Number(nearby)-Number(dense)-casualties+adjustment;
+    const blunders=Math.max(0,...targets.map(t=>t.blunders||0));
+    const heavy=!!board.variants?.heavy&&targets.some((t,i)=>attempts[i].length&&t.tipo==="Caballería"&&parseInt(t.armour??t.stats?.armadura,10)===4);
+    const road=targets.every(t=>t.road);
+    const total=base+planBonus+Number(road)-blunders-Number(heavy)-penalty-repeats-Number(nearby)-Number(dense)-casualties+adjustment;
     const warnings=[];
     if(started(board) && board.turn.active!==team(side))warnings.push("Es el turno del otro bando.");
     if(board.turn.phase!==0)warnings.push("Fuera de la fase de mando.");
@@ -193,7 +225,7 @@ const battle = (() => {
       warnings.push("Este personaje ya terminó de dar órdenes.");
     if(!followsSequence(previous,leader,targets)||targets.some(t=>log.some(o=>o.side!==side&&o.units.includes(t.id))))
       warnings.push("Revisa la secuencia de órdenes de estas tropas.");
-    if(targets.some(t=>["En combate","Confundida"].includes(t.status)))
+    if(targets.some(t=>confused(t)||t.status==="En combate"))
       warnings.push("Revisa si el estado de la unidad permite recibir órdenes.");
     if(targets.length>1){
       if(!inContact(geo,targets))warnings.push("La brigada debe estar en contacto sin solaparse.");
@@ -203,7 +235,7 @@ const battle = (() => {
           warnings.push("Las unidades no estaban en contacto al inicio de las órdenes.");
       }
     }
-    return {base,planBonus,distance,penalty,nearby,dense,casualties,repeats,adjustment,total,warnings,infiltrating};
+    return {base,planBonus,blunders,heavy,road,distance,penalty,nearby,dense,casualties,repeats,adjustment,total,warnings,infiltrating};
   }
   // Tras la orden: con éxito la unidad queda desplegada; si falla, vuelve a Reservas.
   function infiltrate(board,targets,success){
@@ -230,12 +262,13 @@ const battle = (() => {
   // Las maniobras incluyen formación y brigada. Rehacer nunca repite tiradas.
   function movements() {
     const past=[],future=[];
-    function pose(p){return {x:p.x,y:p.y,rot:p.rot,...(p.spent!==undefined?{spent:p.spent}:{})}}
+    function pose(p){return {x:p.x,y:p.y,rot:p.rot,...(p.kind==="unit"?{road:p.road,stream:p.stream,offRoad:p.offRoad}:{}),...(p.spent!==undefined?{spent:p.spent}:{})}}
     function record(p,before) {
       recordGroup([{p,before}]);
     }
     function recordGroup(entries,brigade) {
       const changes=entries.map(({p,before,extra})=>({id:p.id,before,after:{...pose(p),
+        ...("confused" in before?{confused:p.confused}:{}),
         ...("status" in before?{status:p.status}:{}),
         ...("maneuver" in before?{maneuver:p.maneuver,formation:p.formation,layout:p.layout}:{}),
         ...("poses" in before?{formation:p.formation,poses:p.poses}:{})},
@@ -298,7 +331,7 @@ const battle = (() => {
       get size(){return past.length},get canUndo(){return past.length>0},get canRedo(){return future.length>0}};
   }
 
-  return {sides,players,commander,canCommand,names,team,allied,phases,breakInfo,excluded,started,firstTurn,nextTurn,score,cost,objectives,note,due,order,resolve,
+  return {sides,players,variants,commander,canCommand,names,team,allied,phases,breakInfo,excluded,started,firstTurn,nextTurn,score,freezeBreak,victory,confused,recover,applyBlunder,cost,objectives,note,due,order,resolve,
     distancePenalty,commandDistance,range,movements,infiltrate,troops,eligible,members,group,detach,inContact,orderStart,paces,maneuverIssue};
 })();
 if(typeof module!=="undefined")module.exports=battle;

@@ -121,7 +121,7 @@ hud=(()=>{
     const intent={id:source.id,dx:dx*sign,dy:dy*sign};
     const end=actions.preview(board,intent)?.find(p=>p.id===source.id);
     const valid=end&&Math.abs(end.x-source.x-intent.dx)<1e-6&&Math.abs(end.y-source.y-intent.dy)<1e-6;
-    const limit=Math.min(...battle.members(board,source).map(p=>Math.max(0,battle.paces(p,board.turn).move-(p.spent||0))));
+    const limit=Math.min(...battle.members(board,source).map(p=>Math.max(0,battle.paces(p,board.turn,board).move-(p.spent||0))));
     const distance=Math.hypot(dx,dy);
     $("hud-trip").textContent=!valid?tr("Fuera de la mesa. Ajusta el desplazamiento."):
       cm(distance)+" / "+cm(limit)+(distance>limit+1e-7?" · "+tr("Supera el paso ordinario"):"");

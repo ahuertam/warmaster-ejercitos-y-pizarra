@@ -154,7 +154,7 @@ function createServer({origins=[],dir=null,now=Date.now,maxRooms=100}={}){
         r.data.plans[side].units=b.pieces.filter(p=>p.kind==="unit"&&p.side===side);
         r.data.plans[side].reserves=(b.reserves||[]).filter(p=>p.side===side);
         r.data.board=clean({w:b.w,h:b.h,nombre:b.nombre,landscape:b.landscape,groundColor:b.groundColor,
-          alliedLayout:b.alliedLayout,sceneRef:b.sceneRef,sceneName:b.sceneName,sceneNotes:b.sceneNotes,terrainLocked:b.terrainLocked,showGrid:b.showGrid,players:b.players,sharedCommand:b.sharedCommand,battlePlans:b.battlePlans,sequential:b.sequential,
+          alliedLayout:b.alliedLayout,sceneRef:b.sceneRef,sceneName:b.sceneName,sceneNotes:b.sceneNotes,terrainLocked:b.terrainLocked,showGrid:b.showGrid,players:b.players,sharedCommand:b.sharedCommand,battlePlans:b.battlePlans,variants:b.variants,terms:b.terms,sequential:b.sequential,
           pieces:b.pieces.filter(p=>p.kind==="terrain"),fallen:[],rolls:[],turn:require("../js/battle").firstTurn()});
       }
       invitations(r.data);save(r);seat(r,s,side);return;

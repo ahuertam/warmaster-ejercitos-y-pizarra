@@ -369,14 +369,7 @@ $("list-to-board").onclick=()=>{
   $("deploy-warning").textContent=english?pending+" upgrades without a bearer will be left out. Assign them under Upgrades and items.":pending+" mejoras sin portador. No se incluirán en mesa. Puedes asignarlas en Mejoras y objetos.";
   $("deploy-dialog").showModal();
 };
-function boardProfile(profile) {
-  if(!profile)return {stands:3,front:4,pace:20};
-  const {en,tipo,peanas}=profile;
-  const shape=geometry.baseFormat(profile),character=shape==="round";
-  const flies=["Giant Eagles","Magic Carpets","Pegasus Knights","Harpies","Daemon Flyers","Greater Daemon","Birdmen","Birdmen of Catrazza","Gyrocopter","Dragon Rider","Terradons","Tengu","Valkyries","Carrion","Fell Bats","Warhawk Riders"].includes(en);
-  const pace=character?60:flies?100:tipo==="Artillería"?10:["Carro","Caballería"].includes(tipo)?30:20;
-  return {stands:peanas||3,character,mando:profile.mando,front:shape==="tall"?2:4,pace,tipo};
-}
+function boardProfile(profile) {return solo.boardProfile(profile)}
 function deploy(side) {
   $("deploy-dialog").close();
   const units=rules.roster(current).units.map(({row,profile,copy,gear})=>{
@@ -399,8 +392,8 @@ function deploy(side) {
   const width=paired?span*(board.alliedLayout==="corners"&&!board.setup?0.38:0.5):span;
   const from=side===team?0:span-width;
   const columns=Math.floor(width/spacing),rows=Math.ceil(units.length/columns);
-  if(!columns||rows*4>depth/2)return notify("No hay espacio en esa mitad de la mesa. Amplía la mesa o reduce la lista.");
-  const step=Math.min(7,Math.max(4,30/rows));
+  const step=Math.min(7,Math.max(4,...units.map(geometry.standDepth),30/rows));
+  if(!columns||rows*step>depth/2)return notify("No hay espacio en esa mitad de la mesa. Amplía la mesa o reduce la lista.");
   const pieces=units.map((u,i)=>{
     const row=Math.floor(i/columns);
     const used=Math.min(columns,units.length-row*columns);

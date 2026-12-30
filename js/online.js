@@ -46,7 +46,7 @@ online=(()=>{
         const own=b.pieces.filter(p=>p.kind==="unit"&&p.side===state.side);
         const fixed=b.pieces.filter(p=>!own.includes(p));
         if(state.secret.ready||!equal(fixed,base.pieces.filter(p=>p.kind!=="unit"))||
-          ["fallen","landscape","w","h","terrainLocked","showGrid","groundColor","battlePlans","turn","notes","bonus"].some(k=>!equal(b[k],base[k]))){
+          ["fallen","landscape","w","h","terrainLocked","showGrid","groundColor","battlePlans","variants","terms","turn","notes","bonus"].some(k=>!equal(b[k],base[k]))){
           warn("Durante el despliegue secreto solo puedes preparar tus tropas.");
           queueMicrotask(()=>install(base));return false;
         }
@@ -57,8 +57,8 @@ online=(()=>{
       const ids=new Set(b.pieces.map(p=>p.id));
       const remove=base.pieces.filter(p=>!ids.has(p.id)).map(p=>p.id);
       const meta={};
-      for(const field of ["nombre","terrainLocked","showGrid","landscape","groundColor","fallen","reserves","bonus","notes","players","sequential","sharedCommand","battlePlans"]){
-        if(!equal(base[field],b[field]))meta[field]=b[field]??(field==="bonus"?{a:0,b:0}:field==="groundColor"?null:field==="landscape"?"pradera":field==="players"?2:["sequential","sharedCommand","battlePlans"].includes(field)?false:[]);
+      for(const field of ["nombre","terrainLocked","showGrid","landscape","groundColor","fallen","reserves","bonus","notes","players","sequential","sharedCommand","battlePlans","variants","terms"]){
+        if(!equal(base[field],b[field]))meta[field]=b[field]??(["variants","terms"].includes(field)?null:field==="bonus"?{a:0,b:0}:field==="groundColor"?null:field==="landscape"?"pradera":field==="players"?2:["sequential","sharedCommand","battlePlans"].includes(field)?false:[]);
       }
       if(["w","h","turn","alliedLayout","sceneRef","sceneName","sceneNotes","checkpoint","rolls","setup"].some(k=>!equal(b[k],base[k]))||
         remove.some(id=>old.get(id).kind==="unit"&&old.get(id).side!==state.side)){
@@ -426,7 +426,7 @@ online=(()=>{
       const name=$("room-name").value;
       if(external)connect(url.href,{type:"join",...external,name});
       else connect(url.href,{type:$("room-secret").checked?"createPrivate":"create",name,side:$("room-side").value,board:clean($("room-empty").checked?
-        {w:board.w,h:board.h,players:board.players,sequential:board.sequential,sharedCommand:board.sharedCommand,battlePlans:board.battlePlans,pieces:[],fallen:[],rolls:[],turn:battle.firstTurn(),nombre:"Batalla"}:board)});
+        {w:board.w,h:board.h,players:board.players,sequential:board.sequential,sharedCommand:board.sharedCommand,battlePlans:board.battlePlans,variants:board.variants,pieces:[],fallen:[],rolls:[],turn:battle.firstTurn(),nombre:"Batalla"}:board)});
     }catch{message("Abre la app mediante HTTP local o HTTPS e indica una dirección de salas válida.")}
   };
   $("room-open").onclick=$("room-status").onclick=()=>{

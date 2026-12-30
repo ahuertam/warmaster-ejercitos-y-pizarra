@@ -132,6 +132,7 @@ const soloUI=(()=>{
     b.solo={cpu,level,seed,state:seed,rounds:ch?ch.rondas:+$("solo-rounds").value,log:[],...(ch?{challenge:ch.id}:{})};
     const preparation=$("solo-prepare").value;
     if(preparation!=="quick")b.solo.preparing=true;
+    for(const key of battle.variants)if($("solo-opt-"+key).checked)(b.variants??={})[key]=true;
     if($("solo-battle-plans").checked)b.battlePlans=true;
     if($("solo-react").checked)b.solo.react=true;
     const starter=ch?ch.empieza:$("solo-starter").value;
@@ -159,6 +160,7 @@ const soloUI=(()=>{
       b.pieces=b.pieces.filter(p=>!b.reserves.includes(p));
     }
     solo.deployBrigades(b);
+    battle.freezeBreak(b);
     b.solo.log.push({round:1,side:b.turn.active,text:(ch?"Desafío "+ch.nombre+" · ":"")+"Partida contra la máquina · nivel "+level+" · semilla "+seed+"."});
     $("solo-dialog").close();
     try{localStorage.removeItem(BEFORE)}catch{}
@@ -347,7 +349,7 @@ const soloUI=(()=>{
     [/pifia · consulta la tabla/g,"blunder · check the table"],[/ avanza /g," advances "],[/ hacia /g," towards "],[/ carga contra /g," charges "],[/ por iniciativa/g," on initiative"],
     [/ dispara a /g," shoots at "],[/ dados a /g," dice at "],[/ impactos/g," hits"],[/ sin salvar/g," unsaved"],[/ es destruida/g," is destroyed"],
     [/ retrocede /g," is driven back "],[/ y se desbanda/g," and routs"],[/ y queda confundida/g," and is confused"],[/Combate/g,"Combat"],
-    [/ se retira /g," retreats "],[/empate, siguen en combate/g,"draw, still engaged"],[/ persigue a /g," pursues "],[/ no puede retirarse /g," cannot retreat "],
+    [/rendición/g,"concession"],[/1D6 por cada paso abierto/g,"1D6 for each unit making way"],[/repliegue hasta /g,"fall back up to "],[/revisa el repliegue a mano/g,"check fall back manually"],[/ se retira /g," retreats "],[/empate, siguen en combate/g,"draw, still engaged"],[/ persigue a /g," pursues "],[/ no puede retirarse /g," cannot retreat "],
     [/colócala a mano o retírala/g,"place it by hand or remove it"],[/ está rodeada, no puede retirarse y es destruida/g," is surrounded, cannot retreat and is destroyed"],
     [/ se sitúa tras /g," moves behind "],[/el centro/g,"the centre"],[/La brigada de /g,"The brigade of "],[/ avanza en bloque/g," advances as one"],
     [/ espera fuera del alcance de carga enemigo/g," waits out of enemy charge reach"],[/ intenta /g," tries "],[/ lanza /g," casts "],[/ sobre /g," on "],

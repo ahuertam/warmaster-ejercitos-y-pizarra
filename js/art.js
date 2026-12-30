@@ -153,7 +153,7 @@ function artGallery(){
     button.title=target?(english?"Use ":"Usar ")+artName(art):(english?"Download ":"Descargar ")+artName(art)+" SVG";
     if(target)button.setAttribute("aria-pressed",modelOf(target)===art);
     button.innerHTML='<span class="art-sample '+art.shape+'">'+miniatures.file(art)+'</span><strong>'+
-      esc(artName(art))+'</strong><small>'+(art.shape==="round"?"Ø 2,5":art.shape==="wide"?"4 × 2":"2 × 4")+' cm</small>';
+      esc(artName(art))+'</strong><small>'+(art.shape==="round"?"Ø 2,5":art.shape==="wide"?"4 × 2":art.shape==="large"?"4 × 6":"2 × 4")+' cm</small>';
     button.onclick=()=>{
       if(target){
         const unit=board.pieces.find(p=>p.id===target.id);

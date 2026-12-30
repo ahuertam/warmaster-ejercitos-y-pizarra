@@ -65,7 +65,9 @@ function roll(board,side,d){
             cast.context===context(t)&&cast.spell.caster===shooter.id&&!dispelled(since)&&
             !target.character&&integer(d.target,4,6)&&
             !since.some(r=>r.shot?.spell===d.shot.spell&&!r.shot.save&&r.shot.target===target.id),"Ataques del hechizo no válidos");
-          if(spell?.forma==="Rayo")check(cast.spell.end&&geo.crosses(shooter,cast.spell.end,target,1e-6),"Fuera del rayo");
+          const fixed=t.casts?.at(-1);
+          if(fixed?.id===d.shot.spell&&fixed.caster===shooter.id)check(fixed.targets.includes(target.id)&&fixed.success&&!fixed.dispelled,"El blanco no es el del lanzamiento");
+          else if(spell?.forma==="Rayo")check(cast.spell.end&&geo.crosses(shooter,cast.spell.end,target,1e-6),"Fuera del rayo");
           else if(spell?.forma==="Área")check(geo.edgeDistance(shooter,target)<=spell.alcance+1e-6,"Fuera del área");
           else check(cast.spell.target===target.id,"El blanco no es el del lanzamiento");
           const armour=armourOf(target);
@@ -88,7 +90,7 @@ function roll(board,side,d){
       // Dispersión: 1D6 a 4+ del bando contrario al lanzador, una vez por hechizo con éxito.
       const i=board.rolls.findIndex(r=>r.spell||r.topic==="dispel"),cast=board.rolls[i];
       check(d.count===1&&d.target===4&&!d.shot&&!d.drive&&!d.incident&&cast?.spell&&cast.success&&
-        !String(cast.context).includes(battle.names[battle.team(side)])&&canDispel(board,side)&&
+        cast.context===context(t)&&!String(cast.context).includes(battle.names[battle.team(side)])&&canDispel(board,side)&&
         !board.rolls.slice(0,i).some(r=>r.shot?.spell),"Dispersión no válida");
     }
     if(d.drive){
@@ -98,11 +100,12 @@ function roll(board,side,d){
     }
     const dados=Array.from({length:d.count},random);
     result={dados,objetivo:d.target,...(d.shot?{shot:d.shot}:{}),
-      ...(d.drive?{drive:{unit:d.drive.unit,actor:board.pieces.find(p=>p.id===d.drive.unit).label,ignored:d.drive.ignored,full:d.drive.full}}:{}),...(["attack","save"].includes(d.topic)?{topic:d.topic}:["zone","dispel"].includes(d.topic)&&d.count===1?{topic:d.topic}:{})};
+      ...(d.drive?{drive:{...(d.drive.skulls?{skulls:d.drive.skulls}:{}),unit:d.drive.unit,actor:board.pieces.find(p=>p.id===d.drive.unit).label,ignored:d.drive.ignored,full:d.drive.full}}:{}),...(d.topic==="fallback"&&d.count===3?{topic:d.topic}:["attack","save"].includes(d.topic)?{topic:d.topic}:["zone","dispel"].includes(d.topic)&&d.count===1?{topic:d.topic}:{})};
     if(d.incident){
       const p=board.pieces.find(p=>p.id===d.incident.unit);
       check(d.count===1&&!d.shot&&!d.topic&&p?.side===side);
       result.incident=assists.incident(p,d.incident.kind);
+      if(result.incident.kind==="blunder"){check(battle.eligible(p));battle.applyBlunder(p,dados[0])}
     }
   }else{
     const leader=board.pieces.find(p=>p.id===d.leader);
@@ -120,14 +123,16 @@ function roll(board,side,d){
     t.start??=battle.orderStart(board);
     if(targets.length>1)battle.group(board,targets,crypto.randomUUID());
     else battle.detach(board,targets[0]);
-    for(const p of targets)p.spent=0;
+    for(const p of targets){p.spent=0;delete p.road;delete p.offRoad}
     leader.mando=String(spec.base);
     t.orders.push({leader:leader.id,units:d.ids,side,general:leader.tipo==="General",success:outcome.success,doubleSix:outcome.sum===12});
     battle.infiltrate(board,targets,outcome.success);
     result={order:true,actor:leader.label,command:assists.command(targets,spec),note:[targets.map(p=>p.label).join(", "),"Mando "+spec.base,
-      ...(spec.planBonus?["Planes de batalla +1"]:[]),"Orden "+(spec.repeats+1),spec.distance.toFixed(1)+" cm",...spec.warnings].join(" · "),dados,objetivo:spec.total,...outcome};
+      ...(spec.road?["Carretera +1"]:[]),...(spec.heavy?["Caballería pesada −1"]:[]),...(spec.blunders?["Pifias −"+spec.blunders]:[]),...(spec.planBonus?["Planes de batalla +1"]:[]),"Orden "+(spec.repeats+1),spec.distance.toFixed(1)+" cm",...spec.warnings].join(" · "),dados,objetivo:spec.total,...outcome};
   }
   // Número creciente, acotado para que una mesa importada no lo agote.
+  assists.trackCast(geo,data,board,result);
+  assists.trackShot(board,result);
   board.rolls.unshift({...result,n:Math.max(Date.now(),Math.min(board.rolls[0]?.n||0,Date.now()+864e5)+1),cuando:new Date().toISOString().slice(11,19)+" UTC",context:context(t)});
   board.rolls.length=Math.min(50,board.rolls.length);
 }
@@ -152,7 +157,7 @@ function patch(board,side,d,host,streak,keys){
       check(!board.terrainLocked,"Desbloquea la escenografía");
       agreement="Cambiar la escenografía";
     }
-    const shape=q=>JSON.stringify([q.formation,q.layout,q.poses,q.stands,q.front]);
+    const shape=q=>JSON.stringify([q.formation,q.layout,q.poses,q.stands,q.front,q.depth]);
     if(was?.kind==="unit"&&board.turn.active!==battle.team(side)&&!preparing(board)&&(was.x!==p.x||was.y!==p.y||was.rot!==p.rot||shape(was)!==shape(p)))
       agreement="Mover tropas fuera de turno";
     // Cambiar montura u objetos con la batalla en marcha altera coste y puntos de victoria.
@@ -175,7 +180,9 @@ function patch(board,side,d,host,streak,keys){
   }
   const meta=d.meta||{};
   for(const k of Object.keys(meta)){
-    check(["fallen","reserves","notes","bonus","terrainLocked","showGrid","landscape","groundColor","nombre","players","sequential","sharedCommand","battlePlans"].includes(k));
+    check(["fallen","reserves","notes","bonus","terrainLocked","showGrid","landscape","groundColor","nombre","players","sequential","sharedCommand","battlePlans","variants","terms"].includes(k));
+    if(k==="terms"){check(host===side);agreement="Cambiar las condiciones de victoria"}
+    if(k==="variants"){check(host===side);agreement="Cambiar las reglas opcionales"}
     if(k==="sharedCommand"||k==="sequential"||k==="battlePlans"){
       check(host===side&&typeof meta[k]==="boolean");
       agreement=k==="battlePlans"?"Cambiar la regla Planes de batalla":"Cambiar las reglas de aliados";
@@ -235,7 +242,7 @@ function play(room,side,d){
         check(room.host===side&&!b.terrainLocked,"El anfitrión elige el paisaje con la escenografía desbloqueada");
       if(b.terrainLocked)check(next.terrainLocked&&eq(next.pieces.filter(p=>p.kind==="terrain"),b.pieces.filter(p=>p.kind==="terrain")),"Desbloquea la escenografía");
       check(eq(next.rolls,b.rolls),"Conserva las tiradas de la sala");
-      if(next.battlePlans!==b.battlePlans||next.sharedCommand!==b.sharedCommand||next.sequential!==b.sequential)check(room.host===side);
+      if(!eq(next.terms,b.terms)||!eq(next.variants,b.variants)||next.battlePlans!==b.battlePlans||next.sharedCommand!==b.sharedCommand||next.sequential!==b.sequential)check(room.host===side);
       if((next.players||2)!==(b.players||2)){
         check(room.host===side,"El anfitrión elige el número de jugadores");
         check(battle.players.slice(next.players||2).every(x=>!room.keys?.[x]),"Retira antes la plaza del aliado");

@@ -72,7 +72,7 @@ function standMarks(p,w,h) {
   const front=p.front||4;
   let marks="";
   for(let dx=front;dx<w;dx+=front)marks+=`M${dx-w/2} ${-h/2}v${h}`;
-  for(let dy=8/front;dy<h;dy+=8/front)marks+=`M${-w/2} ${dy-h/2}h${w}`;
+  for(let dy=geometry.standDepth(p);dy<h;dy+=geometry.standDepth(p))marks+=`M${-w/2} ${dy-h/2}h${w}`;
   return `<path d="${marks}" stroke="#111a" stroke-width=".2"/>
     <path d="M-.8 ${-h/2}l.8 -1 .8 1z" fill="#ffe1a1"/>`;
 }
@@ -236,6 +236,14 @@ for(const key of ["sharedCommand","sequential","battlePlans"])$(key).onchange=e=
   else delete board[key];
   renderBoard();
 };
+for(const key of battle.variants)$("opt-"+key).onchange=e=>{
+  if(e.target.checked)(board.variants??={})[key]=true;
+  else if(board.variants){
+    delete board.variants[key];
+    if(!Object.keys(board.variants).length)delete board.variants;
+  }
+  renderBoard();
+};
 $("players").onchange=e=>{
   const grow=+e.target.value>playerCount();
   const n=+e.target.value,gone=battle.players.slice(n);
@@ -260,6 +268,10 @@ function renderBoard(persist=true){
   const highlighted=tool==="brigade"?draft:battle.members(board,focusPiece);
   const groupIds=new Map();
   $("show-grid").checked=board.showGrid!==false;
+  for(const key of battle.variants){
+    $("opt-"+key).checked=!!board.variants?.[key];
+    $("opt-"+key).disabled=!!(online?.active&&(!online.host||online.secret));
+  }
   $("players").value=String(playerCount());
   $("players-hint").hidden=playerCount()===2;
   $("ally-options").hidden=playerCount()===2||soloMode;
@@ -285,7 +297,7 @@ function renderBoard(persist=true){
     const label=pieceLabel(p);
     const short=p.character?({General:"G",Héroe:"H",Hechicero:"M"}[p.tipo]||label[0]||"P"):
       label.length>Math.max(4,w)?label.slice(0,Math.max(3,w-1))+"…":label;
-    const marker=[p.impassable?"⛔":null,tr(p.status),p.hits?`💥${p.hits}`:""].filter(Boolean).join(" ");
+    const marker=[p.impassable?"⛔":null,tr(p.status),p.confused&&p.status!=="Confundida"?tr("Confundida"):"",p.hits?`💥${p.hits}`:""].filter(Boolean).join(" ");
     if(p.brigade&&!groupIds.has(p.brigade))groupIds.set(p.brigade,groupIds.size+1);
     const focus=highlighted.includes(p);
     const locked=board.terrainLocked&&p.kind==="terrain"&&tool==="move";
@@ -454,7 +466,7 @@ $("board").addEventListener("pointermove",ev=>{
   }
   if(drag.p.kind==="unit"){
     const d=geometry.distance(drag.p,preview.find(p=>p.id===drag.p.id));
-    const limit=Math.min(...entries.map(({p})=>Math.max(0,battle.paces(p,board.turn).move-(p.spent||0))));
+    const limit=Math.min(...entries.map(({p})=>Math.max(0,battle.paces(p,board.turn,board).move-(p.spent||0))));
     const out=$($("brigade-bar").hidden?"tool-help":"brigade-hint");
     // Una segunda línea del aviso tampoco debe redimensionar la mesa.
     if(drag.touch&&!drag.hint){
@@ -489,8 +501,9 @@ function movePieces(entries,intent){
   if(!dispatch("move",intent))return false;
   const hazard=board.pieces.find(t=>t.kind==="terrain"&&t.impassable&&entries.some(({p,before})=>
     battle.eligible(p)&&geometry.travel({...p,...before},p).some(path=>
-      p.pace===100?geometry.overlap(path.to,t):geometry.sweeps(path,t))));
+      (p.pace===100?geometry.overlap(path.to,t):geometry.sweeps(path,t))&&!geometry.bridged(board,path,t))));
   if(hazard)notify(tr("Revisa el paso por ")+hazard.label+tr(" · infranqueable. Puedes deshacer el movimiento."));
+  else if(entries.some(({p})=>geometry.descentIssue(board,p)))notify("Descenso cauteloso · termina a más de 1 cm del enemigo. Puedes deshacer.");
   moves.recordGroup(entries);
   return true;
 }
@@ -576,6 +589,9 @@ function renderPiecePanel(){
   if(document.activeElement!==$("piece-label"))$("piece-label").value=pieceLabel(p);
   for(const o of $("piece-side").options)o.hidden=["c","d"].includes(o.value)&&!playerSides().includes(o.value)&&p.side!==o.value;
   $("piece-side").value=p.side;$("piece-formation").value=p.formation;$("piece-status").value=p.status;
+  $("piece-confused").checked=battle.confused(p);
+  $("piece-blunders").value=p.blunders||0;
+  for(const id of ["piece-confused","piece-blunders"])$(id).parentElement.hidden=!battle.eligible(p);
   $("hits-value").textContent=`${p.hits} ${tr("impactos")}`;
   const isTerrain=p.kind==="terrain";
   $("objective-fields").hidden=p.kind!=="marker"||p.token!=="Objetivo";
@@ -596,7 +612,7 @@ function renderPiecePanel(){
   for(const id of ["hits-minus","hits-plus","hits-value"])$(id).hidden=accessory(p);
   $("piece-kind").value=p.character?"character":"unit";
   for(const id of ["piece-front","piece-count","piece-formation"])$(id).parentElement.hidden=p.kind!=="unit"||!!p.character;
-  $("piece-front").value=p.front||4;
+  $("piece-front").value=p.depth===6?"large":p.front||4;
   $("piece-count").value=p.stands||3;
   $("reform-open").hidden=p.character||(p.stands||3)<2;
   $("piece-envelop").hidden=p.kind!=="unit"||!["order","initiative"].includes(p.maneuver)||p.formation==="posed"||!geometry.envelop(board,p).unit;
@@ -699,9 +715,18 @@ $("piece-mount").onchange=e=>{
   renderBoard();
 };
 $("defended").onchange=e=>{const p=selPiece();if(p){p.defended=e.target.checked;renderBoard()}};
-$("piece-status").onchange=e=>{const p=selPiece();if(p){p.status=e.target.value;renderBoard()}};
+$("piece-confused").onchange=e=>{
+  const p=selPiece();if(!battle.eligible(p))return;
+  if(e.target.checked)p.confused=true;
+  else{delete p.confused;if(p.status==="Confundida")p.status=""}
+  renderBoard();
+};
+$("piece-blunders").onchange=()=>{const p=selPiece();if(battle.eligible(p)){p.blunders=Math.round(numeric("piece-blunders",0,99));renderBoard()}};
+$("piece-status").onchange=e=>{const p=selPiece();if(p){if(p.status==="Confundida"&&e.target.value)p.confused=true;
+  if(e.target.value==="Confundida"&&p.status==="En combate")p.confused=true;
+  else p.status=e.target.value;renderBoard()}};
 $("rotation").onchange=e=>{const p=selPiece();if(p){turnPiece(p,+e.target.value||0)}};
-$("piece-front").onchange=e=>{const p=selPiece();if(p){if(p.formation==="posed"){moves.forget([p]);regularize(p)}p.front=+e.target.value;renderBoard()}};
+$("piece-front").onchange=e=>{const p=selPiece();if(p){if(p.formation==="posed"){moves.forget([p]);regularize(p)}if(e.target.value==="large"){p.front=4;p.depth=6}else{p.front=+e.target.value;delete p.depth}geometry.constrain(p,board);renderBoard()}};
 $("piece-count").onchange=e=>{const p=selPiece();if(p){moves.forget([p]);regularize(p);delete p.supportLost;p.stands=p.initial=+e.target.value;renderBoard()}};
 const rotate=d=>{const p=selPiece();if(p){turnPiece(p,p.rot+d)}};
 $("piece-rot-l").onclick=()=>rotate(-15);$("piece-rot-r").onclick=()=>rotate(15);$("piece-rot-45").onclick=()=>rotate(45);

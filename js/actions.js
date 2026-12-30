@@ -23,9 +23,21 @@ function createActions(battle,geo){
       case "move":{
         const copies=preview(board,d);
         if(!copies)return false;
+        const originals=copies.map(q=>board.pieces.find(p=>p.id===q.id));
+        const ordered=board.turn?.phase===0&&originals.every(p=>battle.eligible(p)&&p.spent!==undefined&&
+          board.turn.orders.filter(o=>o.units.includes(p.id)).at(-1)?.success);
+        const road=ordered&&geo.onRoad(board,originals,copies);
         for(const {id,x,y} of copies){
           const p=board.pieces.find(p=>p.id===id);
           if(p.spent!==undefined)p.spent+=geo.distance(p,{x,y});
+          if(ordered){
+            if(!road){p.offRoad=true;delete p.road}
+            const limits=battle.paces(p,board.turn,board);
+            if(road&&!p.offRoad&&p.spent>=limits.full-1e-6&&p.spent<=limits.full+limits.half+1e-6)p.road=true;
+            if(p.spent>limits.full+limits.half+1e-6)delete p.road;
+            if(p.pace!==100&&board.pieces.some(t=>t.kind==="terrain"&&t.terrain==="Río"&&!t.impassable&&
+                geo.travel(p,{...p,x,y}).some(path=>geo.sweeps(path,t)&&!geo.bridged(board,path,t))))p.stream=true;
+          }
           Object.assign(p,{x,y});
         }
         break;
@@ -36,11 +48,13 @@ function createActions(battle,geo){
         break;
       case "phase":
         if(!valid(d.phase,0,battle.phases.length-1))return false;
+        if(board.turn.phase===0&&d.phase!==0)battle.recover(board);
         board.turn.phase=d.phase;
         break;
       case "pass":{
         if(board.turn.passed>=99999)return false;
-        for(const p of [...board.pieces,...board.fallen,...(board.reserves||[])]){delete p.maneuver;delete p.spent;delete p.infiltrating}
+        if(board.turn.phase===0)battle.recover(board);
+        for(const p of [...board.pieces,...board.fallen,...(board.reserves||[])]){delete p.road;delete p.offRoad;delete p.stream;delete p.maneuver;delete p.spent;delete p.infiltrating}
         const {w,h,pieces,fallen,reserves,sceneRef,sceneName,sceneNotes,showGrid,landscape,groundColor,bonus}=board;
         board.checkpoint=structuredClone({w,h,pieces,fallen,reserves,sceneRef,sceneName,sceneNotes,showGrid,landscape,groundColor,bonus});
         board.turn=battle.nextTurn(board.turn);

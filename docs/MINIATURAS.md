@@ -12,11 +12,18 @@ La [biblioteca por ejército](../assets/unidades/) contiene **768 ilustraciones 
 
 | Formato de peana | Cantidad | Lienzo SVG | Ejemplo |
 | --- | ---: | --- | --- |
-| 4 × 2 cm | 129 | 200 × 100 | [Alabarderos](../assets/unidades/empire/halberdiers.svg) |
-| 2 × 4 cm | 122 | 100 × 200 | [Esfinge](../assets/unidades/tomb-kings/sphinx.svg) |
+| 4 × 2 cm | 128 | 200 × 100 | [Alabarderos](../assets/unidades/empire/halberdiers.svg) |
+| 2 × 4 cm | 119 | 100 × 200 | [Esfinge](../assets/unidades/tomb-kings/sphinx.svg) |
+| 4 × 6 cm | 4 | 136 × 204 | [Mamut de guerra](../assets/unidades/norse/war-mammoth.svg) |
 | Ø 2,5 cm | 84 | 100 × 100, dibujo dentro del círculo | [General](../assets/unidades/bretonnia/general.svg) |
 
 Se incluyen 311 perfiles con peana de los 25 ejércitos y 24 de Renombre. El inventario incluye los cuatro apoyos y la Bestia del Pantano, aunque tengan reglas especiales de colocación. Los objetos y las monturas sin peana propia siguen formando parte de la ficha del portador. Los apoyos se representan en la última peana mientras sigan presentes. Las unidades personalizadas sin perfil conocido mantienen el dibujo clásico hasta que se les asigna uno en **Pieza → Elegir miniatura**.
+
+### Frente y fondo de las peanas
+
+Las medidas se indican en centímetros, con el frente primero. Los [valores de juego](https://warmaster.info/en/revolution/rules/game-values) orientan los monstruos por el lado corto. Los gigantes ordinarios, de hueso, esclavos y de tormenta conservan 2 × 4 cm. Los [nórdicos](https://warmaster.info/en/revolution/armies/norse) especifican 4 × 6 para el mamut y frente corto para los Ulfwerener. También usan 4 × 6 el [estegadón](https://warmaster.info/en/revolution/armies/lizardmen), la [campana gritona](https://warmaster.info/en/revolution/armies/skaven) y el [trabuquete bretoniano](https://warmaster.info/en/revolution/armies/bretonnia).
+
+La clave de ilustración nunca cambia el tamaño de juego. El perfil determina la peana al desplegar y la mesa conserva ese valor en su archivo. Para corregir una partida anterior elige **Pieza → Tamaño de peana** y revisa el espacio libre. El fondo especial se guarda como `depth: 6`. Los archivos sin ese dato mantienen sus medidas.
 
 ## Monturas y serie alternativa
 

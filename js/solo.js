@@ -56,7 +56,7 @@ const solo=(()=>{
     const {en,tipo,peanas}=prof;
     const shape=G.baseFormat(prof),character=shape==="round";
     const pace=character?60:FLIES.includes(en)?100:tipo==="Artillería"?10:["Carro","Caballería"].includes(tipo)?30:20;
-    return {stands:peanas||3,character,mando:prof.mando,front:shape==="tall"?2:4,pace,tipo};
+    return {stands:peanas||3,...(tipo==="Caballería"?{armour:num(prof.armadura,0)}:{}),character,mando:prof.mando,front:shape==="tall"?2:4,...(shape==="large"?{depth:6}:{}),pace,tipo};
   }
 
   /* ---------- listas y despliegue ---------- */
@@ -102,7 +102,7 @@ const solo=(()=>{
     };
     if(tight){
       const troops=units.filter(u=>!u.character),chars=units.filter(u=>u.character);
-      const wide=u=>(u.stands||3)*(u.front||4),deep=u=>(u.front||4)===2?4:2;
+      const wide=u=>(u.stands||3)*(u.front||4),deep=G.standDepth;
       const rows=[[]];let used=0;
       for(const u of troops){
         if(used+wide(u)>width-2&&rows.at(-1).length){rows.push([]);used=0}
@@ -128,8 +128,8 @@ const solo=(()=>{
     }
     const spacing=Math.max(14,...units.map(u=>(u.stands||3)*(u.front||4)+1));
     const columns=Math.floor(width/spacing),rows=Math.ceil(units.length/Math.max(1,columns));
-    if(!columns||rows*4>depth/2)return null;
-    const step=Math.min(7,Math.max(4,30/rows));
+    const step=Math.min(7,Math.max(4,...units.map(G.standDepth),30/rows));
+    if(!columns||rows*step>depth/2)return null;
     return units.map((u,i)=>{
       const row=Math.floor(i/columns),used=Math.min(columns,units.length-row*columns);
       const x=from+width/2+(i%columns-(used-1)/2)*width/columns,dy=Math.min(8,depth/2-rows*step+step/2)+row*step;
@@ -235,7 +235,7 @@ const solo=(()=>{
   }
   function legal(board,u,end,skip=[]){
     const paths=G.travel({...u,rot:end.rot},end);
-    if(G.routeIssue(board,end,paths,blockers(board,u,skip),u.pace===100))return false;
+    if(G.descentIssue(board,end)||G.routeIssue(board,end,paths,blockers(board,u,skip),u.pace===100))return false;
     // Sin cargar, ninguna tropa acaba a menos de 1 cm del enemigo.
     return enemies(board,u.side).every(e=>e.character||G.separation(end,e)>=1-EPS);
   }
@@ -332,22 +332,46 @@ const solo=(()=>{
     return {saved:rolls.filter(d=>d>=need).length,rolls};
   }
   // Retroceso por disparo: 1D6 por impacto sin salvar (menos los ignorados por la posición).
-  function driveBack(board,p,from,hits,emit){
+  function driveBack(board,p,from,hits,emit,skulls=0){
     if(["Steam Tank","Chaos Spawn"].includes(stats(p).en))return;
-    const {count}=A.driveDice(hits,p);
+    const {count}=A.driveDice(hits,G.protectedUnit(board,p));
     if(!count||!board.pieces.includes(p))return;
     const faces=dice(board,count),full=p.pace||20;
     pushRoll(board,{dados:faces,objetivo:6});
-    const r=A.driveBack(faces,full);
+    const r=A.driveBack(faces,full,skulls);
     if(r.rout){kill(board,p,from.side);emit(p.label+" retrocede "+r.total+" cm y se desbanda.",[p.id]);return}
-    const plan=retreatPlan(board,p,from,r.total);
-    if(plan.pose){B.detach(board,p);Object.assign(p,plan.pose);for(const f of plan.through)f.status="Confundida"}
-    if(r.confused)p.status="Confundida";
+    const plan=retreatPlan(board,p,from,r.total,true);
+    if(plan.pose)applyRetreat(board,p,plan);
+    if(r.confused)p.confused=true;
     emit(p.label+" retrocede "+r.total+" cm"+(r.confused?" y queda confundida":"")+(plan.pose?".":" (bloqueada: colócala a mano)."),[p.id]);
+  }
+  function makeWay(board,unit,end,friends,solid,flying=false){
+    const moving=new Map([[unit,end]]),checks=[];
+    const dx=end.x-unit.x,dy=end.y-unit.y;
+    for(const [p,dest] of moving){
+      const paths=G.travel(p,dest);
+      for(const q of friends){
+        if(moving.has(q)||!(p===unit&&flying?G.overlap(dest,q):paths.some(path=>G.sweeps(path,q))))continue;
+        const to={...q,x:q.x+dx,y:q.y+dy};
+        if(Math.hypot(dx,dy)>B.paces(q,{orders:[]}).full+EPS||G.routeIssue(board,to,G.travel(q,to),solid)||
+            board.pieces.some(e=>B.eligible(e)&&e!==unit&&e!==q&&(!B.allied(q.side,e.side)||engaged(board,e))&&touching(to,e)))return null;
+        moving.set(q,to);checks.push(p,q);
+      }
+    }
+    moving.delete(unit);
+    return {through:[...moving.keys()],checks,shifts:[...moving].map(([p,{x,y}])=>({p,x,y}))};
+  }
+  function applyRetreat(board,p,plan){
+    B.detach(board,p);Object.assign(p,plan.pose);
+    for(const {p:q,x,y} of plan.shifts){B.detach(board,q);Object.assign(q,{x,y})}
+    for(const q of plan.checks){
+      const face=die(board);pushRoll(board,{dados:[face],objetivo:6});
+      if(face===6)q.confused=true;
+    }
   }
   // Retirada o retroceso en línea recta, alejándose del enemigo. Si no cabe recto, prueba
   // desvíos de hasta 45°. Sin hueco, devuelve blocked para que el jugador la coloque.
-  function retreatPlan(board,unit,enemy,cm){
+  function retreatPlan(board,unit,enemy,cm,shot=false,locked){
     const others=blockers(board,unit,[enemy]);
     // Recto, por el eje de la unidad, en sentido contrario al lado por el que la toca el enemigo.
     const l=G.local(unit,enemy),r=unit.rot*Math.PI/180;
@@ -360,22 +384,21 @@ const solo=(()=>{
     const front=engaged(board,unit)&&touching(unit,enemy)?gapY>=gapX:Math.abs(l.y)>=Math.abs(l.x);
     const axis=front?{x:-Math.sin(r)*Math.sign(-l.y||1),y:Math.cos(r)*Math.sign(-l.y||1)}:
       {x:-Math.cos(r)*Math.sign(l.x||1),y:-Math.sin(r)*Math.sign(l.x||1)};
-    const angle=Math.atan2(axis.y,axis.x);
+    const angle=shot?Math.atan2(unit.y-enemy.y,unit.x-enemy.x):Math.atan2(axis.y,axis.x);
     // Tras retirarse, la unidad queda separada del enemigo (como mucho 1 cm si la retirada es corta).
     const gap=Math.min(1,cm)*.98;
-    // Primero sin atravesar a nadie; después atravesando tropas propias que no combaten,
-    // que quedan confundidas (como en la evasión).
-    const friends=others.filter(p=>p.kind==="unit"&&G.allied(p.side,unit.side)&&!engaged(board,p));
-    for(const through of [false,true])for(const bend of [0,15,-15,30,-30,45,-45,60,-60]){
+    // Si hay amigos libres, pueden retroceder en paralelo. Se valida toda la cadena antes de mover.
+    for(const allow of [false,true])for(const bend of shot?[0]:[0,15,-15,30,-30,45,-45]){
       const a=angle+bend*Math.PI/180;
       const end={...unit,x:unit.x+Math.cos(a)*cm,y:unit.y+Math.sin(a)*cm};
       const paths=G.travel(unit,end);
-      const solid=through?others.filter(p=>!friends.includes(p)):others;
-      if(G.routeIssue(board,end,paths,solid,unit.pace===100))continue;
-      if(through&&friends.some(p=>G.overlap(end,p)))continue;
+      const friends=allow?others.filter(p=>p.kind==="unit"&&G.allied(p.side,unit.side)&&!engaged(board,p)&&!locked?.has(p)):[];
+      const solid=others.filter(p=>!friends.includes(p));
+      if(G.routeIssue(board,end,paths,solid,shot&&unit.pace===100))continue;
       if(enemies(board,unit.side).some(e=>!e.character&&G.separation(end,e)<gap))continue;
-      const crossed=through?friends.filter(p=>paths.some(path=>G.sweeps(path,p))):[];
-      return {pose:{x:end.x,y:end.y,rot:unit.rot},bend,through:crossed};
+      const way=makeWay(board,unit,end,friends,solid,shot&&unit.pace===100);
+      if(!way)continue;
+      return {pose:{x:end.x,y:end.y,rot:unit.rot},bend,...way};
     }
     return {blocked:true};
   }
@@ -448,8 +471,8 @@ const solo=(()=>{
     const {formation,layout}=plan.pose;
     Object.assign(u,{x:plan.pose.x,y:plan.pose.y,rot:norm(plan.pose.rot),formation:formation||"line"});
     if(formation==="custom")u.layout=layout;else delete u.layout;
-    u.maneuver=mode;u.status="En combate";
-    for(const t of [e,...(plan.contacts||[])])t.status="En combate";
+    u.maneuver=mode;engage(u);
+    for(const t of [e,...(plan.contacts||[])])engage(t);
     emit(u.label+" carga contra "+e.label+(mode==="initiative"?" por iniciativa.":"."),[u.id,e.id]);
   }
   // Zona de peligro: a alcance de carga de un enemigo que ganaría el combate.
@@ -460,7 +483,7 @@ const solo=(()=>{
   }
   function move(board,u,m,emit,full,level="veterano"){
     if(!m||m.hold)return false;
-    const budget=full??B.paces(u,board.turn).move;
+    const budget=full??B.paces(u,board.turn,board).move;
     let end=approach(board,u,m.goal,budget-(u.spent||0),m.stop);
     // El veterano no se queda a tiro de una carga desfavorable: avanza menos o espera.
     if(end&&danger(board,u,end,level)&&!danger(board,u,u,level)){
@@ -485,7 +508,7 @@ const solo=(()=>{
       if(B.maneuverIssue(board,u,"initiative")||engaged(board,u))continue;
       const targets=G.initiativeTargets(board,u);
       if(!targets.length)continue;
-      const c=chargeOf(board,u,B.paces(u,board.turn).charge,ctx.level,targets[0]);
+      const c=chargeOf(board,u,B.paces(u,board.turn,board).charge,ctx.level,targets[0]);
       if(c&&worth(u,c.e,ctx.level))applyCharge(board,u,c,"initiative",ctx.emit);
     }
   }
@@ -512,7 +535,7 @@ const solo=(()=>{
   // Para el General se comparan destinos concretos sin consumir los dados del turno.
   // Segundo paso: comprobar si otra orden abriría una carga o un apoyo.
   function tactic(board,u,m,spec){
-    const target=m.target,pace=B.paces(u,board.turn);
+    const target=m.target,pace=B.paces(u,board.turn,board);
     if(!target||stats(u).ranged)return approach(board,u,m.goal,pace.move,m.stop)?{m,gain:1}:null;
     const options=[m];
     if(["Caballería","Carro","Monstruo"].includes(u.tipo)&&G.distance(u,target)<2.5*pace.full){
@@ -587,7 +610,7 @@ const solo=(()=>{
         // Una tropa que falló una orden ya no recibe más en este turno.
         const failed=new Set((board.turn.orders||[]).filter(o=>!o.success).flatMap(o=>o.units));
         const ready=units(board,seat).filter(p=>B.eligible(p)&&!p.maneuver&&!engaged(board,p)&&!failed.has(p.id)&&
-          !["Confundida"].includes(p.status)&&B.paces(p,board.turn).move>0);
+          !B.confused(p)&&B.paces(p,board.turn,board).move>0);
         // Candidatos: tropas (o brigadas) que quieren moverse, con su probabilidad de éxito.
         const options=[];
         for(const u of ready){
@@ -595,7 +618,7 @@ const solo=(()=>{
           if(!m||m.hold&&!u.infiltrating)continue;
           if(options.some(o=>o.group.includes(u)))continue;
           let group=!u.infiltrating&&(level!=="recluta"||u.brigade)?brigade(board,u,ready.filter(p=>!p.infiltrating),m,level):[u];
-          if(group.length>1&&!approachGroup(board,group,m.goal,Math.min(...group.map(q=>B.paces(q,board.turn).move)),m.stop))group=[u];
+          if(group.length>1&&!approachGroup(board,group,m.goal,Math.min(...group.map(q=>B.paces(q,board.turn,board).move)),m.stop))group=[u];
           const spec=B.order(G,board,leader,group,{base:stats(leader).mando||7,dense:false,adjustment:0});
           // Cualquier aviso de las reglas (alcance, secuencia, tres órdenes, fallos…) descarta la orden.
           if(spec.warnings.length)continue;
@@ -603,7 +626,7 @@ const solo=(()=>{
           if(u.infiltrating){options.push({group,m,spec,p,score:10+p});continue}
           if(p<minimum)continue;
           // No se gasta una orden en una tropa que no podría moverse ni cargar.
-          const canCharge=group.length===1&&chargeOf(board,u,B.paces(u,board.turn).charge,level);
+          const canCharge=group.length===1&&chargeOf(board,u,B.paces(u,board.turn,board).charge,level);
           if(level!=="general"&&!canCharge&&group.length===1){
             const trial=structuredClone(board),tu=trial.pieces.find(x=>x.id===u.id);
             tu.spent=0;
@@ -635,7 +658,7 @@ const solo=(()=>{
         t.orders.push({leader:leader.id,units:group.map(p=>p.id),side:leader.side,general:leader.tipo==="General",
           success:outcome.success,doubleSix:outcome.sum===12});
         // Cada orden da un movimiento completo, como en la pizarra.
-        for(const p of group)p.spent=0;
+        for(const p of group){p.spent=0;delete p.road;delete p.offRoad}
         const plan=spec.planBonus?" · Planes de batalla +1":"";
         pushRoll(board,{order:true,actor:leader.label,command:A.command(group,spec),
           note:group.map(p=>p.label).join(", ")+" · Mando "+spec.base+plan+" · Orden "+(spec.repeats+1),
@@ -645,16 +668,16 @@ const solo=(()=>{
         const returned=B.infiltrate(board,group,outcome.success);
         if(!outcome.success){
           if(outcome.sum===12&&leader.tipo!=="General"){
-            const face=die(board),incident=A.incident(leader,"blunder");
+            const face=die(board),incident=A.incident(group[0],"blunder");
             pushRoll(board,{dados:[face],objetivo:6,incident});
-            if(face===1)leader.mando=String(Math.max(1,spec.base-1));
+            B.applyBlunder(group[0],face);
             const resolve=face===2||face===3||face===6;
-            emit(leader.label+" · "+A.incidentResult(incident,face).join(" · "),[leader.id,...group.map(u=>u.id)],resolve);
+            emit(leader.label+" → "+group[0].label+" · "+A.incidentResult(incident,face).join(" · "),[leader.id,...group.map(u=>u.id)],resolve);
           }
           // Primer fallo de la tropa: medio paso, sin cargar.
           if(!returned.length&&/medio paso/i.test(outcome.result)){
             const alive=group.filter(p=>board.pieces.includes(p));
-            const half=Math.min(...alive.map(p=>B.paces(p,t).move));
+            const half=Math.min(...alive.map(p=>B.paces(p,t,board).move));
             const m=alive.length&&mission(board,alive[0],level);
             if(alive.length===1)move(board,alive[0],m,emit,half,level);
             else if(alive.length>1&&m){
@@ -668,14 +691,14 @@ const solo=(()=>{
         }
         for(const u of group){
           if(!board.pieces.includes(u))continue;
-          const pace=B.paces(u,t).charge;
+          const pace=B.paces(u,t,board).charge;
           const c=group.length===1?chargeOf(board,u,pace,level):null;
           if(c&&worth(u,c.e,level)){applyCharge(board,u,c,"order",emit);continue}
         }
         const movers=group.filter(u=>board.pieces.includes(u)&&!u.maneuver);
         if(movers.length>1){
           const m=mission(board,movers[0],level);
-          const budget=Math.min(...movers.map(u=>B.paces(u,t).move-(u.spent||0)));
+          const budget=Math.min(...movers.map(u=>B.paces(u,t,board).move-(u.spent||0)));
           const ends=m&&approachGroup(board,movers,m.goal,budget,m.stop);
           if(ends){
             for(const e of ends){const u=movers.find(p=>p.id===e.id);u.spent=(u.spent||0)+G.distance(u,e);Object.assign(u,{x:e.x,y:e.y})}
@@ -690,7 +713,7 @@ const solo=(()=>{
     if(u.brigade){
       const current=B.members(board,u);
       if(current.length>=2&&current.every(p=>ready.includes(p)&&!mission(board,p,level)?.hold)&&B.inContact(G,current)&&
-          !current.some(p=>enemies(board,p.side).some(e=>B.eligible(e)&&G.separation(p,e)<=B.paces(p,board.turn).charge)))
+          !current.some(p=>enemies(board,p.side).some(e=>B.eligible(e)&&G.separation(p,e)<=B.paces(p,board.turn,board).charge)))
         return [u,...current.filter(p=>p!==u)];
     }
     if(level==="recluta")return [u];
@@ -707,24 +730,37 @@ const solo=(()=>{
   }
 
   /* ---------- disparo y magia ---------- */
+  function queueDrive(ctx,target,source,hits,skull=false){
+    const row=ctx.drives.get(target)||{hits:0,source,skulls:0};
+    if(G.separation(target,source)<G.separation(target,row.source))row.source=source;
+    row.hits+=hits;if(skull)row.skulls+=hits;
+    ctx.drives.set(target,row);
+  }
   function shooting(board,seat,ctx){
     for(const u of units(board,seat).filter(B.eligible)){
-      if(!board.pieces.includes(u)||engaged(board,u)||u.status==="Confundida")continue;
+      if(!board.pieces.includes(u)||engaged(board,u)||B.confused(u))continue;
       const st=stats(u);
       if(!st.ranged)continue;
       const info=A.shooting(u.army,st.en,st.attacksText);
-      const targets=enemies(board,u.side).filter(e=>!e.character&&!engaged(board,e)&&
-        G.separation(u,e)<=info.range+EPS&&visible(board,u,e,info.omni));
-      if(!targets.length)continue;
-      // Debe disparar al enemigo visible más cercano.
-      const target=targets.sort((x,y)=>G.separation(u,x)-G.separation(u,y))[0];
-      const gap=G.separation(u,target);
-      let count=(u.stands||3)*info.per(gap);
+      const targets=enemies(board,u.side).filter(e=>!e.character&&!engaged(board,e)&&G.separation(u,e)<=info.range+EPS)
+        .sort((x,y)=>G.separation(u,x)-G.separation(u,y));
+      let target,usable,indirect=false;
+      for(const e of targets){
+        usable=A.volley(G,board,u,e,info.range,info.omni).filter(s=>s.line);
+        if(usable.length){target=e;break}
+      }
+      if(!target&&info.stone&&targets.length){
+        target=targets[0];indirect=true;
+        usable=A.volley(G,board,u,target,info.range,info.omni).filter(s=>s.gap<=info.range);
+      }
+      if(!target||!usable.length)continue;
+      const kind=A.projectile(st.en,info.ranged);
+      let count=usable.reduce((n,s)=>n+(kind?A.trajectory(G,board,s.a,s.b,target,kind).attacks:info.per(s.gap)),0);
       if(info.variable){
-        const v=A.variableAttacks(info.variable,()=>die(board),u.stands||3);
+        const v=A.variableAttacks(info.variable,()=>die(board),usable.length);
         pushRoll(board,{dados:v.faces,objetivo:6});count=v.count;
       }
-      const need=Math.min(6,(target.fortified?6:target.defended?5:4)+info.hit);
+      const need=indirect?6:A.shootThreshold(G.protectedUnit(board,target),st.en,info.hit);
       const rolls=dice(board,count);
       pushRoll(board,{dados:rolls,objetivo:Math.max(2,need),topic:"attack"});
       const hits=rolls.filter(d=>d>=need).length;
@@ -732,7 +768,7 @@ const solo=(()=>{
       const unsaved=hits-s.saved;
       ctx.emit(u.label+" dispara a "+target.label+" · "+count+" dados a "+need+"+ · "+hits+" impactos · "+unsaved+" sin salvar.",[u.id,target.id]);
       if(wound(board,target,unsaved,u.side)){ctx.emit(target.label+" es destruida.",[]);continue}
-      driveBack(board,target,u,unsaved,ctx.emit);
+      queueDrive(ctx,target,u,unsaved,st.en==="Skull Chukka");
     }
   }
   const dispellers=(board,side)=>board.pieces.filter(p=>G.allied(p.side,side)&&(p.army==="dwarfs"&&/Runesmith|Herrero/i.test(p.label)||
@@ -750,24 +786,30 @@ const solo=(()=>{
           const pool=terror?B.troops(board,seat):enemies(board,seat);
           const effect=terror?"terror":"weaken",need=num(sp.tirada,5);
           for(const e of pool)if(B.eligible(e)&&engaged(board,e)&&!ctx[effect].has(e.id)&&
-              G.distance(wizard,e)<=(sp.alcance||30)+EPS&&visible(board,wizard,e,true))
+              G.edgeDistance(wizard,e)<=(sp.alcance||30)+EPS&&visible(board,wizard,e,true))
             choices.push({sp,fx,e,need,effect,score:(7-need)/6*value(e)*(e.stands||1)});
           continue;
         }
         if(!fx?.attacks||sp.id==="touch-of-death")continue;
         const sight=!/no line of sight/i.test(fx.en||"");
         for(const e of enemies(board,wizard.side).filter(x=>!x.character&&!engaged(board,x))){
-          if(G.distance(wizard,e)>(sp.alcance||30)+EPS)continue;
+          if(G.edgeDistance(wizard,e)>(sp.alcance||30)+EPS)continue;
           if(sight&&!visible(board,wizard,e,true))continue;
           const need=num(sp.tirada,5);
           choices.push({sp,fx,e,need,score:(7-need)/6*fx.attacks*value(e)});
         }
       }
-      if(!choices.length)continue;
-      const {sp,fx,e,need,effect}=choices.sort((x,y)=>y.score-x.score)[0];
+      const legal=choices.filter(({sp,e})=>!A.repeated(board.turn,sp.id,[e.id]));
+      if(!legal.length||board.turn.casts?.some(c=>c.caster===wizard.id))continue;
+      const {sp,fx,e,need,effect}=legal.sort((x,y)=>y.score-x.score)[0];
       const [roll]=dice(board,1);
-      pushRoll(board,{dados:[roll],objetivo:Math.min(6,Math.max(2,need))});
-      if(roll<need){ctx.emit(wizard.label+" intenta "+(fx.es||sp.nombre)+" sobre "+e.label+" · necesita "+need+"+ · saca "+roll+" · falla.",[wizard.id,e.id]);continue}
+      const length=G.distance(wizard,e)||1;
+      const end={x:wizard.x+(e.x-wizard.x)*sp.alcance/length,y:wizard.y+(e.y-wizard.y)*sp.alcance/length};
+      const cast=A.cast(data(),{army:wizard.army,id:sp.id,modifier:0,from:wizard.label,to:e.label,caster:wizard.id,target:e.id,
+        ...(sp.forma==="Rayo"?{end}:{})},roll);
+      const record=A.trackCast(G,data(),board,cast);
+      pushRoll(board,cast);
+      if(!cast.success){ctx.emit(wizard.label+" intenta "+(fx.es||sp.nombre)+" sobre "+e.label+" · necesita "+need+"+ · saca "+roll+" · falla.",[wizard.id,e.id]);continue}
       // Dispersión del rival con 4+ (herrero rúnico o shugenja a 50 cm).
       const counter=dispellers(board,B.team(wizard.side)==="a"?"b":"a").find(d=>G.distance(d,wizard)<=50);
       let attempt=!!counter;
@@ -781,34 +823,42 @@ const solo=(()=>{
       if(attempt){
         const [d]=dice(board,1);
         pushRoll(board,{dados:[d],objetivo:4,topic:"dispel"});
-        if(d>=4){ctx.emit(wizard.label+" lanza "+(fx.es||sp.nombre)+", pero el rival lo dispersa ("+d+").",[wizard.id]);continue}
+        if(d>=4){record.dispelled=true;ctx.emit(wizard.label+" lanza "+(fx.es||sp.nombre)+", pero el rival lo dispersa ("+d+").",[wizard.id]);continue}
       }
       if(effect){
         ctx[effect].add(e.id);
         board.solo.effects={round:board.turn.round,team:board.turn.active,terror:[...ctx.terror],weaken:[...ctx.weaken]};
         ctx.emit(wizard.label+" lanza "+fx.es+" sobre "+e.label+".",[wizard.id,e.id]);continue;
       }
-      const rolls=dice(board,fx.attacks);
-      pushRoll(board,{dados:rolls,objetivo:4,topic:"attack"});
-      const hits=rolls.filter(d=>d>=4).length;
-      const s=fx.armour==="ignore"?{saved:0}:saves(board,e,hits);
-      const unsaved=hits-s.saved;
-      ctx.emit(wizard.label+" lanza "+(fx.es||sp.nombre)+" sobre "+e.label+" · "+hits+" impactos · "+unsaved+" sin salvar.",[wizard.id,e.id]);
-      if(wound(board,e,unsaved,wizard.side)){ctx.emit(e.label+" es destruida.",[]);continue}
-      if(fx.drive)driveBack(board,e,wizard,unsaved,ctx.emit);
-      e.hits=0;
+      const prior={casts:board.turn.casts.slice(0,-1)};
+      for(const id of record.targets){
+        const target=board.pieces.find(p=>p.id===id);
+        if(!target||A.repeated(prior,record.id,[id]))continue;
+        const rolls=dice(board,fx.attacks);
+        pushRoll(board,{dados:rolls,objetivo:4,topic:"attack"});
+        const hits=rolls.filter(d=>d>=4).length;
+        const s=fx.armour==="ignore"?{saved:0}:saves(board,target,hits);
+        const unsaved=hits-s.saved;
+        ctx.emit(wizard.label+" lanza "+(fx.es||sp.nombre)+" sobre "+target.label+" · "+hits+" impactos · "+unsaved+" sin salvar.",[wizard.id,target.id]);
+        if(wound(board,target,unsaved,wizard.side)){ctx.emit(target.label+" es destruida.",[]);continue}
+        if(fx.drive)queueDrive(ctx,target,wizard,unsaved);
+      }
     }
   }
 
   /* ---------- combate ---------- */
   // Combates: grupos de tropas enlazadas por contactos con el enemigo. La máquina resuelve
   // los combates de la fase, también los del jugador si este se lo pide.
+  function engage(p){
+    if(B.confused(p))p.confused=true;
+    p.status="En combate";
+  }
   function engagements(board){
     const all=board.pieces.filter(B.eligible),seen=new Set(),out=[];
     for(const u of all){
       if(seen.has(u)||!engaged(board,u))continue;
-      const cluster=new Set([u]);
-      for(const p of cluster)for(const e of all)if(!cluster.has(e)&&!G.allied(e.side,p.side)&&touching(p,e))cluster.add(e);
+      const cluster=new Set();
+      A.supports(G,board,u,cluster);
       for(const p of cluster)seen.add(p);
       out.push([...cluster]);
     }
@@ -828,34 +878,72 @@ const solo=(()=>{
   function attackGroups(board,u,ctx){
     const targets=foes(board,u).map(t=>({t,parts:G.stands(t)})),groups=new Map();
     const terrifying=p=>ctx.terror?.has(p.id)||["Giant","Bone Giant","Sphinx","Dragon"].includes(stats(p).en);
-    let extra=Number(!!carries(u,"sword-of-might"));
+    let fallback,extra=Number(!!carries(u,"sword-of-might"));
     const st=stats(u);
     for(const stand of G.stands(u)){
       const touching=targets.map(({t,parts})=>({t,parts,rank:Math.max(...parts.map(b=>contactRank(stand,b)))}))
         .filter(x=>x.rank).sort((a,b)=>b.rank-a.rank||a.t.stands-b.t.stands);
       if(!touching.length)continue;
       const t=touching[0].t;
-      const charged=!!u.maneuver&&u.maneuver!=="evade"&&B.team(u.side)===board.turn.active&&!t.defended&&!t.fortified;
+      fallback??=t;
+      const ground=G.ground(board,t);
+      const charged=!ground.rough&&!ground.defended&&!ctx.second&&!u.pursuit&&!!u.maneuver&&u.maneuver!=="evade"&&B.team(u.side)===board.turn.active&&!t.defended&&!t.fortified;
       const terror=!terrifying(u)&&u.reaction!=="undead"&&u.army!=="daemons"&&touching.some(x=>terrifying(x.t));
       const flank=touching.some(x=>x.rank===2&&x.parts.some(b=>contactRank(b,stand)===3&&contactRank(stand,b)===2));
-      const n=st.attacks+extra+(charged?(["Monstruo","Carro"].includes(u.tipo)?2:1):0)
-        -Number(u.status==="Confundida")-Number(terror)-Number(flank)-Number(!!ctx.weaken?.has(u.id));
+      const chase=u.pursuit?.target===t.id?A.combatBonus(board,u,t,"pursuit",u.pursuit.cm):0;
+      const n=st.attacks+extra+chase+(charged?A.combatBonus(board,u,t,"charge"):0)
+        -Number(B.confused(u))-Number(terror)-Number(flank)-Number(!!ctx.weaken?.has(u.id));
       extra=0;
       if(n>0)groups.set(t,(groups.get(t)||0)+n);
     }
+    if(!groups.size&&fallback)groups.set(fallback,1);
     return groups;
+  }
+  function fallBack(board,alive,against,ctx){
+    const first=board.turn.active==="a"?"b":"a";
+    const queues=B.sides.map(s=>alive.filter(p=>B.team(p.side)===s));
+    if(first==="b")queues.reverse();
+    const lengths=queues.map(q=>{
+      const faces=dice(board,3);pushRoll(board,{dados:faces,objetivo:6,topic:"fallback"});
+      const limit=faces.reduce((a,b)=>a+b,0);
+      ctx.emit(B.names[B.team(q[0].side)]+" · repliegue hasta "+limit+" cm.",q.map(p=>p.id));
+      return limit;
+    });
+    let pending=0;
+    while(queues.some(q=>q.length))for(const [i,q] of queues.entries()){
+      const p=q.shift();if(!p||G.protectedUnit(board,p).defended||p.fortified)continue;
+      const enemy=against.get(p);
+      if(!enemy)continue;
+      let plan;
+      for(let d=Math.min(lengths[i],5);d>=1;d--){
+        plan=retreatPlan(board,p,enemy,d);
+        if(plan.pose&&!plan.through.length)break;
+      }
+      if(plan?.pose&&!plan.through.length){
+        B.detach(board,p);Object.assign(p,plan.pose);
+      }else if(engaged(board,p)){
+        pending++;ctx.emit(p.label+" · revisa el repliegue a mano.",[p.id],true);
+      }
+    }
+    return pending;
   }
   function combat(board,ctx){
     const active=board.turn.active,level=ctx.level||"veterano";
     let pending=0;
+    const follow=new Set();
     for(const cluster of engagements(board)){
+      if(ctx.second&&!cluster.some(p=>ctx.second.has(p)))continue;
+      const sup=A.supports(G,board,cluster[0]);
+      const contact=new Map(cluster.map(p=>[p,foes(board,p)]));
+      const against=new Map(cluster.map(p=>[p,foes(board,p)[0]||cluster.find(e=>!G.allied(e.side,p.side))]));
       const dealt={a:0,b:0},labels=[];
       const losses=new Map(),by=new Map();
       for(const u of cluster){
         // Se eligen todos los blancos antes de tirar y se retiran las bajas al final.
         let reroll=carries(u,"sword-of-cleaving");
         for(const [target,count] of attackGroups(board,u,ctx)){
-          const need=target.fortified&&B.team(u.side)===active?6:target.defended&&B.team(u.side)===active?5:4;
+          const cover=G.protectedUnit(board,target);
+          const need=ctx.second||B.team(u.side)!==active?4:cover.fortified?6:cover.defended?5:4;
           const rolls=dice(board,count);
           pushRoll(board,{dados:rolls,objetivo:need,topic:"attack"});
           let hits=rolls.filter(d=>d>=need).length;
@@ -864,15 +952,22 @@ const solo=(()=>{
             const face=die(board);pushRoll(board,{dados:[face],objetivo:need,topic:"attack"});
             if(face>=need)hits++;
           }
-          const unsaved=hits-saves(board,target,hits).saved;
+          const remaining=target.stands*stats(target).hits-(target.hits||0)-(losses.get(target)||0);
+          const unsaved=Math.min(Math.max(0,remaining),hits-saves(board,target,hits).saved);
           dealt[B.team(u.side)]+=unsaved;
           losses.set(target,(losses.get(target)||0)+unsaved);
           if(unsaved)by.set(target,u.side);
           labels.push(u.label+" → "+target.label+" "+count+"D6 · "+unsaved);
         }
       }
-      for(const [t,n] of losses)if(board.pieces.includes(t))wound(board,t,n,by.get(t));
-      for(const p of cluster)p.hits=0;
+      // Las bajas no reducen los apoyos ni el divisor de la retirada de este asalto.
+      const losersTeam=dealt.a+sup.a>dealt.b+sup.b?"b":dealt.a+sup.a<dealt.b+sup.b?"a":null;
+      const r=A.outcome({dealt:dealt.a,taken:dealt.b,ours:sup.a,theirs:sup.b,
+        losers:cluster.filter(p=>B.team(p.side)===losersTeam).length});
+      const first=losersTeam||(losses.size>1&&die(board)>3?"b":"a");
+      for(const p of cluster)delete p.pursuit;
+      for(const side of [first,first==="a"?"b":"a"])for(const [t,n] of losses)
+        if(B.team(t.side)===side&&board.pieces.includes(t))wound(board,t,n,by.get(t));
       const alive=cluster.filter(p=>board.pieces.includes(p));
       const survivors=new Set(alive.map(p=>B.team(p.side)));
       if(survivors.size<2){
@@ -886,51 +981,77 @@ const solo=(()=>{
           const plan=pursuePlan(board,u,e,20);
           if(plan.reason)continue;
           B.detach(board,u);delete u.poses;delete u.layout;delete u.maneuver;
-          Object.assign(u,plan.pose,{rot:norm(plan.pose.rot)});u.status=e.status="En combate";
-          ctx.emit(u.label+" avanza contra "+e.label+" · revisa la respuesta y el nuevo combate.",[u.id,e.id],true);
+          Object.assign(u,plan.pose,{rot:norm(plan.pose.rot)});engage(u);engage(e);
+          const bonus=A.combatBonus(board,u,e,ctx.second?"":"advance");
+          ctx.emit(u.label+" avanza contra "+e.label+(bonus?" (+"+bonus+")":"")+" · revisa la respuesta y el nuevo combate.",[u.id,e.id],true);
         }
         continue;
       }
-      const sup=alive.length?A.supports(G,board,alive[0]):{a:0,b:0};
-      const losersTeam=dealt.a+sup.a>dealt.b+sup.b?"b":dealt.a+sup.a<dealt.b+sup.b?"a":null;
       const losers=alive.filter(p=>B.team(p.side)===losersTeam);
-      const r=A.outcome({dealt:dealt.a,taken:dealt.b,ours:sup.a,theirs:sup.b,losers:Math.max(1,losers.length)});
       ctx.emit("Combate · "+labels.join(" · ")+" · Azul "+(dealt.a+sup.a)+" / Rojo "+(dealt.b+sup.b)+
-        (losersTeam?" · se retira "+B.names[losersTeam]+" "+r.retreat+" cm.":" · empate, siguen en combate."),cluster.map(p=>p.id));
-      if(!losersTeam)continue;
+        (losersTeam?" · se retira "+B.names[losersTeam]+" "+r.retreat+" cm.":" · empate a puntos."),cluster.map(p=>p.id));
+      if(!losersTeam){pending+=fallBack(board,alive,against,ctx);continue}
       for(const p of losers){
-        const enemy=foes(board,p)[0];
+        const enemy=foes(board,p)[0]||against.get(p);
         if(!enemy)continue;
-        const plan=retreatPlan(board,p,enemy,r.retreat);
+        if(p.tipo==="Artillería"){
+          kill(board,p,enemy.side);ctx.emit(p.label+" es destruida.",[]);continue;
+        }
+        delete p.defended;delete p.fortified;
+        const plan=retreatPlan(board,p,enemy,r.retreat,false,new Set(cluster));
         if(plan.pose){
-          B.detach(board,p);Object.assign(p,plan.pose);p.status="";
-          for(const f of plan.through)f.status="Confundida";
-          if(plan.through.length)ctx.emit(p.label+" se retira a través de "+plan.through.map(f=>f.label).join(", ")+", que quedan confundidas.",[p.id,...plan.through.map(f=>f.id)]);
+          applyRetreat(board,p,plan);p.status="";
+          if(plan.through.length)ctx.emit(p.label+" se retira a través de "+plan.through.map(f=>f.label).join(", ")+" · 1D6 por cada paso abierto.",[p.id,...plan.through.map(f=>f.id)]);
           continue;
         }
-        // Rodeada por enemigos en más de un lado: no puede retirarse y es destruida.
-        if(foes(board,p).length>1){kill(board,p);ctx.emit(p.label+" está rodeada, no puede retirarse y es destruida.",[]);continue}
+        // Dos contactos pueden estar en el mismo frente. No quitar una unidad entera por una sola peana bloqueada.
+        if(p.stands===1){kill(board,p,enemy.side);ctx.emit(p.label+" es destruida.",[]);continue}
         pending++;
         ctx.emit(p.label+" no puede retirarse "+r.retreat+" cm: colócala a mano o retírala.",[p.id],true);
       }
-      // Persecución: la caballería y los carros ganadores vuelven al contacto si pueden.
-      if(level!=="recluta")for(const w of alive.filter(p=>board.pieces.includes(p)&&B.team(p.side)!==losersTeam&&["Caballería","Carro"].includes(p.tipo))){
+      // El perseguidor puede seguir al rival del mismo enfrentamiento si su tipo y el terreno lo permiten.
+      if(level!=="recluta")for(const w of alive.filter(p=>board.pieces.includes(p)&&B.team(p.side)!==losersTeam&&p.tipo!=="Artillería"&&!p.fortified)){
         if(engaged(board,w))continue;
-        const prey=losers.filter(p=>board.pieces.includes(p)).sort((x,y)=>G.separation(w,x)-G.separation(w,y))[0];
-        const plan=prey&&pursuePlan(board,w,prey,r.retreat+1);
-        if(plan&&!plan.reason){
-          B.detach(board,w);delete w.layout;delete w.poses;Object.assign(w,plan.pose,{rot:norm(plan.pose.rot)});
-          w.status=prey.status="En combate";
+        const prey=losers.filter(p=>board.pieces.includes(p)&&canPursue(board,w,p,contact.get(w).includes(p))).sort((x,y)=>G.separation(w,x)-G.separation(w,y))[0];
+        const pace=B.paces(w,board.turn).full;
+        const plan=prey&&(directPursuit(board,w,prey,pace)||pursuePlan(board,w,prey,pace));
+        if(plan&&!plan.reason&&(!plan.contacts||plan.contacts.every(t=>losers.includes(t)))){
+          B.detach(board,w);
+          if(plan.pose.formation){delete w.layout;delete w.poses}
+          Object.assign(w,plan.pose,{rot:norm(plan.pose.rot)});
+          engage(w);engage(prey);
+          w.pursuit={target:prey.id,cm:r.retreat};follow.add(w);
           ctx.emit(w.label+" persigue a "+prey.label+".",[w.id,prey.id]);
         }
       }
     }
-    for(const p of board.pieces)if(p.kind==="unit"&&!p.character&&p.status==="En combate"&&!engaged(board,p))p.status="";
+    if(!ctx.second&&follow.size)pending+=combat(board,{...ctx,second:follow});
+    if(!ctx.second)for(const p of board.pieces)if(B.eligible(p)&&!engaged(board,p)){
+      if(p.status==="En combate")p.status="";
+      delete p.pursuit;p.hits=0;
+    }
     return pending;
   }
-  // Persecución o avance: una carga corta hacia el enemigo derrotado.
+  function canPursue(board,w,p,touched){
+    if(w.fortified||w.tipo==="Artillería"||!G.canContact(w,p))return false;
+    const restricted=w.tipo==="Infantería"&&["Caballería","Carro"].includes(p.tipo)||w.pace!==100&&p.pace===100;
+    return !restricted||B.paces(p,board.turn,board).irregular||!!(touched&&w.maneuver&&w.maneuver!=="evade"&&G.sector(w,p).i!==0);
+  }
+  // Para una persecución prima el contacto frontal recto. El avance usa la ayuda de carga.
+  function directPursuit(board,unit,enemy,cm){
+    const paths=G.stands(unit).flatMap(a=>G.stands(enemy).map(b=>({a,b,delta:G.local(a,b)})));
+    const candidates=paths.filter(({a,b,delta})=>Math.abs(delta.x)<(a.w+b.w)/2-EPS&&delta.y<0&&
+      Math.abs(norm(a.rot-b.rot))>179.99).map(({a,b,delta})=>-delta.y-(a.h+b.h)/2);
+    const gap=Math.min(...candidates);
+    if(!(gap>EPS&&gap<=cm+EPS))return null;
+    const pose={...G.world(unit,0,-gap),rot:unit.rot},end={...unit,...pose};
+    if(G.routeIssue(board,end,G.travel(unit,end),blockers(board,unit,[enemy]))||
+        !touching(end,enemy)||G.overlap(end,enemy)||
+        foes(board,end).some(t=>t!==enemy))return null;
+    return {pose};
+  }
   function pursuePlan(board,unit,enemy,cm){
-    return G.chargePlan(board,unit,enemy,cm,-1,{die:4,slide:true});
+    return G.chargePlan(board,unit,enemy,cm,-1,{die:4,slide:true,ground:true});
   }
 
   /* ---------- turno completo ---------- */
@@ -960,6 +1081,7 @@ const solo=(()=>{
     for(const phase of phases){
       if(B.score(board,"a").withdraw||B.score(board,"b").withdraw)break;
       board.turn.phase=phase;
+      if(phase===1)ctx.drives=new Map();
       if(phase===0)for(const seat of mine)initiative(board,seat,ctx);
       for(const seat of mine){
         // Los personajes se mueven al final del mando, tras las órdenes.
@@ -971,13 +1093,15 @@ const solo=(()=>{
         }
         if(phase===1){shooting(board,seat,ctx);magic(board,seat,ctx);if(ctx.question)return {question:ctx.question,pending,steps:out}}
       }
+      if(phase===0)B.recover(board,mine);
+      if(phase===1)for(const [target,row] of ctx.drives){
+        if(board.pieces.includes(target)&&!engaged(board,target))driveBack(board,target,row.source,row.hits,ctx.emit,row.skulls);
+      }
       // Los impactos que no completan una peana se descartan al acabar la fase (tras todos los aliados).
-      if(phase===1)for(const p of board.pieces)if(p.kind==="unit")p.hits=0;
+      if(phase===1)for(const p of board.pieces)if(B.eligible(p)&&!engaged(board,p))p.hits=0;
       if(phase===2&&mine.length){
         pending+=combat(board,ctx);
         delete board.solo.effects;
-        // Un aliado máquina no pasa el turno: su confusión se recupera al acabar su combate.
-        if(!pass)for(const p of board.pieces)if(p.kind==="unit"&&mine.includes(p.side)&&p.status==="Confundida")p.status="";
       }
       if(steps)out.push({text:B.phases[phase],ids:[],phase:true,board:structuredClone(board)});
     }
@@ -985,7 +1109,6 @@ const solo=(()=>{
     if(over){board.solo.over=over;emit("Fin de la batalla · "+over.text+".")}
     const seated=B.players.slice(0,board.players||2).filter(s=>B.team(s)===team);
     if(pass&&!over&&seated.every(s=>seats.includes(s))){
-      for(const p of board.pieces)if(p.kind==="unit"&&B.team(p.side)===team&&p.status==="Confundida")p.status="";
       const actions=makeActions(B,G);
       actions.apply(board,actions.event(board,"pass",{}));
       const late=result(board);
@@ -996,16 +1119,11 @@ const solo=(()=>{
   }
   // Fin de la batalla: ruptura o general caído, o el límite de rondas.
   function result(board){
-    for(const team of B.sides){
-      const s=B.score(board,team);
-      if(s.withdraw){const winner=team==="a"?"b":"a";return {winner,text:"gana "+B.names[winner]+" ("+B.names[team]+(s.general?" pierde a su general":" llega a la ruptura")+")"}}
-    }
-    if((board.solo?.rounds||0)&&board.turn.round>board.solo.rounds){
-      const value=t=>B.score(board,t==="a"?"b":"a").conceded+B.objectives(board,t)+(board.bonus?.[t]||0);
-      const a=value("a"),b=value("b");
-      return {winner:a===b?null:a>b?"a":"b",text:a===b?"empate a puntos":"gana "+B.names[a>b?"a":"b"]+" a puntos ("+a+" / "+b+")"};
-    }
-    return null;
+    const end=B.victory(board);
+    if(!end)return null;
+    const {winner,points:{a,b}}=end;
+    const reason=end.concede?B.names[end.concede]+" · rendición":end.withdraw.map(t=>B.names[t]+(B.score(board,t).general?" pierde a su general":" llega a la ruptura")).join(", ");
+    return {winner,text:(winner?"gana "+B.names[winner]+" a puntos":"empate a puntos")+" ("+a+" / "+b+")"+(reason?" · "+reason:"")};
   }
   // Ajustes de Solo: plazas de la máquina, nivel, semilla, estado de los dados, rondas y registro.
   function read(raw,check){
@@ -1039,6 +1157,6 @@ const solo=(()=>{
     return out;
   }
   return {LEVELS,use(d){DATA=d},seedOf,die,dice,chance,profile,stats,boardProfile,armyUnits,arrange,place,settle,deployBrigades,generateList,
-    attackGroups,approach,approachGroup,retreatPlan,pursuePlan,evaluate,mission,engagements,combat,playTurn,result,read};
+    attackGroups,approach,approachGroup,makeWay,retreatPlan,canPursue,pursuePlan,evaluate,mission,engagements,combat,playTurn,result,read};
 })();
 if(typeof module!=="undefined")module.exports=solo;

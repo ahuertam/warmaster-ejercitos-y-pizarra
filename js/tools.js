@@ -16,6 +16,10 @@ let castStart=null;
 // otro distinto. Los objetos mágicos quedan a criterio de los jugadores.
 function castAgain(){
   if(!origin?.label||!battle.started(board))return false;
+  if(board.turn.casts){
+    const own=board.turn.casts.filter(c=>c.caster===origin.id&&c.phase===board.turn.phase);
+    return own.length>0&&!(own.length===1&&own[0].id==="teleport"&&own[0].success&&!own[0].dispelled&&activeSpell().id!=="teleport");
+  }
   const own=board.rolls.filter(d=>d.spell&&d.context===currentContext()&&
     (d.spell.caster?d.spell.caster===origin.id:d.spell.from.startsWith(origin.label+" (")));
   if(!own.length)return false;
@@ -24,7 +28,12 @@ function castAgain(){
 const currentContext=()=>{const t=board.turn;return `R${t.round} · ${battle.names[t.active]} · ${battle.phases[t.phase]}`};
 // Una unidad solo puede verse afectada una vez por turno por el mismo hechizo.
 function repeatedSpell(){
-  if(!aim?.label||!battle.started(board))return false;
+  if(!battle.started(board))return false;
+  if(board.turn.casts){
+    const s=activeSpell();
+    return castReady(s)&&assists.repeated(board.turn,s.id,assists.affected(geometry,board,s,castRequest()));
+  }
+  if(!aim?.label)return false;
   const round="R"+board.turn.round+" ";
   return board.rolls.some(d=>d.spell?.id===activeSpell().id&&d.success&&d.context?.startsWith(round)&&
     d.context.includes(battle.names[board.turn.active])&&d.spell.to.startsWith(aim.label+" ("));
@@ -35,6 +44,7 @@ function lastCast(){
   for(const d of board.rolls){
     if(castStart!==null&&!(d.n>castStart))return null;
     if(d.topic==="dispel"&&d.dados[0]>=4)return null;
+    if(d.spell&&d.context&&d.context!==currentContext())return null;
     if(d.spell?.army===spellArmy().slug&&d.spell.id===activeSpell().id&&
       (!online?.active||String(d.context).includes(battle.names[battle.team(online.side)])))return d;
   }
@@ -65,6 +75,10 @@ function beamEnd(s){
 function spellTargets(s,cast=null){
   const fixed=cast?.spell,caster=fixed?.caster?board.pieces.find(p=>p.id===fixed.caster):origin;
   if(!caster)return [];
+  const record=board.turn.casts?.at(-1);
+  if(fixed&&record?.id===s.id&&record.caster===caster.id){
+    return board.pieces.filter(p=>record.targets.includes(p.id)&&(s.forma!=="Área"||!battle.allied(p.side,caster.side)));
+  }
   const troop=p=>p.kind==="unit"&&!p.character&&p!==caster;
   if(s.forma==="Rayo"){
     const end=fixed?.end||(caster===origin?beamEnd(s):null);
@@ -84,7 +98,8 @@ function spellQueue(){
   const last=since.find(d=>d.shot?.spell===s.id);
   const waiting=!!(last&&!last.shot.save&&last.shot.armour&&last.exitos);
   const caster=cast.spell.caster?board.pieces.find(p=>p.id===cast.spell.caster):origin;
-  const hit=spellTargets(s,cast).filter(p=>!done.has(p.id));
+  const prior={casts:board.turn.casts?.slice(0,-1)};
+  const hit=spellTargets(s,cast).filter(p=>!done.has(p.id)&&!assists.repeated(prior,s.id,[p.id]));
   const enemy=p=>p.side&&caster?.side&&!battle.allied(p.side,caster.side)&&caster.kind==="unit";
   return {enemies:hit.filter(enemy),friends:hit.filter(p=>!enemy(p)),done:done.size,waiting,caster};
 }
@@ -129,7 +144,7 @@ function maneuverOptions(){
   $("charge-rule").href="https://warmaster.info/en/revolution/rules/"+(mode()==="order"?"movement#the-charge":
     evade?"movement#the-evade":"command#initiative-movement");
   if(attacker){
-    const limits=battle.paces(attacker,board.turn);
+    const limits=battle.paces(attacker,board.turn,board);
     $("pace").value=evade?limits.full:limits.charge;
   }
 }
@@ -271,7 +286,7 @@ document.addEventListener("keydown",ev=>{
   if(ev.key==="Delete"||ev.key==="Backspace"){ev.preventDefault();$("quick-delete").click()}
 });
 function resetSelection(next="move") {
-  if(next==="charge"&&tool!=="charge")$("charge-mode").value="order";
+  if(next==="charge"&&tool!=="charge"){$("charge-mode").value="order";$("evade-heading").value="";$("support-edge").value="0"}
   openPanel("table",false);
   tracing=null;
   draft=[];tool=next;selected=null;measurePts=[];origin=aim=attacker=enemy=null;
@@ -443,15 +458,20 @@ function spellOverlay(help) {
 function reactions(){
   return geometry.initiativeTargets(board,attacker,$("sight").value==="all",$("ignore-fort").checked,$("ignore-barrier").checked);
 }
+function canChooseHeading(){
+  return attacker?.tipo==="Caballería"&&board.variants?.lightHorse&&
+    parseInt(attacker.armour??profileOf(attacker).unit?.armadura??attacker.stats?.armadura,10)===6;
+}
+$("evade-heading").oninput=()=>{renderBoard(false);maneuverAdvice()};
 function currentCharge(){
   if(tool!=="charge"||!battle.eligible(attacker)||!battle.eligible(enemy)||
      battle.allied(attacker.side,enemy.side)||!board.pieces.includes(attacker)||!board.pieces.includes(enemy))return null;
   const manual=+$("defender").value,evade=mode()==="evade";
-  const plan=evade?geometry.evadePlan(board,attacker,enemy,pace(),$("burst").checked):
+  const plan=evade?geometry.evadePlan(board,attacker,enemy,pace(),$("burst").checked,canChooseHeading()?$("evade-heading").valueAsNumber:null):
     geometry.chargePlan(board,attacker,enemy,pace(),manual,{
       first:+$("first-stand").value,pinned:$("pinned-edge").checked,stagger:$("stagger").checked,slide:$("slide-edge").checked,blocked:$("blocked-edge").checked,die:zoneDie
     });
-  const limits=battle.paces(attacker,board.turn);
+  const limits=battle.paces(attacker,board.turn,board);
   let issue=battle.maneuverIssue(board,attacker,mode());
   if(online?.active&&attacker.side!==online.side)issue=tr("Solo puedes mover tus tropas");
   if(!issue&&!evade&&manual!==-1&&manual!==plan.b.i)issue=tr("Elige otra peana objetivo");
@@ -469,13 +489,16 @@ function currentCharge(){
   if(!evade&&support){
     const end={...attacker,...plan.pose};
     const back=geometry.dims(end)[1]/2+geometry.dims(support)[1]/2;
-    const dest={...support,...geometry.world(end,0,back),rot:end.rot};
+    const side=+$("support-edge").value;
+    const dx=side*(geometry.dims(end)[0]+geometry.dims(support)[0])/2;
+    const dest={...support,...geometry.world(end,dx,side?0:back),rot:end.rot};
     const paths=geometry.travel(support,dest);
     const length=Math.max(...paths.map(p=>p.cm));
     const others=board.pieces.filter(p=>p!==attacker&&p!==support&&(battle.eligible(p)||p.kind==="terrain"));
     plan.support={unit:support,dest,paths,length};
     if(!possibleSupports().includes(support)||geometry.separation(end,dest)>1e-6||geometry.overlap(end,dest)||
-      length>battle.paces(support,board.turn).move+1e-6||geometry.routeIssue(board,dest,paths,others))
+      others.some(p=>battle.eligible(p)&&!battle.allied(p.side,dest.side)&&geometry.separation(p,dest)<1e-6)||
+      length>battle.paces(support,board.turn,board).move+1e-6||geometry.routeIssue(board,dest,paths,others))
       issue=tr("Revisa el apoyo de infantería");
   }
   plan.reason=[issue,plan.reason].filter(Boolean).map(tr).join(" · ");
@@ -486,10 +509,15 @@ $("charge-go").onclick=()=>{
   if(!plan||plan.reason||drag)return renderBoard(false);
   const entries=captureGroup(attacker),brigade=attacker.brigade,id=attacker.id;
   Object.assign(entries[0].before,{maneuver:attacker.maneuver,formation:attacker.formation,layout:attacker.layout,poses:attacker.poses});
-  for(const p of plan.through||[]){
+  const stats=profileOf(attacker).unit||attacker.stats;
+  const light=board.variants?.lightFoot&&attacker.tipo==="Infantería"&&[0,6].includes(parseInt(stats?.armadura,10)||0)&&!!stats?.ataques?.split("/")[1];
+  const checks=light&&plan.through?.length&&!online?.active?dice(plan.through.length):[];
+  if(light&&online?.active&&plan.through?.length)notify("Revisa la confusión de cada unidad atravesada con 1D6 a 6+.");
+  for(const [i,p] of (plan.through||[]).entries()){
+    if(light&&checks[i]!==6)continue;
     let entry=entries.find(e=>e.p===p);
     if(!entry){entry={p,before:moves.pose(p),extra:true};entries.push(entry)}
-    entry.before.status=p.status;p.status="Confundida";
+    entry.before.confused=p.confused;p.confused=true;
   }
   if(plan.support){
     const {unit,dest}=plan.support;
@@ -502,6 +530,7 @@ $("charge-go").onclick=()=>{
   Object.assign(attacker,plan.pose);
   attacker.maneuver=mode();
   moves.recordGroup(entries,brigade);
+  if(checks.length)recordRoll({dados:checks,objetivo:6,exitos:checks.filter(d=>d===6).length});
   resetSelection();
   selected=id;
   openPanel("piece",false);
@@ -582,9 +611,9 @@ function overlay() {
   else if(tool==="move"){
     const p=selPiece();
     if(p?.kind==="unit")svg=turnArcs(p)+standGaps(p);
-    const info=p?.kind==="unit"?battle.paces(p,board.turn):null;
+    const info=p?.kind==="unit"?battle.paces(p,board.turn,board):null;
     help.textContent=info?[pieceLabel(p),p.maneuver?(p.maneuver==="evade"?tr("Ha evadido"):tr("Ha cargado")):
-      tr("Paso ordinario ")+cm(info.move)+(p.spent!==undefined?" · "+tr("Disponible")+" "+cm(Math.max(0,info.move-p.spent)):""),p.character?tr("Mueve al final del mando"):null].filter(Boolean).join(" · "):
+      tr("Paso ordinario ")+cm(info.move)+(p.spent!==undefined?" · "+tr("Disponible")+" "+cm(Math.max(0,info.move-p.spent)):""),p.road?(english?"Road +1 · extra half move":"Carretera +1 · medio paso extra"):null,p.stream?(english?"Stream −1":"Arroyo −1"):null,p.character?tr("Mueve al final del mando"):null].filter(Boolean).join(" · "):
       p?pieceLabel(p)+tr(" · Abre Pieza para editar."):
       (zoom>1?tr("Arrastra el fondo para desplazarte. Pulsa el porcentaje para encajar."):
         board.showGrid===false?tr("Arrastra para mover. Usa Medir para ver distancias."):tr("Arrastra para mover. Cada cuadro mide 10 cm."));
@@ -693,8 +722,12 @@ function possibleSupports(){
   if(attacker?.tipo!=="Infantería")return [];
   return battle.troops(board,attacker.side).filter(p=>p!==attacker&&p.tipo==="Infantería"&&
     (!p.brigade||p.brigade===attacker.brigade)&&!battle.maneuverIssue(board,p,mode())&&
-    geometry.local(attacker,p).y>0&&geometry.separation(attacker,p)<1e-6&&!geometry.overlap(attacker,p));
+    !geometry.overlap(attacker,p)&&geometry.stands(attacker).some(a=>geometry.stands(p).some(b=>{
+      const l=geometry.local(a,b);
+      return Math.abs(l.x)<.01&&Math.abs(l.y-(a.h+b.h)/2)<.01&&Math.abs(((a.rot-b.rot)%360+540)%360-180)<1;
+    })));
 }
+$("support-edge").onchange=()=>{renderBoard(false);maneuverAdvice()};
 $("charge-detail").onclick=()=>{
   const supports=possibleSupports(),field=$("support-charge"),old=field.value;
   field.replaceChildren(new Option(supports.length?"—":tr("Sin unidades disponibles"),""),
@@ -702,6 +735,7 @@ $("charge-detail").onclick=()=>{
   if(supports.some(p=>p.id===old))field.value=old;
   field.disabled=!supports.length;
   $("attack-settings").hidden=mode()==="evade";
+  $("evade-heading").parentElement.hidden=mode()!=="evade"||!canChooseHeading();
   $("burst").parentElement.hidden=mode()!=="evade";
   $("ignore-barrier").parentElement.hidden=mode()==="order";
   $("maneuver-dialog").showModal();

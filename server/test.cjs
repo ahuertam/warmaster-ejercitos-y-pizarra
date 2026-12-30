@@ -490,3 +490,27 @@ test("mando aliado voluntario, sin prestar el personaje ni el movimiento",()=>{
   room.board=play(room,"a",{type:"handoff",rev:0}).board;
   assert.throws(()=>play(room,"a",order));
 });
+
+test("reglas de mesa y condiciones de victoria requieren anfitrión y acuerdo",()=>{
+  const room={board:clean(start()),rev:0,host:"a"};
+  for(const meta of [{variants:{descent:true,heavy:true}},{terms:{limit:6,thresholds:{a:25,b:25}}}]){
+    const patch={type:"patch",rev:0,put:[],remove:[],meta};
+    assert.throws(()=>play(room,"b",patch));
+    const {board,agreement}=play(room,"a",patch);
+    assert.ok(agreement);
+    for(const key of Object.keys(meta))assert.deepEqual(board[key],meta[key]);
+  }
+});
+test("la sala guarda peana grande, confusión y objetivos fijados al lanzar",()=>{
+  const board=start();
+  Object.assign(board.pieces[0],{depth:6,front:4,stands:1,confused:true,status:"En combate"});
+  const room={board:clean(board),rev:0,host:"a"};
+  const next=play(room,"a",{type:"phase",phase:1,rev:0}).board;
+  assert.equal(next.pieces[0].depth,6);assert.ok(!next.pieces[0].confused);
+  assert.equal(next.pieces[0].status,"En combate");
+  const cast=play({...room,board:next},"a",{type:"spell",rev:0,
+    spell:{army:"empire",id:"ball-of-flame",modifier:1,from:"A",to:"B",caster:"u0",end:{x:12,y:68}}}).board;
+  assert.equal(cast.turn.casts[0].caster,"u0");
+  assert.ok(cast.turn.casts[0].targets.includes("u50"));
+  assert.ok(!cast.turn.casts[0].targets.includes("u51"));
+});

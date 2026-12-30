@@ -520,7 +520,7 @@ const miniatures=(()=>{
     for(const a of [...data.ejercitos,{slug:"renown",nombre:"Renombre",unidades:data.renombre}]){
       for(const u of a.unidades.filter(u=>u.peanas||mountTypes.includes(u.tipo))){
         const shape=u.peanas?format(u):"round",model=modelFor(u);
-        const [w,h]=shape==="wide"?[200,100]:shape==="tall"?[100,200]:[100,100];
+        const [w,h]=shape==="wide"?[200,100]:shape==="tall"?[100,200]:shape==="large"?[136,204]:[100,100];
         entries.push({id:key(a.slug,u),name:u.nombre,army:a.slug,faction:a.nombre,type:u.tipo,model,shape,w,h,
           ...(u.peanas?{}:{steed:u.en})});
       }

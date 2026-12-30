@@ -47,12 +47,15 @@ function createArchive(data) {
     const out={
       id:id(p.id),kind:one(p.kind,["unit","terrain","marker","ruler"]),label:text(p.label),
       side:one(p.side,["a","b","c","d","n"]),x:number(p.x,0,360),y:number(p.y,0,240),rot:number(p.rot,-360,360),
+      ...(p.blunders?{blunders:integer(p.blunders,1,99)}:{}),...(p.confused?{confused:bool(p.confused)}:{}),
       hits:integer(p.hits??0),status:text(p.status??""),formation:"line"
     };
     if(out.kind==="unit"){
       if(p.killedBy!==undefined){out.killedBy=player(p.killedBy);check(!geo.allied(out.killedBy,out.side))}
+      if(p.pursuit)out.pursuit={target:id(p.pursuit.target),cm:integer(p.pursuit.cm,1,9999)};
       out.formation=one(p.formation,["line","column","single","custom","posed"]);
       out.front=one(p.front??4,[2,4]);
+      if(p.depth!==undefined){check(out.front===4&&!p.character);out.depth=one(p.depth,[6])}
       out.stands=integer(p.stands??3,1,4);
       out.initial=integer(p.initial??out.stands,out.stands,4);
       out.character=bool(p.character??false);
@@ -79,6 +82,8 @@ function createArchive(data) {
         check(!out.character&&out.side!=="n");
         out.brigade=id(p.brigade);
       }
+      for(const key of ["stream","road","offRoad"])if(p[key])out[key]=bool(p[key]);
+      if(p.armour!==undefined)out.armour=integer(p.armour,0,6);
       out.tipo=text(p.tipo??"");
       if(out.character)one(out.tipo,["General","Héroe","Hechicero"]);
       out.mando=text(p.mando??"–",4);
@@ -165,6 +170,19 @@ function createArchive(data) {
       check(/^#[a-f0-9]{6}$/i.test(text(raw.groundColor)));
       result.groundColor=raw.groundColor;
     }
+    if(raw.terms!=null){
+      const {limit,thresholds,concede}=raw.terms;
+      result.terms={};
+      if(limit!==undefined)result.terms.limit=integer(limit,0,99);
+      if(thresholds)result.terms.thresholds={a:integer(thresholds.a,0,1501),b:integer(thresholds.b,0,1501)};
+      if(concede)result.terms.concede=side(concede);
+    }
+    if(raw.variants!=null){
+      const rules=typeof module==="undefined"?battle:require("./battle");
+      const opts={};
+      for(const key of rules.variants)if(raw.variants[key]!==undefined&&bool(raw.variants[key]))opts[key]=true;
+      if(Object.keys(opts).length)result.variants=opts;
+    }
     if(raw.battlePlans!==undefined&&bool(raw.battlePlans))result.battlePlans=true;
     if(raw.showGrid!==undefined)result.showGrid=bool(raw.showGrid);
     if(raw.players!==undefined&&raw.players!==2)result.players=integer(raw.players,3,4);
@@ -192,6 +210,15 @@ function createArchive(data) {
       return order;
     });
     const state={starter,active,passed,round,phase:integer(t.phase,0,2),orders};
+    if(t.fire!==undefined)state.fire=list(t.fire,1000,r=>({
+      source:id(r.source),target:id(r.target),phase:integer(r.phase,0,2),hits:integer(r.hits,0,100),pending:bool(r.pending),
+      ...(r.closed?{closed:bool(r.closed)}:{}),...(r.spell?{spell:id(r.spell)}:{}),
+      ...(r.stands?{stands:list(r.stands,4,i=>integer(i,0,3))}:{})
+    }));
+    if(t.casts!==undefined)state.casts=list(t.casts,1000,c=>({
+      id:id(c.id),phase:integer(c.phase,0,2),success:bool(c.success),targets:list(c.targets,1000,id),
+      ...(c.caster?{caster:id(c.caster)}:{}),...(c.dispelled?{dispelled:bool(c.dispelled)}:{})
+    }));
     if(t.ally!==undefined&&bool(t.ally))state.ally=true;
     if(t.start!==undefined){
       state.start=list(t.start,1000,p=>({
@@ -199,7 +226,7 @@ function createArchive(data) {
         side:player(p.side),formation:one(p.formation,["line","column","single","custom","posed"]),
         ...(p.formation==="custom"?{layout:list(p.layout,4,v=>integer(v,0,15))}:{}),
         ...(p.formation==="posed"?{poses:poses(p.poses,integer(p.stands??3,1,4))}:{}),
-        front:one(p.front??4,[2,4]),stands:integer(p.stands??3,1,4)
+        ...(p.depth!==undefined?{depth:one(p.depth,[6])}:{}),front:one(p.front??4,[2,4]),stands:integer(p.stands??3,1,4)
       }));
       check(new Set(state.start.map(p=>p.id)).size===state.start.length);
       check(state.start.every(p=>p.formation!=="custom"||geo.validLayout(p.layout,p.stands)));
@@ -221,7 +248,7 @@ function createArchive(data) {
       check(dados.length===2 && d.sum===dados[0]+dados[1]);
       if(d.command){
         const c=d.command;
-        info.command={...(c.planBonus!==undefined?{planBonus:integer(c.planBonus,1,1)}:{}),targets:list(c.targets,4,v=>text(v)),base:integer(c.base,1,12),ordinal:integer(c.ordinal,1,1001),
+        info.command={...(c.road?{road:bool(c.road)}:{}),...(c.heavy?{heavy:bool(c.heavy)}:{}),...(c.blunders?{blunders:integer(c.blunders,1,99)}:{}),...(c.planBonus!==undefined?{planBonus:integer(c.planBonus,1,1)}:{}),targets:list(c.targets,4,v=>text(v)),base:integer(c.base,1,12),ordinal:integer(c.ordinal,1,1001),
           distance:number(c.distance,0,500),penalty:integer(c.penalty),adjustment:integer(c.adjustment,-12,12),
           casualties:integer(c.casualties),nearby:bool(c.nearby),dense:bool(c.dense),warnings:list(c.warnings,25,v=>text(v))};
       }
@@ -239,13 +266,15 @@ function createArchive(data) {
         distance:number(distance,0,500),armour:one(armour,[0,2,3,4,5,6]),save:bool(save),
         ...(variable!==undefined?{variable:one(variable,["D6","2D6"])}:{}),
         ...(attacks!==undefined?{attacks:list(attacks,20,v=>integer(v,1,6))}:{}),
+        ...(d.shot.stands?{stands:list(d.shot.stands,4,i=>integer(i,0,3))}:{}),
         ...(d.shot.spell!==undefined?{spell:id(d.shot.spell)}:{})};
     }
     if(d.drive){
       const {unit,actor,ignored,full}=d.drive;
       check(!d.shot&&!d.topic&&!d.incident);
-      info.drive={unit:id(unit),actor:text(actor),ignored:integer(ignored,0,2),full:integer(full,0,1000)};
+      info.drive={...(d.drive.skulls?{skulls:integer(d.drive.skulls,1,dados.length)}:{}),unit:id(unit),actor:text(actor),ignored:integer(ignored,0,2),full:integer(full,0,1000)};
     }
+    if(d.topic==="fallback"&&dados.length===3)info.topic=d.topic;
     if(["attack","save"].includes(d.topic))info.topic=d.topic;
     if(["zone","dispel"].includes(d.topic)&&dados.length===1)info.topic=d.topic;
     const objetivo=integer(d.objetivo,2,6);

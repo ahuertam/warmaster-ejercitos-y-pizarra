@@ -15,6 +15,39 @@ const assists=(()=>{
     const fixed={...(caster?{caster}:{}),...(target?{target}:{}),...(end?{end:{x:+end.x.toFixed(3),y:+end.y.toFixed(3)}}:{})};
     return {spell:{army,id,modifier,from,to,...fixed},dados:[die],objetivo,exitos:Number(success),success};
   }
+  // Congelar las unidades al lanzar. Un cambio de nombre o de posición no altera el efecto.
+  function affected(geo,board,s,cast){
+    const caster=board.pieces.find(p=>p.id===cast.caster);
+    if(!caster||!["Rayo","Área"].includes(s.forma))return cast.target?[cast.target]:[];
+    const friendly=["light-of-battle","daemonic-rage","power-of-herd","tranquility-of-heaven"].includes(s.id);
+    return board.pieces.filter(p=>{
+      if(p.kind!=="unit"||p===caster)return false;
+      if(s.forma==="Rayo")return !p.character&&cast.end&&geo.crosses(caster,cast.end,p,1e-6);
+      if(geo.edgeDistance(caster,p)>s.alcance+1e-6)return false;
+      if(s.id==="spite-of-lowkey")return p.character&&p.tipo!=="General"&&!geo.allied(p.side,caster.side);
+      if(s.id==="power-of-herd"&&!/gor|centigor/i.test([p.artId,p.label,p.stats?.en].join(" ")))return false;
+      return !p.character&&geo.allied(p.side,caster.side)===friendly;
+    }).map(p=>p.id);
+  }
+  function trackCast(geo,data,board,d){
+    const t=board.turn;
+    if(d.topic==="dispel"){
+      const last=t.casts?.at(-1);
+      if(last?.success&&d.dados[0]>=d.objetivo)last.dispelled=true;
+    }
+    if(!d.spell)return;
+    const {army,id,caster}=d.spell;
+    const s=data.ejercitos.find(a=>a.slug===army)?.hechizos.find(s=>s.id===id);
+    if(!s)return;
+    const entry={id,phase:t.phase,success:d.success,targets:affected(geo,board,s,d.spell),...(caster?{caster}:{})};
+    (t.casts??=[]).push(entry);
+    if(t.casts.length>1000)t.casts.shift();
+    return entry;
+  }
+  function repeated(turn,id,targets){
+    const ids=new Set(targets);
+    return !!turn.casts?.some(c=>c.id===id&&c.success&&!c.dispelled&&c.targets.some(t=>ids.has(t)));
+  }
   function scouting(p,profile,army){
     const type=profile?.en;
     const flying=p.gear?.some(g=>{
@@ -51,6 +84,17 @@ const assists=(()=>{
   const NO_SAVE=["Cannon","Galloper Guns","Skull Chukka","Rock Lobber","Earthshaker Cannon","Scrap Launcher","Trebuchet",
     "Bone Thrower","Spear Chukka","Bolt Thrower","Triple Bows"];
   const STEADY=["Archers","Glade Guard","Waywatchers"];
+  function projectile(name,ranged){
+    if(name==="Elven Bolt Thrower")return null;
+    if(/bounce/.test(ranged||""))return "bounce";
+    if(/skewer/.test(ranged||"")||["Bolt Thrower","Bone Thrower","Spear Chukka","Triple Bows"].includes(name))return "skewer";
+    return null;
+  }
+  function shootThreshold(target,weapon,modifier=0){
+    const cover=["Infantería","Artillería"].includes(target.tipo)?target.fortified?2:target.defended?1:0:0;
+    const cannon=["Cannon","Galloper Guns"].includes(weapon);
+    return Math.max(2,Math.min(6,4+Math.max(0,cover-Number(cannon))+modifier));
+  }
   function shooting(army,name,attacks=""){
     const ranged=String(attacks).split("/")[1];
     const variable=/^(2?)D6$/i.exec(String(ranged||"").replace(/^1(?=D6)/i,""))?.[0].toUpperCase()||null;
@@ -60,7 +104,7 @@ const assists=(()=>{
     const steady=STEADY.includes(name)&&["high-elves","wood-elves"].includes(army);
     // Ataques por peana a una distancia dada.
     const per=gap=>name==="Helblaster"?(gap<=10?8:gap<=20?4:2):repeating?(gap<=15?2:1):variable?0:parseInt(ranged,10)||1;
-    return {range,omni:SKIRMISH.includes(name)||["Steam Tank","Gyrocopter","War Wagon"].includes(name),
+    return {range,stone:["Rock Lobber","Skull Chukka"].includes(name),omni:SKIRMISH.includes(name)||["Steam Tank","Gyrocopter","War Wagon"].includes(name),
       armour:NO_SAVE.includes(name)?"ignore":PIERCING.includes(name)?1:0,hit:steady?-1:0,variable,repeating,per,ranged};
   }
   // Ataques variables: se tiran primero los dados de cantidad y después los ataques.
@@ -70,13 +114,37 @@ const assists=(()=>{
   }
   // Retroceso: 1D6 por impacto. Defendida ignora el primero y fortificada los dos primeros,
   // así que se tiran solo los impactos restantes. Un 6 confunde. Superar el paso completo desbanda.
-  function driveBack(faces,full=0){
+  // Cada ataque queda separado de su salvación y del siguiente disparo del mismo origen.
+  function trackShot(board,d){
+    const t=board.turn;
+    if(d.drive&&t.fire){
+      for(const row of t.fire)if(!row.closed&&row.target===d.drive.unit&&row.phase===t.phase)row.closed=true;
+    }
+    if(!d.shot)return;
+    const {source,target,spell,save,armour,stands}=d.shot;
+    const hits=d.dados.filter(n=>n>=d.objetivo).length;
+    const fire=t.fire??=[];
+    if(save){
+      const row=fire.slice().reverse().find(r=>r.phase===t.phase&&r.pending&&r.source===source&&r.target===target&&r.spell===spell);
+      if(row){row.pending=false;row.hits=Math.max(0,row.hits-hits)}
+      return;
+    }
+    fire.push({source,target,phase:t.phase,hits,pending:!!(armour&&hits),...(spell?{spell}:{}),...(stands?{stands}:{})});
+    if(fire.length>1000)fire.shift();
+  }
+  function driveBack(faces,full=0,skulls=0){
     const total=faces.reduce((a,b)=>a+b,0);
-    return {total,confused:faces.includes(6),rout:full>0&&total>full};
+    return {total,confused:faces.some((n,i)=>n>=(i<skulls?4:6)),rout:full>0&&total>full};
   }
   function driveDice(hits,target){
     const ignored=target?.fortified?2:target?.defended?1:0;
     return {ignored:Math.min(ignored,hits),count:Math.max(0,hits-ignored)};
+  }
+  function combatBonus(board,p,target,mode,cm){
+    if(mode==="pursuit")return 1+Math.floor(Math.max(0,cm)/3);
+    if(mode!=="charge"&&!(mode==="advance"&&board.variants?.forceful))return 0;
+    if(target?.fortified||target?.defended||p?.stream)return 0;
+    return ["Monstruo","Carro"].includes(p?.tipo)?2:1;
   }
   function combat({stands,attacks,bonus,hits,saves,health,difference,losers}){
     const unblocked=Math.max(0,hits-saves);
@@ -93,27 +161,38 @@ const assists=(()=>{
   // Apoyos de un combate según la regla de Combate: solo infantería, peana exactamente detrás o
   // al lado de una peana que combate por su frente, con la misma orientación, sin tocar enemigos
   // y de una unidad no confundida. Cada peana de apoyo suma +1 una sola vez.
-  function supports(geo,board,start){
-    const units=board.pieces.filter(p=>p.kind==="unit"&&!p.character&&p.side);
+  function supports(geo,board,start,participants=new Set()){
+    const units=board.pieces.filter(p=>p.kind==="unit"&&!p.character&&p.side&&p.side!=="n");
     const all=units.flatMap(u=>geo.stands(u).map(s=>({...s,unit:u})));
-    const touch=(a,b)=>geo.separation(a,b)<1e-6;
-    const enemies=s=>all.filter(e=>!geo.allied(e.unit.side,s.unit.side)&&touch(s,e));
-    // Combate: unidades enlazadas por contactos con el enemigo desde la unidad elegida.
-    const engaged=new Set([start]);
-    for(const u of engaged)for(const s of all.filter(s=>s.unit===u))for(const e of enemies(s))engaged.add(e.unit);
-    const near=(v,t)=>Math.abs(v-t)<.5;
-    const fighting=all.filter(s=>engaged.has(s.unit)&&s.unit.tipo==="Infantería"&&enemies(s).some(e=>{
-      const l=geo.local(s,e);
-      return l.y<0&&Math.abs(l.x)<(s.w+e.w)/2-1e-6;
-    }));
-    const count={a:0,b:0},used=new Set();
-    for(const t of all){
-      if(t.unit.tipo!=="Infantería"||t.unit.status==="Confundida"||used.has(t)||enemies(t).length)continue;
-      if(fighting.some(s=>s!==t&&geo.allied(s.unit.side,t.unit.side)&&Math.abs(((t.rot-s.rot)%360+540)%360-180)<1&&(()=>{
-        const l=geo.local(s,t);
-        return near(l.x,0)&&near(l.y,(s.h+t.h)/2)||near(l.y,0)&&near(Math.abs(l.x),(s.w+t.w)/2);
-      })())){used.add(t);count[geo.team(t.unit.side)]++}
+    const links=new Map(units.map(u=>[u,new Set()]));
+    function link(a,b){links.get(a).add(b);links.get(b).add(a)}
+    const fighting=new Set(),busy=new Set();
+    function contact(a,b){
+      busy.add(a);
+      const l=geo.local(a,b);
+      if(a.unit.tipo==="Infantería"&&l.y<0&&Math.abs(l.x)<(a.w+b.w)/2-1e-6)fighting.add(a);
     }
+    for(const [i,a] of all.entries())for(let j=i+1;j<all.length;j++){
+      const b=all[j];
+      if(geo.allied(a.unit.side,b.unit.side)||Math.abs(a.x-b.x)>8||Math.abs(a.y-b.y)>8||geo.separation(a,b)>=1e-6)continue;
+      link(a.unit,b.unit);contact(a,b);contact(b,a);
+    }
+    // Una unidad que apoya dos frentes enlaza ambos combates. Cada peana suma a lo sumo una vez.
+    const used=new Set(),near=(v,t)=>Math.abs(v-t)<.01;
+    for(const t of all){
+      if(t.unit.tipo!=="Infantería"||t.unit.confused||t.unit.status==="Confundida"||busy.has(t))continue;
+      for(const s of fighting){
+        if(!geo.allied(s.unit.side,t.unit.side)||Math.abs(((t.rot-s.rot)%360+540)%360-180)>=1)continue;
+        const l=geo.local(s,t);
+        if(near(l.x,0)&&near(l.y,(s.h+t.h)/2)||near(l.y,0)&&near(Math.abs(l.x),(s.w+t.w)/2)){
+          link(t.unit,s.unit);used.add(t);
+        }
+      }
+    }
+    participants.add(start);
+    for(const u of participants)for(const e of links.get(u)||[])participants.add(e);
+    const count={a:0,b:0};
+    for(const t of used)if(participants.has(t.unit))count[geo.team(t.unit.side)]++;
     return count;
   }
   // Rebote del cañón y ensarte del lanzavirotes (Artillería y máquinas). El proyectil golpea el
@@ -146,7 +225,7 @@ const assists=(()=>{
     return from.map(a=>{
       const choices=to.map(b=>{
         const gap=geo.separation(a,b);
-        const line=gap<=range+1e-7&&geo.sight(a,b,omni,[...obstacles,...from.filter(q=>q!==a),...to.filter(q=>q!==b)]);
+        const line=gap<=range+1e-7&&geo.shootingSight(a,b,omni,[...obstacles,...from.filter(q=>q!==a),...to.filter(q=>q!==b)]);
         return {a,b,gap,line};
       });
       return choices.sort((x,y)=>Number(!!y.line)-Number(!!x.line)||x.gap-y.gap)[0];
@@ -216,7 +295,7 @@ const assists=(()=>{
   const codes=new Map(Object.entries(messages).map(([code,text])=>[text,code]));
   function command(targets,spec){
     return {targets:targets.map(p=>p.label),base:spec.base,ordinal:spec.repeats+1,distance:spec.distance,
-      ...(spec.planBonus?{planBonus:spec.planBonus}:{}),penalty:spec.penalty,adjustment:spec.adjustment,casualties:spec.casualties,
+      ...(spec.road?{road:true}:{}),...(spec.heavy?{heavy:true}:{}),...(spec.blunders?{blunders:spec.blunders}:{}),...(spec.planBonus?{planBonus:spec.planBonus}:{}),penalty:spec.penalty,adjustment:spec.adjustment,casualties:spec.casualties,
       nearby:spec.nearby,dense:spec.dense,warnings:spec.warnings};
   }
   function incident(p,kind){
@@ -244,7 +323,7 @@ const assists=(()=>{
       face===1?"¡Bum! El cohete explota.":face<=3?"Fallido. Un solo ataque.":
       face<=5?"Se pasa: 1D6 ataques contra la primera unidad más allá del blanco. Un 1 ya no repite el fallo.":"2D6 ataques en lugar de 1D6."];
     if(event.kind==="blunder")return ["Pifia de héroe o hechicero",
-      face===1?"El personaje sufre −1 al mando el resto de la batalla. La unidad no mueve más esta fase.":
+      face===1?"La unidad elegida sufre −1 al mando el resto de la batalla. La unidad no mueve más esta fase.":
       face<=3?"Si hay un enemigo visible a un paso completo, la unidad se aleja fuera de su alcance. En otro caso, alto.":
       face<=5?"Alto. Sin más órdenes esta fase.":"Avanza hacia el enemigo visible más cercano y carga si es posible."];
     const score=face-event.lost;
@@ -252,6 +331,6 @@ const assists=(()=>{
       score<=2?"Reserva. Repite al inicio del próximo turno propio.":
       score<=4?"Regresa al mismo punto del borde sin mover más este turno.":"Regresa al mismo punto del borde. Al inicio del turno puede mover con normalidad."];
   }
-  return {cast,scouting,infiltrates,HOMING,shooting,variableAttacks,driveBack,driveDice,combat,outcome,supports,trajectory,volley,messages,codes,command,incident,incidentResult};
+  return {cast,trackShot,trackCast,affected,repeated,scouting,infiltrates,HOMING,projectile,shootThreshold,shooting,variableAttacks,driveBack,driveDice,combatBonus,combat,outcome,supports,trajectory,volley,messages,codes,command,incident,incidentResult};
 })();
 if(typeof module!=="undefined")module.exports=assists;

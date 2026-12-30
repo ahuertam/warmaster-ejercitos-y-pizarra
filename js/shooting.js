@@ -26,7 +26,7 @@ function beginShot(){
 function resumeShot(shooter){
   const i=board.rolls.findIndex(d=>d.shot?.source===shooter.id);
   const d=board.rolls[i],target=d&&board.pieces.find(p=>p.id===d.shot.target);
-  if(!target)return;
+  if(!target||d.context&&d.context!==currentContext())return;
   const first=d.shot.save?board.rolls.slice(i+1).find(x=>x.shot?.source===shooter.id&&!x.shot.save):d;
   if(!first?.n||first.shot.target!==target.id)return;
   aim=target;shotStart=first.n-1;
@@ -55,24 +55,37 @@ function shotPlan(){
   const range=numeric("shot-range",1,360),omni=$("shot-omni").checked;
   const stands=assists.volley(geometry,board,origin,aim,range,omni);
   const gap=Math.min(...stands.map(s=>s.gap));
-  const usable=stands.filter(s=>s.line);
+  let usable=stands.filter(s=>s.line);
   const profile=shootingProfile(origin),{name,attacks}=profile;
   // Rebote y ensarte: el recorrido de cada proyectil fija los ataques contra el blanco.
-  const skewer=/skewer/.test(profile.ranged||"")||["Bolt Thrower","Elven Bolt Thrower","Bone Thrower","Spear Chukka","Triple Bows"].includes(name);
-  const kind=/bounce/.test(profile.ranged||"")?"bounce":skewer?"skewer":null;
+  const reaction=!!aim.maneuver&&aim.maneuver!=="evade"&&geometry.separation(origin,aim)<1e-6;
+  if(reaction){
+    // Cuando las peanas ya se tocan, la franja se comprueba sobre la trayectoria previa.
+    usable=stands.filter(s=>s.line||s.gap<1e-6&&geometry.local(s.a,s.b).y<0);
+    if(profile.stone)usable=[];
+  }
+  const grape=reaction&&/bounce/.test(profile.ranged||"");
+  const indirect=profile.stone&&!usable.length&&!reaction&&gap<=range;
+  if(indirect)usable=stands.filter(s=>s.gap<=range);
+  const kind=grape?null:assists.projectile(name,profile.ranged);
   const paths=kind?usable.map(s=>assists.trajectory(geometry,board,s.a,s.b,aim,kind)):[];
-  const dice=profile.variable?usable.length:kind?paths.reduce((n,t)=>n+t.attacks,0):usable.reduce((n,s)=>n+profile.per(s.gap),0);
+  const dice=grape?2*usable.length:profile.variable?usable.length:kind?paths.reduce((n,t)=>n+t.attacks,0):usable.reduce((n,s)=>n+profile.per(s.gap),0);
   const u=profileOf(aim).unit||aim.stats;
   let armour=parseInt(u?.armadura,10)||0;
   if(armour&&profile.armour===1)armour++;
-  if(armour>6||profile.armour==="ignore")armour=0;
+  if(armour>6||!grape&&profile.armour==="ignore")armour=0;
   // Solo la infantería y la artillería se benefician de una posición defendida o fortificada.
-  const cover=["Infantería","Artillería"].includes(aim.tipo)?(aim.fortified?(["Cannon","Galloper Guns"].includes(name)?5:6):aim.defended?5:4):4;
+  const hit=indirect?6:reaction?4+profile.hit:assists.shootThreshold(geometry.protectedUnit(board,aim),name,profile.hit);
   const warnings=[];
+  const used=new Set((board.turn.fire||[]).filter(r=>r.phase===board.turn.phase&&!r.spell&&r.source===origin.id).flatMap(r=>r.stands||[]));
+  const repeats=usable.filter(s=>used.has(s.a.i));
+  if(repeats.length)warnings.push((english?"Already fired · ":"Ya dispararon · ")+repeats.map(s=>s.a.i+1).join(", "));
+  if(name==="Skull Chukka")warnings.push(english?"Drive back · first dice cause confusion on 4+":"Retroceso · los primeros dados confunden a 4+");
   if(!attacks)warnings.push(tr("Sin ataque a distancia en el perfil. Revisa la excepción."));
   else if(profile.variable)warnings.push(tr("Ataques variables")+" · "+profile.variable+" "+tr("por peana"));
   else if(!/^\d+$/.test(attacks)&&name!=="Helblaster")warnings.push(tr("Ataque especial")+" · "+attacks);
-  if(profile.armour==="ignore")warnings.push(tr("Sin tirada de armadura"));
+  if(grape)warnings.push(tr("Contra una carga, metralla: 2 ataques con armadura."));
+  else if(profile.armour==="ignore")warnings.push(tr("Sin tirada de armadura"));
   else if(profile.armour===1)warnings.push(tr("Armadura del blanco −1"));
   if(profile.hit)warnings.push(tr("+1 al impactar"));
   // Armas especiales: el cálculo cubre el blanco; los jugadores aplican el resto.
@@ -81,16 +94,25 @@ function shotPlan(){
     const others={};
     for(const t of paths)for(const [id,n] of Object.entries(t.others))others[id]=(others[id]||0)+n;
     for(const [id,n] of Object.entries(others))warnings.push(tr("También")+" "+n+" "+tr(n===1?"ataque a":"ataques a")+" "+pieceLabel(board.pieces.find(p=>p.id===id))+" · "+tr("tíralos aparte"));
-    if(kind==="bounce")warnings.push(tr("Contra una carga, metralla: 2 ataques con armadura."));
+
   }
   if(/Dragon/.test(name||""))warnings.push(tr("Aliento: solo si el personaje está unido a una unidad que no combate."));
+  if(profile.stone&&reaction)warnings.push(tr("Los lanzapiedras no disparan contra cargas."));
   if(!usable.length)warnings.push(gap>range?tr("Fuera de alcance"):tr("Sin visión frontal detectada"));
   if(aim.character||[origin,aim].some(p=>p.status==="En combate"))warnings.push(tr("Comprueba si se puede disparar en combate o contra personajes."));
   // Las unidades en combate no son blancos válidos. Con dos igual de cerca, elige el jugador.
   const closer=board.pieces.find(p=>p!==aim&&battle.eligible(p)&&!battle.allied(p.side,origin.side)&&p.status!=="En combate"&&
     geometry.separation(origin,p)<gap-1e-6&&assists.volley(geometry,board,origin,p,range,omni).some(s=>s.line));
-  if(closer)warnings.push(tr("Enemigo visible más cercano")+" · "+pieceLabel(closer));
-  return {gap,range,stands,usable,dice,armour,warnings,paths,variable:profile.variable,hit:Math.max(2,Math.min(6,cover+profile.hit))};
+  if(indirect){
+    const enemies=board.pieces.filter(p=>battle.eligible(p)&&!battle.allied(p.side,origin.side)&&p.status!=="En combate");
+    const visible=enemies.find(p=>assists.volley(geometry,board,origin,p,range,omni).some(s=>s.line));
+    const nearer=enemies.find(p=>geometry.separation(origin,p)<gap-1e-6);
+    if(visible||nearer){
+      usable=[];warnings.push(tr("Tiro indirecto no disponible. Revisa el blanco.")+" "+pieceLabel(visible||nearer));
+    }else warnings.push(tr("Tiro indirecto al blanco oculto más cercano · 6+"));
+  }
+  if(closer&&!reaction)warnings.push(tr("Enemigo visible más cercano")+" · "+pieceLabel(closer));
+  return {gap,range,stands,usable,dice:usable.length?dice:0,armour,warnings,paths,variable:profile.variable,hit};
 }
 // Los disparos de otras unidades, también del rival, no cierran la secuencia. Un nuevo
 // disparo de la misma unidad contra otro blanco sí la cierra.
@@ -99,6 +121,12 @@ function shotPlan(){
 // El retroceso se calcula una vez por blanco con los impactos de todos los tiradores de la fase,
 // tras la armadura. Se detiene en el último retroceso ya tirado contra ese blanco.
 function driveTotal(target,ref){
+  if(board.turn.fire){
+    const rows=board.turn.fire.filter(r=>r.phase===board.turn.phase&&r.target===target&&!r.closed&&(!r.spell||SPELLS[r.spell]?.drive!==false));
+    const skulls=rows.filter(r=>!r.spell&&board.pieces.some(p=>p.id===r.source&&shootingProfile(p).name==="Skull Chukka"))
+      .reduce((n,r)=>n+r.hits,0);
+    return {hits:rows.reduce((n,r)=>n+r.hits,0),pending:rows.some(r=>r.pending),sources:new Set(rows.map(r=>r.source)).size,skulls};
+  }
   const newest=new Map();let pending=0;
   for(const d of board.rolls){
     if(d.drive?.unit===target||d.context!==ref.context)break;
@@ -114,9 +142,10 @@ function driveTotal(target,ref){
 }
 function drivePlan(last,target=aim){
   if(!target||target.maneuver&&target.maneuver!=="evade")return null;
-  const {hits,pending,sources}=driveTotal(target.id,last);
+  const {hits,pending,sources,skulls=0}=driveTotal(target.id,last);
   if(!hits||pending)return null;
-  return {hits,sources,...assists.driveDice(hits,target)};
+  const {count,ignored}=assists.driveDice(hits,geometry.protectedUnit(board,target));
+  return {hits,sources,ignored,count:Math.min(count,100),skulls:Math.min(skulls,count,100)};
 }
 function lastShot(){
   for(const d of board.rolls){
@@ -192,7 +221,7 @@ $("shot-again").onclick=()=>{shotStart=shotMark();renderBoard(false)};
 $("shot-drive").onclick=()=>{
   const last=lastShot(),plan=last&&drivePlan(last);
   if(!plan?.count)return;
-  const drive={unit:aim.id,actor:aim.label,ignored:plan.ignored,full:battle.paces(aim,board.turn).full||0};
+  const drive={unit:aim.id,actor:aim.label,ignored:plan.ignored,full:battle.paces(aim,board.turn).full||0,...(plan.skulls?{skulls:plan.skulls}:{})};
   if(online?.active)return online.send({type:"dice",count:plan.count,target:6,drive});
   const dados=dice(plan.count);
   recordRoll({dados,objetivo:6,exitos:dados.filter(n=>n===6).length,drive});
@@ -204,7 +233,7 @@ $("shot-fire").onclick=()=>{
   const plan=shotPlan();
   if(!plan||shotPreview!==JSON.stringify([origin,aim,plan]))return notify("La pieza ha cambiado.");
   shoot(+$("shot-dice").value,+$("shot-hit").value,{source:origin.id,target:aim.id,from:origin.label,to:aim.label,
-    range:plan.range,distance:plan.gap,armour:+$("shot-armour").value,save:false,...(plan.variable?{variable:plan.variable}:{})});
+    range:plan.range,distance:plan.gap,stands:plan.usable.map(s=>s.a.i),armour:+$("shot-armour").value,save:false,...(plan.variable?{variable:plan.variable}:{})});
 };
 // Con ataques variables, count indica las peanas que disparan y se tira antes la cantidad.
 function shoot(count,target,shot){

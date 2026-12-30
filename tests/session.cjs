@@ -24,7 +24,7 @@ module.exports=async function testSession(browser,url){
   }
   await page.mouse.up();
   assert.match(await page.textContent("#unit-profile"),/Alabarderos/);
-  assert.deepEqual(await page.locator("#unit-profile dd").allTextContents(),["3","3","6+","–","3/3","20 cm"]);
+  assert.deepEqual(await page.locator("#unit-profile dd").allTextContents(),["3","3","6+","–","3/3","20 cm","4 × 2 cm"]);
   await page.fill("#piece-label","Veteranos <norte>");
   await click("#profile-open");await shot("perfil","#profile-dialog");
   assert.match(await page.textContent("#profile-content"),/45 pts/);

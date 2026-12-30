@@ -25,7 +25,7 @@ const examples=["empire/halberdiers","dwarfs/warriors","tomb-kings/skeletons","s
   "empire/general","dwarfs/runesmith","tomb-kings/tomb-king","skaven/grey-seer"];
 const cards=examples.map((id,i)=>{
   const art=profiles.find(a=>a.id===id);
-  const scale=art.shape==="tall"?.72:art.shape==="round"?1.22:.94;
+  const scale=["tall","large"].includes(art.shape)?.72:art.shape==="round"?1.22:.94;
   const w=art.w*scale,h=art.h*scale;
   const base=art.shape==="round"?'<circle r="65"/>':
     '<rect x="'+(-w/2-5)+'" y="'+(-h/2-5)+'" width="'+(w+10)+'" height="'+(h+10)+'" rx="8"/>';

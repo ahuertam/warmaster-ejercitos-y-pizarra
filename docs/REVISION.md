@@ -1,5 +1,24 @@
 # Revisión adversarial de uso
 
+## Reglas, peanas y movimiento manual · 30 de diciembre de 2026
+
+**Primera pasada.** Se reprodujeron las diferencias de [reglamento](../pendings.md#81-correcciones-prioritarias) en Node. La [batería de regresión](../tests/reglamento.test.js) incluye bases y rotaciones reales, perfiles del catálogo, órdenes, resultado, retirada, franja de disparo, dispersión, carreteras y variantes. El arrastre manual se prueba con una unidad confundida que recorre 45 cm pese a tener paso de 10.
+
+| Prueba adversarial | Corrección y comprobación |
+| --- | --- |
+| Mamut, estegadón, campana y trabuquete al guardar la orden | Se conserva 4 × 6 cm también en la formación inicial de la orden y en sala. El gigante conserva 2 × 4. |
+| Galería con el nuevo formato | El primer intento recortaba los ocho dibujos grandes. Se regeneraron con lienzo 136 × 204 y los dos Ulfwerener con frente corto. Chromium comprueba el contorno de los 768 dibujos y de 234 combinaciones montadas. |
+| Retirada con 200 PV contra 50 | Empate si se retira el primero, victoria del primero si se retira el segundo. La rendición, en cambio, deja a cero a quien concede. |
+| Cambio de líder o separación de la brigada | La pifia sigue en la tropa. El −1 por confusión se aplica una sola vez al atacar. El estado de combate se mantiene cuando desaparece la confusión. |
+| Dos bosques separados 0,9 cm o 1 cm | Se exige la franja de 1 cm para disparar. La visión de iniciativa sigue disponible. |
+| Dos tropas homónimas, cambio de nombre y tiradas borradas | Las áreas y los rayos guardan sus blancos por identificador. Se distingue una dispersión de un hechizo que se resolvió sin daño. Los registros de salvas separan ataque y armadura. |
+| Dos combates unidos por un apoyo | Una peana de apoyo suma una sola vez. Los participantes y el divisor se fijan antes de las bajas. Se conservan impactos pendientes si continúa el combate. |
+| Aliados bloqueando la retirada | Se valida toda la cadena antes de desplazarla. En B → C → D se tiran respectivamente una, dos y una pruebas. La prueba de colocación abarca seis semillas y mantiene el límite previo de intervenciones manuales. |
+
+**Segunda pasada.** Se comprobó el perfil del mamut en una pantalla emulada de 375 × 812, la corrección de la rendición, las salas con anfitrión e invitado, el cambio de turno, la edición manual y la recarga sin red. Las pruebas del servidor comprueban que un invitado no puede cambiar por su cuenta las condiciones pactadas. El cliente de Pages y el proceso de salas deben usar la misma revisión.
+
+**Límites de las ayudas.** Las visuales prueban varios puntos del borde y las piezas irregulares se aproximan mediante cajas orientadas. En cruces oblicuos, vías con curvas, reparto de fuego entre varios blancos, bajas parciales de retirada y persecuciones indirectas se necesita criterio de mesa. La IA elige la primera unidad de una brigada para la pifia y propone revisar el nuevo combate después de avanzar. Las opciones de infantería ligera en sala requieren comprobar el dado a mano. Los escenarios especiales y las pruebas con teléfonos físicos y redes distintas se mantienen en [pendientes](../pendings.md).
+
 ## Miniaturas de facción y mandos montados · 29 de diciembre de 2026
 
 - **Anatomía.** Las tropas usaban un cuerpo común y muchos perfiles solo se diferenciaban por los colores. La [comparativa](capturas/comparativa.png) muestra la revisión por regimiento. Se comprueba que al quitar los valores de color sigan quedando 80 dibujos distintos para los mandos estándar. Esta prueba compara el trazado SVG. La facilidad de reconocer cada figura a tamaño de juego requiere valoración humana.

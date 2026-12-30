@@ -24,9 +24,9 @@ function pieceLabel(p,inEnglish=english){
 }
 function unitCard(p){
   const {army,unit}=profileOf(p);
-  const normal=battle.paces(p,board.turn).move;
+  const normal=battle.paces(p,board.turn,board).move;
   const stats=[["Ataques",attackText(unit?.ataques??p.stats?.ataques)],["Impactos",unit?.impactos??p.stats?.impactos],["Armadura",unit?.armadura??p.stats?.armadura],
-    ["Mando",p.mando||unit?.mando],["Peanas",p.character?"1":(p.stands||3)+"/"+(p.initial||p.stands||3)],["Paso",normal+" cm"]];
+    ["Mando",p.mando||unit?.mando],["Peanas",p.character?"1":(p.stands||3)+"/"+(p.initial||p.stands||3)],["Paso",normal+" cm"],["Peana",p.character?"Ø 2,5 cm":(p.front||4)+" × "+geometry.standDepth(p)+" cm"]];
   const desc=[tr(army?.nombre),tr(p.tipo),p.copy?tr("Copia")+" "+p.copy:null].filter(Boolean).join(" · ");
   const gear=(p.gear||[]).map(g=>{
     const item=g.magic&&MAGIC.byId[g.magic];

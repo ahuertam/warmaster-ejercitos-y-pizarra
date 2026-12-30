@@ -1062,9 +1062,9 @@
     "faction": "Skaven",
     "type": "Máquina",
     "model": "bell",
-    "shape": "tall",
-    "w": 100,
-    "h": 200
+    "shape": "large",
+    "w": 136,
+    "h": 204
   },
   {
     "id": "skaven/grey-seer",
@@ -1195,9 +1195,9 @@
     "faction": "Hombres Lagarto",
     "type": "Monstruo",
     "model": "stegadon",
-    "shape": "tall",
-    "w": 100,
-    "h": 200
+    "shape": "large",
+    "w": 136,
+    "h": 204
   },
   {
     "id": "lizardmen/slann-mage-palanquin",
@@ -1351,9 +1351,9 @@
     "faction": "Bretonia",
     "type": "Artillería",
     "model": "catapult",
-    "shape": "tall",
-    "w": 100,
-    "h": 200
+    "shape": "large",
+    "w": 136,
+    "h": 204
   },
   {
     "id": "bretonnia/general",
@@ -3569,9 +3569,9 @@
     "faction": "Norsca",
     "type": "Infantería",
     "model": "claws",
-    "shape": "wide",
-    "w": 200,
-    "h": 100
+    "shape": "tall",
+    "w": 100,
+    "h": 200
   },
   {
     "id": "norse/hird-horsemen",
@@ -3602,9 +3602,9 @@
     "faction": "Norsca",
     "type": "Monstruo",
     "model": "elephant",
-    "shape": "tall",
-    "w": 100,
-    "h": 200
+    "shape": "large",
+    "w": 136,
+    "h": 204
   },
   {
     "id": "norse/valkyries",
@@ -5525,9 +5525,9 @@
     "faction": "Skaven",
     "type": "Máquina",
     "model": "bell",
-    "shape": "tall",
-    "w": 100,
-    "h": 200,
+    "shape": "large",
+    "w": 136,
+    "h": 204,
     "base": "skaven/screaming-bell",
     "alt": true
   },
@@ -5682,9 +5682,9 @@
     "faction": "Hombres Lagarto",
     "type": "Monstruo",
     "model": "stegadon",
-    "shape": "tall",
-    "w": 100,
-    "h": 200,
+    "shape": "large",
+    "w": 136,
+    "h": 204,
     "base": "lizardmen/stegadon",
     "alt": true
   },
@@ -5866,9 +5866,9 @@
     "faction": "Bretonia",
     "type": "Artillería",
     "model": "catapult",
-    "shape": "tall",
-    "w": 100,
-    "h": 200,
+    "shape": "large",
+    "w": 136,
+    "h": 204,
     "base": "bretonnia/trebuchet",
     "alt": true
   },
@@ -8482,9 +8482,9 @@
     "faction": "Norsca",
     "type": "Infantería",
     "model": "claws",
-    "shape": "wide",
-    "w": 200,
-    "h": 100,
+    "shape": "tall",
+    "w": 100,
+    "h": 200,
     "base": "norse/ulfwerener",
     "alt": true
   },
@@ -8521,9 +8521,9 @@
     "faction": "Norsca",
     "type": "Monstruo",
     "model": "elephant",
-    "shape": "tall",
-    "w": 100,
-    "h": 200,
+    "shape": "large",
+    "w": 136,
+    "h": 204,
     "base": "norse/war-mammoth",
     "alt": true
   },

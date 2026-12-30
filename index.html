@@ -297,6 +297,13 @@
     <h2>Mesa de batalla</h2>
     <label class="inline grid-setting"><input id="show-grid" type="checkbox" checked> Mostrar rejilla (10 cm)</label>
     <label class="inline"><input type="checkbox" id="battlePlans"> Planes de batalla · +1 a la primera orden de cada personaje en la ronda 1 (máx. 10)</label>
+    <details><summary>Reglas opcionales</summary>
+      <label class="inline"><input type="checkbox" id="opt-heavy"> Caballería pesada · 4+, −1 desde la segunda orden</label>
+      <label class="inline"><input type="checkbox" id="opt-lightHorse"> Caballería ligera · 6+, evasión en cualquier dirección</label>
+      <label class="inline"><input type="checkbox" id="opt-lightFoot"> Infantería ligera · confusión al atravesar con 6</label>
+      <label class="inline"><input type="checkbox" id="opt-descent"> Descenso cauteloso · aterrizar a más de 1 cm</label>
+      <label class="inline"><input type="checkbox" id="opt-forceful"> Avance impetuoso · bono tras vencer en el primer asalto</label>
+    </details>
     <label>Jugadores<select id="players">
       <option value="2">2 · Azul contra Rojo</option>
       <option value="3">3 · Azul y Verde contra Rojo</option>
@@ -406,7 +413,7 @@
       <label>Formación
         <select id="piece-formation"><option value="line">Línea</option><option value="column">Columna</option><option value="custom">Por peanas…</option><option value="posed" hidden>Envolvente</option></select>
       </label>
-      <label>Frente de peana<select id="piece-front"><option value="4">4 × 2 cm</option><option value="2">2 × 4 cm</option></select></label>
+      <label>Tamaño de peana<select id="piece-front"><option value="4">4 × 2 cm</option><option value="2">2 × 4 cm</option><option value="large">4 × 6 cm</option></select></label>
       <label>Peanas en mesa<select id="piece-count"><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
       <label>Marcador
         <select id="piece-status">
@@ -416,6 +423,8 @@
       </label>
     </div>
     <div id="unit-record" hidden>
+      <label class="inline"><input id="piece-confused" type="checkbox"> Confundida</label>
+      <label>Pifias acumuladas (−1)<input id="piece-blunders" type="number" min="0" max="99"></label>
       <button id="reserve-unit">Dejar en reserva</button>
       <label class="inline"><input id="defended" type="checkbox"> En posición defendida</label>
       <label id="mount-field" hidden>Montura<select id="piece-mount"></select></label>
@@ -513,6 +522,15 @@
         <label>Ajuste por peana<input id="fight-bonus" type="number" min="-12" max="12" value="0"></label>
         <label>Impactar con ≥<input id="fight-threshold" type="number" min="2" max="6" value="4"></label>
       </div>
+      <div class="row wrap">
+        <label>Maniobra<select id="fight-mode">
+          <option value="">Sin bono</option><option value="charge">Carga</option>
+          <option value="pursuit">Persecución del mismo rival</option>
+          <option value="advance">Avance tras destruir en el primer asalto</option>
+        </select></label>
+        <label hidden>Retirada rival (cm)<input id="fight-chase" type="number" min="0" max="360" value="0"></label>
+      </div>
+      <output id="fight-modifiers"></output>
       <button id="fight-roll" class="primary">Tirar ataques</button>
       <div class="row wrap">
         <label>Impactos<input id="fight-hits" type="number" min="0" max="100" value="0"></label>
@@ -530,6 +548,7 @@
       </div>
       <button id="fight-supports">Contar apoyos en la mesa</button>
       <p id="fight-outcome" class="hint"></p>
+      <button id="fallback-roll" hidden>Tirar repliegue · 3D6</button>
       <div class="row wrap">
         <label>Diferencia con apoyos<input id="fight-diff" type="number" value="0" min="0" max="999"></label>
         <label>Unidades derrotadas<input id="fight-losers" type="number" min="1" max="100" value="1"></label>
@@ -709,6 +728,13 @@
         <option value="guide">Con guía · reservas y exploración</option>
         <option value="quick">Automático · jugar directamente</option>
       </select></label>
+      <details><summary>Reglas opcionales</summary>
+      <label class="inline"><input type="checkbox" id="solo-opt-heavy"> Caballería pesada · 4+, −1 desde la segunda orden</label>
+      <label class="inline"><input type="checkbox" id="solo-opt-lightHorse"> Caballería ligera · 6+, evasión en cualquier dirección</label>
+      <label class="inline"><input type="checkbox" id="solo-opt-lightFoot"> Infantería ligera · confusión al atravesar con 6</label>
+      <label class="inline"><input type="checkbox" id="solo-opt-descent"> Descenso cauteloso · aterrizar a más de 1 cm</label>
+      <label class="inline"><input type="checkbox" id="solo-opt-forceful"> Avance impetuoso · bono tras vencer en el primer asalto</label>
+    </details>
       <label class="inline"><input type="checkbox" id="solo-battle-plans"> Planes de batalla · +1 a la primera orden de cada personaje en la ronda 1 (máx. 10)</label>
       <label class="inline"><input type="checkbox" id="solo-react"> Preguntar por evasión y dispersión</label>
       <label>Semilla de los dados<input id="solo-seed" inputmode="numeric" placeholder="Al azar"></label>
@@ -911,7 +937,16 @@
     <label>Primer bando<select id="starter"><option value="a">Azul</option><option value="b">Rojo</option></select></label>
     <button id="restart">Reiniciar turnos</button>
   </div>
-  <div id="score-results"></div>
+  <div id="score-results"></div><strong id="battle-outcome" aria-live="polite"></strong>
+  <details id="battle-terms">
+    <summary>Duración, ruptura y rendición</summary>
+    <div class="row wrap">
+      <label>Rondas (0 sin límite)<input id="round-limit" type="number" min="0" max="99"></label>
+      <label>Rendición<select id="concede"><option value="">—</option><option value="a">Azul</option><option value="b">Rojo</option></select></label>
+    </div>
+    <label class="inline"><input id="freeze-break" type="checkbox"> Fijar la ruptura con las fuerzas actuales</label>
+    <p class="hint">Incluye reservas y bajas. Desmarca para volver a calcular. El marcador permite seguir moviendo y corregir el resultado.</p>
+  </details>
   <div id="player-results" hidden></div>
   <div class="row" id="scenario-points">
     <label><span id="bonus-a-name">PV de escenario · Azul</span><input id="bonus-a" type="number" min="-99999" max="99999" step="1"></label>
@@ -984,9 +1019,11 @@
     <label class="inline"><input id="pinned-edge" type="checkbox">Objetivo fijado, admitir contacto por la esquina</label>
     <label class="inline"><input id="stagger" type="checkbox">Probar filas escalonadas si falta espacio</label>
     <label>Apoyo de infantería<select id="support-charge"></select></label>
+    <label>Apoyo al costado<select id="support-edge"><option value="0">Atrás</option><option value="-1">Izquierda</option><option value="1">Derecha</option></select></label>
     <button id="zone-roll" hidden>Desempatar zonas · 1D6</button>
   </div>
   <label class="inline"><input id="ignore-barrier" type="checkbox">Ignorar barreras que ningún bando puede rodear en un movimiento</label>
+  <label hidden>Evasión en grados desde el norte (vacío para automática)<input id="evade-heading" type="number" min="0" max="360" step="any"></label>
   <label class="inline"><input id="burst" type="checkbox">Atravesar aliados y marcar confusión</label>
   <p id="maneuver-advice" class="hint"></p>
   <button class="primary" data-close>Volver a la pizarra</button>
