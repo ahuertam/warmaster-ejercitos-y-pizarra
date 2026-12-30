@@ -14,9 +14,27 @@ Usar Docker Engine actualizado, versión 28 o posterior, y Compose v2 en un ento
 
 Usar una copia limpia del repositorio sin archivos de claves, certificados ni credenciales del túnel. La raíz es el contexto de construcción. El ejemplo se ha validado contra el [esquema oficial de Compose](https://github.com/compose-spec/compose-spec/blob/main/schema/compose-spec.json). La construcción, los límites del motor y el arranque en el servidor doméstico siguen pendientes de prueba.
 
-Desde la raíz del repositorio, ejecutar solo en el equipo de ensayo.
+#### Preparar el PC con Docker
+
+En Windows o macOS, abre Docker Desktop y espera a que el motor esté en marcha. En Windows usa contenedores Linux. En Linux inicia Docker Engine. Ejecuta los comandos en PowerShell o en una terminal del mismo PC. El contenedor ya incluye Node.
+
+Si es la primera vez, descarga y descomprime el [ZIP de la rama principal](https://github.com/ahuertam/warmaster-ejercitos-y-pizarra/archive/refs/heads/main.zip) y abre la terminal en la carpeta que contiene `README.md`, `docs` y `server`. Si prefieres Git, puedes obtener esa carpeta así.
 
 ```sh
+git clone https://github.com/ahuertam/warmaster-ejercitos-y-pizarra.git
+cd warmaster-ejercitos-y-pizarra
+```
+
+Si ya tienes el repositorio, abre su carpeta y usa `git pull --ff-only origin main` solo si estás en `main` y tienes el árbol limpio.
+
+#### Arrancar y comprobar la mesa
+
+Comprueba que `docker version` muestra tanto el cliente como el servidor y que el contexto activo apunta al motor local. La primera construcción necesita Internet para descargar la imagen y las dependencias.
+
+```sh
+docker context show
+docker version
+docker compose version
 docker compose -f docs/compose.casa.yaml config --quiet
 docker compose -f docs/compose.casa.yaml up --build -d
 docker compose -f docs/compose.casa.yaml ps
@@ -24,9 +42,32 @@ docker compose -f docs/compose.casa.yaml port salas 8787
 ```
 
 1. Comprobar que el servicio pasa a `healthy` y que la dirección publicada es únicamente `127.0.0.1:8787`. Dentro del contenedor Node escucha en `0.0.0.0`. La dirección publicada en el anfitrión es la que limita el acceso directo al puerto.
-2. En un navegador del mismo equipo abrir [la pizarra de prueba](http://127.0.0.1:8787/). Elegir cuatro jugadores y usar `ws://127.0.0.1:8787/rooms` solo en este ensayo de bucle local. Crear la partida como Azul, abrir las invitaciones para Rojo, Verde y Morado en perfiles de navegador independientes y admitirlos. Seleccionar cuatro jugadores en la mesa no limita el número de salas del servicio.
+2. En un navegador del mismo equipo abrir [la pizarra de prueba](http://127.0.0.1:8787/). Elegir cuatro jugadores en **Pizarra → Mesa**. En **Archivo → Jugar en línea**, comprobar que figura `ws://127.0.0.1:8787/rooms` y pulsar **Crear sesión** como Azul. Abrir las invitaciones para Rojo, Verde y Morado en perfiles de navegador independientes del mismo PC y admitirlos. Mover una unidad y verificar que aparece en su nueva posición en los cuatro perfiles. Seleccionar cuatro jugadores en la mesa no limita el número de salas del servicio.
 3. Guardar una jugada, reiniciar con `docker compose -f docs/compose.casa.yaml restart salas` y comprobar que las pestañas recuperan la misma revisión. Verificar que una tirada ya confirmada aparece una sola vez. Probar también el cierre voluntario y la caducidad de enlaces. [Guía de la sala actual](docs/SALAS.md).
-4. Terminar con `docker compose -f docs/compose.casa.yaml down`. El volumen de partidas permanece. La política `unless-stopped` permite que el proceso se inicie de nuevo tras un reinicio del motor si se había dejado en marcha. [Políticas de reinicio de Docker](https://docs.docker.com/engine/containers/start-containers-automatically/).
+
+#### Si algo falla
+
+Desde la misma carpeta, consulta el estado y los últimos mensajes.
+
+```sh
+docker compose -f docs/compose.casa.yaml ps -a
+docker compose -f docs/compose.casa.yaml logs --tail 80 salas
+```
+
+| Síntoma | Qué revisar |
+| --- | --- |
+| No encuentra el archivo de Compose | Comprueba que estás en la raíz y existe `docs/compose.casa.yaml`. |
+| El puerto 8787 ya está ocupado | Comprueba si dejaste en marcha otra prueba de Warmaster. Detén esa prueba antes de volver a arrancar. |
+| Sigue en `starting` | Espera un minuto y repite `ps`. Si pasa a `unhealthy`, revisa los registros y los permisos de escritura del volumen en `/data`. |
+| Abre la pizarra pero no conecta | Comprueba la URL local de la barra del navegador y la de la sala del paso 2. Una invitación a `127.0.0.1` solo funciona en el propio PC. |
+
+#### Apagar la mesa
+
+Cerrar la terminal deja el servicio activo. Con la [política de reinicio](https://docs.docker.com/engine/containers/start-containers-automatically/) `unless-stopped` volverá a arrancar al reiniciar el motor si se había dejado en marcha. Para terminar el ensayo conservando el volumen de partidas, ejecuta el siguiente comando. Evita añadir `-v`, que eliminaría el volumen.
+
+```sh
+docker compose -f docs/compose.casa.yaml down
+```
 
 ### Controles del ejemplo y límites
 

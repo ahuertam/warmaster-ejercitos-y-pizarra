@@ -8,6 +8,7 @@ Puedes seguir el [tutorial con capturas de la conexión](TUTORIAL.md#conectar-a-
 
 | Situación | Qué hacer |
 | --- | --- |
+| Probar en un PC con Docker | [Arranque, prueba de cuatro plazas y apagado con Compose](../serversPlan.md#preparar-el-pc-con-docker). Solo para el equipo local. |
 | Misma wifi | En un ordenador: instalar Node.js, descargar el proyecto, `npm ci --prefix server` una vez y `npm run lan --prefix server`. Abrir la dirección que muestra, crear la sesión y enviar el enlace. El invitado solo abre el enlace. |
 | Casas distintas, sin servidor propio | Instalad los dos [Tailscale](https://tailscale.com/) (o ZeroTier) y comparte el ordenador del anfitrión. Arrancar `HOST=100.x.y.z npm run lan --prefix server` con la dirección de la VPN; la consola lista las disponibles. |
 | Casas distintas, con servidor en Internet | Servicio persistente con HTTPS y WSS, explicado más abajo en «GitHub Pages y un servicio de salas en otra red». |
