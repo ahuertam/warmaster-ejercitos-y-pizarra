@@ -39,20 +39,27 @@ function spend(entries){
     p.spent+=Math.max(0,...geometry.stride({...p,...before},p).map(s=>s.cm));
   }
 }
-function turnPiece(p,angle) {
+// Calcular sobre copias evita gastar movimiento o publicar un giro provisional.
+function rotationPlan(p,angle){
   const entries=captureGroup(p);
-  if(entries.length>1){
-    if(!geometry.rotateGroup(board,entries.map(e=>e.p),angle-p.rot)){
-      notify("La brigada no cabe con ese giro.");
-      renderPiecePanel();return;
-    }
+  const copies=entries.map(e=>({...e.p}));
+  if(copies.length>1){
+    if(!geometry.rotateGroup(board,copies,angle-p.rot))return null;
   }else{
-    if(p.kind==="terrain"&&!geometry.fits({...p,rot:angle},board)){
-      renderPiecePanel();return notify("El terreno no cabe con ese giro.");
-    }
-    p.rot=angle%360;
-    geometry.constrain(p,board);
+    copies[0].rot=angle%360;
+    if(p.kind==="terrain"&&!geometry.fits(copies[0],board))return null;
+    geometry.constrain(copies[0],board);
   }
+  return {entries,copies};
+}
+function turnPiece(p,angle) {
+  const plan=rotationPlan(p,angle);
+  if(!plan){
+    renderPiecePanel();
+    return notify(p.kind==="terrain"?"El terreno no cabe con ese giro.":"La brigada no cabe con ese giro.");
+  }
+  const {entries,copies}=plan;
+  copies.forEach(({x,y,rot},i)=>Object.assign(entries[i].p,{x,y,rot}));
   spend(entries);
   moves.recordGroup(entries);
   renderBoard();

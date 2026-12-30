@@ -41,10 +41,25 @@ module.exports=async(browser,url)=>{
   const pair=ids.map(id=>deployed.pieces.find(p=>p.id===id));
   assert.ok(pair[0].brigade&&pair[0].brigade===pair[1].brigade);
   assert.ok(Math.abs(pair[0].x-pair[1].x)<.001);
+  await page.evaluate(()=>setZoom(5,{x:90,y:60}));
+  const camera=()=>page.evaluate(()=>[zoom,$("board-wrap").scrollLeft,$("board-wrap").scrollTop]);
+  const view=await camera();
   await page.click("#solo-ready");
   // La ficha también queda bloqueada si cambia de contenedor durante el turno automático.
   await page.click("#solo-pause");
   assert.ok(await page.evaluate(()=>soloUI.busy()&&$("hud-context").inert));
+  for(let i=0;i<6&&!await page.locator("#board .solo-focus").count();i++)await page.click("#solo-step");
+  await page.waitForFunction(()=>zoom<=2&&!!document.querySelector("#board .solo-focus"));
+  assert.ok(await page.evaluate(()=>{
+    const r=$("board-wrap").getBoundingClientRect();
+    const p=document.querySelector("#board .solo-focus").getBoundingClientRect();
+    return p.right>=r.left&&p.left<=r.right&&p.top<=r.bottom&&p.bottom>=r.top;
+  }));
+  if(process.env.WM_PREVIEW)await page.screenshot({path:process.env.WM_PREVIEW+"solo-camera.png"});
+  await page.uncheck("#solo-follow");
+  assert.deepEqual(await camera(),view);
+  await page.check("#solo-follow");
+  assert.ok((await camera())[0]<=2);
   for(const style of ["classic","tactical"]){
     await page.click("#options-open");await page.selectOption("#hud-style",style);
     await page.click("#options-dialog [data-close]");
@@ -55,6 +70,7 @@ module.exports=async(browser,url)=>{
   // La máquina empieza: juega su turno y lo pasa.
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem("wm-board-solo"))?.turn.active==="a");
   assert.ok(await page.evaluate(()=>!$("view-board").querySelector("[inert]")));
+  assert.equal((await camera())[0],5);
   const first=await read("wm-board-solo");
   assert.ok(!first.solo.preparing&&first.pieces.find(p=>p.id===ids[0]).brigade===pair[0].brigade);
   assert.ok(first.battlePlans && first.rolls.some(r=>r.command?.planBonus===1));

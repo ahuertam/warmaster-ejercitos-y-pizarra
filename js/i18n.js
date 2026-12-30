@@ -1,6 +1,9 @@
 "use strict";
 
 const englishUI={
+  "Seguir la acción": "Follow action",
+  "Orientar": "Rotate",
+  "Doble toque para girar": "Double-tap to rotate",
   "Aplicar en una copia": "Apply to a copy",
   "Asedio · Resolved la victoria según el escenario.": "Siege · Determine victory using the scenario rules.",
   "Preparar asedio": "Prepare siege",

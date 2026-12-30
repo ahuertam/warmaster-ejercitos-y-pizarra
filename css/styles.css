@@ -956,3 +956,25 @@ html[lang=en] [data-lang=es],html:not([lang=en]) [data-lang=en]{display:none}
   #scene-groups button{font-size:12px;padding:5px 2px;min-height:44px}
   #siege-dialog select{padding-left:6px}
 }
+
+/* Rueda de orientación sobre la mesa. El fondo queda legible durante la previsualización. */
+#facing-dialog{position:fixed;inset:auto;margin:0;padding:10px;width:min(244px,94vw);max-height:96dvh;background:#171d23fa;border-color:#ac8c55;box-shadow:0 6px 26px #0009}
+#facing-dialog::backdrop{background:#070b0f24;backdrop-filter:none}
+.facing-head{display:flex;align-items:center;justify-content:space-between}
+#facing-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#facing-ring{position:relative;display:grid;place-items:center;width:min(190px,55dvh,100%);margin:auto;cursor:crosshair;touch-action:none;user-select:none;-webkit-user-select:none;border-radius:50%}
+#facing-ring svg{width:100%;display:block}
+#facing-value{position:absolute;font:bold 1.15rem system-ui;pointer-events:none;color:var(--gold)}
+#facing-distance{display:block;color:#a1e4b7;text-align:center;min-height:39px;padding-bottom:2px;font-size:12px;font-variant-numeric:tabular-nums}
+#facing-distance.warn{color:#ffb6a2;margin:0}
+#facing-dialog button{min-width:44px;min-height:44px}
+#facing-dialog .row button{flex:1}
+@media(max-height:450px){#facing-ring{width:min(185px,calc(92dvh - 158px))}}
+@media(max-width:540px) and (max-height:700px){
+  #facing-dialog[open]{display:grid;width:min(300px,96vw);grid-template-columns:1fr 84px;gap:2px 8px;padding:7px}
+  .facing-head,#facing-distance{grid-column:1/-1}
+  #facing-ring{grid-column:1;grid-row:2;width:min(154px,40dvh)}
+  #facing-dialog .row{grid-column:2;grid-row:2;flex-direction:column;gap:4px}
+  #facing-dialog .row button{width:100%;padding:5px}
+  #facing-distance{min-height:20px;align-self:center}
+}

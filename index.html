@@ -134,6 +134,7 @@
             <option value="slow">Lenta</option><option value="normal" selected>Normal</option>
             <option value="fast">Rápida</option><option value="instant">Instantánea</option>
           </select></label>
+          <label class="inline solo-follow"><input type="checkbox" id="solo-follow" checked> Seguir la acción</label>
           <button id="solo-undo" hidden>Deshacer turno de la máquina</button>
           <button id="solo-guide" hidden>Guía de despliegue</button>
           <button id="solo-new">Nueva partida</button>
@@ -185,6 +186,7 @@
       <div class="row">
         <button id="shoot-open" data-icon="bow">Disparar</button>
         <button id="magic-open" data-icon="star">Magia</button>
+        <button id="hud-wheel" class="hud-only" aria-haspopup="dialog" title="Doble toque para girar" aria-label="Orientar">⟳</button>
         <button id="hud-place" class="hud-only" data-icon="target">Colocar</button>
         <button id="order-open" data-icon="dice" hidden>Mando</button>
       </div>
@@ -498,6 +500,7 @@
     </div>
     <div class="row wrap">
       <label>Giro (°)<input id="rotation" type="number" step="1" value="0"></label><button id="piece-rot-l">↺ 15°</button><button id="piece-rot-r">↻ 15°</button>
+      <button id="piece-wheel" aria-haspopup="dialog">Orientar</button>
       <button id="piece-rot-45">Girar 45°</button>
       <button id="hits-minus">Impactos −</button><span id="hits-value" class="badge">0 impactos</span><button id="hits-plus">Impactos +</button>
       <button id="piece-dup">Duplicar</button><button id="piece-del">Eliminar</button>
@@ -903,6 +906,26 @@
     <div class="row wrap"><button id="room-local">Continuar en local</button><button id="room-leave">Salir</button><button id="room-close">Cerrar sala</button></div>
   </div>
 </dialog>
+<dialog id="facing-dialog" aria-labelledby="facing-title">
+  <div class="facing-head"><strong id="facing-title"></strong><button id="facing-cancel" class="quiet" aria-label="Cancelar" data-icon="close"></button></div>
+  <div id="facing-ring" tabindex="0" role="slider" aria-label="Orientar" aria-valuemin="0" aria-valuemax="359">
+    <svg viewBox="-100 -100 200 200" aria-hidden="true">
+      <circle r="94" fill="#12191e" stroke="#675838" stroke-width="2"/>
+      <circle r="81" fill="none" stroke="#9d8b63" stroke-width="8" pathLength="72" stroke-dasharray=".22 2.78"/>
+      <circle r="76" fill="none" stroke="#fff1cd" stroke-width="14" pathLength="72" stroke-dasharray=".4 8.6"/>
+      <circle r="60" fill="#22282f" stroke="#433f33"/>
+      <path id="facing-origin" d="M0 -63 V-91" stroke="#95c4e7" stroke-width="4"/>
+      <g id="facing-needle" fill="#f3c269" stroke="#271e12" stroke-width="2">
+        <path d="M0 -99 L16 -67 L0 -73 L-16 -67 Z"/>
+        <path d="M-29 -38 L0 -50 L29 -38 Z"/>
+        <rect x="-32" y="-36" width="64" height="7" rx="2"/>
+      </g>
+    </svg>
+    <output id="facing-value"></output>
+  </div>
+  <output id="facing-distance"></output>
+  <div class="row"><button id="facing-less">−1°</button><button id="facing-more">+1°</button><button id="facing-ok" class="primary">Aplicar</button></div>
+</dialog>
 <dialog id="hud-place-dialog" aria-labelledby="hud-place-title">
   <div class="heading"><h2 id="hud-place-title">Colocar</h2><button data-close aria-label="Cerrar" data-icon="close"></button></div>
   <form id="hud-position">
@@ -1144,5 +1167,6 @@
 <script src="js/install.js"></script>
 <script src="js/solo-ui.js"></script>
 <script src="js/hud.js"></script>
+<script src="js/facing.js"></script>
 </body>
 </html>

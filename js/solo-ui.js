@@ -242,12 +242,60 @@ const soloUI=(()=>{
       selectAttacker(p);useTool(e,e);centerPiece(p);return;
     }
   }
+  // Cámara de reproducción local. Nunca se guarda en la partida ni entra en el motor.
+  const follow=$("solo-follow");
+  follow.checked=store.get("wm-solo-follow",true)!==false;
+  function camera(){
+    const wrap=$("board-wrap");
+    return {zoom,x:wrap.scrollLeft,y:wrap.scrollTop};
+  }
+  function restoreCamera(state){
+    if(!state?.following)return;
+    cancelAnimationFrame(state.frame);
+    resizeTable(state.view.zoom);
+    $("board-wrap").scrollTo(state.view.x,state.view.y);
+    state.following=false;
+  }
+  function followAction(step,previous){
+    if(!animation.cpu||!follow.checked||!step.ids?.length)return;
+    const find=(b,id)=>b.pieces.find(p=>p.id===id);
+    const actors=step.ids.map(id=>find(board,id)||find(previous,id)).filter(Boolean);
+    const focus=actors[0];
+    if(!focus)return;
+    const points=actors.concat(find(previous,focus.id)||focus);
+    const wrap=$("board-wrap"),svg=$("board"),start=camera();
+    const scale=svg.getBoundingClientRect().width/board.w/zoom;
+    if(!scale)return;
+    // Dejar margen para el trayecto y el blanco manteniendo el actor como ancla.
+    const radius=axis=>Math.max(14,...points.map(p=>Math.abs(p[axis]-focus[axis])+8));
+    const maxZoom=compactBoard.matches?2.6:2;
+    const end=Math.max(1,Math.min(maxZoom,wrap.clientWidth/(2*scale*radius("x")),
+      wrap.clientHeight/(2*scale*radius("y"))));
+    cancelAnimationFrame(animation.frame);
+    animation.following=true;
+    const duration=!paused&&SPEED[$("solo-speed").value]>=600&&!matchMedia("(prefers-reduced-motion: reduce)").matches?190:0;
+    const begin=performance.now();
+    function frame(now){
+      const t=duration?1-(1-Math.min(1,(now-begin)/duration))**3:1;
+      resizeTable(start.zoom+(end-start.zoom)*t);
+      const x=svg.clientWidth*viewRatio(focus.x/board.w)-wrap.clientWidth/2;
+      const y=svg.clientHeight*viewRatio(focus.y/board.h)-wrap.clientHeight/2;
+      wrap.scrollTo(start.x+(x-start.x)*t,start.y+(y-start.y)*t);
+      if(t<1)animation.frame=requestAnimationFrame(frame);
+    }
+    frame(begin);
+  }
+  follow.onchange=()=>{
+    store.set("wm-solo-follow",follow.checked);
+    if(!follow.checked)restoreCamera(animation);
+    else if(animation?.i)followAction(animation.steps[animation.i-1],board);
+  };
   async function run(seats,options){
     if(animation||!board.solo)return;
     // Deshacer vuelve a justo antes de que el jugador pasara el turno (ver pass-turn); las jugadas
     // de un aliado máquina dentro de tu turno no se deshacen así.
     if(options.pass===false)try{localStorage.removeItem(BEFORE)}catch{}
-    const mine=animation={steps:[],i:0,result:null,timer:null};
+    const mine=animation={steps:[],i:0,result:null,timer:null,view:camera(),cpu:seats.some(isCpu)};
     lock(true);
     render();
     $("solo-say").textContent=tr("La máquina está pensando…");
@@ -289,6 +337,7 @@ const soloUI=(()=>{
     animation.timer=setTimeout(tick,delay);
   }
   function show(step){
+    const previous=board;
     board=structuredClone(step.board);
     resetSelection();
     renderBoard(false);
@@ -296,6 +345,7 @@ const soloUI=(()=>{
     $("solo-say").textContent=say(step.text);
     $("solo-say").classList.toggle("warn",!!step.manual);
     render();
+    followAction(step,previous);
   }
   // Durante el turno de la máquina, la mesa y sus controles no responden (salvo la barra de Solo).
   function lock(on){
@@ -310,7 +360,7 @@ const soloUI=(()=>{
   function finish(silent=false){
     if(!animation)return;
     clearTimeout(animation.timer);
-    const result=animation.result;
+    const playback=animation,result=playback.result;
     animation=null;paused=false;
     lock(false);
     if(result&&!silent){
@@ -327,6 +377,7 @@ const soloUI=(()=>{
       else if(manual.length)notify("Revisa las incidencias pendientes en el registro de la máquina.");
     }
     render();
+    restoreCamera(playback);
     if(!silent){
       maybeRun();
       if(result&&!board.solo.over&&teamSeats(board.turn.active).some(s=>!isCpu(s)))offerEvade();

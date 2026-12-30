@@ -167,7 +167,7 @@ hud=(()=>{
     groups=ids;
     $("hud-distance").hidden=true;
     const movable=canMove(selPiece());
-    $("hud-place").hidden=!movable;
+    $("hud-wheel").hidden=$("hud-place").hidden=!movable;
     if(!movable||pickingId!==selected)stopPicking();
     if(dialog.open&&(source!==selPiece()||!movable))dialog.close();
     $("hud-share").hidden=!online?.active||!!online.secret||

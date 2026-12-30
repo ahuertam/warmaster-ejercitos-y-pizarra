@@ -384,3 +384,4 @@ body.hud.playing{display:flex;flex-direction:column;height:100dvh;overflow:hidde
     background:#1c1a14ee;box-shadow:0 4px 16px #0008}
   .hud.wide-table #view-board #solo-bar.folded{padding:1px 4px}
 }
+.hud #hud-body #unit-strip .row #hud-wheel{font-size:21px;flex:0 0 42px;min-height:42px;padding:0;color:var(--gold)}

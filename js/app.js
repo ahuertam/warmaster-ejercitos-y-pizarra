@@ -349,6 +349,7 @@ function renderBoard(persist=true){
   combatOptions();
   if(typeof soloUI!=="undefined")soloUI.render();
   hud?.render(groupIds);
+  if($("facing-dialog").open)facing.refresh();
   if(followBottom)wrap.scrollTop=wrap.scrollHeight;
 }
 function svgPoint(ev){
@@ -434,10 +435,9 @@ $("board").addEventListener("pointerdown",ev=>{
   }
   if(g){
     const p=board.pieces.find(q=>q.id===g.dataset.id);
-    drag={p,entries:captureGroup(p),dx:p.x-pt.x,dy:p.y-pt.y,pointer:ev.pointerId,touch};
+    drag={p,start:{x:ev.clientX,y:ev.clientY},entries:captureGroup(p),dx:p.x-pt.x,dy:p.y-pt.y,pointer:ev.pointerId,touch};
     $("board").setPointerCapture(ev.pointerId);
     if(touch){
-      drag.start={x:ev.clientX,y:ev.clientY};
       const ids=new Set(drag.entries.map(e=>e.p.id));
       for(const el of $("board").querySelectorAll(".piece")){
         el.classList.toggle("selected",el===g);
@@ -463,7 +463,7 @@ $("board").addEventListener("pointermove",ev=>{
   }
   if(!drag||!ev.isPrimary)return;
   // Una pequeña oscilación al tocar debe seleccionar, sin gastar movimiento ni crear una orden.
-  if(drag.touch&&!drag.intent&&Math.hypot(ev.clientX-drag.start.x,ev.clientY-drag.start.y)<=3)return;
+  if(!drag.intent&&Math.hypot(ev.clientX-drag.start.x,ev.clientY-drag.start.y)<=(drag.touch?3:2))return;
   const pt=svgPoint(ev);
   const {entries,dx,dy}=drag;
   const deltaX=pt.x+dx-entries[0].before.x;
@@ -505,7 +505,21 @@ $("board").addEventListener("pointerup",ev=>{
     if(drag.touch){selected=drag.p.id;openPanel("piece",false)}
     if(drag.hint)drag.hint.style.removeProperty("height");
     online?.release();
-    if(!drag.intent||!movePieces(drag.entries,drag.intent)){cancelDrag();return}
+    if(!drag.intent){
+      const piece=drag.p,point=svgPoint(ev);
+      cancelDrag();
+      if(ev.pointerType==="touch"&&piece.kind==="unit"){
+        // En modo clásico la ficha cambia el alto de la mesa al soltar.
+        // Mantener el punto tocado bajo el dedo para el segundo toque.
+        layoutZoom();
+        const rect=$("board").getBoundingClientRect();
+        $("board-wrap").scrollBy(rect.left+rect.width*viewRatio(point.x/board.w)-ev.clientX,
+          rect.top+rect.height*viewRatio(point.y/board.h)-ev.clientY);
+      }
+      facing.tap(piece,ev);
+      return;
+    }
+    if(!movePieces(drag.entries,drag.intent)){cancelDrag();return}
     drag=null;renderBoard();
   }
 });
@@ -632,6 +646,7 @@ function renderPiecePanel(){
   $("piece-count").value=p.stands||3;
   $("reform-open").hidden=p.character||(p.stands||3)<2;
   $("piece-envelop").hidden=p.kind!=="unit"||!["order","initiative"].includes(p.maneuver)||p.formation==="posed"||!geometry.envelop(board,p).unit;
+  $("piece-wheel").hidden=p.kind!=="unit"||tool!=="move";
   $("rotation").value=p.rot;
   $("piece-coords").textContent=`X ${p.x.toFixed(1)} · Y ${p.y.toFixed(1)} cm · ${p.character?"Ø 2,5 cm · "+tr("Mando")+" "+(p.mando||"–"):dims(p).join(" × ")+" cm"}`;
   if(isTerrain){

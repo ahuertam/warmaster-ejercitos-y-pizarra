@@ -1,5 +1,13 @@
 # Revisión adversarial de uso
 
+## Giro y cámara de Solo
+
+En Chromium, el segundo toque a 844 × 390 en la interfaz clásica caía en el fondo. Al aparecer la ficha variaba la altura de la mesa. Se conserva el punto bajo el dedo al soltar. En vertical a 320 × 568 la rueda tapaba la previsualización, por lo que las acciones pasan a una columna junto al aro. Se mantienen los botones de giro y la entrada de grados en Pieza.
+
+- `tests/facing.cjs` prueba ratón, pantalla táctil, mesa girada, flechas de teclado, cancelación, ajuste de un grado, gasto de una brigada, deshacer y rehacer. Las posiciones provisionales se dibujan en la vista local. Solo Aplicar ejecuta el giro.
+- `tests/zoom.cjs` prueba que una pinza interrumpa el arrastre sin mover la brigada. `tests/solo.cjs` parte de un zoom del 500 %, pausa, sigue a la máquina, desactiva el seguimiento, compara los dos desplazamientos y la escala, vuelve a activarlo y cambia de interfaz. Al finalizar se recupera el zoom previo.
+- La cámara se limita a los bordes de la mesa. Un actor junto al borde puede quedar descentrado. Queda validar los gestos en dispositivos físicos.
+
 ## Asedios locales
 
 - Los JSON de compra se validan incluso al abrir listas antiguas. Las pruebas alteran precios, roles, versiones, identificadores y enlaces. Al borrar una unidad o una sección se libera su material y volver a añadirla no lo recupera por error. La combinación de torre de asedio y ariete cubierto conserva los dos importes.
