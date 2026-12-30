@@ -4,6 +4,8 @@
 
 Base revisada en [c53b6b0](https://github.com/ahuertam/warmaster-ejercitos-y-pizarra/tree/c53b6b0). Este documento propone trabajo futuro. El servicio público, las contraseñas y la vista de espectador siguen pendientes de implementación.
 
+**Alojamiento doméstico** · [Una mesa para cuatro personas, acceso privado y condiciones para una demo pública](#7-servidor-casero-para-cuatro-personas) · [Ejemplo local de Docker Compose](docs/compose.casa.yaml).
+
 ## 1. Qué construiría primero
 
 Un botón **En línea** en la cabecera de la pizarra abre tres acciones grandes. **Crear mesa**, **Buscar partida** y **Entrar con enlace**. Quien tenga una sesión recuperable verá primero **Continuar partida**. Las partidas locales, el editor de ejércitos y Solo siguen disponibles cuando falle Internet.
@@ -154,3 +156,76 @@ Web de Pages o cliente instalado
 **Publicación reversible.** Activar primero en un servidor de ensayo. Usar indicadores independientes para salas protegidas, espectadores y listado. Ante una incidencia, cortar el público y retirar el listado conservando el acceso de jugadores autorizados. Si la versión anterior desconoce una política de acceso, mantener cerrada esa sala hasta restaurar una versión compatible. GitHub Pages debe seguir permitiendo jugar localmente durante toda la intervención.
 
 **Primer piloto del club.** Completar P0 y P1 con cinco personas, cuatro jugando y una mirando desde otra red. Abrir la búsqueda pública después de verificar permisos y carga. Dejar para una entrega posterior las repeticiones descargables con consentimiento, emparejamiento por puntos, reservas de mesa y un reloj opcional por bando.
+
+## 7. Servidor casero para cuatro personas
+
+**Decisión recomendada.** Mantener [GitHub Pages](https://ahuertam.github.io/warmaster-ejercitos-y-pizarra/) para el juego y ofrecer una mesa de demostración en una máquina virtual (VM) dedicada del servidor casero. Empezar con cuatro personas de confianza por red privada. Antes de dejar entrar a desconocidos, completar las condiciones de apertura de esta sección. Si el servidor comparte red y permisos con el NAS, las copias familiares o la domótica y no puedes aislarlo, usar un VPS para la demostración pública.
+
+**Aforo doméstico propuesto.** Una sala en todo el servicio, cuatro plazas en total y cero espectadores inicialmente. Un anfitrión que juega ocupa una de las cuatro. El administrador del servidor puede estar ausente. El aforo de 12 observadores del piloto del club no se hereda en casa.
+
+### Qué puede hacerse hoy
+
+El [Dockerfile](server/Dockerfile) instala las dependencias fijadas en el archivo de bloqueo, ejecuta Node con el usuario `node` y reserva `/data` para las salas. [El ejemplo de Compose](docs/compose.casa.yaml) permite preparar un ensayo local con ese código. [Instrucciones y límites del ensayo](serversPlan.md#ensayo-en-contenedor-en-casa).
+
+| Situación | Estado en la revisión 68f8c43 | Decisión |
+| --- | --- | --- |
+| Cuatro personas conocidas | La mesa admite de dos a cuatro plazas con invitaciones individuales y admisión manual. | Probar con dos equipos de dos y anfitrión presente. |
+| Dejar el proceso encendido | La persistencia y reanudación ya existen. El anfitrión conectado debe aceptar a los nuevos invitados. | Un proceso disponible las 24 horas no garantiza que se pueda entrar a jugar. |
+| Dejar jugar a cuatro visitantes sin supervisión | En [rooms.cjs](server/rooms.cjs), `maxRooms` vale 100 por defecto y el tope de conexiones es 300. La creación carece de autenticación de operador. El arranque actual no lee un límite de salas del entorno. | Mantener cerrado el acceso público. Implementar un perfil doméstico con admisión y cupos en el servidor. |
+| Contraseñas, listado y público | Siguen en el plan. `createPrivate` oculta el despliegue. | No anunciar protección por contraseña ni ofrecer observación hasta validar los permisos. |
+
+### Dos formas de entrar
+
+**A. Grupo privado, primera elección.** Usar una red privada dedicada al juego. Por ejemplo, [Tailscale Serve](https://tailscale.com/docs/features/tailscale-serve) puede servir HTTPS solo dentro de la red privada. Restringir mediante [políticas de acceso](https://tailscale.com/docs/features/access-control/acls) a los cuatro invitados y al puerto del servicio. Comprobar la política efectiva, ya que el acceso predeterminado puede ser amplio. No anunciar rutas a la LAN doméstica, compartir la consola de administración ni habilitar Funnel. Mantener el servicio de juego y la gestión del equipo en permisos distintos. Los jugadores de Windows, Linux y macOS necesitan acceso a esa red privada.
+
+**B. Demostración pública sin instalar VPN, solo tras las pruebas de apertura.** Usar un subdominio exclusivo y un conector de salida como [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/). Así se puede evitar la redirección de puertos del router. El túnel deja accesible el servicio publicado a través del proveedor. El proveedor termina TLS y debe considerarse parte de la cadena de confianza. Mantener fuera del túnel SSH, paneles, Docker y archivos. Los [WebSockets de Cloudflare](https://developers.cloudflare.com/network/websockets/) pueden desconectarse. Aplicar los permisos y las cuotas de mensajes en el servidor incluso cuando el proveedor filtre el establecimiento de la conexión.
+
+```text
+Navegador de Windows, Linux, macOS o móvil
+  ├─ HTTPS → cliente estático de GitHub Pages
+  └─ WSS → salas.example.org → proveedor → túnel iniciado desde la VM
+                                            │
+                                   ruta permitida de juego
+                                            │
+                          contenedor Node → volumen privado /data
+                                            ╳
+                           LAN doméstica, NAS, router y domótica
+```
+
+En la ruta B, el proxy solo admite el nombre y la ruta WebSocket aprobados. Hoy existe `/rooms`. Para la futura demo usar `/v2/play` protegido y bloquear la ruta antigua en el proxy y en el servidor. Exponer las rutas de listado y observación únicamente al habilitar esas prestaciones. Cerrar cualquier otra ruta con una regla final de denegación. [Referencia de reglas de entrada](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/local-management/configuration-file/).
+
+### Cómo funcionaría la demo sin que esté el dueño
+
+1. **El operador** elige una plantilla pública sin datos personales y una duración de sesión. El servicio crea una única mesa. Los visitantes nunca crean salas arbitrarias ni administran el equipo.
+2. **El primer visitante** pulsa **Probar mesa** y recibe una plaza temporal mediante una operación atómica. Puede preparar la partida, elegir entre dos y cuatro plazas e invitar a amigos. Su rol caduca al terminar. No puede cambiar cuotas, servidor, rutas, visibilidad global ni credenciales del operador.
+3. **Los demás** eligen **Entrar** si la mesa está abierta. Para grupos concertados, permitir un código de reserva de un uso o una contraseña de partida con caducidad. La clave de mesa no proporciona permisos de operador. Si se emplea contraseña, aplicar los controles de la sección 5.
+4. **Al llegar al aforo**, responder «Mesa completa» sin enviar el tablero. Una pestaña duplicada recupera o sustituye su propia sesión según la política de reanudación. Los visitantes sin autenticar, solicitudes en curso y observadores tienen límites separados. No limitar el transporte a cuatro sockets, pues impediría recuperar una plaza tras un corte.
+5. **Al desconectarse**, reservar la plaza cinco minutos y permitir recuperar el último estado confirmado. Si el anfitrión no vuelve, transferir la moderación a un jugador que acepte o cerrar nuevas altas. Mantener las reglas actuales de aprobación entre bandos. No confirmar en silencio una acción pendiente.
+6. **Al finalizar**, ofrecer a los jugadores guardar su partida localmente y limpiar tablero, reservas, historial, planes, claves y cola de emisión antes de admitir a otro grupo. Propuesta inicial de diez minutos sin participantes o cuatro horas de sesión, con aviso previo y prórroga si nadie espera. La demo pública no entra en las copias de seguridad de partidas privadas. Mostrar los plazos al entrar.
+
+Los plazos son propuestas para la demo. Las salas actuales se eliminan al cerrarlas o tras siete días sin actividad. Mantener instancias y volúmenes separados si el operador ofrece además partidas privadas de larga duración.
+
+### Seguridad por capas
+
+| Riesgo | Medida y comprobación |
+| --- | --- |
+| Acceso a otros dispositivos de casa | VM dedicada en una red o VLAN de invitados con cortafuegos fuera de la VM. Denegar tráfico hacia redes domésticas, interfaz del anfitrión y administración, tanto IPv4 como IPv6. Permitir al conector solo sus destinos necesarios y servicios auxiliares. El proceso de juego no necesita iniciar conexiones externas durante la partida. Verificar los bloqueos con registros y un servicio de ensayo propio. |
+| Permisos excesivos del contenedor | Preferir [Docker sin privilegios](https://docs.docker.com/engine/security/rootless/) cuando el entorno lo admita. Usuario sin privilegios, raíz de solo lectura y sin capacidades adicionales. Nunca montar el socket de Docker, directorios personales ni el disco del NAS. No usar red del anfitrión. El contenedor comparte el núcleo de su entorno. [Guía de seguridad de Docker de OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Docker_Security_Cheat_Sheet.html). |
+| Robo de una invitación o suplantación | Verificar WSS, origen exacto, autorización por mensaje, rol y caducidad. `ORIGINS` no identifica personas. El origen de Pages abarca todas las rutas de ese dominio. Para la demo pública, preferir un origen exclusivo del cliente. Revocar credenciales al expulsar o reiniciar la mesa. [Recomendaciones de OWASP para WebSocket](https://cheatsheetseries.owasp.org/cheatsheets/WebSocket_Security_Cheat_Sheet.html). |
+| Saturación de CPU, disco o subida de casa | Limitar el establecimiento de conexiones y la concurrencia antes de autenticar. Probar como punto de partida 8 conexiones pendientes en total y 10 segundos para identificarse. Aplicar cuotas por sesión y globales de mensajes, bytes y coste de comprobación de contraseña. El límite actual de 60 mensajes por segundo por socket y el máximo de 2,2 MB por mensaje no bastan para dimensionar el servicio. Separar mensajes pequeños de importaciones y acotar colas de salida. |
+| Datos persistentes y secretos | Proteger `/data`, que contiene credenciales de reanudación y planes ocultos. Cifrar el almacenamiento y separar el secreto del túnel del contenedor del juego mediante el gestor del operador. No copiarlo al repositorio, imagen, enlace ni registros. Desactivar volcados de mensajes. Comprobar que una restauración no revive credenciales revocadas. |
+| Fallo de luz, actualización o imagen comprometida | Usar una imagen identificada por versión y resumen verificado. Revisar dependencias e imagen antes de actualizar. Probar reinicio, permisos de escritura, recuperación, rotación de claves y vuelta a la versión anterior con una copia compatible. Nunca usar dos procesos sobre el mismo directorio. |
+
+**Separación de servicios.** Para la demo pública, conectar Node a una red interna de Docker sin puerto publicado en el anfitrión. Solo el conector tendrá acceso a esa red y a una segunda red de salida filtrada. Mantener el secreto del conector fuera de Node. Denegar acceso a los servicios del anfitrión también desde la red de contenedores. El ejemplo local con puerto de bucle no implementa esa topología. Si el proxy o los controles de acceso fallan, la mesa debe quedar cerrada. Nunca abrir el puerto 8787 del router como solución de emergencia.
+
+**Presupuesto de subida.** Con 4 jugadores, una actualización de 20 KiB por segundo para cada uno supone unos 0,66 Mbit/s de salida y 281 MiB por hora antes de sobrecargas. Es un cálculo de ejemplo. Medir con el tablero real, especialmente durante arrastres y reconexiones. Reservar ancho de banda para el hogar. Si los jugadores sufren cortes, limitar primero las emisiones de público. Una demo abierta también puede agotar recursos aunque solo haya cuatro plazas.
+
+### Condiciones de apertura y cierre de emergencia
+
+- [ ] **Prueba privada.** Cuatro personas desde dos redes juegan 30 minutos, tiran dados y recuperan sesión después de reiniciar. Desde un equipo sin permisos no se accede al servicio. El puerto interno permanece inaccesible desde la LAN y desde Internet.
+- [ ] **Aislamiento.** Confirmar en el cortafuegos que la VM y el contenedor carecen de acceso a los servicios domésticos. Revisar los permisos del túnel o la VPN tras cada cambio de red. Sin aislamiento comprobado, conservar el piloto privado o alojarlo fuera de casa.
+- [ ] **Admisión pública.** Implementar P0, el perfil de una mesa y la gestión desatendida. Una segunda creación simultánea se rechaza, el quinto visitante queda fuera y las cuatro plazas pueden reconectarse. Probar también el cambio de tamaño, las importaciones y el protocolo anterior. Un visitante nunca sustituye al operador.
+- [ ] **Privacidad y disponibilidad.** Un grupo nuevo empieza limpio. No se filtran planes en errores, listados ni reconexiones. Ensayar disco lleno, cliente lento y caída del túnel en una instalación de pruebas. Confirmar que el servicio no acepta jugadas que no pueda guardar. Verificar alertas y un límite de tráfico medido. Mantener público desactivado hasta superar P1.
+- [ ] **Corte ensayado.** El operador puede despublicar el nombre en el proveedor, detener el conector y el contenedor para cerrar también las conexiones existentes, revocar sesiones y rotar credenciales. Ante sospecha de intrusión, aislar la VM, conservar evidencia mínima protegida y reconstruir desde una versión fiable antes de reabrir. La pizarra local debe seguir funcionando.
+
+**Orden para casa.** Primero el ensayo local y después la partida privada. Para visitantes anónimos adelantar el control de plaza y el reinicio automático a cualquier directorio o modo espectador. La demostración puede funcionar por un enlace único sin anunciar otras partidas.

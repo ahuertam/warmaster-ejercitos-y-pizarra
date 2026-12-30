@@ -12,6 +12,8 @@ Herramienta independiente para construir listas y jugar con dos bandos en una me
 
 **Propuesta de multijugador** · [Salas abiertas, contraseñas y espectadores en Windows, Linux y macOS](NewMultiplayer.md). Consulta la [guía de salas](docs/SALAS.md) para jugar con la versión actual.
 
+**Servidor en casa** · [Ensayo local con Docker Compose](serversPlan.md#ensayo-en-contenedor-en-casa) · [Aislamiento y plan de demo para cuatro personas](NewMultiplayer.md#7-servidor-casero-para-cuatro-personas). El ejemplo es de uso local. La demo pública queda pendiente de controles de admisión y aforo.
+
 ## Abrir e instalar
 
 - **PC sin servidor**. Abre `index.html` con las carpetas `assets`, `css` y `js` en su sitio. El catálogo está incluido.

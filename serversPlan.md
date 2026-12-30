@@ -4,6 +4,46 @@
 
 **Propuesta para una beta privada · 28 de diciembre de 2026.** Es viable mantener la [pizarra en GitHub Pages](https://ahuertam.github.io/warmaster-ejercitos-y-pizarra/) y conectar dos, tres o cuatro jugadores desde redes distintas. Recomiendo una instancia de Node con un disco persistente y conexión WSS. El código de la sala ya existe en [server/rooms.cjs](server/rooms.cjs). Este documento no activa ningún proveedor ni genera cargos.
 
+## Ensayo en contenedor en casa
+
+Para instalar en casa, seguir el [plan de una mesa para cuatro personas](NewMultiplayer.md#7-servidor-casero-para-cuatro-personas). El [ejemplo de Compose](docs/compose.casa.yaml) es para probar con datos ficticios en un equipo de confianza. **No ponerlo detrás de un túnel público en su estado actual.** El Compose limita el contenedor. La autenticación de creación, el cupo de una sala, la limpieza entre grupos y el acceso sin anfitrión todavía requieren cambios en la aplicación.
+
+### Arranque local de prueba
+
+Usar Docker Engine actualizado, versión 28 o posterior, y Compose v2 en un entorno de contenedores Linux. Docker documenta que [versiones antiguas podían exponer al segmento local puertos ligados a localhost](https://docs.docker.com/engine/network/port-publishing/). En Linux, comprobar también las [reglas de red de Docker y UFW](https://docs.docker.com/engine/network/packet-filtering-firewalls/). Hacer el ensayo en la VM dedicada si el ordenador contiene información sensible.
+
+Usar una copia limpia del repositorio sin archivos de claves, certificados ni credenciales del túnel. La raíz es el contexto de construcción. El ejemplo se ha validado contra el [esquema oficial de Compose](https://github.com/compose-spec/compose-spec/blob/main/schema/compose-spec.json). La construcción, los límites del motor y el arranque en el servidor doméstico siguen pendientes de prueba.
+
+Desde la raíz del repositorio, ejecutar solo en el equipo de ensayo.
+
+```sh
+docker compose -f docs/compose.casa.yaml config --quiet
+docker compose -f docs/compose.casa.yaml up --build -d
+docker compose -f docs/compose.casa.yaml ps
+docker compose -f docs/compose.casa.yaml port salas 8787
+```
+
+1. Comprobar que el servicio pasa a `healthy` y que la dirección publicada es únicamente `127.0.0.1:8787`. Dentro del contenedor Node escucha en `0.0.0.0`. La dirección publicada en el anfitrión es la que limita el acceso directo al puerto.
+2. En un navegador del mismo equipo abrir [la pizarra de prueba](http://127.0.0.1:8787/). Elegir cuatro jugadores y usar `ws://127.0.0.1:8787/rooms` solo en este ensayo de bucle local. Crear la partida como Azul, abrir las invitaciones para Rojo, Verde y Morado en perfiles de navegador independientes y admitirlos. Seleccionar cuatro jugadores en la mesa no limita el número de salas del servicio.
+3. Guardar una jugada, reiniciar con `docker compose -f docs/compose.casa.yaml restart salas` y comprobar que las pestañas recuperan la misma revisión. Verificar que una tirada ya confirmada aparece una sola vez. Probar también el cierre voluntario y la caducidad de enlaces. [Guía de la sala actual](docs/SALAS.md).
+4. Terminar con `docker compose -f docs/compose.casa.yaml down`. El volumen de partidas permanece. La política `unless-stopped` permite que el proceso se inicie de nuevo tras un reinicio del motor si se había dejado en marcha. [Políticas de reinicio de Docker](https://docs.docker.com/engine/containers/start-containers-automatically/).
+
+### Controles del ejemplo y límites
+
+| Incluido | Qué comprobar además |
+| --- | --- |
+| Usuario `node`, raíz de solo lectura, capacidades retiradas y `no-new-privileges` | Mantener el aislamiento de la VM, del almacenamiento y de la red. La configuración no instala un cortafuegos de salida. |
+| [Volumen privado de Docker](https://docs.docker.com/engine/storage/volumes/) en `/data` | Comprobar que `node` puede crear y renombrar un archivo de partida. Si falla, corregir la propiedad del volumen. Evitar permisos universales o ejecutar la app como administrador. Cifrar y poner cuota en el anfitrión. |
+| [Límites de recursos](https://docs.docker.com/engine/containers/resource_constraints/) de ensayo de 0,75 CPU, 512 MiB de memoria y 96 procesos, con [rotación de registros](https://docs.docker.com/engine/logging/drivers/local/) | Verificar que el motor aplica los límites. Medir carga y subida. El límite de registros no limita el volumen de partidas. |
+| Comprobación HTTP de la portada y de permiso de escritura en `/data` | Establecer alertas. Un estado saludable no garantiza espacio libre, persistencia correcta ni una sesión WebSocket operativa. Probar jugada y recuperación. |
+| `ORIGINS` vacío y escucha local | El código admite de forma predeterminada los orígenes HTTP locales del puerto configurado. No se habilita el acceso de Pages ni se instala VPN o túnel. |
+
+### Siguiente ensayo entre cuatro equipos de confianza
+
+Configurar la red privada de la VM **antes** de invitar. Servir la aplicación y `/rooms` mediante el mismo proxy HTTPS privado con soporte WebSocket, que reenvía a `127.0.0.1:8787` desde la propia VM. Establecer en una copia del ejemplo `ORIGINS` al origen HTTPS exacto de la aplicación privada, sin ruta ni barra final. Recrear el servicio y probar `wss://nombre-privado/rooms` con el nombre real del certificado. El servidor privado debe permitir al grupo únicamente el acceso al juego. Si se usa la web de Pages, su origen es distinto y conviene probar las restricciones del navegador sobre acceso a redes privadas. Mantener el servicio de Pages independiente.
+
+Antes de habilitar una demo de Internet, completar las [condiciones de apertura y cierre de emergencia](NewMultiplayer.md#condiciones-de-apertura-y-cierre-de-emergencia). La guía de beta de las secciones siguientes parte de un alojamiento gestionado o un VPS.
+
 ## Qué verá quien juega
 
 1. El anfitrión entra en **Pizarra → Mesa**, elige el número de jugadores y prepara el escenario.

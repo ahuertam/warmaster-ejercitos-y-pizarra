@@ -1,0 +1,48 @@
+# Ejemplo para un ensayo local. No incluye túnel, credenciales ni admisión pública.
+# Ejecutar desde la raíz con docker compose -f docs/compose.casa.yaml ...
+name: warmaster-casa
+services:
+  salas:
+    build:
+      context: ..
+      dockerfile: server/Dockerfile
+    user: node
+    init: true
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8787:8787"
+    environment:
+      HOST: "0.0.0.0"
+      PORT: "8787"
+      ROOM_DIR: /data
+      ORIGINS: ""
+    volumes:
+      - partidas:/data
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - "no-new-privileges:true"
+    cpus: 0.75
+    mem_limit: 512m
+    pids_limit: 96
+    logging:
+      driver: local
+      options:
+        max-size: "5m"
+        max-file: "3"
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - >-
+          const fs=require('node:fs');
+          fs.accessSync('/data',fs.constants.W_OK);
+          fetch('http://127.0.0.1:8787/index.html',{signal:AbortSignal.timeout(3000)})
+          .then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1));
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+volumes:
+  partidas: {}
