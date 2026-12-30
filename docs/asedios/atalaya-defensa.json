@@ -1,0 +1,61 @@
+{
+  "nombre": "atalaya-defensa · solo tropas",
+  "objetivo": 2000,
+  "ejercito": "Imperio",
+  "unidades": [
+    {
+      "nombre": "General",
+      "tipo": "General",
+      "puntos": 125,
+      "cantidad": 1
+    },
+    {
+      "nombre": "Héroe",
+      "tipo": "Héroe",
+      "puntos": 80,
+      "cantidad": 2
+    },
+    {
+      "nombre": "Alabarderos",
+      "tipo": "Infantería",
+      "puntos": 45,
+      "cantidad": 4
+    },
+    {
+      "nombre": "Ballesteros",
+      "tipo": "Infantería",
+      "puntos": 55,
+      "cantidad": 4
+    },
+    {
+      "nombre": "Arcabuceros",
+      "tipo": "Infantería",
+      "puntos": 65,
+      "cantidad": 2
+    },
+    {
+      "nombre": "Cañón",
+      "tipo": "Artillería",
+      "puntos": 85,
+      "cantidad": 2
+    },
+    {
+      "nombre": "Cañón de salvas",
+      "tipo": "Artillería",
+      "puntos": 50,
+      "cantidad": 1
+    },
+    {
+      "nombre": "Caballeros",
+      "tipo": "Caballería",
+      "puntos": 110,
+      "cantidad": 6
+    },
+    {
+      "nombre": "Pistoleros",
+      "tipo": "Caballería",
+      "puntos": 95,
+      "cantidad": 2
+    }
+  ]
+}

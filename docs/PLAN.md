@@ -1,5 +1,7 @@
 # Dos jugadores en una mesa
 
+**Ampliación prevista.** [Asedios en la pizarra y colección de escenarios](ASEDIOS.md), con [presupuestos y listas de compra](asedios/COMPRAS.md). La propuesta tiene dos revisiones de diseño. El modo de juego sigue pendiente.
+
 ## 1. Partida local
 
 Entregado en el cliente estático con almacenamiento local y modo sin conexión.

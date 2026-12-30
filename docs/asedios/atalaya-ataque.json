@@ -1,0 +1,73 @@
+{
+  "nombre": "atalaya-ataque · solo tropas",
+  "objetivo": 2000,
+  "ejercito": "Orcos y Goblins",
+  "unidades": [
+    {
+      "nombre": "General orco",
+      "tipo": "General",
+      "puntos": 95,
+      "cantidad": 1
+    },
+    {
+      "nombre": "Héroe orco",
+      "tipo": "Héroe",
+      "puntos": 80,
+      "cantidad": 2
+    },
+    {
+      "nombre": "Chamán orco",
+      "tipo": "Hechicero",
+      "puntos": 45,
+      "cantidad": 1
+    },
+    {
+      "nombre": "Guerreros orcos",
+      "tipo": "Infantería",
+      "puntos": 60,
+      "cantidad": 8
+    },
+    {
+      "nombre": "Goblins",
+      "tipo": "Infantería",
+      "puntos": 30,
+      "cantidad": 6
+    },
+    {
+      "nombre": "Orcos negros",
+      "tipo": "Infantería",
+      "puntos": 110,
+      "cantidad": 2
+    },
+    {
+      "nombre": "Gigante",
+      "tipo": "Monstruo",
+      "puntos": 135,
+      "cantidad": 1
+    },
+    {
+      "nombre": "Lanzapiedros",
+      "tipo": "Artillería",
+      "puntos": 75,
+      "cantidad": 2
+    },
+    {
+      "nombre": "Jinetes de jabalí",
+      "tipo": "Caballería",
+      "puntos": 110,
+      "cantidad": 3
+    },
+    {
+      "nombre": "Ogros",
+      "tipo": "Infantería",
+      "puntos": 105,
+      "cantidad": 1
+    },
+    {
+      "nombre": "Jinetes de lobo",
+      "tipo": "Caballería",
+      "puntos": 60,
+      "cantidad": 1
+    }
+  ]
+}

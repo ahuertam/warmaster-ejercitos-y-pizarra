@@ -1,0 +1,124 @@
+# Plan de asedios para la pizarra
+
+**Propuesta para revisión · 30 de diciembre de 2026.** Ya se pueden importar las cuatro listas de tropas y usar las [hojas de compra](asedios/COMPRAS.md) a mano. La nueva interfaz, los mapas y las ayudas descritas aquí quedan para implementación. [Catálogo de 18 compras](../data/asedios.json) · [Ejemplos por copia](asedios/compras.json) · [Pruebas de los ejemplos](../tests/asedios.test.js).
+
+## Resultado que buscamos
+
+Dos personas pueden preparar presupuestos iguales, dibujar o cargar una fortaleza, desplegar, jugar por secciones y resolver la victoria desde la misma mesa. **Mover** permanece disponible en cualquier fase. El sistema propone distancias, tiradas y consecuencias. Cada jugador confirma sus cambios y las excepciones quedan en el informe. La partida ordinaria conserva sus reglas, su catálogo y su pantalla.
+
+La referencia de juego es [Asedios y fortalezas de Warmaster Revolution](https://warmaster.info/en/revolution/rules/siege-and-fortresses), con [selección de ejército](https://warmaster.info/en/revolution/armies/picking-the-army) y la extensión opcional de [campañas](https://warmaster.info/en/revolution/rules/campaigns-of-conquest). La página de referencia identifica reglas 2.1.0 y ejércitos 2.26. Los nombres traducidos, las claves AS01/AS02, los ejemplos y el diseño de interfaz son propuestas de esta aplicación.
+
+## Un modo, tres entradas
+
+| Desde | Recorrido previsto | Resultado |
+|---|---|---|
+| Ejércitos | Batalla → Asedio → escenario → rol → presupuesto | Duplica la lista actual, conserva las tropas y abre las tres listas de compra |
+| Pizarra | Mesa → Asedio → Preparar o convertir mesa | Conserva medidas, tropas y paisaje. Solo los elementos elegidos pasan a ser estructuras |
+| Escenarios | Colección Asedios → vista previa → Solo mapa o Preparar asedio | Solo mapa deja terreno normal. Preparar configura roles, objetivos y compras por confirmar |
+
+Al configurar una partida, elegir qué equipo defiende, sin fijarlo al azul. Ofrecer **A la brecha**, **La atalaya** y **Asedio libre**. Este último es un editor con valores acordados. Nunca añadirlo al sorteo de mapas normales. Empezar por una partida local de dos bandos. En salas la prepara el anfitrión con el acuerdo habitual para cambios globales. En Solo primero ofrecer práctica manual y habilitar a la IA por escenario tras probarla.
+
+### Flujo en mesa
+
+1. **Preparar.** Elegir plantilla, orientación y tamaño. Previsualizar zonas, objetivos y presupuesto. Si hay una partida en marcha, ofrecer una copia. Cancelar deja intactos tablero, turno e historial.
+2. **Comprar.** El defensor confirma primero. Mostrar el importe al atacante sin revelar asignaciones secretas. Comprar por tipo, cantidad y portador, con subtotales fijos y puntos restantes. Poder cargar una lista guardada o volver a revisarla. Si cambia el total, invalidar las confirmaciones afectadas.
+3. **Construir.** Arrastrar una línea de muralla, ver cuántos tramos caben, su coste y el sobrante. Encajar a 4 cm por defecto. Reemplazar un tramo por portón o torre recalcula la diferencia. Dejar las piezas pagadas sin colocar en una bandeja. Los tramos ya incluidos en la compra se vinculan una vez. Bloquear la geometría permite seguir abriendo puertas, ocupando tramos y anotando daños.
+4. **Desplegar.** Terraplenes antes de ejércitos, empezando por el defensor. Artillería de asedio antes de las demás unidades de cada despliegue. Asignar guarnición, máquinas y reservas. La ayuda de despliegue usa las zonas del asedio. Mantener el despliegue manual y los ajustes de excepción.
+5. **Jugar.** Una banda compacta muestra ronda, objetivo y tareas pendientes. Al tocar una pieza aparecen **Ocupar**, **Asaltar**, **Batir**, **Disparar**, **Abrir/cerrar** o **Estructura** según proceda. El jugador puede marcar una resolución manual. Al cerrar una fase, agrupar las pruebas pendientes en una sola vista.
+6. **Terminar.** Mostrar el motivo, los puntos de victoria (PV) y la regla de desempate aplicable. Confirmar el resultado o continuar libremente. Exportar partida e informe. Guardar como escenario conserva la disposición inicial reutilizable, sin tiradas, daños ni secretos.
+
+En PC usar el panel contextual lateral. En móvil, una tarjeta plegable con un máximo de tres acciones principales y «Más», objetivos táctiles de al menos 44 px y selector de ocupantes cuando se superponen peanas y estructura. El arrastre de un dedo sigue moviendo, dos dedos cambian el zoom. Un toque alterna suelo, muralla e interior sin cambiar de escala. En la interfaz clásica las mismas acciones están en Mesa y Pieza. Representación sencilla o cenital local, estado por icono y texto además del color.
+
+## Escenarios independientes
+
+### AS01 · A la brecha
+
+- **Mesa de 120 × 120 cm.** Propuesta editable para el ejemplo de 2.000 puntos, con el ataque por la izquierda. Frente de 52 cm centrado entre y = 34 e y = 86, cara exterior en x = 96. Laterales hasta el borde x = 120. Dibujar la salida entre sus caras interiores. Despejar el patio y situar la mayor parte del terreno en el lado atacante. Medir siempre desde el muro real, también tras girarlo.
+- **Presupuesto y despliegue.** Sugerir aproximadamente la mitad en fortificaciones. Solo se cobra el frente. El defensor coloca primero dentro de su zona, incluidas murallas, torres y exterior admisible. El atacante despliega fuera de los 40 cm del muro y juega primero. No transformar la recomendación de gasto ni las proporciones del dibujo en límites obligatorios.
+- **Victoria inmediata.** El atacante debe sacar una unidad no voladora por el tramo indicado del borde defensor mediante una orden. Registrar unidad, orden y cruce. Una peana que asoma, una huida, un vuelo o un arrastre accidental requieren revisión. La defensa gana al romper al atacante o matar a su general. La defensa carece de ruptura. Matar a su general no otorga al atacante la victoria por sí solo.
+- **Duración.** Al terminar cada ronda completa de la 7 a la 9, ofrecer una tirada de 4+ para finalizar. Terminar al cerrar la 10 sin tirar. Sin victoria inmediata, comparar PV. Si hay igualdad, mostrarla y permitir acuerdo. Guardar la tirada para que recargar no la repita.
+
+### AS02 · La atalaya
+
+- **Mesa de 180 × 120 cm y hasta 2.000 puntos por bando.** Torre central gratuita, puerta mirando a un borde corto. Elegir orientación antes de desplegar. Dibujar radio de 20 cm alrededor de la torre y línea de ataque a 60 cm o más de la puerta. El atacante mueve primero.
+- **Guarnición.** Hasta el 25 % de la defensa, con al menos un personaje. Hasta dos unidades dentro a triple coste y las demás a 20 cm o menos. La guarnición no rompe ni cuenta para la ruptura del defensor. Mantener identificadas esas copias al moverlas. El resto es la fuerza de socorro. La ficha de la torre muestra las dos unidades, su defensa y las peanas restantes.
+- **Mensajeros.** En su primer turno el defensor designa unidades sin brigada. Cada mensajero que alcanza el borde de entrada aporta +1 una sola vez. Desde el segundo turno del defensor, ofrecer 1D6 al inicio de su turno hasta llegar a 5+ con los modificadores. Los personajes del socorro entran a 70 cm o más de la torre por el lado opuesto al atacante. Las tropas se colocan tras la línea de 90 cm. Si falta mesa, representarlas fuera del borde en una bandeja con distancia pendiente. Pueden recibir órdenes en cuanto llegan.
+- **Excepciones.** Las tropas interiores no pueden salir ni recibir reemplazos. Un personaje solo entra si se ve obligado a unirse a 30 cm y no aporta ataques. Sin rebote de cañón contra la guarnición interior, sin retroceso ni confusión. Elegir la unidad alcanzada antes de tirar y, si una está trabada, disparar a la otra.
+- **Victoria.** Conquistar la torre da la victoria inmediata al atacante. Romper la fuerza defensora da empate. Romper al atacante da la victoria al defensor. Al completar ocho rondas basta una peana defensora dentro para que gane la defensa. Mostrar a los jugadores las situaciones no resueltas expresamente, por ejemplo una torre derrumbada sin ocupante.
+
+### Asedio libre y campañas
+
+El editor permite elegir objetivo, ronda límite, zonas, equipo por bando, gratuidades y política de ruptura. En asedio general se ignora la ruptura de ambos ejércitos y se comprueba la caída de generales o el límite de turnos. Las dos fichas anteriores tienen prioridad. La aplicación nunca sustituye un resultado específico por la retirada de una batalla campal.
+
+Como extensión opcional, enlazar una batalla de campaña a AS01 con consentimiento de ambos. Registrar casilla, fortaleza, propietario y último intento. La casilla cuesta dos puntos de imperio al conquistador, la fortaleza sigue en manos del defensor y la casilla cuenta media para cada lado a efectos de extensión. Permitir un intento por ronda de campaña. El éxito consolida la conquista, el fracaso mantiene el sitio y la reconquista por el defensor no exige pagar de nuevo el suplemento de fortaleza. Exportar el resultado sin exigir un motor de campaña para jugar una partida suelta.
+
+## Compras y validación
+
+Consultar las [tres listas, sus 18 precios y los presupuestos completos](asedios/COMPRAS.md). La fórmula de compra suma el coste ordinario de las tropas con sus mejoras, material de pago y suplementos por copia. El total de compra, los PV cedidos y el punto de ruptura se calculan por separado.
+
+- Calcular mínimos por millares completos. Para máximos del defensor redondear hacia arriba, para el atacante hacia abajo. Por debajo de 1.000 usar máximos de 1.000. Conservar el general único y los límites fijos. A 1.500 el defensor usa mínimos de 1.000 y máximos de 2.000. Comprobar además sustituciones, cupos compartidos y Renombre.
+- Aplicar antes la lista permitida del escenario, después rol, ejército, límites y portador. Mostrar cada aviso con su motivo y acción para corregirlo. Mantener identificadores estables por copia para que borrar un portador deje su compra pendiente y nunca pase silenciosamente a otra unidad.
+- Presentar un contador conjunto de piezas de artillería capaces de abrir brechas. Usar ejército y perfil original para identificar las ordinarias, sumar las especiales. Revisar los perfiles no enumerados antes de ampliar el catálogo. Las máquinas portadas son compras independientes a efectos de PV. Registrar su pérdida en el momento, una sola vez, aunque el portador siga vivo o muera después.
+- En la mesa libre ofrecer excepciones anotadas. Separar avisos de reglas de errores de datos. Rechazar cantidades negativas, identificadores falsos, enlaces inexistentes y precios manipulados al importar o sincronizar.
+
+## Ayudas de juego que hay que cubrir
+
+| Situación | Ayuda y resultado que debe poder corregir el jugador |
+|---|---|
+| Tramos y niveles | Secciones de 4–5 cm, paso útil de 2 cm y torres grandes subdivididas para disparo. Guardar ocupación por peana. Con más de media peana sobre un tramo, extender control hasta el extremo libre y medir desde el borde. Ignorar desnivel para la formación. |
+| Movimiento y brigadas | Muros altos bloquean salvo vuelo o paso habilitado. Infantería estándar y artillería pueden guarnecer, a medio paso en fortificación. Hasta cuatro unidades en tramos adyacentes o patio en contacto pueden recibir orden conjunta sin tocarse entre sí. Permitir relevo e iniciativa. |
+| Puertas | Una puerta cerrada bloquea al enemigo y su visión. El defensor situado detrás puede ver y pasar. Comprobar retirada, bloqueo y cierre. Paso pequeño para infantería o caballería amiga, hasta tres peanas de tropa por fase de mando y personajes adecuados sin ese límite. Resolver por separado cuerpo y puerta de una torre. |
+| Poterna | Ubicación privada hasta el uso. Una unidad defensora por ronda, por orden o iniciativa. Si 3D6 iguala o supera la distancia al enemigo más cercano queda abierta. Cerrarla exige orden. Abierta cuenta como defendida. |
+| Disparo | Elegir expresamente guarnición o estructura. Para estructura, solo armas aptas, alcance y visión, sin obligación de blanco más próximo. Normalmente 6+ sin armadura. Para tropas aplicar las reglas de disparo y altura, sin dañar el edificio. En torre medir desde el borde con visión de 360°. |
+| Estructura | Al cierre de disparo sumar 1D6 por impacto de esa ronda y por marcador previo. Solo derriba superar la resistencia. Si aguanta con impactos nuevos, añadir como máximo un marcador por ronda de disparos. Al cierre de disparo atacante repetir con marcadores previos incluso sin impactos nuevos, sin añadir otro por esa única razón. |
+| Derrumbe y brecha | Proponer las bajas afectadas y resolver peanas intermedias, heridas y retroceso perpendicular. Un portón aislado derribado deja a su guarnición detrás. Derribar solo la puerta de una torre conserva la torre. Los escombros dan cobertura. Infantería, caballería y monstruos se detienen antes de cruzar con otra orden. Excluir carros, artillería y máquinas. Separar combates a distinta altura. |
+| Batir | Cargar por iniciativa u orden. Resolver reacción antes del impacto automático. Prohibir disparar a esa misma sección durante el batido en la ayuda. Si resiste, marcar daño y retroceder 10 cm. Si cae, decidir avance al patio o retirada. Evitar doble reacción del mismo defensor. Un gigante bate si no puede combatir a los defensores alcanzables. |
+| Asalto | Infantería con escalas o torre móvil. Cargar a la base sin exigir línea. Marcar alturas inalcanzables por acuerdo previo. Resolver proyectiles o aceite de la sección y vecinas según contacto y altura. La torre apoya solo el primer asalto vecino y puede reaccionar otra vez si después la atacan directamente. Perder una peana en la aproximación frustra el asalto y supone 1 cm de retirada por impacto. Sin apoyos. Tras victoria ocupar el espacio disponible, sin perseguir por el muro. Si hay empate, continuar en la fase siguiente. |
+| Aceite y piedras | Una reacción por unidad. Con 1D6, un 1 no produce ataques, 2–3 produce uno, 4–5 dos y 6 tres, con −1 a la salvación. Arrastrar impactos al primer combate. Considerar la protección de la máquina. |
+| Contraataque | Desde el patio el defensor de la muralla está defendido. Entre tramos al mismo nivel, permitir iniciativa lateral especial, evasión hacia el interior y un atacante por contacto con bonificación de carga al descubierto. Comprobar retirada imposible y ocupación del tramo. |
+| Torres | Entrada desde patio o tramos unidos. Señalar la única cara de acceso en torre aislada. Torre estándar de hasta tres peanas o una unidad completa, máximo dos unidades. Ampliada hasta seis peanas y tres unidades. Una peana por cara admisible y unidades atacantes distintas. Defensor elige quién combate, fortificado al inicio y defendido al penetrar. Sin flanqueo. No desalojar hasta eliminar la guarnición. Al conquistar, ocupar sin carga de avance. |
+| Tropas especiales | Gigantes pueden despejar el parapeto sin ocuparlo ni perseguir. Voladores pueden asaltar incluso torres, a 6+ sin bono de carga ni aceite, sin ocupar ni perseguir. Avisar de destrucción por derrota o retroceso sobre terreno difícil. |
+| Personajes y magia | Avisar sobre entrada, unión a tropas y desplazamiento forzado a 30 cm. Mostrar cuándo una plantilla cruza una muralla y las excepciones para asaltantes o combate en el muro. Permitir resolver invocaciones con espacio y contacto adecuados. |
+| Máquinas | Torres móviles, arietes cubiertos y cobertizos con infantería en columna. Reciben los tiros en lugar del portador, sin retroceso por disparo. Destruir la máquina a tiros libera la infantería. Revisar abandono al retirarse, perseguir o avanzar y pérdida del último portador. Iniciativa al muro más próximo, pudiendo ignorar torres. Torre móvil con −1 adicional desde la segunda orden. Desde ella asalta una peana al descubierto con bono de carga, pueden subir tres en turnos posteriores, sin seguir moviendo al coronar en ese turno. Comprobar retirada de hasta 4 cm, tiro en altura y destrucción. |
+| Equipo ligero | Manteletes defendidos, un movimiento mientras se conservan. Abandonar por carga, retirada, persecución o retroceso superior al medio paso. Troncos y terreno difícil, escalas y orientación de peana. Terraplenes fortifican contra disparos y defienden en combate. Infantería libre en contacto los retira con un 6 en ataques básicos al iniciar combate. |
+| Artillería | Plantilla rectangular frontal con mínimo y máximo reales. Tras desplegar, solo pivotar mediante orden. Fallarla impide disparar ese turno. Sus impactos anulan la salvación. Comprobar límites de reacción y excepciones de bombarda. |
+
+## Primera revisión · reglas y presupuestos
+
+Se cotejaron las 18 filas de precios y límites con las tres tablas. Se revisaron las excepciones de los dos escenarios y las cifras de los diagramas. Los cuatro ejemplos cuadran a 2.000 puntos. La defensa de la atalaya consume 495 de 500 en la guarnición. El ataque a la brecha llega a cuatro piezas capaces de derribar muros. Los siguientes criterios deben mostrarse como interpretaciones acordables cuando la tabla y el texto admitan dudas.
+
+| Caso detectado | Criterio propuesto y prueba |
+|---|---|
+| El diagrama de la brecha es rectangular y el texto permite mesa cuadrada | Usar 120 × 120 y medir desde la cara del muro. No deducir una segunda exclusión obligatoria de 20 cm del dibujo. Ofrecer tamaño personalizado |
+| Mínimo del portón y límite de poternas | Usar por defecto la escala por millar de la lista salvo excepción de escenario. Avisar si solo hay una torre con portón. No imponer portones en la atalaya ni a quien compre solo terraplenes |
+| Cupo conjunto a 1.500 y armas con varias peanas | Proponer dos por millar completo, mínimo un bloque, contados por unidad de artillería comprada. Presentar aparte los máximos redondeados de la defensa y permitir acordar su efecto sobre este cupo. Los ejemplos no dependen del redondeo |
+| Máquina frente a edificio | Usar el perfil detallado de la torre móvil (3 impactos, 3+) y reservar la resistencia para estructuras. La torre defensiva de 200 y la móvil de 20 deben tener iconos y fichas diferentes |
+| Mando y ocupación de torre móvil | Aplicar el −1 adicional una vez desde la segunda orden sobre el modificador ordinario. La descripción específica impide seguir moviendo al subir en turnos posteriores. Presentar la excepción al jugador |
+| Batido y marcadores | Una prueba por objetivo al cierre. Si resiste un batido, proponer un marcador sin duplicar automáticamente el del mismo impacto. Registrar cualquier ajuste. A resistencia 12, sumar 12 conserva el portón y 13 lo derriba |
+| Guarnición y victoria | Contar el aceite en el 25 % como opción prudente. Acordar antes de iniciar las situaciones sin prioridad explícita, como derrumbe y ruptura simultáneos. Mostrar causa y permitir arbitraje |
+
+## Segunda revisión · recorrido y compatibilidad
+
+Se recorrieron los lectores reales de listas y escenarios y la ruta de partida en el código. Los cuatro archivos de tropas se cargan con el lector del editor y generan 16, 25, 24 y 28 copias respectivamente. Una propiedad nueva de compra se descarta al leer. El lector de escenarios actual rechaza AS01 y los rectángulos de 4 × 1 y 4 × 2 cm. Por ello la migración de datos precede a la publicación de mapas.
+
+| Riesgo observado | Trabajo previo y prueba de salida |
+|---|---|
+| El catálogo mezcla mapas por presencia de `sceneRef` y Solo sortea los que no estén excluidos | En `js/scenes.js`, `js/solo-ui.js` y `scripts/escenarios.cjs` clasificar por colección y capacidades. Conservar 18 mapas propios y cinco WM. Añadir dos AS aparte, también al reabrir por referencia. Validar que el sorteo común y los desafíos previos no los incluyen |
+| La lista normal pierde compras nuevas o suma dos veces un portador | Ampliar `js/rules.js` y `js/armies.js` con un bloque de asedio versionado, identificador del escenario, rol, compras y enlaces a copias. Mantener el coste normal como subtotal. En lista antigua sin bloque, lectura y exportación equivalentes. En versión futura desconocida, avisar sin sobrescribir |
+| Una muralla se deforma al exportar, o una poterna se queda enlazada al muro equivocado | En `js/archive.js` y `js/geometry.js` añadir dimensiones específicas sin relajar la validación del terreno común. Usar identificadores estables por sección, extremos, cara exterior, nivel y vecinos. Remapear vínculos al clonar y al aplicar el mapa. Medir a escala un terraplén 4 × 1 y una abertura de 2 antes y después del guardado |
+| Un escenario arrastra bajas o sobrescribe una partida | Separar plantilla pública, estado de batalla y datos privados. Versionar escenario y partida con lectura de v1. La plantilla contiene terreno, secciones, zonas y objetivos. La partida añade compras, ocupación, integridad, puerta, impactos, marcadores, reservas, mensajeros y resoluciones. Comprobar ida y vuelta, recarga y rechazo sin mutar ante un enlace inválido |
+| El tablero recorta el socorro, o una guía campal tapa el despliegue | Adaptar `js/app.js`, `js/deployment.js`, `js/setup.js` y colocación desde el editor. Mantener el socorro en reservas con borde y distancia hasta que entre. Probar ambas orientaciones, 59,9/60 y 69,9/70 cm, entrada a 90, cambio de tamaño y acceso por teclado o toque |
+| Una tirada cambia al reconectar o se duplica un derrumbe | En `js/actions.js`, `js/match.js` y `server/game.cjs` identificar cada prueba por batalla, ronda, bando, fase y objetivo. Separar tirada, resolución y rectificación. Restaurar geometría, ocupación y estado de forma coherente. No reemitir dados ni acreditar dos veces una máquina destruida |
+| La ruptura normal termina AS01 o da ganador incorrecto en AS02 | Un único evaluador de escenarios compartido entre `js/battle.js`, marcador, `js/report.js`, servidor y `js/solo.js`. Probar general defensor caído en AS01, salida sin orden, 4+ al final de ronda completa, empate por ruptura en AS02 y último defensor vivo en la octava |
+| El secreto se filtra al terminar el despliegue | `server/rooms.cjs` elimina los planes al revelar. Conservar aparte las poternas privadas durante la partida. Enviar al rival únicamente estado público antes de usarlas. Inspeccionar mensajes, reconexión, historial, informe, exportación y vista previa. En mesa local compartida ofrecer anotación externa si se requiere secreto real |
+| Incompatibilidad con Pages o una sala antigua | Generar datos estáticos para arranque desde archivo, registrar recursos en `sw.js` y actualizar versión con `npm run sw`. Exigir capacidad de asedio del servidor solo para ese modo. Verificar PC, móvil vertical y horizontal, interfaz clásica y táctica, ES/EN, cliente instalado y recarga sin red |
+
+**Prueba de extremo a extremo prevista.** Abrir las cuatro listas por parejas, revisar compras y cargar la plantilla dos veces. El segundo uso no duplica el material. En AS01 cerrar una puerta, batirla, guardar con un marcador, recargar, abrir brecha y validar la salida por orden. En AS02 enviar un mensajero, intentar el socorro, reconectar y resolver el turno ocho. En ambas pruebas contrastar PV, capturas e informe entre ambos jugadores y volver a una partida campal sin reglas de asedio residuales.
+
+## Entregas y criterios de aceptación
+
+1. **Datos y listas.** Versionar los formatos de lista, partida y escenario. Verificar medidas de 4 × 1 y 4 × 2 cm y lectura de los 23 mapas anteriores. Conectar el catálogo al editor y al lector de listas. Al importar los cuatro ejemplos con sus asignaciones, verificar el desglose de cada bando, duplicar la lista y reasignar una compra sin afectar al original. Una lista clásica mantiene su total.
+2. **Mapas y pizarra manual.** Crear las dos plantillas, editor libre, roles, bandeja, secciones y objetivos. Una mesa permite jugar de principio a fin a mano en PC y móvil, con zoom, bloqueo de geometría, dos estilos gráficos y exportación. Habilitar primero AS01 y luego AS02.
+3. **Reglas asistidas.** Resolver estructura, batido, asalto, ocupación, socorro y victoria. Distinguir el resultado tirado del aplicado. Cancelar una vista previa no consume acciones. Repetir un mensaje o restaurar la mesa no repite dados ni PV.
+4. **Salas y privacidad.** Sincronizar por operación en servidor y reconexión. Simular dos jugadores disputando una puerta y dos impactos simultáneos. Comprobar ambos navegadores, espectadores si se habilitan y copias públicas antes de revelar la poterna. Abrir la opción en salas solo con servidor compatible.
+5. **Solo y publicación.** Enseñar a la IA a presupuestar, atacar un acceso alcanzable, mantener una reserva y elegir entre socorro y conquista. Probar ambos roles con semillas repetibles sin leer información oculta. Mantener cada entrega publicable en Pages, ES/EN, sin conexión, con tutorial y capturas. Dejar las campañas como ampliación independiente.

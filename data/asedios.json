@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "fuente": "https://warmaster.info/en/revolution/rules/siege-and-fortresses",
+  "fortificaciones": [
+    {"id":"gate","nombre":"Portón","lado":"defensa","puntos":40,"frenteCm":4,"resistencia":12,"min":1},
+    {"id":"gate-tower","nombre":"Torre con portón","lado":"defensa","puntos":150,"frenteCm":4,"resistencia":25,"resistenciaPuerta":12},
+    {"id":"wall","nombre":"Muralla","lado":"defensa","puntos":55,"frenteCm":4,"resistencia":20},
+    {"id":"sally","nombre":"Poterna secreta","lado":"defensa","puntos":10,"frenteCm":2,"asignar":"muro","max":1},
+    {"id":"tower","nombre":"Torre","lado":"defensa","puntos":200,"frenteCm":4,"fondoCm":4,"resistencia":30},
+    {"id":"wood-tower","nombre":"Torre de empalizada","lado":"defensa","puntos":165,"frenteCm":4,"resistencia":25},
+    {"id":"palisade","nombre":"Empalizada","lado":"defensa","puntos":45,"frenteCm":4,"resistencia":15},
+    {"id":"earthwork","nombre":"Terraplén","lado":"ambos","puntos":15,"frenteCm":4,"fondoCm":1}
+  ],
+  "equipo": [
+    {"id":"oil","nombre":"Aceite hirviendo o piedras","lado":"defensa","puntos":5,"asignar":"seccion"},
+    {"id":"log","nombre":"Ariete de tronco","lado":"ataque","puntos":5,"asignar":"infanteria","pasoCm":15},
+    {"id":"ladders","nombre":"Escalas","lado":"ataque","puntos":5,"asignar":"infanteria","excluyeBaseCaballeria":true},
+    {"id":"sow","nombre":"Cobertizo móvil","lado":"ataque","puntos":5,"asignar":"infanteria","pasoCm":15,"impactos":3,"armadura":3},
+    {"id":"mantlets","nombre":"Manteletes","lado":"ataque","puntos":10,"asignar":"infanteria"},
+    {"id":"siege-tower","nombre":"Torre de asedio","lado":"ataque","puntos":20,"asignar":"infanteria","pasoCm":15,"impactos":3,"armadura":3},
+    {"id":"ram","nombre":"Ariete cubierto","lado":"ataque","puntos":10,"asignar":"infanteria","pasoCm":15,"impactos":3,"armadura":3}
+  ],
+  "artilleria": [
+    {"id":"bombard","nombre":"Bombarda","lado":"ambos","puntos":130,"max":1,"ataques":0,"disparos":4,"impactos":3,"alcanceCm":[0,90],"franjaCm":2,"excluir":["high-elves","dark-elves","wood-elves","bretonnia"]},
+    {"id":"mangonel","nombre":"Mangana","lado":"ambos","puntos":80,"max":1,"ataques":0,"disparos":4,"impactos":3,"alcanceCm":[20,90],"franjaCm":2},
+    {"id":"tribock","nombre":"Trabuquete pesado (Tribock)","lado":"ambos","puntos":120,"max":1,"ataques":1,"disparos":6,"impactos":4,"alcanceCm":[20,120],"franjaCm":4,"frenteCm":4,"fondoCm":6}
+  ],
+  "abrebrechas": {
+    "maxPorMil": 2,
+    "artilleriaDeAsedio": true,
+    "perfiles": {
+      "empire":["Cannon"], "dwarfs":["Cannon"], "witch-hunters":["Cannon"],
+      "orcs":["Rock Lobber"], "tomb-kings":["Skull Chukka"],
+      "bretonnia":["Trebuchet"], "chaos-dwarfs":["Earthshaker Cannon"]
+    }
+  },
+  "escenarios": {
+    "brecha":{"nombre":"A la brecha","mesaCm":[120,120],"empieza":"ataque","rondas":[7,10],"finD6":4,"exclusionCm":40,"soloFrente":true},
+    "atalaya":{"nombre":"La atalaya","mesaCm":[180,120],"empieza":"ataque","rondas":[8,8],"maxPuntos":2000,"compras":{"ataque":["sow","mantlets"],"defensa":["oil"]},"torreGratis":true,"maxGuarnicionPorcentaje":25,"maxUnidadesInteriores":2,"factorInterior":3,"minPersonajesGuarnicion":1,"radioCm":20,"distanciaAtaqueCm":60,"socorro":{"desde":2,"d6":5,"personajesCm":70,"tropasCm":90}}
+  }
+}

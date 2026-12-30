@@ -1,0 +1,25 @@
+{
+  "brecha-defensa": {
+    "compras": {"tower":2,"gate":2,"wall":9,"oil":5},
+    "frente":["tower","wall","wall","gate","wall","wall","wall","wall","wall","gate","wall","wall","tower"],
+    "aceiteEnSecciones":[3,4,7,10,11]
+  },
+  "brecha-ataque": {
+    "compras":{"tribock":1,"mangonel":1,"siege-tower":2,"ram":2,"sow":1,"mantlets":2,"ladders":5,"log":1},
+    "portadores":{
+      "Guerreros orcos":["siege-tower","siege-tower","ram","ram","sow","ladders","ladders","log"],
+      "Goblins":["mantlets","mantlets","ladders"],
+      "Orcos negros":["ladders","ladders"]
+    }
+  },
+  "atalaya-defensa": {
+    "compras":{"oil":1},
+    "aceiteEnSecciones":[1],
+    "dentro":{"Ballesteros":1},
+    "alrededor":{"Héroe":1,"Alabarderos":3,"Ballesteros":2}
+  },
+  "atalaya-ataque": {
+    "compras":{"mantlets":3,"sow":2},
+    "portadores":{"Goblins":["mantlets","mantlets","mantlets"],"Guerreros orcos":["sow","sow"]}
+  }
+}
