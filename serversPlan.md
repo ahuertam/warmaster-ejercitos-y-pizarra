@@ -1,5 +1,7 @@
 # Servicio independiente de salas multijugador
 
+**Siguiente propuesta** · [Salas públicas y privadas, espectadores, contraseñas y compatibilidad de escritorio](NewMultiplayer.md). La beta descrita aquí es el punto de partida.
+
 **Propuesta para una beta privada · 28 de diciembre de 2026.** Es viable mantener la [pizarra en GitHub Pages](https://ahuertam.github.io/warmaster-ejercitos-y-pizarra/) y conectar dos, tres o cuatro jugadores desde redes distintas. Recomiendo una instancia de Node con un disco persistente y conexión WSS. El código de la sala ya existe en [server/rooms.cjs](server/rooms.cjs). Este documento no activa ningún proveedor ni genera cargos.
 
 ## Qué verá quien juega

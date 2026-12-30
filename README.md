@@ -10,6 +10,8 @@ Herramienta independiente para construir listas y jugar con dos bandos en una me
 
 **Español / English** · Pulsa la bandera de arriba a la derecha para cambiar el idioma de la aplicación sin recargar. **Select the flag in the top right to switch to English.** Each player can choose their own language in the same room. [Guía de idioma](docs/TUTORIAL.md#cambiar-el-idioma).
 
+**Propuesta de multijugador** · [Salas abiertas, contraseñas y espectadores en Windows, Linux y macOS](NewMultiplayer.md). Consulta la [guía de salas](docs/SALAS.md) para jugar con la versión actual.
+
 ## Abrir e instalar
 
 - **PC sin servidor**. Abre `index.html` con las carpetas `assets`, `css` y `js` en su sitio. El catálogo está incluido.
