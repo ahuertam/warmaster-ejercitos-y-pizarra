@@ -687,7 +687,7 @@ function renderPieceIndex() {
     $("board").querySelector(".selected")?.scrollIntoView({block:"nearest",inline:"nearest"});
   };
 }
-resetSelection();renderBoard(false);
+resetSelection();renderBoard(false);renderDice();
 
 // El modo ampliado es local. Incluir el documento mantiene accesibles los diálogos.
 function screenLabel(){

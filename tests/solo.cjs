@@ -44,6 +44,7 @@ module.exports=async(browser,url)=>{
   await page.evaluate(()=>setZoom(5,{x:90,y:60}));
   const camera=()=>page.evaluate(()=>[zoom,$("board-wrap").scrollLeft,$("board-wrap").scrollTop]);
   const view=await camera();
+  await page.evaluate(()=>$("atlas-on").click());
   await page.click("#solo-ready");
   // La ficha también queda bloqueada si cambia de contenedor durante el turno automático.
   await page.click("#solo-pause");
@@ -72,6 +73,10 @@ module.exports=async(browser,url)=>{
   assert.ok(await page.evaluate(()=>!$("view-board").querySelector("[inert]")));
   assert.equal((await camera())[0],5);
   const first=await read("wm-board-solo");
+  const album=()=>page.evaluate(async()=>{await battleAtlas.ready();return battleAtlas.book.pages.map(p=>p.events.map(e=>e.kind))});
+  const captured=await album();
+  assert.ok(captured.length>=2&&captured.flat().length>0,JSON.stringify(captured));
+  assert.ok(!await read("wm-report"));
   assert.ok(!first.solo.preparing&&first.pieces.find(p=>p.id===ids[0]).brigade===pair[0].brigade);
   assert.ok(first.battlePlans && first.rolls.some(r=>r.command?.planBonus===1));
   assert.equal(first.solo.level,"recluta");assert.equal(first.solo.seed,42);
@@ -88,6 +93,7 @@ module.exports=async(browser,url)=>{
   await page.click("#solo-undo");
   // Vuelve a tu turno, antes de pasar, con los controles activos.
   const undone=await read("wm-board-solo");
+  assert.deepEqual(await album(),captured);
   assert.equal(undone.turn.active,"a");assert.equal(undone.turn.round,1);
   assert.ok(await page.isEnabled("#pass-turn"));
   // Al pasar de nuevo, la máquina repite exactamente el mismo turno.

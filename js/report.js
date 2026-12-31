@@ -2,7 +2,7 @@
 
 // El diario pertenece al navegador. No se envía en el protocolo ni en el JSON de partida.
 journal=(()=>{
-  const key="wm-report";
+  let key="wm-report",waiting=false,undoing=false,revision;
   let log=store.get(key,null),previous=null,rebase=null;
   if(!Array.isArray(log?.entries)||!Array.isArray(log?.scores))log=null;
   // Un informe conserva el idioma con el que empezó, aunque se reanude en otra vista.
@@ -13,7 +13,8 @@ journal=(()=>{
   const stage=t=>word("Ronda ")+t.round+" · "+reportSide(t.active)+" · "+word(battle.phaseName(t));
   const label=p=>reportSide(p.side)+" · "+pieceLabel(p,reportLang())+(p.copy?" #"+p.copy:"");
   const coords=p=>"("+p.x.toFixed(1)+", "+p.y.toFixed(1)+") cm";
-  function scores(b){
+  function scores(b,lang=reportLang()){
+    const word=k=>translate(k,lang),reportSide=s=>word(battle.names[s]||"Neutral");
     const verdict=battle.victory(b);
     const lines=battle.sides.map(side=>{
       const s=battle.score(b,side);
@@ -34,10 +35,36 @@ journal=(()=>{
         all.reduce((n,p)=>n+battle.cost(p),0)+" pts";
     });
   }
+  const selectedMode=()=>$("atlas-mode").value;
+  const album=()=>log?.atlas?key+"-"+log.id:null;
+  const confirmed=()=>online?.active?online.confirmed():board;
+  const currentRev=()=>online?.active?online.revision():undefined;
+  function capture(reason,b=previous,before=null,meta={},note=""){
+    if(!log?.atlas||!log.illustrated||!b||waiting||online?.secret)return;
+    // Otra pestaña abierta en la mesa local no debe añadir imágenes a la sala activa.
+    if(log.room&&!online?.active&&reason!=="end")return;
+    const lang=reportLang(),w=k=>translate(k,lang);
+    const labels={lang,scores:state=>scores(state,lang),
+      name:p=>pieceLabel(p,lang)+(p.copy?" #"+p.copy:""),
+      title:(t,mode)=>w("Ronda ")+t.round+" · "+w(battle.names[t.active])+(mode==="phase"?" · "+w(battle.phases[t.phase]):""),
+      roll:d=>describeRoll(d,lang,b),
+      radius:c=>{
+        const sp=DATA.ejercitos.find(a=>a.slug===c.army)?.hechizos?.find(x=>x.id===c.id);
+        return sp?.forma==="Área"?sp.alcance:0;
+      }};
+    if(meta.fire)meta.fire={...meta.fire,text:meta.fire.hits+w(" impactos")+" · "+meta.fire.unsaved+" "+w("Sin salvar")};
+    battleAtlas.record({before,b,meta,labels,mode:log.mode,rev:revision,reason,note});
+  }
   function controls(){
-    $("report-on").checked=!!previous;
+    battleAtlas.select(album());
+    $("atlas-on").checked=!!log?.illustrated;
+    $("atlas-options").hidden=!log?.illustrated;
+    $("atlas-mode").value=log?.mode||"turn";
+    $("atlas-highlight").disabled=$("atlas-finish").disabled=!previous||waiting;
+    battleAtlas.status();
+    $("report-on").checked=!!previous||waiting;
     $("report-view").disabled=$("report-export").disabled=!log;
-    $("report-status").textContent=log?tr(previous?"Grabando":"En pausa")+" · "+log.entries.length+
+    $("report-status").textContent=waiting?tr("Esperando al despliegue público"):log?tr(previous?"Grabando":"En pausa")+" · "+log.entries.length+
       (english?" entries · ":tr(" entradas · "))+log.name:tr("El registro se guarda en este navegador.");
   }
   function write(){
@@ -76,37 +103,64 @@ journal=(()=>{
     log.updated=Date.now();
     write();
   }
-  function begin(fresh){
-    if(fresh&&log&&!confirm(tr("¿Sustituir el informe actual? Descárgalo antes si quieres conservarlo.")))return;
+  function begin(fresh,illustrated=$("atlas-on").checked){
+    if(fresh&&log&&!confirm(tr("¿Sustituir el informe actual? Descárgalo antes si quieres conservarlo.")))return controls();
     if(fresh||!log){
-      log={lang:locale,entries:[]};
+      if(fresh)battleAtlas.remove();
+      log={lang:locale,entries:[],mode:selectedMode()};
       log.started=when();log.id=Date.now();
     }
-    previous=structuredClone(board);
+    log.id??=Date.now();
+    log.illustrated=illustrated;
+    if(illustrated){log.atlas=true;log.mode=selectedMode()}
     log.recording=true;
-    append(board,[log.entries.length?word("Registro reanudado"):word("Inicio del registro"),...roster(board),...scores(board)]);
+    log.room=!!online?.active;
+    battleAtlas.select(album());
+    revision=currentRev();rebase=null;
+    waiting=!!online?.secret;
+    if(waiting){
+      previous=null;
+      log.name??=word("Batalla");log.scores??=[];log.roster??=[];log.updated=Date.now();
+      return write();
+    }
+    previous=structuredClone(confirmed());
+    capture("resume");
+    append(previous,[log.entries.length?word("Registro reanudado"):word("Inicio del registro"),...roster(previous),...scores(previous)]);
   }
   function pause(){
-    if(!previous)return;
+    if(!previous&&!waiting)return;
     const last=previous;
-    previous=rebase=null;
+    capture("end");
+    previous=rebase=null;waiting=false;
     log.recording=false;
-    append(last,[word("Registro en pausa")]);
+    if(last)append(last,[word("Registro en pausa")]);
+    else write();
   }
-  // La próxima mesa observada sustituye a la anterior sin compararlas, por ejemplo
-  // al pasar de la mesa local a una sala. Así no se anotan diferencias que nadie ha jugado.
-  // Tras recargar dentro de una sala, la grabación espera a la mesa de la sala.
   function restart(note){
     if(previous||log?.recording&&Date.now()-(log.updated||0)<12*3600000)rebase=note;
   }
-  function observe(b){
-    if(rebase){
-      const note=rebase;
-      rebase=null;previous=structuredClone(b);
+  function observe(b,meta={}){
+    if(undoing){meta.undo=true;undoing=false}
+    if(!previous&&!rebase&&!waiting)return;
+    if(online?.secret){
+      previous=null;waiting=true;rebase=null;revision=meta.rev;controls();return;
+    }
+    let gap=false;
+    if(!waiting&&!rebase&&meta.rev!==undefined&&revision!==undefined){
+      if(meta.rev<=revision)return;
+      gap=meta.rev>revision+1;
+    }
+    revision=meta.rev;
+    if(rebase||waiting){
+      log.room=!!online?.active;
+      const note=waiting?"Despliegue":rebase;
+      const reason=waiting?"reveal":previous?"gap":"reconnect";
+      rebase=null;waiting=false;previous=structuredClone(b);
+      capture(reason);
       return append(b,[word(note)]);
     }
-    if(!previous)return;
     const a=previous,events=[];
+    if(gap)events.push(word("Corte de conexión"));
     const prior=new Map(a.pieces.map(p=>[p.id,p]));
     const pieces=new Map(b.pieces.map(p=>[p.id,p]));
     const fallen=new Set(b.fallen.map(p=>p.id));
@@ -114,9 +168,7 @@ journal=(()=>{
     if(stage(a.turn)!==stage(b.turn))events.push(word("Comienza ")+stage(b.turn));
     if(a.sceneName!==b.sceneName||a.w!==b.w||a.h!==b.h)events.push((scenarioText(b.sceneName,"nombre",reportLang())||word("Mesa"))+" · "+b.w+" × "+b.h+" cm");
     // Tras una reconexión pueden llegar varias tiradas juntas. Se anotan todas, de la más antigua a la última.
-    const known=a.rolls[0]&&JSON.stringify(a.rolls[0]);
-    const seen=b.rolls.findIndex(d=>JSON.stringify(d)===known);
-    for(const d of b.rolls.slice(0,seen<0?b.rolls.length:seen).reverse())
+    for(const d of atlasEvents.rolls(a,b))
       events.push((d.order?word("Mando"):word("Dados"))+" ["+d.dados.join(", ")+"] · "+describeRoll(d,reportLang())+(d.spell?" · "+spellRoute(d.spell,reportLang()):d.note?" · "+orderNote(d,reportLang()):""));
     if(b.notes?.length>(a.notes?.length||0))events.push(word("Nota · ")+b.notes.at(-1).text);
     for(const p of b.pieces){
@@ -149,6 +201,7 @@ journal=(()=>{
     if(!events.length&&(log.name!==(b.nombre||scenarioText(b.sceneName,"nombre",reportLang())||word("Batalla"))||roster(b).some((line,i)=>line!==log.roster[i])))
       events.push(word("Actualización de la mesa"));
     previous=structuredClone(b);
+    capture(gap?"gap":null,previous,a,meta);
     if(events.length)append(b,events);
   }
   function markup(){
@@ -175,18 +228,55 @@ journal=(()=>{
   $("report-on").onchange=e=>e.target.checked?begin(false):pause();
   $("report-new").onclick=()=>begin(true);
   $("report-download").onclick=$("report-export").onclick=download;
-  $("report-view").onclick=()=>{
+  function view(illustrated=false){
     $("report-content").innerHTML=markup();
+    $("atlas-tabs").hidden=!log.atlas;
     $("report-dialog").showModal();$("report-dialog").scrollTop=0;
+    atlasUI.show(illustrated&&log.atlas,{log,lang:reportLang(),markup});
+  }
+  $("report-view").onclick=()=>view();
+  $("atlas-text").onclick=()=>view();
+  $("atlas-view").onclick=()=>view(true);
+  $("atlas-on").onchange=e=>{
+    if(e.target.checked)return begin(false,true);
+    if(!log)return;
+    capture("end");log.illustrated=false;write();
   };
-  // Una grabación activa continúa tras recargar, cuando ya se han cargado los escenarios.
-  // Solo se reanuda una grabación reciente. Una partida de otro día queda en pausa.
+  $("atlas-mode").onchange=()=>{
+    if(!log)return;
+    capture("end");log.mode=selectedMode();write();
+  };
+  $("atlas-highlight").onclick=()=>{
+    const note=prompt(tr("Comentario del general"),"");
+    if(note!==null)capture("highlight",previous,null,{},note.slice(0,600));
+  };
+  $("atlas-finish").onclick=()=>{pause();view(true)};
+  $("atlas-delete").onclick=()=>{
+    if(!confirm(tr("¿Borrar solo las capturas y conservar el registro de texto?")))return;
+    battleAtlas.remove();log.atlas=log.illustrated=false;write();view();
+  };
   function resume(){
     if(previous||rebase||!log?.recording||!(Date.now()-(log.updated||0)<12*3600000))return;
     previous=structuredClone(board);
+    capture("resume");
     append(board,[word("Registro reanudado tras recargar")]);
+  }
+  function swap(){
+    key=soloMode?"wm-report-solo":"wm-report";
+    previous=rebase=written=revision=null;waiting=foreign=undoing=false;
+    log=store.get(key,null);
+    if(!Array.isArray(log?.entries)||!Array.isArray(log?.scores))log=null;
+    controls();resume();
+  }
+  function steps(list){
+    if(previous)for(const step of list)observe(step.board,{...step.illustration});
+  }
+  function rewind(b){
+    if(!previous)return;
+    battleAtlas.rewind();previous=structuredClone(b);
+    append(b,[word("Turno de la máquina deshecho")]);
   }
   document.addEventListener("DOMContentLoaded",()=>{if(!online?.resuming)resume()});
   controls();
-  return {observe,pause,restart,resume,controls};
+  return {observe,pause,restart,resume,controls,swap,steps,rewind,checkpoint:battleAtlas.checkpoint,undo:()=>undoing=true};
 })();

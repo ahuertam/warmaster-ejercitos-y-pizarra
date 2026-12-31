@@ -221,7 +221,7 @@ function createServer({origins=[],dir=null,now=Date.now,maxRooms=100}={}){
     }else{next.barrier=rev;next.changed={}}
     r.data=next;
     try{save(r)}catch{r.data=prev;throw new Error("Fallo al guardar la sala")}
-    for(const peer of all(r))state(r,peer,{op:d.op,actor:s.side,roll:["dice","order","spell"].includes(d.type)});
+    for(const peer of all(r))state(r,peer,{op:d.op,actor:s.side,...(d.reason==="undo"?{undo:true}:{}),roll:["dice","order","spell"].includes(d.type)});
     if(resized){if(r.waiting)clearRequests(r,"Invitación revocada");notifyLinks(r)}
   }
   function updatePlan(r,s,d){

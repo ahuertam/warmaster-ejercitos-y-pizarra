@@ -9,6 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="css/styles.css">
 <link rel="stylesheet" href="css/hud.css">
+<link rel="stylesheet" href="css/atlas.css">
 </head>
 <body>
 <header>
@@ -605,6 +606,17 @@
     </div>
     <h3>Informe de batalla</h3>
     <label class="inline"><input id="report-on" type="checkbox"> Registrar partida</label>
+    <label class="inline"><input id="atlas-on" type="checkbox"> Informe de batalla ilustrado</label>
+    <div id="atlas-options" hidden>
+      <select id="atlas-mode" aria-label="Capturas">
+        <option value="turn">Por turnos</option><option value="phase">Por fases</option>
+      </select>
+      <div class="row wrap">
+        <button id="atlas-highlight">★ <span>Destacar momento</span></button>
+        <button id="atlas-finish">Finalizar y revisar</button>
+      </div>
+    </div>
+    <div id="atlas-status" class="hint" role="status"></div>
     <p id="report-status" role="status" class="hint"></p>
     <div class="row wrap">
       <button id="report-view">Ver informe</button>
@@ -1046,8 +1058,23 @@
 </dialog>
 <dialog id="report-dialog">
   <div class="heading"><h2>Informe de batalla</h2><button data-close aria-label="Cerrar" data-icon="close"></button></div>
+  <div id="atlas-tabs" class="row wrap" hidden><button id="atlas-text">Registro</button><button id="atlas-view">Ilustrado</button></div>
   <button id="report-download" data-icon="download">Descargar HTML</button>
   <div id="report-content"></div>
+  <section id="atlas-content" hidden>
+    <div class="row atlas-nav">
+      <button id="atlas-prev" aria-label="Anterior">‹</button>
+      <select id="atlas-pages" aria-label="Capturas"></select>
+      <button id="atlas-next" aria-label="Siguiente">›</button>
+    </div>
+    <div id="atlas-sheet"></div>
+    <div class="row wrap">
+      <button id="atlas-download" class="primary">Descargar informe ilustrado</button>
+      <button id="atlas-map">Descargar mapa SVG</button>
+      <button id="atlas-delete">Borrar capturas</button>
+    </div>
+    <p id="atlas-feedback" class="hint" role="status"></p>
+  </section>
 </dialog>
 <dialog id="score-dialog">
   <div class="heading"><h2 data-icon="flag">Partida</h2><button data-close aria-label="Cerrar" data-icon="close"></button></div>
@@ -1213,6 +1240,9 @@
 <script src="js/setup.js"></script>
 <script src="js/art.js"></script>
 <script src="js/session.js"></script>
+<script src="js/illustrated.js"></script>
+<script src="js/atlas.js"></script>
+<script src="js/atlas-ui.js"></script>
 <script src="js/report.js"></script>
 <script src="js/scenarios.js"></script>
 <script src="js/shooting.js"></script>

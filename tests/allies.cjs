@@ -31,6 +31,7 @@ module.exports=async(browser,url)=>{
     for(let i=0;i<3;i++)await d.click("#proposal-yes");
     await d.waitForSelector("#room-invite",{state:"hidden"});
     await d.click("#room-dialog [data-close]");
+    await c.evaluate(()=>$("atlas-on").click());
     assert.deepEqual(await all(p=>p.getAttribute("html","lang")),["es","pt-PT","en","es"]);
     await all(async(p,s)=>{
       await p.waitForSelector("#secret-ready");
@@ -48,6 +49,8 @@ module.exports=async(browser,url)=>{
       await p.click("#secret-ready");await p.waitForFunction(()=>online.secret?.ready);
     }
     await c.reload();await c.waitForFunction(()=>online.secret?.ready);
+    assert.equal(await c.evaluate(async()=>{await battleAtlas.ready();return battleAtlas.book.pages.length}),0);
+    assert.doesNotMatch(await c.evaluate(()=>localStorage.getItem("wm-report")),/Troop-|Leader-/);
     assert.deepEqual(await c.evaluate(()=>board.pieces.map(t=>t.id)),["c","lc"]);
     await c.click("#hud-army");
     assert.equal(await c.locator("#hud-list .hud-troop").count(),2);
@@ -57,6 +60,7 @@ module.exports=async(browser,url)=>{
     assert.ok(await c.isHidden("#hud-share"));
     await c.click("[data-tool=move]");
     await d.click("#secret-ready");await wait(1);
+    assert.equal(await c.evaluate(async()=>{await battleAtlas.ready();return battleAtlas.book.pages.length}),1);
     await all(async p=>assert.equal(await p.evaluate(()=>board.pieces.length),8));
     const order=(p,s,target)=>p.evaluate(({s,target})=>online.send({type:"order",leader:"l"+s,ids:[target],base:9,adjustment:0,dense:false,override:true}),{s,target});
     // Todos los jugadores deben ver el selector de fase junto al relevo, incluso a pantalla completa.

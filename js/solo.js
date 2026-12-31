@@ -347,7 +347,7 @@ const solo=(()=>{
     const plan=retreatPlan(board,p,from,r.total,true);
     if(plan.pose)applyRetreat(board,p,plan);
     if(r.confused)p.confused=true;
-    emit(p.label+" retrocede "+r.total+" cm"+(r.confused?" y queda confundida":"")+(plan.pose?".":" (bloqueada: colócala a mano)."),[p.id]);
+    emit(p.label+" retrocede "+r.total+" cm"+(r.confused?" y queda confundida":"")+(plan.pose?".":" (bloqueada: colócala a mano)."),[p.id],false,{retreat:p.id});
   }
   function makeWay(board,unit,end,friends,solid,flying=false){
     const moving=new Map([[unit,end]]),checks=[];
@@ -785,7 +785,7 @@ const solo=(()=>{
       const hits=rolls.filter(d=>d>=need).length;
       const s=info.armour==="ignore"?{saved:0}:saves(board,target,hits,info.armour||0);
       const unsaved=hits-s.saved;
-      ctx.emit(u.label+" dispara a "+target.label+" · "+count+" dados a "+need+"+ · "+hits+" impactos · "+unsaved+" sin salvar.",[u.id,target.id]);
+      ctx.emit(u.label+" dispara a "+target.label+" · "+count+" dados a "+need+"+ · "+hits+" impactos · "+unsaved+" sin salvar.",[u.id,target.id],false,{fire:{ids:[u.id,target.id],hits,unsaved}});
       if(wound(board,target,unsaved,u.side)){ctx.emit(target.label+" es destruida.",[]);continue}
       queueDrive(ctx,target,u,unsaved,st.en==="Skull Chukka");
     }
@@ -940,6 +940,7 @@ const solo=(()=>{
       }
       if(plan?.pose&&!plan.through.length){
         B.detach(board,p);Object.assign(p,plan.pose);
+        ctx.retreats?.push(p.id);
       }else if(engaged(board,p)){
         pending++;ctx.emit(p.label+" · revisa el repliegue a mano.",[p.id],true);
       }
@@ -1020,6 +1021,7 @@ const solo=(()=>{
         const plan=retreatPlan(board,p,enemy,r.retreat,false,new Set(cluster));
         if(plan.pose){
           applyRetreat(board,p,plan);p.status="";
+          ctx.retreats?.push(p.id);
           if(plan.through.length)ctx.emit(p.label+" se retira a través de "+plan.through.map(f=>f.label).join(", ")+" · 1D6 por cada paso abierto.",[p.id,...plan.through.map(f=>f.id)]);
           continue;
         }
@@ -1078,16 +1080,17 @@ const solo=(()=>{
   // cada jugada para animarla. Si todas las plazas del equipo son de la máquina, pasa el turno.
   function playTurn(board,seats,{level="veterano",steps=null,phases=[0,1,2],pass=true,answers=[]}={}){
     board.solo??={cpu:seats,level,seed:1,state:1};
-    const out=steps||[];
-    const emit=(text,ids=[],manual=false)=>{
+    const out=steps||[],retreats=[];
+    const annotate=info=>retreats.length?{...info,retreats:retreats.splice(0)}:info;
+    const emit=(text,ids=[],manual=false,illustration=null)=>{
       say(board,text);
-      if(steps)out.push({text,ids,manual,board:structuredClone(board)});
+      if(steps)out.push({text,ids,manual,illustration:annotate(illustration),board:structuredClone(board)});
     };
     const team=board.turn.active;
     // En equipos mixtos cada fase se calcula por separado, incluso al recargar la mesa.
     const fx=board.solo.effects;
     const active=fx?.team===team&&fx.round===board.turn.round?fx:null;
-    const ctx={level,emit,answers,asked:0,terror:new Set(active?.terror),weaken:new Set(active?.weaken)};
+    const ctx={level,emit,answers,retreats,asked:0,terror:new Set(active?.terror),weaken:new Set(active?.weaken)};
     if(!active)delete board.solo.effects;
     const mine=seats.filter(s=>B.team(s)===team);
     let pending=0;
@@ -1126,7 +1129,7 @@ const solo=(()=>{
         pending+=combat(board,ctx);
         delete board.solo.effects;
       }
-      if(steps)out.push({text:B.phases[phase],ids:[],phase:true,board:structuredClone(board)});
+      if(steps)out.push({text:B.phases[phase],ids:[],phase:true,illustration:annotate(null),board:structuredClone(board)});
     }
     const over=result(board);
     if(over){board.solo.over=over;emit("Fin de la batalla · "+over.text+".")}

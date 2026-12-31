@@ -237,7 +237,7 @@ El editor indica las unidades que cuentan y el umbral. **Partida** compara las b
 Durante el arrastre las líneas se muestran verdes dentro del paso ordinario y rojas al superarlo. Una brigada toma el paso de su miembro más lento. Puedes completar el movimiento en ambos casos.
 
 - **Cámara** descarga la mesa completa en PNG con fecha y hora y con las ayudas visibles. En pantallas horizontales estrechas puedes usar **Archivo → Exportar PNG**.
-- **Archivo → Registrar partida** genera un [informe de batalla](docs/TUTORIAL.md#registrar-y-descargar-la-batalla) en el navegador. Es independiente del archivo de partida y se puede descargar en HTML.
+- **Archivo → Registrar partida** guarda la crónica local. Activa **[Informe de batalla ilustrado](docs/TUTORIAL.md#informe-de-batalla-ilustrado)** para añadir mapas por turno o fase, destacar momentos, editar flechas y descargar el informe en HTML o cada mapa en SVG. Disponible en Pizarra, Solo y salas.
 - **Dados → Música de batalla** permite activar, pausar, cambiar de pista y ajustar el volumen. Las dos versiones de *Fortis In Tenebris* proceden de los archivos aportados por el usuario. En la web se solicitan al reproducirlas y se almacenan en caché si hay espacio. El sonido de los dados se crea localmente y se puede desactivar por separado.
 
 - **Partida** permite elegir el primer bando antes de emitir órdenes. Con unidades de ambos colores aparece el turno junto al selector de fase. El paso de turno pide confirmación, reinicia las órdenes y vuelve a la fase de mando. La ronda avanza cuando vuelve a jugar el primer bando. Reiniciar turnos conserva la mesa, los dados y las bajas.

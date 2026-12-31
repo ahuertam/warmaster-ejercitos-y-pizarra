@@ -1,0 +1,54 @@
+"use strict";
+const {test}=require("node:test");
+const assert=require("node:assert/strict");
+const atlas=require("../js/illustrated");
+const unit=(id,x=20,y=20)=>({id,x,y,side:"a",kind:"unit",rot:0,stands:3,front:4,formation:"line"});
+const table=(...pieces)=>({pieces,rolls:[],fallen:[]});
+const turn={round:1,active:"a",phase:0,passed:0};
+const labels={name:p=>p.id,roll:d=>String(d.n),radius:()=>15};
+test("La lámina se cierra al entregar el turno o cambiar de fase, nunca al cambiar de aliado o subpaso",()=>{
+  assert.equal(atlas.boundary(turn,{...turn,step:3,ally:true},"phase"),false);
+  assert.equal(atlas.boundary(turn,{...turn,phase:1},"turn"),false);
+  assert.equal(atlas.boundary(turn,{...turn,phase:1},"phase"),true);
+  assert.equal(atlas.boundary(turn,{...turn,active:"b"},"turn"),true);
+});
+test("Giro corto, carga confirmada, contacto real, evasión y bajas",()=>{
+  const p=unit("a"),enemy={...unit("b",20,5),side:"b"};
+  const a=table(p,enemy),b=table({...p,y:7},enemy);
+  assert.equal(atlas.movements(table({...p,rot:359}),table({...p,rot:1}))[0].turn,2);
+  assert.equal(atlas.movements(a,b)[0].kind,"move");
+  b.pieces[0].maneuver="initiative";
+  const [m]=atlas.movements(a,b);
+  assert.equal(m.kind,"charge");
+  assert.deepEqual(m.contact,{x:20,y:6});
+  b.pieces[0].maneuver="evade";
+  assert.equal(atlas.movements(a,b)[0].kind,"retreat");
+  assert.deepEqual(atlas.movements(a,table(enemy)),[]);
+  assert.equal(atlas.movements(a,{...table(enemy),fallen:[p]})[0].kind,"loss");
+});
+test("La brigada se divide si queda atrás un miembro. El movimiento de vuelta cuenta salvo deshacer explícito",()=>{
+  const a=table(...[0,1,2].map(n=>({...unit("a"+n,20+n*12),brigade:"bg"})));
+  const b=table(...a.pieces.map(p=>({...p,y:8})));
+  const book={open:[],seq:0,pages:[]};
+  const move=atlas.movements(a,b);
+  assert.equal(move.length,1);assert.equal(move[0].kind,"brigade");
+  atlas.add(book,move,{},turn);atlas.add(book,atlas.movements(b,a),{},turn);
+  assert.equal(book.open.length,2);
+  atlas.add(book,move,{undo:true},turn);
+  assert.equal(book.open.length,1);
+  b.pieces[2].y=20;
+  assert.deepEqual(atlas.movements(a,b).map(m=>m.kind),["move","move"]);
+});
+test("El lanzamiento conserva la plantilla y su dispersión incluso al destacar un momento entre tiradas",()=>{
+  const a=table(unit("m"),unit("t")),end={x:22,y:40};
+  const b={...a,rolls:[{n:2,spell:{caster:"m",target:"t",end},success:true}]};
+  const c={...b,rolls:[{n:3,topic:"dispel",dados:[4]},...b.rolls]};
+  const book={open:[],seq:0,pages:[]};
+  atlas.add(book,atlas.collect(a,b,{},labels),{actor:"c"},turn);
+  book.pages.push({kind:"highlight",events:book.open});book.open=[];
+  atlas.add(book,atlas.collect(b,c,{},labels),{actor:"d"},turn);
+  const event=book.pages[0].events[0];
+  assert.deepEqual(event.to,end);assert.equal(event.radius,15);
+  assert.equal(event.actor,"c");assert.equal(event.defender,"d");assert.ok(event.dispelled);
+  assert.equal(book.open.length,0);
+});

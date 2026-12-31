@@ -56,7 +56,7 @@ module.exports=async function testDuel(browser,url){
     await synced(0);await a.evaluate(()=>document.getElementById("room-dialog").close());
     for(const p of clients){
       if(p===b){await click(b,"#tab-board")}
-      await click(p,"[data-panel=archive]");await click(p,"#report-on");
+      await click(p,"[data-panel=archive]");await click(p,"#atlas-on");
     }
     const start=await data(a);
 
@@ -82,6 +82,12 @@ module.exports=async function testDuel(browser,url){
     await step(()=>click(a,"#shot-review"));
     const save=(await data(b)).rolls[0];
     assert.equal(save.shot.save,true);assert.equal(save.dados.length,shot.exitos);assert.equal(save.objetivo,6);
+    const album=p=>p.evaluate(async()=>{
+      await battleAtlas.ready();
+      const book=battleAtlas.book;
+      return {kinds:book.pages.map(x=>x.kind),open:book.open.map(e=>[e.kind,e.actor,!!e.reply])};
+    });
+    for(const p of clients)assert.deepEqual((await album(p)).open,[["shot","a",true],["shot","b",false]]);
     // Si quedan impactos tras la armadura, el retroceso se tira en el servidor.
     if(save.dados.length>save.exitos){
       await a.waitForSelector("#shot-drive",{state:"visible"});
@@ -124,6 +130,7 @@ module.exports=async function testDuel(browser,url){
     await step(()=>click(a,"#undo"));
     assert.ok(await b.isHidden("#proposal"));
     assert.equal(at((await data(b)).pieces,"a1").y,at(start.pieces,"a1").y);
+    for(const p of clients)assert.deepEqual((await album(p)).open.map(x=>x[0]),["shot","shot","spell"]);
     await step(()=>click(a,"#redo"));
     assert.equal(at((await data(b)).pieces,"a1").y,50);
     // Tras una tirada del rival, sí.
@@ -193,6 +200,7 @@ module.exports=async function testDuel(browser,url){
     await agreed(()=>click(a,"#redo"));assert.equal(await spent(),reformed);
     await b.reload();await synced(await rev(a));
     assert.equal(await spent(),reformed);
+    assert.deepEqual(await album(a),await album(b));
 
     // El móvil pierde la conexión mientras A tira varias veces.
     await phone.setOffline(true);
@@ -206,6 +214,8 @@ module.exports=async function testDuel(browser,url){
     const [ra,rb]=[await report(a),await report(b)];
     assert.equal(ra.length,(await data(a)).rolls.length);
     assert.deepEqual(rb,ra);
+    assert.equal((await album(b)).kinds.at(-1),"gap");
+    assert.deepEqual((await album(b)).open,[]);
 
     // El móvil recarga la página. El informe sigue grabando sin volver a activarlo.
     await b.reload();await synced(await rev(a));

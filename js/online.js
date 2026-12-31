@@ -6,6 +6,8 @@ online=(()=>{
   const state={get host(){return credentials?.host},active:false,side:null,translate,save,send,ghost,release};
   let socket,credentials,invite,links={},base,rev=0,connected=false,pending,timeout,retry,original,lastDrag=0,guests=[];
   let external=null;
+  state.confirmed=()=>base;
+  state.revision=()=>rev;
   const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
   const clean=b=>archive.read({format:"warmaster-battle",version:1,board:b});
   const message=text=>{$("room-message").textContent=tr(text)};
@@ -298,7 +300,7 @@ online=(()=>{
       const last=base.turn.orders.at(-1);
       if(last?.units.length>1){resetSelection();selected=last.units[0]}
     }
-    journal?.observe(base);
+    journal?.observe(base,{rev,actor:m.actor,undo:m.undo});
     install(base);controls();
     stable=moves.snapshot();
     if(opening)setZoom(1);

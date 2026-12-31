@@ -22,6 +22,7 @@ const soloUI=(()=>{
     document.body.classList.toggle("solo",on);
     $("solo-bar").hidden=!on;
     resetSelection();initMatch();syncSize();renderBoard(false);setZoom(1);
+    journal.swap();
     render();
     return true;
   }
@@ -161,6 +162,7 @@ const soloUI=(()=>{
     $("solo-dialog").close();
     try{localStorage.removeItem(BEFORE)}catch{}
     stuck=null;
+    journal.pause();
     board=b;
     initMatch();moves.clear();resetSelection();syncSize();
     renderBoard();setZoom(1);
@@ -360,6 +362,8 @@ const soloUI=(()=>{
     animation=null;paused=false;
     lock(false);
     if(result&&!silent){
+      // Solo se publican los pasos al confirmar el turno completo, incluso en modo instantáneo.
+      journal.steps(result.steps);
       board=result.board;
       moves.clear();resetSelection();
       renderBoard();
@@ -505,6 +509,7 @@ const soloUI=(()=>{
   $("solo-undo").onclick=()=>{
     const before=store.get(BEFORE,null);
     if(!before||!confirm(tr("¿Deshacer el último turno de la máquina? Vuelves al final de tu turno, antes de pasar; con la misma semilla repetirá las mismas tiradas.")))return;
+    journal.rewind(before);
     board=before;stuck=null;
     try{localStorage.removeItem(BEFORE)}catch{}
     initMatch();moves.clear();resetSelection();renderBoard();render();
@@ -515,7 +520,7 @@ const soloUI=(()=>{
   $("pass-turn").addEventListener("click",()=>{
     if(!soloMode||!board.solo||board.solo.over||board.setup||board.solo.preparing||animation)return;
     const human=teamSeats(board.turn.active).some(x=>!isCpu(x));
-    if(human)store.set(BEFORE,board);
+    if(human){store.set(BEFORE,board);journal.checkpoint()}
   },true);
   $("pass-turn").addEventListener("click",()=>setTimeout(maybeRun,0));
   function forget(){stuck=null;try{localStorage.removeItem(BEFORE)}catch{}}

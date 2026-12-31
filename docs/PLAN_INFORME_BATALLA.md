@@ -1,6 +1,8 @@
 # Propuesta de informe de batalla ilustrado
 
-**Estado** · Propuesta para revisión. El registro actual sigue funcionando como hasta ahora.
+**Estado** · Implementado el 31 de diciembre de 2026. Consulta la [guía de uso](TUTORIAL.md#informe-de-batalla-ilustrado), la [captura de la aplicación](capturas/informe-ilustrado.png) y la [revisión adversarial](REVISION.md#informe-ilustrado). Se conserva a continuación la propuesta original.
+
+La entrega utiliza las mismas formas y miniaturas SVG que la pizarra. Guarda el mapa completo comprimido cuando el navegador lo permite y conserva las anotaciones en centímetros por separado. El HTML incorpora una ampliación de la carga o última acción visible de los momentos destacados. Para PDF se usa la impresión del navegador. La reproducción animada y el acceso de espectadores a salas siguen siendo ampliaciones independientes.
 
 La idea es poder reconstruir la batalla de un vistazo. Cada turno tendrá un mapa de situación, unas pocas acciones numeradas y una breve crónica. El lector podrá ampliar los momentos destacados y ver todas las capturas que se hayan conservado.
 

@@ -320,9 +320,26 @@ Pulsa **⚙ Opciones** en la cabecera (o **♪ Sonido, música y animación** en
 3. Juega con normalidad. Se anotan cambios de turno y fase, movimientos confirmados, cargas, giros, órdenes, tiradas, impactos, bajas y variaciones del marcador. Usa **Partida → Notas y efectos** para explicar decisiones o excepciones. En sala el rival también puede leer esas notas.
 4. Para guardar una imagen al terminar una maniobra, pulsa la **cámara** junto al candado. El PNG incluye toda la pizarra, aunque estés usando zoom. Las capturas son independientes del informe.
 5. Pulsa **Archivo → Ver informe** para revisar las entradas por ronda, bando y fase. **Descargar HTML** guarda un documento que puedes abrir en el navegador e imprimir.
-6. Desmarca la casilla para pausar. Se conserva un informe local. Al recargar, cambiar de partida o entrar en una sala, vuelve a marcarla para reanudar. Las jugadas realizadas durante una pausa no se reconstruyen. En una sala se registra lo que confirma el servidor desde que activas el registro en tu navegador.
+6. Desmarca la casilla para pausar. Puedes reanudarla en el mismo navegador. Una grabación activa reciente se reanuda al recargar durante las 12 horas siguientes a la última entrada. Al cambiar de partida comprueba el estado en Archivo. Las jugadas realizadas durante una pausa no se reconstruyen. En una sala se registra lo que confirma el servidor desde que activas el registro en tu navegador.
 
 ![Informe con el marcador y el registro de los movimientos y bajas](capturas/informe.png)
+
+### Informe de batalla ilustrado
+
+1. En **Pizarra** o **Solo**, abre **Archivo → Informe de batalla ilustrado**. Esta casilla activa también el registro de texto. Si ya tenías una crónica, el primer mapa corresponde a la posición actual. Para empezar otra batalla usa **Nuevo registro** después de descargar la anterior.
+2. Deja **Por turnos** para guardar cada relevo de bando. Con **Por fases** se guarda también el final de mando, disparo y magia, y combate. Los pasos de mando y los relevos entre aliados mantienen la misma lámina. Puedes cambiar de frecuencia durante la partida.
+3. Pulsa **★ Destacar momento** después de una jugada importante y escribe una frase si te apetece. La captura recoge las acciones desde la anterior. La cámara habitual sigue descargando un PNG aparte.
+4. Abre **Ver informe → Ilustrado** para consultar las capturas guardadas. Si quieres incluir la última jugada sin esperar al relevo, destaca el momento. Para cerrar la crónica pulsa **Finalizar y revisar**. Puedes hacerlo con una batalla a medias. Si las condiciones de victoria siguen abiertas, verás el marcador y la ruptura.
+5. Elige la lámina con las flechas o el desplegable. En el móvil pulsa **Ampliar mapa** y desplázate por él. En **Editar acción** puedes cambiar un movimiento manual a carga o retroceso, ocultar la marca, añadir una explicación o pulsar **Mover número** y tocar el punto deseado. Los cambios se guardan en la crónica y la mesa permanece intacta.
+6. Añade el **Comentario del general** y pulsa **★ Portada** en la lámina que prefieras. **Descargar informe ilustrado** guarda el HTML completo con galería, mapas ampliables y registro de texto desplegable. Puedes abrirlo sin conexión y usar **Imprimir → Guardar como PDF** en A4. **Descargar mapa SVG** conserva únicamente la vista elegida con sus marcas.
+
+![Ejemplo de uso en La vega del puente con brigada, giro, carga y disparo con salvación](capturas/informe-ilustrado.png)
+
+Las flechas unen las posiciones confirmadas. La silueta discontinua señala el origen y la estrella indica la carga. El trazo de puntos representa disparos o magia según la leyenda. El informe agrupa cada descarga con su salvación y permite confirmar el efecto de un hechizo al editarlo. La cruz señala una baja registrada. Si hay más de cinco acciones, el selector ofrece varias vistas de la misma posición.
+
+**En sala**, cada participante activa su propia copia. El despliegue secreto espera a la revelación común. Una interrupción con revisiones perdidas queda señalada en la crónica. Las flechas no intentan reconstruir el recorrido perdido. Para registrar también los deshacer de otros jugadores, usad la versión actual del servidor de salas.
+
+**Conservación.** Solo y Pizarra mantienen informes separados. Los mapas se guardan en IndexedDB en ese navegador. Quedan fuera del JSON de partida y de las invitaciones. Espera a que aparezca la última captura antes de cerrar. Si el navegador no puede guardar más, descarga el informe, libera espacio y recarga. **Borrar capturas** conserva el texto. Haz una copia antes de limpiar los datos del sitio.
 
 ## Guardar y volver
 

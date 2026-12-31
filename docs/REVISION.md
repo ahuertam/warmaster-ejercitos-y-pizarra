@@ -1,5 +1,14 @@
 # Revisión adversarial de uso
 
+## Informe ilustrado
+
+- **Revisión equivocada.** La sala entrega el estado confirmado antes de redibujar el tablero. El mapa se genera desde esa revisión congelada. El cliente descarta revisiones repetidas y espera a la revelación durante el despliegue secreto. Se comprobó con cuatro plazas, una recarga en secreto y tres idiomas.
+- **Reconexión.** Una primera prueba perdió tres tiradas al saltar de revisión. Ahora se recuperan las tiradas disponibles en el historial y se marca el corte en el mapa. El duelo de PC y móvil comprueba además dos disparos intercalados, armadura, magia, carga con apoyo, deshacer aceptado y propuesta rechazada.
+- **Recarga.** Se encontró un error al abrir una partida con disparos guardados. Se aplazó el dibujo del historial hasta cargar los nombres y la función de distancias. Se comprobó que sobreviven las notas y el número movido tras recargar.
+- **Interpretación.** Pruebas independientes distinguen una ida y vuelta de un deshacer, una carga de un desplazamiento hasta el contacto, una baja de una eliminación de edición y el giro de 359° a 1°. La máquina entrega sus pasos también a velocidad instantánea. Deshacer su turno recupera el álbum anterior.
+- **Exportación y almacenamiento.** En Chromium se revisó La vega del puente en escritorio y a 375 px de ancho, con la mesa girada y zoom. Con seis fichas, miniaturas y escenografía cenital, las imágenes comprimidas de 16 capturas de prueba ocuparon unos 103 KiB. La cifra excluye texto, anotaciones y HTML descomprimido. Se comprobó la apertura sin red, la impresión A4, el escape de texto con etiquetas y la continuidad del registro al simular un fallo de cuota en IndexedDB.
+- **Pendiente de comprobación física.** Impresión y límites de almacenamiento en Safari de iOS y Chrome de Android, y partida entre dos redes externas. La emulación de Chromium usa un servidor local.
+
 ## Batallas legendarias y escenografía
 
 - Se detectaron salientes rocosos y un bosque fuera de los límites al generar el catálogo. Se corrigieron las posiciones y se comprobó la importación de los 29 mapas. Una prueba rechaza datos de variante falsos, tipos no admitidos y secciones de asedio con variantes.

@@ -8,7 +8,7 @@ const numeric=(id,low,high)=>Math.max(low,Math.min(high,Math.trunc(+$(id).value)
 const opponent=side=>side==="a"?"b":"a";
 const scoringUnit=p=>p?.kind==="unit" && battle.players.includes(p.side);
 
-function initMatch() {
+function initMatch(startup=false) {
   moves.clear();
   board.turn??=battle.firstTurn();
   board.fallen??=[];
@@ -20,7 +20,8 @@ function initMatch() {
     if(p.character && !["General","Héroe","Hechicero"].includes(p.tipo))p.tipo="Héroe";
   }
   hideRoll();
-  renderDice();
+  // El historial de disparos necesita las etiquetas y las distancias de session.js y tools.js.
+  if(!startup)renderDice();
 }
 function resetMatch(starter="a") {
   moves.clear();
@@ -67,6 +68,7 @@ function turnPiece(p,angle) {
 function undo(redo=false) {
   if(drag)return;
   const piece=moves.apply(board,redo);
+  if(piece&&!online?.active&&!redo)journal?.undo();
   if(piece&&online?.active)online.reason=redo?"redo":"undo";
   if(piece){
     resetSelection();
@@ -349,9 +351,9 @@ function orderNote(d,lang=locale){
 }
 // En la red y en el archivo quedan los nombres originales. Solo se localizan
 // perfiles identificables, sin reinterpretar alias ni cambiar el historial.
-function rollLabel(id,text,lang,point=false){
+function rollLabel(id,text,lang,point=false,source=board){
   if(!id||lang==="es")return text;
-  const p=board.pieces.find(u=>u.id===id)||board.fallen?.find(u=>u.id===id);
+  const p=source.pieces.find(u=>u.id===id)||source.fallen?.find(u=>u.id===id);
   if(!p?.label)return text;
   if(!point)return text===p.label?pieceLabel(p,lang):text;
   if(!text.startsWith(p.label+" ("))return text;
@@ -360,12 +362,12 @@ function rollLabel(id,text,lang,point=false){
 function spellRoute(s,lang=locale){
   return rollLabel(s.caster,s.from,lang,true)+" → "+rollLabel(s.target,s.to,lang,true);
 }
-function describeRoll(d,lang=locale) {
+function describeRoll(d,lang=locale,source=board) {
   if(d.incident)return [d.incident.actor,"D6 · "+d.dados[0],...assists.incidentResult(d.incident,d.dados[0])]
     .map((text,i)=>i>1?translate(text,lang):text).join(" · ");
   if(d.shot){
     const {save,distance,variable,attacks,spell}=d.shot;
-    const from=rollLabel(d.shot.source,d.shot.from,lang),to=rollLabel(d.shot.target,d.shot.to,lang);
+    const from=rollLabel(d.shot.source,d.shot.from,lang,false,source),to=rollLabel(d.shot.target,d.shot.to,lang,false,source);
     const magic=spell&&((lang!=="en"&&translate(SPELLS[spell]?.es,lang))||DATA.ejercitos.flatMap(a=>a.hechizos||[]).find(h=>h.id===spell)?.nombre||spell);
     return translate(save?"Armadura":"Disparo",lang)+(magic?" · "+magic:"")+" · "+from+" → "+to+" · "+cm(distance)+
       (attacks?" · "+variable+" ["+attacks.join(", ")+"] = "+d.dados.length:"")+
@@ -585,7 +587,7 @@ $("command-roll").onclick=()=>{
   recordRoll({order:true,actor:leader.label,command:assists.command(targets,spec),note,dados,objetivo:spec.total,...outcome});
   if(back.length){renderBoard();notify("La infiltración ha fallado: la unidad vuelve a Reservas.")}
 };
-initMatch();
+initMatch(true);
 
 // Apertura en dos pasos para conservar el estado actual si se cancela la vista previa.
 const archive=createArchive(window.WARMASTER_DATA);
@@ -623,7 +625,7 @@ $("board-import").onchange=async e=>{
 $("archive-dialog").onclose=()=>{preview=null};
 $("archive-accept").onclick=()=>{
   if(!preview)return;
-  if(!soloMode)journal?.pause();
+  journal?.pause();
   if(!store.set("wm-board-current",preview))return;
   loadBoard(preview);
   $("archive-dialog").close();

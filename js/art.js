@@ -95,7 +95,7 @@ artMode.onchange=()=>{
   store.set("wm-unit-style",artMode.value);
   renderBoard(false);
 };
-function unitIllustrations(){
+function unitIllustrations(clean=false,lang=locale){
   const used=new Map();
   function symbol(art,rider){
     // Dos mandos distintos sobre la misma montura necesitan símbolos separados.
@@ -125,11 +125,11 @@ function unitIllustrations(){
     }).join("")+'</g>';
   }
   function label(p,h){
-    if(pieceStyle(p)!=="named"&&p.id!==selected)return "";
+    if(pieceStyle(p)!=="named"&&(clean||p.id!==selected))return "";
     const flip=Math.cos(p.rot*Math.PI/180)<0;
     const spaced=flip?(p.status||p.hits):p.brigade;
     const dy=(flip?-1:1)*(h/2+(spaced?3.5:1.55));
-    const label=pieceLabel(p),name=label.length>20?label.slice(0,19)+"…":label;
+    const label=pieceLabel(p,lang),name=label.length>20?label.slice(0,19)+"…":label;
     return '<text class="mini-name" text-anchor="middle" transform="translate(0 '+dy+') rotate('+
       (flip?180:0)+')" font-size="1.45" font-weight="650" stroke="#111923" stroke-width=".44" paint-order="stroke" fill="#fff" pointer-events="none">'+esc(name)+'</text>';
   }
