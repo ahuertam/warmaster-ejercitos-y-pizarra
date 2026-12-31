@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="730" viewBox="0 0 1040 730" role="img" aria-labelledby="tit desc">
+<title id="tit">Boceto del informe de batalla. La defensa del puente</title>
+<desc id="desc">Ejemplo ficticio de una página del turno azul. Una brigada imperial avanza hacia el puente, dispara una unidad de ballesteros y los caballeros cargan contra los orcos en la margen sur.</desc>
+<defs><clipPath id="table"><rect width="648" height="432"/></clipPath>
+  <pattern id="grid" width="36" height="36" patternUnits="userSpaceOnUse"><path d="M36 0H0V36" stroke="#f6ffda" stroke-opacity=".13" fill="none"/></pattern>
+  <pattern id="fields" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M0 0V6" stroke="#a78b49" stroke-width="2"/></pattern>
+  <g id="tree"><circle cx="2" cy="3" r="13" fill="#294237"/><circle r="12" fill="#356245" stroke="#213e32"/><path d="M-9 4Q-8-13 6-7L1-2-2-4Z" fill="#83a657"/></g>
+  <g id="wood"><use href="#tree"/><use href="#tree" x="22" y="-7"/><use href="#tree" x="42" y="5"/><use href="#tree" x="9" y="19"/><use href="#tree" x="32" y="21"/><use href="#tree" x="52" y="25"/><use href="#tree" x="22" y="39"/></g>
+  <g id="troop" stroke="#212e29" stroke-width="1.5"><rect x="-32" y="-10" width="64" height="20" rx="2"/><path d="M-30-8H30M-11-8V8M11-8V8" stroke="#f6e5bb" stroke-width="2" fill="none"/></g>
+  <marker id="arrow" markerWidth="4" markerHeight="4" refX="3.3" refY="2" orient="auto"><path d="M0 0 4 2 0 4 1 2Z" fill="#fff3c7"/></marker>
+  <marker id="charge" markerWidth="3" markerHeight="3" refX="2.9" refY="1.5" orient="auto"><path d="M0 0 3 1.5 0 3Z" fill="#ffe070" stroke="#593823" stroke-width=".08"/></marker>
+  <g id="number"><circle r="15" fill="#222c2a" stroke="#f8eaca" stroke-width="2"/></g>
+  <style>text{font-family:Arial,sans-serif;fill:#25302b}.serif{font-family:Georgia,serif;font-weight:bold}.num{font-size:17px;font-weight:bold;fill:#fff6da;text-anchor:middle}.cap{font-weight:bold;font-size:13px;letter-spacing:2px}.body{font-size:16px}.heading{font-weight:bold;font-size:19px}</style>
+</defs>
+<path fill="#f3eedc" d="M0 0H1040V730H0Z"/>
+<path d="M34 49H1006M34 140H1006M34 652H1006" stroke="#736e55" stroke-width="1.5"/>
+<text x="35" y="35" class="cap">WARMASTER   /   INFORME DE BATALLA</text><text x="1005" y="35" text-anchor="end" class="cap" style="fill:#8c4026">PROPUESTA   ·   EJEMPLO FICTICIO</text>
+<text x="34" y="96" class="serif" font-size="44">La defensa del puente</text>
+<text x="36" y="125" class="body">La vega del puente   ·   Imperio contra Orcos y Goblins</text>
+<rect x="749" y="69" width="257" height="49" rx="4" fill="#26476b"/><text x="877" y="100" class="num">RONDA 2   /   TURNO AZUL</text>
+<g transform="translate(36 163)" clip-path="url(#table)">
+<rect width="648" height="432" fill="#79865b" stroke="#303b2f" stroke-width="3"/>
+<path fill="none" stroke="#475938" stroke-width="46" d="M0 164Q130 246 300 202T648 122"/><path fill="none" stroke="#88acb7" stroke-width="36" d="M0 164Q130 246 300 202T648 122"/><path fill="none" stroke="#427d92" stroke-width="27" d="M0 164Q130 246 300 202T648 122"/>
+<path fill="none" stroke="#d7bb82" stroke-width="17" d="M304 0 335 128 318 220 306 327 238 432"/>
+<g transform="translate(323 196) rotate(10)"><rect x="-19" y="-37" width="38" height="74" fill="#8f5636" stroke="#462f21" stroke-width="3"/><path stroke="#e4b979" stroke-width="31" stroke-dasharray="4 2" d="M0-34V34"/></g>
+<rect x="81" y="105" width="108" height="63" fill="#c8b162"/><rect x="81" y="105" width="108" height="63" fill="url(#fields)"/>
+<use href="#wood" x="38" y="38"/><use href="#wood" x="568" y="40"/><use href="#wood" x="535" y="276"/><use href="#wood" x="575" y="301"/><use href="#wood" x="44" y="319"/>
+<path fill="url(#grid)" d="M0 0H648V432H0Z"/>
+<g fill="#a0362b"><use href="#troop" transform="translate(333 118) rotate(180)"/><use href="#troop" transform="translate(259 117) rotate(180)"/><use href="#troop" transform="translate(195 73) rotate(168)"/><use href="#troop" transform="translate(468 209) rotate(180)"/></g>
+<g fill="#1e507f"><use href="#troop" x="280" y="261"/><use href="#troop" x="345" y="261"/><use href="#troop" x="468" y="229"/><use href="#troop" transform="translate(193 268) rotate(23)"/></g>
+<path d="M248 335H377V355H248ZM436 353H500V373H436Z" fill="#16416d" fill-opacity=".29" stroke="#fff0d6" stroke-dasharray="5 4" stroke-width="2"/>
+<path d="M312 334V276" stroke="#263b32" stroke-width="11"/><path d="M312 334V276" stroke="#fff3c7" stroke-width="6" marker-end="url(#arrow)"/>
+<path d="M197 252 252 138" stroke="#1b241f" stroke-width="6" stroke-dasharray="10 6"/><path d="M197 252 252 138" stroke="#fff3c7" stroke-width="3.5" stroke-dasharray="10 6" marker-end="url(#arrow)"/>
+<path d="M468 352V247" stroke="#523320" stroke-width="15"/><path d="M468 352V247" stroke="#ffe070" stroke-width="10" marker-end="url(#charge)"/>
+<path d="m468 189 5 20 19-9-13 15 16 11-21-2-6 21-6-21-21 2 16-11-13-15 19 9Z" fill="#ffd562" stroke="#7d291d" stroke-width="2.5"/>
+<use href="#number" x="285" y="301"/><text x="285" y="307" class="num">1</text>
+<use href="#number" x="196" y="193"/><text x="196" y="199" class="num">2</text>
+<use href="#number" x="497" y="273"/><text x="497" y="279" class="num">3</text>
+<rect x="20" y="390" width="137" height="27" rx="3" fill="#293829"/><path d="M30 399V408H102V399" stroke="#fff5da" fill="none" stroke-width="2"/><text x="110" y="409" style="fill:white" font-size="13">20 cm</text>
+</g>
+<g transform="translate(715 182)">
+<text class="cap">TRES ACCIONES DECISIVAS</text>
+<g transform="translate(0 42)">
+<text class="heading">1   La brigada avanza</text>
+<text class="body" y="30">Los alabarderos llegan juntos</text><text class="body" y="53">al acceso sur. El contorno marca</text><text class="body" y="76">su posición anterior.</text>
+</g>
+<g transform="translate(0 164)">
+<text class="heading">2   Fuego de cobertura</text>
+<text class="body" y="30">Los ballesteros disparan</text><text class="body" y="53">contra la unidad de orcos</text><text class="body" y="76">al otro lado del río.</text>
+</g>
+<g transform="translate(0 286)">
+<text class="heading">3   Carga por la derecha</text>
+<text class="body" y="30">Los caballeros alcanzan al rival.</text><text class="body" y="53">La estrella marca el contacto.</text><text class="body" y="76">El combate sigue pendiente.</text>
+</g>
+</g>
+<text x="36" y="628" class="body">Trazo continuo · Avance     /     Discontinuo · Disparo     /     Flecha dorada · Carga     /     Estrella · Contacto</text>
+<text x="36" y="692" class="cap">RUPTURA    /    IMPERIO   1 DE 5     ·     ORCOS   2 DE 6</text><text x="1004" y="692" text-anchor="end" class="cap">TURNO SIGUIENTE    /    ROJO</text>
+</svg>
