@@ -39,7 +39,7 @@ En **Ejércitos → Preparar asedio** puedes comprar material y cargar cuatro ej
 2. Pulsa **Crear brigada**, toca de dos a cuatro unidades de tu color, pulsa **Agrupar** y abre **Formación** para elegir línea, filas o columna. Para una sola unidad usa **Pieza**.
 3. Pulsa **Comenzar batalla**. Si prefieres las reglas de despliegue, elige **Con guía** al crear la partida. **Automático** salta la preparación.
 
-Hay ocho desafíos independientes y una campaña de tres capítulos que se desbloquean al ganar. Puedes activar las decisiones de evasión y dispersión, pausar, avanzar paso a paso o deshacer el turno de la máquina. [Funcionamiento, simulaciones y límites](docs/SOLO.md).
+Hay doce desafíos independientes y una campaña de tres capítulos que se desbloquean al ganar. Puedes activar las decisiones de evasión y dispersión, pausar, avanzar paso a paso o deshacer el turno de la máquina. [Funcionamiento, simulaciones y límites](docs/SOLO.md).
 
 ## Tres o cuatro jugadores
 
@@ -146,6 +146,10 @@ Al arrastrar una tropa se ve la distancia del gesto frente al paso ordinario. La
 Pulsa **Mover** durante una consulta de carga para conservar al atacante seleccionado y moverlo a mano, incluso si falta una orden o la ayuda no encuentra un recorrido. Consulta la [revisión de reglas y límites](docs/REVISION.md#movimiento-cargas-e-iniciativa) cuando la carga requiera cambiar el contacto o rodear un obstáculo.
 
 ## Preparar y compartir escenarios
+
+En **Mesa → Escenarios → Legendarias** puedes cargar solo el mapa o empezar con dos ejércitos de 1.000 puntos. [Las cuatro fichas de batalla](docs/BATALLAS.md) incluyen mapas, fuentes y desempates opcionales para el Paso del Fuego Negro, Hel Fenn, las Puertas de Kislev y la Llanura de Finuval. En **Solo → Desafío** puedes jugar al sur contra la máquina.
+
+Con la escenografía cenital activa, selecciona una pieza desbloqueada y abre **Diseño cenital** para elegir entre el dibujo original y [14 variantes](docs/capturas/variantes.png) según el tipo. El diseño se guarda en la pieza y la visibilidad es local.
 
 En **Mesa → Paisaje** elige pradera, nieve, tierra, caverna, volcánico, desierto o pantano. Puedes personalizar el fondo. Activa **Escenografía cenital en mi vista** para ver texturas y detalles vectoriales. La vista sencilla sigue siendo la inicial. Los nuevos elementos incluyen casas, granjas, trigales, huertos, rocas, puentes y carreteras.
 

@@ -49,9 +49,47 @@ module.exports=async(browser,url)=>{
       });
     });
     assert.equal(linear.length,6);assert.ok(linear.every(Boolean));
+    const variants=await page.evaluate(()=>{
+      const selected=board.pieces.filter(geometry.hasVariant);
+      return selected.map(p=>{
+        const q={...p,sceneryAlt:true};
+        const shape=v=>shapeSvg(v,v.w,v.h,terrainFill(v),"variant");
+        const old=shape(p),art=shape(q);
+        $("terrain-art").checked=false;
+        const same=shape(p)===shape(q);
+        $("terrain-art").checked=true;
+        return old!==art&&same&&art.includes("scenery-art")&&!/NaN|undefined|Infinity/.test(art)&&
+          JSON.stringify(geometry.ruleFor(q))===JSON.stringify(geometry.ruleFor(p));
+      });
+    });
+    assert.equal(variants.length,14);
+    assert.ok(variants.every(Boolean));
     await page.evaluate(()=>$("terrain-art").click());
     assert.equal(await art.count(),0);
     assert.equal(await snapshot(),before);
+    if(process.env.WM_GUIDE){
+      await page.evaluate(()=>{
+        $("terrain-art").checked=true;
+        const cards=board.pieces.filter(geometry.hasVariant).map((p,i)=>{
+          const x=22+(i%4)*259,y=84+Math.floor(i/4)*162;
+          const k=Math.min(212/p.w,103/p.h,16);
+          return `<g transform="translate(${x} ${y})">
+            <rect width="247" height="150" rx="8" fill="#75836c"/>
+            <g transform="translate(123 58) scale(${k})">${shapeSvg({...p,sceneryAlt:true},p.w,p.h,terrainFill(p),"variants")}</g>
+            <path d="M0 117H247V142Q247 150 239 150H8Q0 150 0 142Z" fill="#22282f"/>
+            <text x="123" y="139" font-size="16" font-weight="600" text-anchor="middle" fill="#f3eddf">${geometry.sceneryVariants[p.terrain]}</text></g>`;
+        });
+        document.body.insertAdjacentHTML("afterbegin",`<svg id="variants" xmlns="http://www.w3.org/2000/svg" width="1068" height="742" style="display:block;background:#14191f;font-family:system-ui">
+          <text x="22" y="53" font-family="Georgia" font-size="32" fill="#f0ddba">Escenografía alternativa</text>
+          <text x="1045" y="49" text-anchor="end" font-size="15" letter-spacing="2" fill="#ccbc98">WARMASTER  ·  14 DISEÑOS</text>
+          ${cards.join("")}
+          <text x="565" y="631" fill="#dab677" font-size="21">Mesa → Escenografía cenital en mi vista</text>
+          <text x="565" y="669" fill="#f3eddf" font-size="18">Selecciona la pieza y cambia su diseño cenital.</text>
+          </svg>`);
+      });
+      await page.locator("#variants").screenshot({path:"docs/capturas/variantes.png"});
+      await page.evaluate(()=>$("variants").remove());
+    }
     if(process.env.WM_PREVIEW){
       await page.evaluate(()=>{
         $("terrain-art").checked=true;

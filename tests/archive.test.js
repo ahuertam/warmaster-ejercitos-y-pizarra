@@ -92,10 +92,25 @@ test("los escenarios exportan solo terreno y permiten dimensiones personalizadas
   assert.throws(()=>archive.read(scene));
 });
 
-test("los 25 escenarios incluidos se pueden importar, caben en la mesa y están traducidos",()=>{
+test("el diseño alternativo solo se admite en elementos compatibles y se conserva al exportar",()=>{
+  const geo=require("../js/geometry");
+  for(const terrain of Object.keys(geo.sceneryVariants)){
+    const p={...table.pieces[1],terrain,sceneryAlt:true};
+    const scene=archive.scenario({...table,pieces:[p]},"Prueba");
+    assert.equal(archive.readScene(scene).pieces[0].sceneryAlt,true);
+    for(const patch of [{sceneryAlt:"false"},{terrain:"Muro"},{terrain:"__proto__"}]){
+      assert.throws(()=>archive.readScene({...scene,pieces:[{...scene.pieces[0],...patch}]}));
+    }
+  }
+  const siege=structuredClone(require("../escenarios/as02-atalaya.json"));
+  siege.pieces.find(p=>p.section).sceneryAlt=true;
+  assert.throws(()=>archive.readScene(siege));
+});
+
+test("los 29 escenarios incluidos se pueden importar, caben en la mesa y están traducidos",()=>{
   const geometry=require("../js/geometry");
   const names=require("node:fs").readdirSync(require("node:path").join(__dirname,"../escenarios")).map(f=>f.replace(/\.json$/,""));
-  assert.equal(names.length,25);
+  assert.equal(names.length,29);
   const i18n=require("node:fs").readFileSync(require("node:path").join(__dirname,"../js/i18n.js"),"utf8");
   for(const name of names){
     const raw=require("../escenarios/"+name+".json");
@@ -105,7 +120,7 @@ test("los 25 escenarios incluidos se pueden importar, caben en la mesa y están 
   for(const name of names){
     const scene=archive.readScene(require("../escenarios/"+name+".json"));
     assert.ok(scene.pieces.length>=8);
-    if(name.startsWith("wm")||name.startsWith("as")){
+    if(/^(wm|as|lf)/.test(name)){
       assert.equal(scene.sceneRef,name.slice(0,4).toUpperCase());
       const {notes,nombre,...terrain}=scene;
       const game={...board,...terrain,sceneName:nombre,sceneNotes:notes,fallen:[]};

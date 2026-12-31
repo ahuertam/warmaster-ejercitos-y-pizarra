@@ -423,6 +423,7 @@ input[type=color]{height:44px}
 #scene-title{color:var(--gold);font:20px var(--serif);margin-bottom:10px}
 #scenes-dialog p{margin:7px 0 12px}
 #scene-apply{width:100%}
+#scene-battle{width:100%;margin-top:7px;white-space:normal}
 .scene-files{align-items:flex-end;margin:12px 0}
 .scene-files label,#size-dialog label{flex:1}
 .scene-files:last-child{padding-top:12px;border-top:1px solid var(--line);margin-bottom:0}
@@ -966,7 +967,8 @@ html:not([lang=es]) [data-lang=es],html:not([lang=pt-PT]) [data-lang=pt],html:no
 #siege-assignment{position:sticky;bottom:0;background:var(--deep);padding:10px;border:1px solid var(--line);border-radius:8px}
 .siege-footer{padding-top:10px;border-top:1px solid var(--line);color:var(--gold)}
 @media(max-width:440px){
-  #scene-groups button{font-size:12px;padding:5px 2px;min-height:44px}
+  #scene-groups{flex-wrap:wrap}
+  #scene-groups button{flex:1 1 43%;font-size:12px;padding:5px 2px;min-height:44px}
   #siege-dialog select{padding-left:6px}
 }
 

@@ -15,6 +15,7 @@ function scenario(file,nombre,notes,w,h,layout,landscape,sceneRef,alliedLayout) 
     if(!Array.isArray(entry))return {id:"t"+i,kind:"terrain",side:"n",label:entry.terrain,...entry};
     const [terrain,x,y,w,h,rot,shape,color,label=terrain]=entry;
     const p={id:"t"+i,kind:"terrain",side:"n",label,terrain,x,y,w,h,rot,shape,color};
+    if(entry.sceneryAlt)p.sceneryAlt=true;
     if(shape==="blob")p.blob=[.91,.73,.96,.78,1,.92,.71,.86,.98,.79,.92,.87].map((r,j,a)=>a[(i+j)%a.length]);
     return p;
   });
@@ -218,4 +219,44 @@ scenario("as02-atalaya","AS02 · La atalaya","Atacante a 60 cm o más de la puer
   trace("Carretera",4,[[92,60],[120,48],[145,48],[178,65]]),
   section("tower",90,60,90,"Atalaya")
 ],"pradera","AS02");
+// Adaptaciones propias. Ver las referencias y los criterios de conversión en docs/BATALLAS.md.
+const alt=entry=>Object.assign(entry,{sceneryAlt:true});
+const crags=(x,y,w,h,rot)=>alt(["Rocas",x,y,w,h,rot,"blob","#534c56"]);
+scenario("lf01-fuego-negro","LF01 · Paso del Fuego Negro",
+  "Sur, tribus de Sigmar (Imperio sin pólvora). Norte, Orcos y Goblins. Despliegue a 20 cm del borde. Empieza el norte. Apoya la línea en las rocas y sitúa los tiradores en la colina. En mesa, si hay empate tras 6 rondas, el norte gana si dos unidades de combate cruzaron por completo al sur de la colina y siguen allí. En Solo rige la victoria normal.",
+  W,H,[
+    trace("Carretera",5,[[102,3],[91,32],[86,60],[64,84],[54,117]]),
+    crags(23,37,39,23,19),crags(34,59,64,28,4),crags(52,68,31,16,25),crags(19,83,29,25,-20),
+    crags(160,34,32,21,-24),crags(147,57,58,32,-14),crags(129,68,36,19,-28),crags(163,85,27,17,42),
+    alt(hill(91,91,48,15,-2)),["Rocas",70,73,11,8,27,"blob","#85705d"],["Rocas",109,72,11,7,-14,"blob","#85705d"],
+    hill(52,32,22,12,16),hill(125,31,21,14,-20)
+  ],"tierra","LF01");
+scenario("lf02-hel-fenn","LF02 · Hel Fenn",
+  "Sur, Imperio. Norte, Condes Vampiro. Despliegue a 20 cm del borde. Empieza el norte. El pantano protege la marcha de los muertos. Defiende la granja del oeste y el fuerte en ruinas del este con la artillería en la cresta trasera. En mesa, si hay empate tras 6 rondas, gana quien controle más de esos dos enclaves. En Solo rige la victoria normal.",
+  W,H,[
+    grove(16,39,28,32,5),alt(marsh(49,39,37,21,18)),alt(graves(85,31,20,13,-8)),grove(121,33,32,21,-7),
+    alt(marsh(160,48,31,30,-15)),marsh(73,57,26,13,-15),deadwood(112,60,21,17,-37),
+    grove(18,79,29,36,-9),alt(["Granja",42,78,21,16,4,"rect","#ae9268"]),
+    hill(89,77,57,14,-1),alt(hill(92,94,44,10,1)),alt(ruin(140,78,23,20,-7)),
+    wall(140,67,18,-5),wall(152,74,14,85),grove(166,88,21,17,-19)
+  ],"pantano","LF02");
+scenario("lf03-kislev","LF03 · Puertas de Kislev",
+  "Sur, socorro imperial de Magnus. Norte, Guerreros del Caos ante la ciudad. Despliegue a 20 cm del borde. Empieza el sur. La puerta cuenta como torre de poblado, sin reglas de asedio. En mesa, si hay empate tras 8 rondas, gana quien controle el cruce ante la puerta. En Solo rige la victoria normal.",
+  W,H,[
+    trace("Carretera",5,[[90,10],[90,30],[99,53],[88,73],[88,94],[60,117]]),
+    trace("Carretera",4,[[2,40],[43,35],[90,30],[138,42],[178,36]]),
+    wall(62,6,36),wall(118,6,36),tower(41,6,9),tower(139,6,9),
+    alt(["Torre",90,6,20,11,0,"rect","#657b91"]),
+    alt(grove(18,67,27,40,-11)),alt(grove(47,54,24,24,27)),hill(44,88,32,13,-16),
+    alt(tent(63,27,17)),alt(tent(73,25,-6)),tent(117,29,-17),alt(tent(128,31,12)),
+    hill(126,65,23,13,-31),alt(grove(161,77,27,34,16)),alt(["Casa",158,49,12,9,13,"rect","#aba6a0"])
+  ],"nieve","LF03");
+scenario("lf04-finuval","LF04 · Llanura de Finuval",
+  "Sur, Altos Elfos. Norte, Elfos Oscuros. Despliegue a 20 cm del borde. Empieza el sur. Deja libre el centro para el choque de las líneas y protege a tus magos. En mesa, si hay empate tras 6 rondas, gana quien controle el centro entre las dos agujas. En Solo rige la victoria normal.",
+  W,H,[
+    alt(deadwood(19,34,30,22,19)),alt(deadwood(38,45,21,13,-19)),hill(69,30,30,14,-13),
+    grove(150,37,35,26,-18),alt(stone(49,60,10)),alt(stone(131,60,10)),
+    grove(24,82,33,25,-14),hill(116,88,34,15,-20),alt(ruin(155,76,23,16,-14)),
+    grove(164,90,18,14,28)
+  ],"pradera","LF04");
 fs.writeFileSync(path.join(root,"js/scenarios.js"),"// Generado con node scripts/escenarios.cjs\nconst SCENARIOS="+JSON.stringify(catalog)+";\n");

@@ -54,6 +54,30 @@ $("size-form").onsubmit=e=>{
 };
 
 let sceneChoice;
+function legendaryChallenge(scene){
+  if(!scene?.sceneRef?.startsWith("LF")||!SCENARIOS.includes(scene)||soloMode||online?.active)return null;
+  return CHALLENGES.find(c=>c.id===scene.sceneRef.toLowerCase());
+}
+$("scene-battle").onclick=()=>{
+  const scene=sceneChoice,ch=legendaryChallenge(scene);
+  if(!ch||board.terrainLocked)return;
+  if(!confirm(tr("¿Empezar una partida nueva con ambos ejércitos? Se reemplazará la mesa actual, incluidas las tropas y las tiradas.")))return;
+  const next={id:null,nombre:tr(scene.nombre),w:scene.w,h:scene.h,sceneRef:scene.sceneRef,sceneName:scene.nombre,
+    sceneNotes:scene.notes,landscape:scene.landscape,showGrid:scene.showGrid,pieces:structuredClone(scene.pieces),
+    fallen:[],rolls:[],turn:battle.firstTurn(ch.empieza),terms:{limit:ch.rondas}};
+  for(const [side,army] of [["a",ch.tu],["b",ch.rival]]){
+    const list=fixedList(army.ejercito,army.unidades,ch.puntos);
+    const units=solo.arrange(solo.armyUnits(rules,list,miniatures.key),ch.rival.nivel);
+    const placed=solo.place(next,units,side,{make:mkPiece,id:uid,tight:true});
+    if(!placed)return notify("No hay espacio en esa mitad de la mesa. Amplía la mesa o reduce la lista.");
+    next.pieces.push(...solo.settle(next,placed));
+  }
+  battle.freezeBreak(next);
+  journal?.pause();
+  if(!store.set("wm-board-current",next))return;
+  $("scenes-dialog").close();
+  loadBoard(next);
+};
 function scenePreview(scene,index=-1) {
   sceneChoice=scene;
   const {w,h,pieces}=scene;
@@ -81,11 +105,13 @@ function scenePreview(scene,index=-1) {
   const unsupported=soloMode&&scene.sceneRef?.startsWith("AS");
   if(unsupported)$("scene-impact").textContent=english?"Open sieges in Board.":tr("Abre los asedios en Pizarra.");
   $("scene-apply").disabled=!!board.terrainLocked||!!hostOnly||!!unsupported;
+  $("scene-battle").hidden=!legendaryChallenge(scene);
+  $("scene-battle").disabled=!!board.terrainLocked;
 }
-const collection=scene=>scene.sceneRef?.startsWith("AS")?"siege":scene.sceneRef?"wm":"original";
+const collection=scene=>scene.sceneRef?.startsWith("LF")?"legend":scene.sceneRef?.startsWith("AS")?"siege":scene.sceneRef?"wm":"original";
 function sceneGroup(group,initial=null){
   const list=SCENARIOS.filter(scene=>collection(scene)===group);
-  for(const name of ["original","wm","siege"])$("scene-"+name).setAttribute("aria-pressed",group===name);
+  for(const name of ["original","wm","siege","legend"])$("scene-"+name).setAttribute("aria-pressed",group===name);
   $("scene-list").replaceChildren(...list.map((scene,i)=>{
     const b=document.createElement("button");
     b.textContent=scenarioText(scene.nombre,"nombre");b.onclick=()=>scenePreview(scene,i);
@@ -97,6 +123,7 @@ function sceneGroup(group,initial=null){
 $("scene-original").onclick=()=>sceneGroup("original");
 $("scene-wm").onclick=()=>sceneGroup("wm");
 $("scene-siege").onclick=()=>sceneGroup("siege");
+$("scene-legend").onclick=()=>sceneGroup("legend");
 $("scenes-open").onclick=()=>{
   $("scene-siege").hidden=soloMode;
   sceneGroup(collection(board),board);
@@ -130,6 +157,7 @@ $("scene-import").onchange=async e=>{
   const file=e.target.files[0];e.target.value="";
   if(!file)return;
   sceneChoice=null;$("scene-apply").disabled=true;
+  $("scene-battle").hidden=true;
   $("scene-title").textContent=tr("Leyendo escenario…");
   try{
     if(file.size>archive.maxBytes)throw new Error();

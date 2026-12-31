@@ -129,6 +129,14 @@ Con la escenografía desbloqueada, selecciona una pieza. En **Pieza → Reglas d
 
 Para un pantano, elegid **Pantano** si seguís las [aclaraciones](https://warmaster.info/en/revolution/rules/questions-and-answers) o **Pantano (tabla)** para admitir también caballería y monstruos según la [tabla de movimiento](https://warmaster.info/en/revolution/rules/movement). Para un **Vado**, coloca una pieza sobre el cauce y dale ese tratamiento. Comprueba que cubre todo el ancho del cruce. Revisad a mano los pasos oblicuos y las curvas.
 
+## Jugar una batalla legendaria
+
+En **Pizarra → Mesa → Escenarios → Legendarias**, elige una de las [cuatro batallas](BATALLAS.md). Usa **Aplicar escenario** para conservar tus tropas. Si prefieres las listas preparadas, guarda antes la mesa, pulsa **Nueva partida con ejércitos** y confirma. Para compartirla, crea la sala después de preparar la batalla. También puedes buscar su código LF en **Solo → Desafío**.
+
+Activa **Escenografía cenital en mi vista**. Desbloquea el terreno y selecciona, por ejemplo, un bosque. En **Pieza → Diseño cenital** elige **Pinar nevado**. El bosque mantiene sus medidas y sus reglas. Al desactivar la vista cenital vuelves al modo sencillo sin perder la elección.
+
+![Puertas de Kislev con el cruce ante la puerta](capturas/LF03.png)
+
 ## Dibujar un río o un camino
 
 1. Desbloquea el candado de la pizarra. En **Mesa → Añadir piezas** elige **Río**, **Carretera** o **Muro**. Para una sola pieza rectangular basta **＋ Tramo recto**.

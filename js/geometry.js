@@ -3,6 +3,14 @@
 // Coordenadas SVG en cm. A 0° el frente está arriba. Los giros positivos son horarios.
 const geometry = (()=>{
   const epsilon=1e-7;
+  // Catálogo compartido con el lector de mapas. Los dibujos no cambian TERRAIN.
+  const sceneryVariants=Object.freeze({
+    Bosque:"Pinar nevado",Colina:"Bancales dorados",Rocas:"Crestas de pizarra",Pantano:"Charcas con juncos",
+    Torre:"Puerta del norte",Granja:"Granja amurallada",Casa:"Casa comunal",Tienda:"Pabellón de guerra",
+    Monolito:"Aguja élfica",Ruinas:"Anillo derruido",Cementerio:"Túmulos antiguos","Bosque muerto":"Bosque calcinado",
+    Puente:"Puente de piedra",Trigal:"Siega y gavillas"
+  });
+  const hasVariant=p=>p?.kind==="terrain"&&!p.section&&p.shape!=="route"&&Object.hasOwn(sceneryVariants,p.terrain);
   // El frente de una sección ocupa cuatro centímetros. El fondo no depende del dibujo.
   const sections={
     wall:["Muro",2,"#a09986"],gate:["Muro",2,"#b47942"],tower:["Torre",4,"#918c83"],
@@ -900,7 +908,7 @@ const geometry = (()=>{
     if(!reason&&longest>(unit.pace||20)+epsilon)reason="Una peana supera el paso completo. Reduce la distancia o el giro.";
     return {pose,paths,reason,longest,through,first:a.i,target:b.i};
   }
-  return {sections,section,evadePairs,homePlan,terrainAs,ruleFor,treatmentNames,separatedByBarrier,bridged,ground,protectedUnit,onRoad,descentIssue,standDepth,team,allied,TERRAIN,terrainRule,screens,posed,envelop,sight,shootingSight,canContact,routeIssue,blocksSight,ranks,trace,fits,fitGroup,rotateGroup,lineUp,resize,dims,world,local,stands,corners,contour,constrain,pointDistance,distance,sector,separation,overlap,crosses,charge,chargePlan,initiativeTargets,evadePlan,sweeps,
+  return {sceneryVariants,hasVariant,sections,section,evadePairs,homePlan,terrainAs,ruleFor,treatmentNames,separatedByBarrier,bridged,ground,protectedUnit,onRoad,descentIssue,standDepth,team,allied,TERRAIN,terrainRule,screens,posed,envelop,sight,shootingSight,canContact,routeIssue,blocksSight,ranks,trace,fits,fitGroup,rotateGroup,lineUp,resize,dims,world,local,stands,corners,contour,constrain,pointDistance,distance,sector,separation,overlap,crosses,charge,chargePlan,initiativeTargets,evadePlan,sweeps,
     validLayout,parts,edgeDistance,travel,stride,crossable,baseFormat};
 })();
 if(typeof module!=="undefined")module.exports=geometry;

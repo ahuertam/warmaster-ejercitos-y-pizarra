@@ -145,6 +145,10 @@ test("desafíos: listas válidas, escenarios existentes, ids únicos y partida j
     if(c.escenario)assert.ok(ctx.S.some(s=>s.nombre===c.escenario),c.escenario);
     for(const side of [c.rival,c.tu].filter(s=>s?.unidades)){
       const list=build(side.ejercito,side.unidades,c.puntos);
+      if(c.id.startsWith("lf")){
+        assert.equal(rules.total(list),1000);
+        assert.deepEqual(rules.review(list).warnings,[]);
+      }
       assert.ok(rules.total(list)<=c.puntos&&rules.total(list)>=c.puntos*.9,c.id+" "+rules.total(list));
       const review=rules.review(list);
       assert.deepEqual(review.missing,[],c.id);

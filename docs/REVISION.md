@@ -1,5 +1,12 @@
 # Revisión adversarial de uso
 
+## Batallas legendarias y escenografía
+
+- Se detectaron salientes rocosos y un bosque fuera de los límites al generar el catálogo. Se corrigieron las posiciones y se comprobó la importación de los 29 mapas. Una prueba rechaza datos de variante falsos, tipos no admitidos y secciones de asedio con variantes.
+- Se reprodujo una colisión del despliegue del Caos con la muralla de Kislev. Se ajustaron por separado tropas y personajes. En las cuatro partidas preparadas se verifican franja de 20 cm, solapamientos, puntos, primer turno y lectura de la partida exportada. Se permiten unidades sobre carreteras. En Solo se repite la verificación sin modificar la mesa de Pizarra.
+- Se probaron la cancelación de la partida nueva, el cambio de un bosque alternativo a río, las 14 parejas de dibujos, la igualdad de reglas y la vista sencilla. La galería se comprobó a 320 px en los tres idiomas.
+- Una ejecución de máquina contra máquina con la semilla de cada desafío terminó en las cuatro mesas. Se comprobó el archivo tras cada turno. En Hel Fenn y Finuval apareció una maniobra pendiente de resolución manual por partida. Estas pruebas no establecen el equilibrio competitivo. Los desempates de la guía son opcionales y manuales.
+
 ## Ayuda, seguimiento e idiomas
 
 - Se comprobó el salto de capítulo en el reproductor, el cierre con Escape y el acceso a la guía sin pedir el MP4. El servidor de salas sirve intervalos de bytes y rechaza los rangos fuera del archivo. Los materiales de montaje quedan fuera de la publicación y del contexto de Docker.

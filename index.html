@@ -484,6 +484,7 @@
         </label>
         <button id="terrain-blob-new" type="button">Otra forma irregular</button>
       </div>
+      <label hidden>Diseño cenital<select id="terrain-variant"></select></label>
       <div id="route-properties" hidden>
         <label>Grosor del trazado<select id="route-width"></select></label>
         <button id="route-edit">Continuar o corregir trazado</button>
@@ -674,11 +675,13 @@
     <button id="scene-original" aria-pressed="true">Originales</button>
     <button id="scene-siege" aria-pressed="false">Asedios</button>
     <button id="scene-wm" aria-pressed="false">Batallas WM</button>
+    <button id="scene-legend" aria-pressed="false">Legendarias</button>
   </div>
   <div id="scene-list"></div>
   <svg id="scene-map" role="img" aria-label="Vista previa del terreno"></svg>
   <h3 id="scene-title"></h3>
   <button id="scene-apply" class="primary">Aplicar escenario</button>
+  <button id="scene-battle" hidden>Nueva partida con ejércitos · 1000 pts por bando</button>
   <p id="scene-notes"></p>
   <p class="hint" id="scene-impact"></p>
     <div class="row wrap scene-files">

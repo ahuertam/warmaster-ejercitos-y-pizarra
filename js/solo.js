@@ -124,6 +124,10 @@ const solo=(()=>{
       for(const p of out.slice(troops.length)){
         if(lengthwise)p.x=team==="a"?3:depth-3;else p.y=team==="a"?board.h-3:3;
       }
+      // Frente a Kislev, el ejército sitiador despliega por delante de la muralla.
+      if(board.sceneRef==="LF03"&&team==="b"&&!lengthwise&&out.every(p=>p.y+8+G.dims(p)[1]/2<=20)){
+        for(const p of out)p.y=p.character?13.75:p.y+8;
+      }
       return out;
     }
     const spacing=Math.max(14,...units.map(u=>(u.stands||3)*(u.front||4)+1));

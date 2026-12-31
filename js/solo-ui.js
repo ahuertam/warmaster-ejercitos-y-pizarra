@@ -65,12 +65,6 @@ const soloUI=(()=>{
   const WON="wm-solo-won";
   const levelNames={recluta:"Recluta",veterano:"Veterano",general:"General"};
   const challengeOf=id=>typeof CHALLENGES!=="undefined"?CHALLENGES.find(c=>c.id===id)||null:null;
-  // Lista fija de un desafío, en el formato del editor.
-  function fixedList(army,rows,points,name){
-    const source=DATA.ejercitos.find(a=>a.nombre===army);
-    return {id:null,nombre:name||"",ejercito:army,objetivo:points,propias:[],equipment:[],
-      unidades:rows.map(([nombre,cantidad])=>{const u=source.unidades.find(x=>x.nombre===nombre);return {nombre:u.nombre,tipo:u.tipo,puntos:u.puntos,cantidad}})};
-  }
   // Con una lista elegida, la máquina lleva los mismos puntos; al azar, 2000 por defecto.
   function syncSetup(){
     const ch=challengeOf($("solo-challenge").value);
@@ -128,6 +122,7 @@ const soloUI=(()=>{
       Object.assign(b,{w:scene.w,h:scene.h,sceneName:scene.nombre,sceneNotes:scene.notes,showGrid:scene.showGrid??true,
         landscape:scene.landscape||"pradera",...(scene.alliedLayout&&players===4?{alliedLayout:scene.alliedLayout}:{}),...(scene.groundColor?{groundColor:scene.groundColor}:{})});
       b.pieces=structuredClone(scene.pieces).map(p=>({...p,id:uid()}));
+      if(scene.sceneRef?.startsWith("LF"))b.sceneRef=scene.sceneRef;
     }
     b.solo={cpu,level,seed,state:seed,rounds:ch?ch.rondas:+$("solo-rounds").value,log:[],...(ch?{challenge:ch.id}:{})};
     const preparation=$("solo-prepare").value;
@@ -150,8 +145,9 @@ const soloUI=(()=>{
     for(const [side,list] of Object.entries(lists)){
       const units=solo.armyUnits(rules,list,miniatures.key);
       if(!units.length)return notify("Elige una lista con tropas que se puedan desplegar.");
-      const ordered=isCpuSide(cpu,side)?solo.arrange(units,level):units;
-      const placed=solo.place(b,ordered,side,{make:mkPiece,id:i=>"solo-"+side+"-"+i,tight:isCpuSide(cpu,side)});
+      const tight=isCpuSide(cpu,side)||!!ch?.id.startsWith("lf");
+      const ordered=tight?solo.arrange(units,level):units;
+      const placed=solo.place(b,ordered,side,{make:mkPiece,id:i=>"solo-"+side+"-"+i,tight});
       if(!placed)return notify("No hay espacio en esa mitad de la mesa. Amplía la mesa o reduce la lista.");
       b.pieces.push(...solo.settle(b,placed));
     }

@@ -193,13 +193,93 @@ const sceneryArt=(()=>{
     }
   }
 
+  // Una textura se repite en cm. La superficie sigue el contorno y el detalle
+  // conserva su proporción incluso en piezas muy largas o estrechas.
+  function alternate(type){
+    const masonry=d=>line(d,"#322e32",1.58)+line(d,"#b6aca0",1.13,'stroke-dasharray="1.25 .14"')+
+      line(d,"#f9e4cb",.35,'stroke-dasharray=".65 .74"');
+    const slate=path("M-5-2.6H5V2.6H-5Z","#253341","#211f21",.38)+
+      path("M-5-2.6H5L4 0H-4Z","#69889a")+line("M-4-1.6H4M-4-.8H4M-4 1H4M-4 1.8H4","#45586b",.25)+
+      line("M-5.3 0H5.3M-4.6-2.6V2.6M4.6-2.6V2.6","#eac284",.38)+
+      path("M2-2H3V-1H2Z","#2b2831","#c5b9ab",.28);
+    switch(type){
+      case "Casa":return {detail:at(0,0,1.56,0,slate)+at(-5,5,.9,0,well)+
+        path("M-1 4H1L1.5 7H-1.5Z","#dfbf8c")+line("M-1 5H1M-1 6H1","#6a4330",.33)};
+      case "Granja":return {surface:masonry("M2 6H9V-6H-9V6H-2"),
+        detail:at(-3,-2,.94,0,slate)+at(5,-.4,.74,90,slate)+at(.75,2,.95,0,well)+
+          at(-4,3,1,0,bale)+at(-6,2.4,.83,0,bale)+crown(6,4,1.04)};
+      case "Torre":{
+        const turret=circle(.45,.5,3.8,"#26303b")+circle(0,0,3.69,"#7091a7","#dbeff6",.34)+
+          ring(8,path("M0 0-1.3-3.1 0-3.45Z","#334968")+line("M0 0 1.32-3.17","#b2daed",.18))+
+          path("M-3.3-.9-2.6-2.6 0-3.6 2.4-2.7 .6-2.5 0-1.1-.7-1.8-2.1-.3Z","#f6ffff")+
+          circle(0,0,.57,"#eeb357","#463237",.21);
+        return {detail:path("M-5-2H5V2H-5Z","#48322a","#292530",.41)+
+          line("M-3-1H3M-3 1H3","#ae8051",.49)+line("M0-2V2","#f7dfb3",.32)+
+          at(-4.42,0,1,0,turret)+at(4.42,0,1,0,turret)};
+      }
+      case "Tienda":return {detail:line("M-8 5-5 3M5-3 8-5M-8-5-5-3M5 3 8 5","#251d20",.33)+
+        path("M-7 0-5-4 0-5 5-4 7 0 5 4 0 5-5 4Z","#771d2b","#34171d",.52)+
+        path("M0 0-7 0-5-4ZM0 0 0-5 5-4ZM0 0 7 0 5 4ZM0 0 0 5-5 4Z","#dd4a36")+
+        line("M-5-4 5 4M5-4-5 4M-7 0H7M0-5V5","#ffc76d",.28)+
+        path("M0 1-1.6 4.7H1.6Z","#2c1a21","#fcbd67",.22)+circle(0,0,.65,"#ffcf6e","#462127")};
+      case "Puente":return {tile:[3,2,path("M0 0H3V2H0Z","#a7a094")+line("M0 .12H3M0 1H3M.2 0V1M1.7 1V2","#605a52",.17)],
+        surface:masonry("M-10-5.5H10M-10 5.5H10")+repeat(4,i=>at(i%2?7:-7,i<2?-5.38:5.38,1,0,
+          path("M-1-1H1V1H-1Z","#504f51","#ffebc1",.34)))};
+      case "Ruinas":return {detail:circle(0,0,3.5,"#696663","#bcb09d",.55)+
+        line("M-3 0H3M0-3V3","#b2a898",.22)+masonry("M-5 2A5.4 5.4 0 0 1 1-5.3M3-4.4A5.4 5.4 0 0 1 2 5M-2 5-3 4.45")+
+        stone(-1.3,1,.65,20)+stone(-3.1,2.2,.39)+stone(1.7,-4.4,.47)+crown(4,2.5,.71)};
+      case "Monolito":return {detail:circle(0,0,5.7,"#182c41","#f9d782",.48)+circle(0,0,4.7,"none","#638e99",.19)+
+        ring(8,path("M0-5.7 .87-4 0-2.4-.87-4Z","#215776","#ffdb81",.26))+
+        path("M0-4.7 2.66 0 0 4.7-2.66 0Z","#0f5178","#fff1ac",.5)+
+        path("M0-4.2 0 0-2.4 0ZM0 0 2.4 0 0 4.2Z","#38c7ce")+path("M0-3 1.2 0 0 1.3-.9 0Z","#ceffef")};
+      case "Cementerio":{
+        const mound=circle(.43,.58,2.67,"#24312d")+circle(0,0,2.54,"#687849","#333e30",.33)+
+          circle(-.32,-.34,1.93,"#899752","#b5b769",.28)+ring(10,circle(0,-2.62,.31,"#b8b2a3","#464542",.12))+
+          path("M-.75 2V.7H.75V2L1.2 3H-1.2Z","#1c2028","#b6b29a",.35);
+        return {detail:at(-4.45,0,1.18,-25,mound)+at(2.4,-2.3,.91,18,mound)+at(4.4,2.6,.79,-9,mound)};
+      }
+      case "Rocas":{
+        const crag=path("M-3 1-1-2 1-3 3 1 1 2-1 2.5Z","#30303b","#282634",.32)+
+          path("M-3 1-1-2 1-3 .2-.2-1 2.5Z","#77768a")+path("M-3 1-1-2 1-3-1-.9Z","#d8ced1")+
+          path("M1-3 3 1 1.4 1 .2-.2Z","#4d5367")+line("M-1 2.5 .2-.2 1-3","#acabb7",.19);
+        return {tile:[11,8,at(3,3,1,-17,crag)+at(8,5,.92,18,crag)+stone(8,1,.5)],
+          detail:at(-3,.5,1.23,18,crag)+at(1,-.4,1.6,4,crag)+at(4,1.4,.88,-6,crag)};
+      }
+      case "Bosque":{
+        const fir=pine+path("M0-1.5.4-.65 1.14-.9.6-.13 1.39.24 .5.3 .71 1-.08.52-.82 1.1-.58.25-1.46-.11-.56-.36-.93-1.1-.22-.69Z","#e2f8ff")+
+          circle(0,0,.38,"#89bacc");
+        return {tile:[9,8,path("M0 0H9V8H0Z","#71939a")+at(2,2,1.09,-8,fir)+at(6.6,2,1,25,fir)+
+          at(3.2,6,1.07,0,fir)+at(7.5,6,.83,-28,fir)],detail:at(-1,0,1.75,27,fir)+at(2,1,1.41,-18,fir)};
+      }
+      case "Bosque muerto":{
+        const char=snag+circle(0,0,.49,"#401f20","#e35d27",.16)+path("M-.84 1.4-.33.7-.41 1.53Z","#ffb353");
+        return {tile:[9,8,path("M0 0H9V8H0Z","#483839")+at(2,2,1,56,char)+at(6,5,1.2,-61,char)+
+          line("M1 6l1-.8 1 .2M6 1l.6 1 1-.4","#e77d39",.21)],detail:at(.5,0,2.4,5,char)};
+      }
+      case "Colina":return {surface:repeat(4,i=>at(-i*.37,-i*.25,1-i*.205,0,
+        path("M-9 0Q-7-7 2-5.5T9 1Q7 6-1 5T-9 0Z",["#966333","#ad7f3b","#cb964a","#dfb75c"][i],"#704727",.31)+
+        line("M-8.6 0Q-6.7-6.6 2-5T8.7 1","#ffe792",.45))),detail:stone(4,1,.62)+stone(5.1,.4,.45)};
+      case "Pantano":{
+        const reeds=line("M0 0-1-1.2M0 0-.21-1.8M0 0 .76-1.45M0 0 1.3-.7","#394121",.34)+
+          line("M-1-1.2l-.2-.3M-.21-1.8v-.38M.76-1.45l.22-.38","#ffdb8d",.35);
+        return {tile:[10,8,path("M.4 4Q1-1 7 1T8 6Q1 8 .4 4Z","#23505a","#889655",.36)+
+          line("M2 4q.75-.6 2 0t2 0M3 5h2","#7abbaf",.23)+at(2,3,1,0,reeds)+at(7,7,.95,32,reeds)+
+          circle(6,2.7,.74,"#a2bb53","#2e4521")+circle(6.1,2.6,.28,"#fbd0d9")],detail:at(-2,1,1.7,0,reeds)};
+      }
+      case "Trigal":return {tile:[3,2,line("M0 .6H3","#a97429",1)+line("M0 .6H3","#f6d073",.42,'stroke-dasharray=".4 .16"')],
+        detail:repeat(5,i=>at(-6+i*3,2.4-i*.96,1.04,i%2?26:-24,path("M-1-2H1L.56 0 1 2H-1L-.56 0Z","#f9cd61","#88521c",.24)+
+          line("M-.8 0H.8","#773d19",.5)+line("M-.54-1.6V-.5M0 .5V1.6","#fff1a1",.26)))};
+    }
+  }
+
   // Solo se memorizan fragmentos sin identificadores ni datos de la partida.
   const cache=new Map();
   return function draw(p,shape,scope){
     const type=p.terrain;
     if(!Object.hasOwn(terrainDefaults,type))return "";
-    if(!cache.has(type))cache.set(type,{tile:texture(type),surface:relief(type),detail:landmark(type)});
-    const {tile,surface,detail}=cache.get(type);
+    const alt=p.sceneryAlt===true&&geometry.hasVariant(p),key=alt?"alt:"+type:type;
+    if(!cache.has(key))cache.set(key,alt?alternate(type):{tile:texture(type),surface:relief(type),detail:landmark(type)});
+    const {tile,surface,detail}=cache.get(key);
     const id=scope+"-detail-"+p.id,clip=scope+"-clip-"+p.id;
     let defs=`<clipPath id="${clip}"><${shape}/></clipPath>`;
     let drawing="";

@@ -27,6 +27,22 @@ const CHALLENGES=[
   {id:"campamento",nombre:"El campamento fortificado",escenario:"El campamento fortificado",puntos:2000,rondas:8,empieza:"b",semilla:808,
     resumen:"Defiendes el campamento tras la empalizada. Los Guerreros del Caos atacan con todo: aguanta ocho rondas.",
     rival:{ejercito:"Guerreros del Caos",nivel:"general",unidades:[["Guerreros del Caos",4],["Bárbaros del Caos",4],["Caballeros del Caos",2],["Jinetes bárbaros",2],["Mastines del Caos",2],["Arpías",1],["Carros del Caos",1],["Trolls",1],["General",1],["Héroe",1],["Hechicero",1]]}},
+  {id:"lf01",nombre:"LF01 · Paso del Fuego Negro",escenario:"LF01 · Paso del Fuego Negro",puntos:1000,rondas:6,empieza:"b",semilla:1001,
+    resumen:"Sostén el paso de Sigmar con infantería y tiradores. Los perfiles imperiales representan a las tribus.",
+    tu:{ejercito:"Imperio",unidades:[["Alabarderos",7],["Ballesteros",4],["Flagelantes",1],["Caballeros",1],["General",1],["Héroe",2]]},
+    rival:{ejercito:"Orcos y Goblins",nivel:"veterano",unidades:[["Guerreros orcos",6],["Goblins",4],["Jinetes de lobo",2],["Carros de lobos",2],["Trolls",1],["General orco",1],["Chamán orco",1]]}},
+  {id:"lf02",nombre:"LF02 · Hel Fenn",escenario:"LF02 · Hel Fenn",puntos:1000,rondas:6,empieza:"b",semilla:1002,
+    resumen:"Cubre los flancos de la cresta y reserva la caballería para responder a los caballeros negros.",
+    tu:{ejercito:"Imperio",unidades:[["Alabarderos",6],["Arcabuceros",1],["Ballesteros",2],["Caballeros",2],["Cañón",1],["General",1],["Héroe",1],["Hechicero",1]]},
+    rival:{ejercito:"Condes Vampiro",nivel:"veterano",unidades:[["Esqueletos",5],["Zombis",3],["Guardia de los túmulos",2],["Hueste espectral",1],["Caballeros negros",2],["Lobos espectrales",3],["Señor vampiro",1],["Nigromante",1]]}},
+  {id:"lf03",nombre:"LF03 · Puertas de Kislev",escenario:"LF03 · Puertas de Kislev",puntos:1000,rondas:8,empieza:"a",semilla:1003,
+    resumen:"Conduce el ejército de socorro por el camino nevado. Busca el flanco del Caos con tus caballeros.",
+    tu:{ejercito:"Imperio",unidades:[["Alabarderos",3],["Ballesteros",2],["Caballeros",3],["Pistoleros",1],["General",1],["Héroe",2],["Hechicero",1]]},
+    rival:{ejercito:"Guerreros del Caos",nivel:"general",unidades:[["Guerreros del Caos",1],["Bárbaros del Caos",3],["Ogros",1],["Jinetes bárbaros",2],["Caballeros del Caos",1],["General",1],["Hechicero",1]]}},
+  {id:"lf04",nombre:"LF04 · Llanura de Finuval",escenario:"LF04 · Llanura de Finuval",puntos:1000,rondas:6,empieza:"a",semilla:1004,
+    resumen:"Enfrenta a los dos linajes élficos en campo abierto. Usa la movilidad de los guardianes para proteger al mago.",
+    tu:{ejercito:"Altos Elfos",unidades:[["Lanceros",3],["Arqueros",2],["Yelmos plateados",2],["Guardianes de Ellyrion",2],["General",1],["Mago",1]]},
+    rival:{ejercito:"Elfos Oscuros",nivel:"general",unidades:[["Lanceros",3],["Ballesteros",3],["Elfas brujas",1],["Jinetes oscuros",1],["Caballeros gélidos",1],["Arpías",1],["General",1],["Hechicera",1]]}},
   {id:"alianza-hielo",nombre:"I · El deshielo",escenario:"El lago helado",puntos:1000,rondas:6,empieza:"a",semilla:901,
     resumen:"Primera batalla de la campaña. Expulsa a los orcos del lago para abrir el paso.",
     tu:{ejercito:"Imperio"},rival:{ejercito:"Orcos y Goblins",nivel:"recluta"}},
@@ -37,4 +53,10 @@ const CHALLENGES=[
     resumen:"Dos contra dos. Defiende las atalayas con los altos elfos y rompe la alianza del Caos.",
     tu:{ejercito:"Imperio"},aliado:"Altos Elfos",segundo:"Elfos Oscuros",rival:{ejercito:"Guerreros del Caos",nivel:"general"}}
 ];
+// Pizarra y Solo comparten los mismos perfiles y costes del editor.
+function fixedList(army,rows,points,name){
+  const source=DATA.ejercitos.find(a=>a.nombre===army);
+  return {id:null,nombre:name||"",ejercito:army,objetivo:points,propias:[],equipment:[],
+    unidades:rows.map(([nombre,cantidad])=>{const u=source.unidades.find(x=>x.nombre===nombre);return {nombre:u.nombre,tipo:u.tipo,puntos:u.puntos,cantidad}})};
+}
 if(typeof module!=="undefined")module.exports=CHALLENGES;

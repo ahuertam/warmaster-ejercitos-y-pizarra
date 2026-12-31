@@ -663,6 +663,13 @@ function renderPiecePanel(){
     $("terrain-type").value=Object.hasOwn(terrainDefaults,p.terrain)?p.terrain:"Otro";
     const path=p.shape==="route";
     $("terrain-type").parentElement.hidden=!!p.section;
+    const variant=$("terrain-variant");
+    variant.parentElement.hidden=!geometry.hasVariant(p)||!$("terrain-art").checked;
+    if(!variant.parentElement.hidden){
+      variant.replaceChildren(new Option(tr("Diseño original"),"base"),new Option(tr(geometry.sceneryVariants[p.terrain]),"alt"));
+      variant.value=p.sceneryAlt?"alt":"base";
+      variant.disabled=!!board.terrainLocked;
+    }
     $("terrain-shape").parentElement.hidden=$("object-size").hidden=path||!!p.section;
     $("route-properties").hidden=!path;
     $("route-width").value=p.breadth||4;
@@ -688,7 +695,14 @@ $("terrain-treatment").onchange=e=>{
   renderBoard();
 };
 $("impassable").onchange=e=>{selPiece().impassable=e.target.checked;renderBoard()};
-$("terrain-type").onchange=e=>{const p=selPiece();if(!p||p.kind!=="terrain")return;
+$("terrain-variant").onchange=e=>{
+  const p=selPiece();
+  if(board.terrainLocked||!geometry.hasVariant(p)||!$("terrain-art").checked)return;
+  if(e.target.value==="alt")p.sceneryAlt=true;else delete p.sceneryAlt;
+  renderBoard();
+};
+$("terrain-type").onchange=e=>{const p=selPiece();if(!p||p.kind!=="terrain"||p.section||board.terrainLocked)return;
+  delete p.sceneryAlt;
   if(p.terrain===p.label)p.label=e.target.value;
   p.terrain=e.target.value;p.color=null;renderBoard()};
 $("terrain-shape").onchange=e=>{const p=selPiece();if(!p||p.kind!=="terrain")return;
