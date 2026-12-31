@@ -1,6 +1,7 @@
 "use strict";
 // Português europeu. Os valores do jogo e dos ficheiros continuam independentes do idioma.
 const portugueseUI={
+  "Usar idioma del navegador": "Usar o idioma do navegador",
   "Diseño original": "Desenho original",
   "Diseño cenital": "Desenho visto de cima",
   "Legendarias": "Lendárias",

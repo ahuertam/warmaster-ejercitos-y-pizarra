@@ -2,7 +2,7 @@
 
 [Español](TUTORIAL.md) · [Open the app](https://ahuertam.github.io/warmaster-ejercitos-y-pizarra/)
 
-Open the flag at the top right and choose English. Spanish and European Portuguese are also available. Each player can use a different language. For two devices on a local network, start the room server first and prepare the game at its address. Saved lists belong to the browser and site where you created them.
+The app starts in the first supported language in your browser’s list. It supports English, Spanish and European Portuguese and falls back to Spanish. Open the flag at the top right to save a choice or select **Use browser language** to follow your device again. Each player can use a different language. For two devices on a local network, start the room server first and prepare the game at its address. Saved lists belong to the browser and site where you created them.
 
 ## Choose a layout
 

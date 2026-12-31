@@ -9,7 +9,13 @@ const assert=require("node:assert/strict"),fs=require("fs"),http=require("http")
   fs.createReadStream(file).pipe(res);
  });
  await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
- const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+ const engine=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+ // Fijar el idioma de las pruebas que buscan controles por texto en castellano.
+ const browser={
+   newPage:options=>engine.newPage({locale:"es-ES",...options}),
+   newContext:options=>engine.newContext({locale:"es-ES",...options}),
+   close:()=>engine.close()
+ };
  const page=await browser.newPage({viewport:{width:1366,height:900}});
  const errors=[];
  page.on('pageerror',e=>{errors.push(e.message);console.log(e)});
@@ -19,6 +25,7 @@ const assert=require("node:assert/strict"),fs=require("fs"),http=require("http")
  const click=sel=>page.locator(sel).first().click(), select=(sel,v)=>page.selectOption(sel,v), txt=sel=>page.textContent(sel);
 
  const url="http://127.0.0.1:"+server.address().port+root;
+ await require("./auto-locale.cjs")(browser,url);
  await require("./scenery.cjs")(browser,url);
  await require("./legends.cjs")(browser,url);
  await require("./siege.cjs")(browser,url);

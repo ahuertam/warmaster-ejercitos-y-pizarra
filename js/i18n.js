@@ -1,6 +1,7 @@
 "use strict";
 
 const englishUI={
+  "Usar idioma del navegador": "Use browser language",
   "Diseño original": "Original design",
   "Diseño cenital": "Top-down design",
   "Legendarias": "Legendary",
@@ -1521,11 +1522,20 @@ const englishUI={
 
 // El diccionario solo se aplica a la interfaz. Nunca se recorre el contenido
 // de la partida, los nombres escritos por los jugadores ni los mensajes de red.
-let locale="es";
+function browserLocale(){
+  const preferred=navigator.languages?.length?navigator.languages:[navigator.language];
+  for(const tag of preferred){
+    const language=String(tag).toLowerCase().split(/[-_]/,1)[0];
+    if(["es","en","pt"].includes(language))return language;
+  }
+  return "es";
+}
+let manualLocale=null;
 try{
   const saved=localStorage.getItem("wm-language");
-  if(saved==="pt"||saved==="en")locale=saved;
+  if(["es","pt","en"].includes(saved))manualLocale=saved;
 }catch{}
+let locale=manualLocale||browserLocale();
 let english=locale==="en";
 const translate=(key,lang)=>{
   const table=lang==="pt"?portugueseUI:lang==="en"?englishUI:null;
@@ -1557,7 +1567,8 @@ const i18n=(()=>{
   function apply(){
     document.documentElement.lang=locale==="pt"?"pt-PT":locale;
     $("language").querySelector("span").textContent=locale.toUpperCase();
-    for(const choice of document.querySelectorAll("[data-locale]"))choice.setAttribute("aria-pressed",choice.dataset.locale===locale);
+    $("language-auto").setAttribute("aria-pressed",!manualLocale);
+    for(const choice of document.querySelectorAll("[data-locale]"))choice.setAttribute("aria-pressed",choice.dataset.locale===manualLocale);
     for(const update of bindings)update();
   }
   function start(){
@@ -1570,12 +1581,17 @@ const i18n=(()=>{
       picker.showModal();
       picker.querySelector('[aria-pressed="true"]').focus();
     };
-    for(const choice of picker.querySelectorAll("[data-locale]"))choice.onclick=()=>{
+    for(const choice of picker.querySelectorAll("[data-locale],#language-auto"))choice.onclick=()=>{
       picker.close();
-      if(locale===choice.dataset.locale)return;
-      locale=choice.dataset.locale;
+      manualLocale=choice.dataset.locale||null;
+      try{
+        if(manualLocale)localStorage.setItem("wm-language",manualLocale);
+        else localStorage.removeItem("wm-language");
+      }catch{}
+      const next=manualLocale||browserLocale();
+      if(locale===next)return apply();
+      locale=next;
       english=locale==="en";
-      try{localStorage.setItem("wm-language",locale)}catch{}
       apply();
       renderArmyNames();
       renderEditor();

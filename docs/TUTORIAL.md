@@ -31,7 +31,8 @@ En una sala, al completar una medida o preparar una plantilla de hechizo, pulsa 
 
 La bandera muestra el idioma actual. Pulsa la bandera o abre **Opciones → Cambiar idioma** y elige **Español**, **English** o **Português (Portugal)**. En pantallas pequeñas aparece solo la bandera. En el teclado, llega hasta ella con Tab y pulsa Intro.
 
-- El navegador recuerda tu elección para esa dirección si puede guardar preferencias. El idioma inicial es español. Funciona también sin red después de cargar la versión actualizada.
+- Al abrir la app se elige el primer idioma compatible de la lista del navegador. Se admiten español, inglés y portugués de Portugal, también para variantes regionales como es-MX, en-GB y pt-BR. Si ninguno coincide, se usa español.
+- La elección manual tiene prioridad y se recuerda en ese navegador y dirección si se pueden guardar preferencias. Para seguir otra vez los cambios del dispositivo elige **Usar idioma del navegador**. La detección funciona sin red.
 - Puedes cambiar de idioma con una lista a medio hacer o con piezas desplegadas. El catálogo busca también en el idioma seleccionado. En portugués, **Alabardeiros**, **Alabarderos** y **Halberdiers** llevan al mismo perfil.
 - En una partida compartida cada persona elige su idioma. **Pizarra → Archivo → Jugar en línea** se llama **Tabletop → Files → Play online**. Para invitar usa **Crear sesión → Copiar enlace** o **Create session → Copy link**.
 - Cada informe mantiene el idioma con el que empezó. Para iniciar otro en un idioma distinto, descarga antes el anterior y pulsa **Nuevo registro** o **New log**. Las notas, los nombres personalizados y los textos ya registrados se conservan.

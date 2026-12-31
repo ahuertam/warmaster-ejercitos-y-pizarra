@@ -10,7 +10,7 @@ Herramienta independiente para construir listas y jugar con dos bandos en una me
 
 **Ayuda** · El botón **? Ayuda** de la cabecera explica el uso por secciones: lista, monturas, pizarra, turno y, sobre todo, la partida en sala como anfitrión o invitado. Los botones «?» de la sala y de las mejoras abren su sección.
 
-**Español / English / Português (Portugal)** · Pulsa la bandera de arriba a la derecha para cambiar el idioma de la aplicación sin recargar. **Open the flag menu and choose English.** Each player can choose their own language in the same room. Para jogar em português, selecione a bandeira e escolha Português (Portugal). Consulte **Ajuda → Guia passo a passo**. O vídeo é em espanhol. [Guía de idioma](docs/TUTORIAL.md#cambiar-el-idioma).
+**Español / English / Português (Portugal)** · Al abrir la aplicación se usa el primer idioma compatible del navegador. Si no hay ninguno, se usa español. Desde la bandera puedes guardar una preferencia o volver a **Usar idioma del navegador**. **Open the flag menu and choose English.** Each player can choose their own language in the same room. Para jogar em português, selecione a bandeira e escolha Português (Portugal). Consulte **Ajuda → Guia passo a passo**. O vídeo é em espanhol. [Guía de idioma](docs/TUTORIAL.md#cambiar-el-idioma).
 
 **Propuesta de multijugador** · [Salas abiertas, contraseñas y espectadores en Windows, Linux y macOS](NewMultiplayer.md). Consulta la [guía de salas](docs/SALAS.md) para jugar con la versión actual.
 
