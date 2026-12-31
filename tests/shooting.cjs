@@ -19,7 +19,7 @@ module.exports=async function shooting(browser,url){
   await tap("#shoot-open");await tap('[data-id="target"]');
   assert.match(await page.textContent("#shot-summary"),/3\/3/);
   await shot("shot-phone");
-  await tap("#language");await shot("shot-en");await tap("#language");
+  await tap("#language");await tap('[data-locale="en"]');await shot("shot-en");await tap("#language");await tap('[data-locale="es"]');
   await tap("#shot-review");
   assert.equal(await page.inputValue("#shot-dice"),"3");
   // Esta primera salva falla para que solo cuenten los tres impactos posteriores del hechizo.
@@ -198,7 +198,7 @@ module.exports=async function shooting(browser,url){
   await page.selectOption("#terrain-treatment","Pantano (tabla)");
   assert.match(await page.textContent("#terrain-effects"),/FAQ/);
   assert.equal(await page.inputValue("#terrain-type"),"Granja");
-  await tap("#language");
+  await tap("#language");await tap('[data-locale="en"]');
   assert.equal(await page.textContent('#phase option[value="characters"]'),"Move characters");
   assert.deepEqual(errors,[]);
   await page.close();

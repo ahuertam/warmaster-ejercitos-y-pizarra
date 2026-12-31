@@ -2,7 +2,7 @@
 
 [Español](TUTORIAL.md) · [Open the app](https://ahuertam.github.io/warmaster-ejercitos-y-pizarra/)
 
-Choose the UK flag at the top right. Each player can use a different language. For two devices on a local network, start the room server first and prepare the game at its address. Saved lists belong to the browser and site where you created them.
+Open the flag at the top right and choose English. Spanish and European Portuguese are also available. Each player can use a different language. For two devices on a local network, start the room server first and prepare the game at its address. Saved lists belong to the browser and site where you created them.
 
 ## Choose a layout
 

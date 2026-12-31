@@ -79,7 +79,7 @@ function scenePreview(scene,index=-1) {
       (board.setup?tr(" La guía activa sustituye las zonas del mapa."):""):
     tr("Se sustituirán el terreno y el tamaño de la mesa. Las tropas se adaptarán al espacio. Se conservan el turno y las tiradas.");
   const unsupported=soloMode&&scene.sceneRef?.startsWith("AS");
-  if(unsupported)$("scene-impact").textContent=english?"Open sieges in Board.":"Abre los asedios en Pizarra.";
+  if(unsupported)$("scene-impact").textContent=english?"Open sieges in Board.":tr("Abre los asedios en Pizarra.");
   $("scene-apply").disabled=!!board.terrainLocked||!!hostOnly||!!unsupported;
 }
 const collection=scene=>scene.sceneRef?.startsWith("AS")?"siege":scene.sceneRef?"wm":"original";

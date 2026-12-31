@@ -28,9 +28,9 @@ module.exports=async(browser,url)=>{
   assert.equal(await page.evaluate(()=>document.activeElement.dataset.section),"room","el botón conserva el foco");
   await page.click("#help-dialog [data-close]");
   await page.waitForSelector("#help-open:not(.fresh)");
-  await page.click("#language");await page.click("#help-open");
+  await page.click("#language");await page.click('[data-locale="en"]');await page.click("#help-open");
   assert.match(await page.textContent("#help-content"),/Getting started/);
-  await page.click("#help-dialog [data-close]");await page.click("#language");
+  await page.click("#help-dialog [data-close]");await page.click("#language");await page.click('[data-locale="es"]');
   // Monturas en la lista del Imperio.
   for(const name of ["General","Héroe","Hechicero"])await page.click('[aria-label="Añadir '+name+'"]');
   await page.waitForSelector("#list-mounts:not([hidden])");

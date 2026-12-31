@@ -12,14 +12,14 @@ function profileOf(p){
     (army&&DATA.renombre.find(u=>u.nombre===p.label&&u.tipo===p.tipo));
   return {army,unit};
 }
-function pieceLabel(p,inEnglish=english){
-  if(!inEnglish)return p.label;
+function pieceLabel(p,lang=locale){
+  if(lang==="es")return p.label;
   if(p.kind==="unit"){
     const {unit}=profileOf(p);
-    if(unit?.nombre===p.label)return unit.en||unit.nombre;
-    if(!unit&&p.label==="Unidad")return translate(p.label,true);
+    if(unit?.nombre===p.label)return lang==="en"?unit.en||unit.nombre:translate(unit.nombre,lang);
+    if(!unit&&p.label==="Unidad")return translate(p.label,lang);
   }
-  if(p.kind==="terrain"||p.kind==="marker"&&p.token===p.label)return translate(p.label,true);
+  if(p.kind==="terrain"&&p.terrain===p.label||p.kind==="marker"&&p.token===p.label)return translate(p.label,lang);
   return p.label;
 }
 function unitCard(p){
@@ -30,13 +30,13 @@ function unitCard(p){
   const desc=[tr(army?.nombre),tr(p.tipo),p.copy?tr("Copia")+" "+p.copy:null].filter(Boolean).join(" · ");
   const gear=(p.gear||[]).map(g=>{
     const item=g.magic&&MAGIC.byId[g.magic];
-    if(item)return (english?item.en:item.es)+" (+"+g.points+" pts) · "+(english?item.fxEn:item.fx);
+    if(item)return (english?item.en:tr(item.es))+" (+"+g.points+" pts) · "+(english?item.fxEn:tr(item.fx));
     const support=army?.unidades.find(u=>u.nombre===g.name);
     const bonus=support?.ataques&&support.ataques!=="–"?" · "+tr("Ataques")+" "+support.ataques:"";
-    return (support?unitName(support):g.name)+" (+"+g.points+" pts)"+(g.support&&p.supportLost?(english?" · Removed":" · Retirado"):bonus);
+    return (support?unitName(support):g.name)+" (+"+g.points+" pts)"+(g.support&&p.supportLost?(english?" · Removed":tr(" · Retirado")):bonus);
   });
   const points=battle.cost(p);
-  if(points!==(p.points||0))gear.unshift((p.points||0)+" pts base + "+(points-(p.points||0))+(english?" pts in upgrades":" pts de mejoras"));
+  if(points!==(p.points||0))gear.unshift((p.points||0)+" pts base + "+(points-(p.points||0))+(english?" pts in upgrades":tr(" pts de mejoras")));
   return `<div class="row"><strong>${esc(pieceLabel(p))}</strong><b>${points} pts</b></div>
     <small>${esc(desc||tr("Pieza manual"))}</small>
     <dl>${stats.map(([name,value])=>"<div><dt>"+tr(name)+"</dt><dd>"+esc(value??"–")+"</dd></div>").join("")}</dl>

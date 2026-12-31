@@ -11,6 +11,8 @@ module.exports=async(browser,url)=>{
     p.on("pageerror",e=>errors.push(e.message));p.on("dialog",d=>d.accept());
   }
   const {a,b,c,d}=pages;
+  await c.addInitScript(()=>localStorage.setItem("wm-language","pt"));
+  await b.addInitScript(()=>localStorage.setItem("wm-language","en"));
   const wait=async n=>Promise.all(sides.map(side=>pages[side].waitForFunction(n=>$("room-status").textContent.endsWith("· "+n),n)));
   const all=fn=>Promise.all(sides.map(s=>fn(pages[s],s)));
   try{
@@ -29,6 +31,7 @@ module.exports=async(browser,url)=>{
     for(let i=0;i<3;i++)await d.click("#proposal-yes");
     await d.waitForSelector("#room-invite",{state:"hidden"});
     await d.click("#room-dialog [data-close]");
+    assert.deepEqual(await all(p=>p.getAttribute("html","lang")),["es","pt-PT","en","es"]);
     await all(async(p,s)=>{
       await p.waitForSelector("#secret-ready");
       assert.equal(await p.evaluate(()=>online.side),s);

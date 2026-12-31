@@ -6,7 +6,7 @@ let origin=null, aim=null, attacker=null, enemy=null;
 const spellArmy=()=>DATA.ejercitos.find(a=>a.slug===$("spell-army").value);
 const activeSpell=()=>spellArmy().hechizos[+$("spell-name").value];
 // Nombre en español con el original entre paréntesis. En inglés, el original de la ficha.
-const spellName=s=>{const es=SPELLS[s.id]?.es;return english||!es||es===s.nombre?s.nombre:es+" ("+s.nombre+")"};
+const spellName=s=>{const es=SPELLS[s.id]?.es;return locale==="pt"&&es?tr(es):english||!es||es===s.nombre?s.nombre:es+" ("+s.nombre+")"};
 // Un dispersor rival: herrero rúnico enano o shugenja de Nippon en el bando contrario.
 const canDispel=side=>board.pieces.some(p=>battle.allied(p.side,side)&&(p.army==="dwarfs"&&/Runesmith|Herrero/i.test(p.label+" "+(p.stats?.en||""))||
   p.army==="nippon"&&/Shugenja/i.test(p.label+" "+(p.stats?.en||""))));
@@ -134,7 +134,7 @@ function renderManeuverLabels(){
   const evade=mode()==="evade";
   $("pace-label").textContent=tr(evade?"Evadir (cm)":"Paso (cm)");
   $("charge-go").textContent=tr(evade?"Evadir":"Cargar");
-  for(const opt of $("defender").options)opt.textContent=opt.value==="-1"?tr("Automática"):(english?"Stand ":"Peana ")+(+opt.value+1);
+  for(const opt of $("defender").options)opt.textContent=opt.value==="-1"?tr("Automática"):(english?"Stand ":tr("Peana "))+(+opt.value+1);
 }
 function maneuverOptions(){
   const evade=mode()==="evade";
@@ -350,7 +350,7 @@ function useTool(pt,p) {
     else if(p.side==="n"||attacker.side==="n")return notify("Elige una unidad del bando contrario.");
     else {
       enemy=p;zoneDie=null;
-      $("defender").innerHTML='<option value="-1">'+tr("Automática")+'</option>'+geometry.stands(p).map(s=>`<option value="${s.i}">${english?"Stand":"Peana"} ${s.i+1}</option>`).join("");
+      $("defender").innerHTML='<option value="-1">'+tr("Automática")+'</option>'+geometry.stands(p).map(s=>`<option value="${s.i}">${english?"Stand":tr("Peana")} ${s.i+1}</option>`).join("");
     }
   }
   renderBoard(false);
@@ -401,7 +401,7 @@ $("cast-confirm").onclick=()=>{
 function spellOverlay(help) {
   const s=activeSpell(),r=s.alcance;
   $("spell-link").href=source(spellArmy().slug)+"#"+s.id;
-  const details=[s.nombre+" ("+s.tirada+")",s.forma==="Objetivo"&&english?"Target":tr(s.forma),r?(s.forma==="Área"?tr("Radio")+" ":s.forma==="Rayo"?tr("Longitud")+" ":"")+r+" cm":null,tr(s.nota),s.forma==="Bosque"?tr("10 cm desde el borde"):null,
+  const details=[(locale==="pt"?spellName(s):s.nombre)+" ("+s.tirada+")",s.forma==="Objetivo"&&english?"Target":tr(s.forma),r?(s.forma==="Área"?tr("Radio")+" ":s.forma==="Rayo"?tr("Longitud")+" ":"")+r+" cm":null,tr(s.nota),s.forma==="Bosque"?tr("10 cm desde el borde"):null,
     s.forma==="Ilusión"?tr("Más de 20 cm de los enemigos"):null].filter(Boolean);
   const ready=castReady(s);
   const step=ready?"Revisa la plantilla":!origin?"Elige al lanzador":"Señala el objetivo";
@@ -410,7 +410,7 @@ function spellOverlay(help) {
   $("spell-cast").textContent=tr("Lanzar")+" · 1D6 · "+s.tirada;
   $("spell-cast").disabled=!ready;
   const fx=SPELLS[s.id],cast=lastCast();
-  $("spell-effect").textContent=(english?fx?.en:fx?.fx)||"";
+  $("spell-effect").textContent=(english?fx?.en:tr(fx?.fx))||"";
   const queue=spellQueue(),next=queue?.enemies[0];
   // Tras resolver todos los blancos enemigos ya no queda nada que tirar.
   $("spell-attacks").hidden=!queue||queue.waiting||!next&&queue.done>0;
@@ -433,11 +433,11 @@ function spellOverlay(help) {
     svg+=line(origin,end,"#fcdda2",.7)+dot(end);
     const crossed=board.pieces.filter(p=>p.kind==="unit"&&p!==origin&&geometry.crosses(origin,end,p,1e-6));
     for(const p of crossed)svg+=outline(p,"#ffda88");
-    help.textContent=prefix+(english?`Tap to aim the ${r} cm beam. Crosses ${countText(crossed.length)}. Check where terrain stops it.`:`Toca para apuntar el rayo de ${r} cm. Cruza ${countText(crossed.length)}. Comprueba dónde lo detiene el terreno.`);
+    help.textContent=prefix+(locale==="pt"?`Toque para apontar o raio de ${r} cm. Atravessa ${countText(crossed.length)}. Verifique onde o terreno o bloqueia.`:english?`Tap to aim the ${r} cm beam. Crosses ${countText(crossed.length)}. Check where terrain stops it.`:`Toca para apuntar el rayo de ${r} cm. Cruza ${countText(crossed.length)}. Comprueba dónde lo detiene el terreno.`);
     return svg;
   }
   if(s.forma==="Área"){
-    help.textContent=(english?"Affected units highlighted within ":"Unidades resaltadas en un radio de ")+r+" cm.";
+    help.textContent=(english?"Affected units highlighted within ":tr("Unidades resaltadas en un radio de "))+r+" cm.";
     for(const p of board.pieces){
       if(p.kind==="unit"&&p!==origin&&geometry.edgeDistance(origin,p)<=r)
         svg+=outline(p,"#e2cbff");
@@ -593,8 +593,8 @@ function chargeOverlay(help) {
   if(los)svg+=line(los.from,los.to,"#bcf7ff",.2);
   help.textContent=[reason||tr("Carga en alcance"),`${cm(longest)} / ${pace()} cm`,
     !reason&&mode()==="order"&&!board.turn.orders.some(o=>o.units.includes(a.id))?tr("Confirma la orden en mesa"):null,
-    !reason&&a.brigade?tr("Se separará de la brigada"):null,pieceLabel(a)+" → "+pieceLabel(enemy),`${english?"stand":"peana"} ${result.a.i+1} → ${b.i+1}`,
-    tr(zone.name)+(zone.tie?" / "+tr(zone.tie):""),`${english?"angle":"ángulo"} ${Math.round(angle)}°`,`${english?"gap":"separación"} ${cm(gap)}`,
+    !reason&&a.brigade?tr("Se separará de la brigada"):null,pieceLabel(a)+" → "+pieceLabel(enemy),`${english?"stand":tr("peana")} ${result.a.i+1} → ${b.i+1}`,
+    tr(zone.name)+(zone.tie?" / "+tr(zone.tie):""),`${english?"angle":tr("ángulo")} ${Math.round(angle)}°`,`${english?"gap":tr("separación")} ${cm(gap)}`,
     extra.length?tr("Contactos adicionales")+": "+extra.map(p=>pieceLabel(p)).join(", "):null,
     shooters.length?tr("Revisar disparo defensivo")+": "+shooters.map(p=>pieceLabel(p)).join(", "):null,
     zone.i%4?tr("Revisar envolvente tras los disparos"):null,
@@ -618,7 +618,7 @@ function overlay() {
     if(p?.kind==="unit")svg=turnArcs(p)+standGaps(p);
     const info=p?.kind==="unit"?battle.paces(p,board.turn,board):null;
     help.textContent=info?[pieceLabel(p),p.maneuver?(p.maneuver==="evade"?tr("Ha evadido"):tr("Ha cargado")):
-      tr("Paso ordinario ")+cm(info.move)+(p.spent!==undefined?" · "+tr("Disponible")+" "+cm(Math.max(0,info.move-p.spent)):""),p.road?(english?"Road +1 · extra half move":"Carretera +1 · medio paso extra"):null,p.stream?(english?"Stream −1":"Arroyo −1"):null,p.character?tr("Mueve al final del mando"):null].filter(Boolean).join(" · "):
+      tr("Paso ordinario ")+cm(info.move)+(p.spent!==undefined?" · "+tr("Disponible")+" "+cm(Math.max(0,info.move-p.spent)):""),p.road?(english?"Road +1 · extra half move":tr("Carretera +1 · medio paso extra")):null,p.stream?(english?"Stream −1":tr("Arroyo −1")):null,p.character?tr("Mueve al final del mando"):null].filter(Boolean).join(" · "):
       p?pieceLabel(p)+tr(" · Abre Pieza para editar."):
       (zoom>1?tr("Arrastra el fondo para desplazarte. Pulsa el porcentaje para encajar."):
         board.showGrid===false?tr("Arrastra para mover. Usa Medir para ver distancias."):tr("Arrastra para mover. Cada cuadro mide 10 cm."));
@@ -672,7 +672,7 @@ function renderPieceIndex() {
   $("panels").querySelector('[data-panel="piece"]').title=selectedPiece?pieceLabel(selectedPiece):tr("Editar pieza");
   const index=$("piece-index");
   const names=board.pieces.map(p=>pieceLabel(p)+" · "+sideName(p.side));
-  const key=english+JSON.stringify(names);
+  const key=locale+JSON.stringify(names);
   if(index.dataset.key===key)return;
   index.dataset.key=key;
   index.innerHTML=names.length?`<label>${tr("Localizar pieza")}<select id="find-piece"><option value="">${names.length} ${tr("en mesa")}</option>${names.map((name,i)=>`<option value="${i}">${i+1}. ${esc(name)}</option>`).join("")}</select></label>`:"";

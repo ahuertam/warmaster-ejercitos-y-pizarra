@@ -36,12 +36,12 @@ window.addEventListener("appinstalled",()=>$("install").hidden=true);
 
 // Ayuda de uso: índice de secciones y contenido en el idioma activo. Los botones «?» abren su sección.
 function openHelp(section="start"){
-  const sections=HELP[english?"en":"es"];
+  const sections=locale==="pt"?portugueseHelp:HELP[locale];
   const current=sections.find(s=>s.id===section)||sections[0];
-  const nav=$("help-nav"),fresh=nav.dataset.lang!==String(english)||!nav.children.length;
+  const nav=$("help-nav"),fresh=nav.dataset.lang!==locale||!nav.children.length;
   // El índice se construye una vez por idioma: así el botón pulsado conserva el foco.
   if(fresh){
-    nav.dataset.lang=english;
+    nav.dataset.lang=locale;
     nav.replaceChildren(...sections.map(s=>{
       const b=document.createElement("button");
       b.textContent=s.title;b.dataset.section=s.id;b.onclick=()=>openHelp(s.id);
@@ -68,7 +68,6 @@ $("help-dialog").addEventListener("close",()=>{store.set("wm-help-seen",true);$(
 
 // Opciones: sonido, música, animación y accesos que en el móvil no caben en la cabecera.
 function renderOptions(){
-  $("options-language").textContent=english?"Español":"English";
   $("options-install").hidden=$("install").hidden;
 }
 document.addEventListener("click",e=>{

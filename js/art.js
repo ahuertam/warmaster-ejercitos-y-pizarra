@@ -51,7 +51,7 @@ function modelOf(p){
   const profile=ridden?.steed?ridden:own;
   return [picked,seriesModel(profile)].find(model=>model&&!!p.character===(model.shape==="round"));
 }
-const artName=art=>(english?profiles.get(art.base||art.id)?.en||art.name:art.name)+(art.alt?" · "+tr("Alternativa"):"");
+const artName=art=>(english?profiles.get(art.base||art.id)?.en||art.name:tr(art.name))+(art.alt?" · "+tr("Alternativa"):"");
 function renderArtControls(){
   const p=selPiece();
   for(const side of battle.players){
@@ -69,7 +69,7 @@ function renderArtControls(){
   choice.options[0].textContent=(p.side==="n"?"General":sideName(p.side))+" · "+shortStyle(armyStyle(p.side));
   choice.value=looks["unit:"+p.id]||"";
   $("piece-art-reset").hidden=!looks["model:"+p.id];
-  $("style-hint").textContent=model?(english?"Model · ":"Modelo · ")+artName(model)+(english?" · Only in your view.":" · Solo en tu vista."):
+  $("style-hint").textContent=model?(english?"Model · ":tr("Modelo · "))+artName(model)+(english?" · Only in your view.":tr(" · Solo en tu vista.")):
     tr("Sin dibujo asignado. Elige una miniatura para verla en esta peana.");
 }
 $("piece-style").onchange=e=>{
@@ -145,12 +145,12 @@ function artGallery(){
   const cards=artProfiles.filter(art=>art.army===$("art-army").value&&
     (!target||!!target.character===(art.shape==="round")));
   $("art-apply").hidden=!!target;
-  $("art-count").textContent=target?(english?"Choose artwork for "+pieceLabel(target)+". Dimensions and rules stay the same.":"Elige el dibujo para "+target.label+". Se conservarán sus medidas y sus reglas."):
-    cards.length+(english?" profiles · Top-down view · Facing up":" perfiles · Vista cenital · Frente hacia arriba");
+  $("art-count").textContent=target?(locale==="pt"?"Escolha a ilustração de "+pieceLabel(target)+". As medidas e as regras mantêm-se.":english?"Choose artwork for "+pieceLabel(target)+". Dimensions and rules stay the same.":"Elige el dibujo para "+target.label+". Se conservarán sus medidas y sus reglas."):
+    cards.length+(english?" profiles · Top-down view · Facing up":tr(" perfiles · Vista cenital · Frente hacia arriba"));
   $("art-hint").hidden=!!target;
   $("art-cards").replaceChildren(...cards.map(art=>{
     const button=document.createElement("button");
-    button.title=target?(english?"Use ":"Usar ")+artName(art):(english?"Download ":"Descargar ")+artName(art)+" SVG";
+    button.title=target?(english?"Use ":tr("Usar "))+artName(art):(english?"Download ":tr("Descargar "))+artName(art)+" SVG";
     if(target)button.setAttribute("aria-pressed",modelOf(target)===art);
     button.innerHTML='<span class="art-sample '+art.shape+'">'+miniatures.file(art)+'</span><strong>'+
       esc(artName(art))+'</strong><small>'+(art.shape==="round"?"Ø 2,5":art.shape==="wide"?"4 × 2":art.shape==="large"?"4 × 6":"2 × 4")+' cm</small>';

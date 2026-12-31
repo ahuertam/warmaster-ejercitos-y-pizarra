@@ -1,6 +1,7 @@
 "use strict";
 
 const englishUI={
+  "Cambiar idioma": "Change language",
   "El reto del puente": "The bridge challenge",
   "Defiende el puente con el Imperio antes de que lleguen los orcos. Prepara dos listas de 1.000 puntos y juega en La vega del puente. Puedes practicar cada maniobra por separado.": "Hold the bridge with the Empire before the orcs arrive. Prepare two 1,000-point lists and choose La vega del puente. You can practise each move separately.",
   "Elige cómo jugar": "Choose a mode",
@@ -1489,23 +1490,29 @@ const englishUI={
 
 // El diccionario solo se aplica a la interfaz. Nunca se recorre el contenido
 // de la partida, los nombres escritos por los jugadores ni los mensajes de red.
-let english=false;
-try{english=localStorage.getItem("wm-language")==="en"}catch{}
-const translate=(key,inEnglish)=>inEnglish&&Object.hasOwn(englishUI,key)?englishUI[key]:key;
-const tr=key=>translate(key,english);
+let locale="es";
+try{
+  const saved=localStorage.getItem("wm-language");
+  if(saved==="pt"||saved==="en")locale=saved;
+}catch{}
+let english=locale==="en";
+const translate=(key,lang)=>{
+  const table=lang==="pt"?portugueseUI:lang==="en"?englishUI:null;
+  return table&&Object.hasOwn(table,key)?table[key]:key;
+};
+const tr=key=>translate(key,locale);
 
 const i18n=(()=>{
   const bindings=[];
   function bind(node,property){
     const original=node[property];
     const key=original.trim().replace(/\s+/g," ");
-    if(!Object.hasOwn(englishUI,key))return;
-    const translated=original.replace(original.trim(),()=>englishUI[key]);
-    bindings.push(()=>{node[property]=english?translated:original});
+    if(!Object.hasOwn(englishUI,key)&&!Object.hasOwn(portugueseUI,key))return;
+    bindings.push(()=>{node[property]=locale==="es"?original:original.replace(original.trim(),()=>tr(key))});
   }
   function bindText(root){
     const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
-    while(walker.nextNode())bind(walker.currentNode,"data");
+    while(walker.nextNode())if(!walker.currentNode.parentElement.closest("[data-lang],[data-locale]"))bind(walker.currentNode,"data");
   }
 
   // Captura solo el HTML de la aplicación antes de construir listas y partida.
@@ -1517,12 +1524,9 @@ const i18n=(()=>{
     for(const element of document.querySelectorAll("["+name+"]"))bind(element.getAttributeNode(name),"value");
   }
   function apply(){
-    document.documentElement.lang=english?"en":"es";
-    const button=$("language");
-    button.lang=english?"es":"en";
-    button.title=english?"Cambiar a español":"Switch to English";
-    button.setAttribute("aria-label",button.title);
-    button.querySelector("span").textContent=english?"ES":"EN";
+    document.documentElement.lang=locale==="pt"?"pt-PT":locale;
+    $("language").querySelector("span").textContent=locale.toUpperCase();
+    for(const choice of document.querySelectorAll("[data-locale]"))choice.setAttribute("aria-pressed",choice.dataset.locale===locale);
     for(const update of bindings)update();
   }
   function start(){
@@ -1530,9 +1534,17 @@ const i18n=(()=>{
     for(const id of ["phase","section-type","new-terrain","terrain-type","terrain-treatment","landscape","spell-army","art-army",
       "deploy-style","army-style-a","army-style-b","piece-style","tokens"])bindText($(id));
     apply();
+    const picker=$("language-dialog");
     $("language").onclick=()=>{
-      english=!english;
-      try{localStorage.setItem("wm-language",english?"en":"es")}catch{}
+      picker.showModal();
+      picker.querySelector('[aria-pressed="true"]').focus();
+    };
+    for(const choice of picker.querySelectorAll("[data-locale]"))choice.onclick=()=>{
+      picker.close();
+      if(locale===choice.dataset.locale)return;
+      locale=choice.dataset.locale;
+      english=locale==="en";
+      try{localStorage.setItem("wm-language",locale)}catch{}
       apply();
       renderArmyNames();
       renderEditor();

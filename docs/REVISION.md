@@ -1,5 +1,12 @@
 # Revisión adversarial de uso
 
+## Ayuda, seguimiento e idiomas
+
+- Se comprobó el salto de capítulo en el reproductor, el cierre con Escape y el acceso a la guía sin pedir el MP4. El servidor de salas sirve intervalos de bytes y rechaza los rangos fuera del archivo. Los materiales de montaje quedan fuera de la publicación y del contexto de Docker.
+- Se revisaron las barras de ayuda y Solo en Chromium a 320, 375, 844, 980 y 1200 px. La velocidad y el seguimiento comparten grupo y desaparecen al preparar el despliegue. En la vista móvil, la ayuda también se abre desde Opciones.
+- El selector de idioma conserva ES y EN y admite PT de Portugal. La prueba de cuatro plazas usa tres idiomas, despliegue secreto, órdenes entre aliados y reconexión. Se comparan las cuatro copias al final. Otra prueba cambia de idioma con una lista y una mesa abiertas, conserva un nombre de terreno personalizado, inicia un informe en portugués y vuelve a abrir la app sin conexión.
+- El diccionario portugués se preparó con traducción automática local y revisión manual de menús, términos y guía. Se comprueban las cifras de efectos y equipos respecto del original. Queda la revisión terminológica con jugadores lusófonos y la prueba en dispositivos físicos.
+
 ## Giro y cámara de Solo
 
 En Chromium, el segundo toque a 844 × 390 en la interfaz clásica caía en el fondo. Al aparecer la ficha variaba la altura de la mesa. Se conserva el punto bajo el dedo al soltar. En vertical a 320 × 568 la rueda tapaba la previsualización, por lo que las acciones pasan a una columna junto al aro. Se mantienen los botones de giro y la entrada de grados en Pieza.

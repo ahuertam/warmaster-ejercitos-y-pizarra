@@ -8,16 +8,16 @@ const normalize=s=>s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"
 const amount=name=>current.unidades.find(u=>u.nombre===name)?.cantidad||0;
 const mayReplace=()=>!dirty || confirm(tr("Se perderán los cambios sin guardar de la lista actual. ¿Continuar?"));
 const savedLists=()=>store.get("wm-lists",[]);
-const countText=n=>english?n+(n===1?" unit":" units"):n===1?"1 unidad":n+" unidades";
+const countText=n=>english?n+(n===1?" unit":" units"):n+" "+tr(n===1?"unidad":"unidades");
 const source=slug=>DATA.fuente+slug;
 
-const unitName=u=>english&&u.en?u.en:u.nombre;
+const unitName=u=>u.personal?u.nombre:english&&u.en?u.en:tr(u.nombre);
 function listLabel(name){
-  if(!english)return name;
-  return rules.catalog(current,true).find(u=>u.nombre===name)?.en||name;
+  const unit=rules.catalog(current,true).find(u=>u.nombre===name);
+  return unit?unitName(unit):name;
 }
 function renderArmyNames(){
-  const names=DATA.ejercitos.map(a=>a.nombre).sort((a,b)=>tr(a).localeCompare(tr(b),english?"en":"es"));
+  const names=DATA.ejercitos.map(a=>a.nombre).sort((a,b)=>tr(a).localeCompare(tr(b),locale));
   if(!rules.army(current))names.push(current.ejercito);
   $("list-army").innerHTML=names.map(n=>`<option value="${esc(n)}">${esc(tr(n))}</option>`).join("");
   $("list-army").value=current.ejercito;
@@ -72,7 +72,7 @@ function renderCatalog() {
   const query=normalize($("query").value);
   const all=rules.catalog(current,filter==="Renombre");
   const visible=all.filter(u=>(filter==="Todas"||rules.group(u)===filter)
-    &&normalize([u.nombre,u.en,u.tipo,tr(u.tipo)].join(" ")).includes(query));
+    &&normalize([unitName(u),u.nombre,u.en,u.tipo,tr(u.tipo)].join(" ")).includes(query));
   $("count").textContent=visible.length;
   for(const btn of $("filters").children){
     btn.classList.toggle("active",btn.dataset.filter===filter);
@@ -97,7 +97,7 @@ function renderCatalog() {
       <details class="compact"><summary>${tr("Perfil")}</summary>${stats.map((s,j)=>header[j]+" "+esc(s??"–")).join(" · ")}</details>
     </div>`;
   });
-  const hires=filter==="Renombre" ? `<p class="hint">${english?"Available allies · maximum":"Aliados disponibles · máximo"} ${Math.floor(current.objetivo/1000)} ${english?"in total":"en total"}. <a target="_blank" rel="noopener" href="${source("regiments-of-renown")}">${english?"Hiring rules":"Reglas de contratación"} ↗</a></p>`:"";
+  const hires=filter==="Renombre" ? `<p class="hint">${english?"Available allies · maximum":tr("Aliados disponibles · máximo")} ${Math.floor(current.objetivo/1000)} ${english?"in total":tr("en total")}. <a target="_blank" rel="noopener" href="${source("regiments-of-renown")}">${english?"Hiring rules":tr("Reglas de contratación")} ↗</a></p>`:"";
   $("catalog").innerHTML=hires+(rows.length?`<div class="catalog-row columns"><span>${tr("Unidad")}</span>
     ${["At.","Imp.","Arm.","Mdo.","Pean."].map((s,i)=>`<abbr class="stat" title="${header[i]}">${tr(s)}</abbr>`).join("")}
     <span>${tr("Mín / Máx")}</span><span>Pts</span><span></span></div>${rows.join("")}`:"<p class='hint'>"+tr("No hay unidades que coincidan.")+"</p>");
@@ -131,6 +131,13 @@ function change(u,delta) {
   dirty=true;renderEditor();
 }
 function listWarning(warning){
+  if(locale==="pt"){
+    const row=current.unidades.find(u=>warning.startsWith(u.nombre+" · "));
+    const details=row?warning.slice(row.nombre.length+3):warning;
+    return (row?listLabel(row.nombre)+" · ":"")+tr(details).replace(/^Exceso de /,"Excesso de ").replace("Renombre · máximo","Renome · máximo")
+      .replace("perfil fuera de catálogo. Se conserva su coste.","perfil fora do catálogo. O custo é mantido.")
+      .replace("faltan unidades a las que asignar peanas.","faltam unidades para atribuir as bases.");
+  }
   if(!english)return warning;
   const over=warning.match(/^Exceso de (\d+) pts\.$/);
   if(over)return over[1]+" pts over target.";
@@ -149,7 +156,7 @@ function renderEditor() {
   renderCatalog();
   const total=rules.total(current),target=current.objetivo;
   $("list-total").innerHTML=`<strong>${total}</strong> / ${target||"∞"} pts`;
-  $("list-left").textContent=target?(target>=total?`${target-total} ${english?"left":"libres"}`:`+${total-target} pts`):tr("Sin límite");
+  $("list-left").textContent=target?(target>=total?`${target-total} ${english?"left":tr("libres")}`:`+${total-target} pts`):tr("Sin límite");
   $("progress").max=target||1;
   $("progress").value=target?total:0;
   $("progress").classList.toggle("over",!!target&&total>target);
@@ -180,11 +187,11 @@ function renderEditor() {
   $("list-break").textContent=tr("Ruptura")+" "+(threshold||"–")+" · "+countText(counted)+
     (army==="bretonnia"?" · "+tr("Solo caballeros"):army==="nippon"&&counted?" · Nippon +1":"");
   if(current.siege?.scene==="brecha"&&current.siege.side==="defensa")
-    $("list-break").textContent=english?"Defender · no break point":"Defensa · sin ruptura";
+    $("list-break").textContent=english?"Defender · no break point":tr("Defensa · sin ruptura");
   $("equip-open").disabled=!units.length;
   renderMounts(units);
-  $("equip-summary").textContent=[current.equipment?.length?current.equipment.length+(english?" assignments":" asignaciones"):"",
-    pending?pending+(english?" unassigned upgrades":" mejoras sin asignar"):""].filter(Boolean).join(" · ");
+  $("equip-summary").textContent=[current.equipment?.length?current.equipment.length+(english?" assignments":tr(" asignaciones")):"",
+    pending?pending+(english?" unassigned upgrades":tr(" mejoras sin asignar")):""].filter(Boolean).join(" · ");
   $("equip-summary").hidden=!$("equip-summary").textContent;
   if(key)document.querySelector(`[data-${key}="${focus.dataset[key]}"]`)?.focus({preventScroll:true});
 }
@@ -302,11 +309,11 @@ $("list-import").onchange=async e=>{
 // Avisa si al abrir una lista se quitaron asignaciones que ya no permiten las reglas.
 function dropped(raw,list){
   const n=(raw.equipment?.length||0)-(list.equipment?.length||0);
-  if(n>0){dirty=true;notify(english?n+" assignment(s) no longer allowed were removed (for example, a mount this character can't ride). The upgrades stay in the list, unassigned.":
+  if(n>0){dirty=true;notify(locale==="pt"?n+" atribuições inválidas removidas. As melhorias permanecem na lista.":english?n+" assignment(s) no longer allowed were removed (for example, a mount this character can't ride). The upgrades stay in the list, unassigned.":
     "Se quitaron "+n+" asignaciones que las reglas ya no permiten (por ejemplo, una montura que ese personaje no puede llevar). Las mejoras siguen en la lista, sin asignar.")}
   return n>0;
 }
-const magicName=item=>english?item.en:item.es+" ("+item.en+")";
+const magicName=item=>english?item.en:tr(item.es)+" ("+item.en+")";
 function renderEquipment(){
   const {units,upgrades,accepts,magicFor}=rules.roster(current);
   const source=$("equip-source"),target=$("equip-target");
@@ -330,7 +337,7 @@ function renderEquipment(){
     $("equip-custom").hidden=$("item-name").disabled=$("item-cost").disabled=!custom;
     const item=magicId&&MAGIC.byId[magicId];
     $("equip-effect").hidden=!item;
-    $("equip-effect").textContent=item?(english?item.fxEn:item.fx):"";
+    $("equip-effect").textContent=item?(english?item.fxEn:tr(item.fx)):"";
     target.replaceChildren();
     units.forEach((unit,i)=>{
       if(magicId){
@@ -374,11 +381,11 @@ $("list-to-board").onclick=()=>{
   $("green").hidden=playerCount()<3;$("purple").hidden=playerCount()<4;
   const {pending}=rules.roster(current);
   $("deploy-warning").hidden=!pending;
-  $("deploy-warning").textContent=english?pending+" upgrades without a bearer will be left out. Assign them under Upgrades and items.":pending+" mejoras sin portador. No se incluirán en mesa. Puedes asignarlas en Mejoras y objetos.";
+  $("deploy-warning").textContent=locale==="pt"?pending+" melhorias sem portador. Atribua-as em Melhorias e objetos antes de posicionar.":english?pending+" upgrades without a bearer will be left out. Assign them under Upgrades and items.":pending+" mejoras sin portador. No se incluirán en mesa. Puedes asignarlas en Mejoras y objetos.";
   if(current.siege){
     $("deploy-warning").hidden=false;
     $("deploy-warning").textContent=(pending?$("deploy-warning").textContent+" ":"")+
-      (english?"Siege · Only troops deploy. Choose the Siege map in Table and track equipment, relief and victory manually.":
+      (locale==="pt"?"Cerco · Posicione apenas as tropas. Escolha um mapa de cerco na Mesa e registe o material, os reforços e a vitória à mão.":english?"Siege · Only troops deploy. Choose the Siege map in Table and track equipment, relief and victory manually.":
         "Asedio · Solo se despliegan las tropas. Elige el mapa en Mesa → Escenarios → Asedios y lleva material, socorro y victoria a mano.");
   }
   $("deploy-dialog").showModal();
@@ -431,7 +438,7 @@ function deploy(side) {
   resetMatch();
   resetSelection();show("board");renderBoard();
   if(compactBoard.matches)focusTroops(side);else setZoom(1);
-  notify(countText(units.length)+(english?" on the table.":" en la pizarra."));
+  notify(countText(units.length)+(english?" on the table.":tr(" en la pizarra.")));
   if($("setup-auto").checked&&battle.sides.every(s=>battle.troops(board,s).length)){
     $("setup-auto").checked=false;
     openSetup();

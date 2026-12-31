@@ -107,7 +107,7 @@ $("handoff").onclick=()=>{
 $("pass-turn").onclick=()=>{
   const next=battle.nextTurn(board.turn);
   const warning=brigadeWarning();
-  if(!confirm((warning?warning+"\n\n":"")+(english?`Pass the turn to ${teamName(next.active)} in round ${next.round}?`:`¿Pasar el turno al bando ${teamName(next.active)} en la ronda ${next.round}?`)))return;
+  if(!confirm((warning?warning+"\n\n":"")+(locale==="pt"?`Passar o turno para ${teamName(next.active)} na ronda ${next.round}?`:english?`Pass the turn to ${teamName(next.active)} in round ${next.round}?`:`¿Pasar el turno al bando ${teamName(next.active)} en la ronda ${next.round}?`)))return;
   if(!dispatch("pass"))return;
   moves.clear();
   resetSelection();
@@ -151,7 +151,7 @@ function renderMatch() {
   p.initial??=p.stands||3;
   $("unit-points").value=p.points||0;
   $("unit-extras").value=p.extras||0;
-  $("unit-gear").textContent=[p.copy?tr("Copia")+" "+p.copy:"",...(p.gear||[]).map(g=>(g.magic&&english?MAGIC.byId[g.magic].en:g.name)+" (+"+g.points+")"),
+  $("unit-gear").textContent=[p.copy?tr("Copia")+" "+p.copy:"",...(p.gear||[]).map(g=>(g.magic&&MAGIC.byId[g.magic]?magicName(MAGIC.byId[g.magic]):g.name)+" (+"+g.points+")"),
     "Total "+battle.cost(p)+" pts"].filter(Boolean).join(" · ");
   $("break-field").hidden=!!p.character;
   $("no-break").checked=battle.excluded(p);
@@ -162,7 +162,7 @@ function renderMatch() {
   $("role").value=p.tipo;
   $("lose-stand").hidden=$("restore-stand").hidden=!!p.character;
   $("stand-loss").hidden=!!p.character;
-  $("stand-loss").textContent=(p.stands||3)+(english?" of ":" de ")+p.initial+(english?" stands":" peanas");
+  $("stand-loss").textContent=(p.stands||3)+(english?" of ":tr(" de "))+p.initial+(english?" stands":tr(" peanas"));
   $("lose-stand").disabled=(p.stands||3)<2;
   $("restore-stand").disabled=(p.stands||3)>=p.initial;
 }
@@ -193,7 +193,7 @@ $("casualty").onclick=()=>{
   board.fallen.push(p);
   board.pieces=board.pieces.filter(x=>x!==p);
   resetSelection();renderBoard();
-  if(!warnLoss(p.side))notify(`${pieceLabel(p)} · ${english?"Casualty recorded. Restore it under Game.":"Baja registrada. Puedes recuperarla en Partida."}`);
+  if(!warnLoss(p.side))notify(`${pieceLabel(p)} · ${english?"Casualty recorded. Restore it under Game.":tr("Baja registrada. Puedes recuperarla en Partida.")}`);
 };
 function warnLoss(side) {
   const score=battle.score(board,side);
@@ -214,10 +214,10 @@ function renderScore() {
     $("bonus-"+side+"-name").textContent=tr("PV de escenario")+" · "+teamName(side);
     $("starter").options[side==="a"?0:1].textContent=teamName(side);
     return `<div data-side="${side}"><strong>${teamName(side)}</strong>
-      <span>${tr("Ruptura")} · ${s.lost} / ${s.threshold||"–"} ${english?"losses":"bajas"}</span>
-      <b>${end?.points[side]??(base+bonus+goals)} ${english?"VP":"PV"}</b>
-      <span>${english?`${base} casualties · ${goals} objectives · ${bonus} scenario`:`${base} por bajas · ${goals} por objetivos · ${bonus} de escenario`}</span>
-      ${s.withdraw?`<small>${tr(s.general?"General caído":"Ruptura")} · ${english?"check withdrawal":"revisar retirada"}</small>`:""}</div>`;
+      <span>${tr("Ruptura")} · ${s.lost} / ${s.threshold||"–"} ${english?"losses":tr("bajas")}</span>
+      <b>${end?.points[side]??(base+bonus+goals)} ${english?"VP":tr("PV")}</b>
+      <span>${locale==="pt"?`${base} por baixas · ${goals} por objetivos · ${bonus} do cenário`:english?`${base} casualties · ${goals} objectives · ${bonus} scenario`:`${base} por bajas · ${goals} por objetivos · ${bonus} de escenario`}</span>
+      ${s.withdraw?`<small>${tr(s.general?"General caído":"Ruptura")} · ${english?"check withdrawal":tr("revisar retirada")}</small>`:""}</div>`;
   }).join("");
   const edit=!online?.active||online.host&&!online.secret;
   $("round-limit").value=board.solo?.rounds??board.terms?.limit??0;
@@ -227,8 +227,8 @@ function renderScore() {
   $("concede").disabled=!edit||!!board.solo?.over;
   $("concede").value=board.terms?.concede||"";
   for(const [i,s] of battle.sides.entries())$("concede").options[i+1].textContent=teamName(s);
-  $("battle-outcome").textContent=end?(end.winner?(english?"Victory · ":"Victoria · ")+teamName(end.winner):english?"Draw":"Empate")+
-    (end.concede?" · "+tr("Rendición")+" · "+teamName(end.concede):end.withdraw.length?(english?" · Withdrawal · ":" · Retirada · ")+end.withdraw.map(s=>teamName(s)).join(", "):""):"";
+  $("battle-outcome").textContent=end?(end.winner?(english?"Victory · ":tr("Victoria · "))+teamName(end.winner):english?"Draw":tr("Empate"))+
+    (end.concede?" · "+tr("Rendición")+" · "+teamName(end.concede):end.withdraw.length?(english?" · Withdrawal · ":tr(" · Retirada · "))+end.withdraw.map(s=>teamName(s)).join(", "):""):"";
   if(!end&&battle.manualSiege(board))$("battle-outcome").textContent=tr("Asedio · Resolved la victoria según el escenario.");
   $("player-results").hidden=playerCount()<3;
   $("player-results").textContent=playerSides().map(s=>sideName(s)+" · "+
@@ -239,7 +239,7 @@ function renderScore() {
     <button data-restore="${i}">${tr("Recuperar")}</button></li>`).join("")||"<li>"+tr("Sin bajas completas.")+"</li>";
   $("notes").innerHTML=(board.notes||[]).map((n,i)=>{
     const due=battle.due(turn,n);
-    const when=n.due===null?tr("Nota"):due?tr("Revisar ahora"):(english?"Until end of ":"Hasta el fin de ")+tr(battle.phases[(n.due-1)%3])+(english?" · turn ":" · turno ")+Math.ceil(n.due/3);
+    const when=n.due===null?tr("Nota"):due?tr("Revisar ahora"):(english?"Until end of ":tr("Hasta el fin de "))+tr(battle.phases[(n.due-1)%3])+(english?" · turn ":tr(" · turno "))+Math.ceil(n.due/3);
     return `<li><span class="${due?"warn":""}">R${n.round} · ${sideName(n.side)} · ${esc(n.text)}<small>${when}</small></span>
       <button data-note="${i}">${tr(due?"Resolver":"Quitar")}</button></li>`;
   }).reverse().join("");
@@ -327,43 +327,46 @@ $("finish-roll").onclick=()=>{
   if($("roll-overlay").classList.contains("rolling"))settleRoll();
   else hideRoll();
 };
-function orderNote(d,inEnglish=english){
+function orderNote(d,lang=locale){
   const c=d.command;
-  if(!c||!inEnglish)return d.note||"";
+  if(!c||lang==="es")return d.note||"";
+  if(lang==="pt")return [c.targets.join(", "),"Comando "+c.base,c.planBonus?"Planos de batalha +1":"","Ordem "+c.ordinal,cm(c.distance)+" (−"+c.penalty+")",
+    c.road?"Estrada +1":"",c.heavy?"Cavalaria pesada −1":"",c.blunders?"Desastres −"+c.blunders:"",c.casualties?"Baixas −"+c.casualties:"",c.nearby?"Inimigo próximo −1":"",c.dense?"Terreno −1":"",
+    c.adjustment?"Ajuste "+c.adjustment:"",...c.warnings.map(w=>translate(w,lang))].filter(Boolean).join(" · ");
   return [c.targets.join(", "),"Command "+c.base,c.planBonus?"Battle Plans +1":"","Order "+c.ordinal,cm(c.distance)+" (−"+c.penalty+")",
     c.road?"Road +1":"",c.heavy?"Heavy cavalry −1":"",c.blunders?"Blunders −"+c.blunders:"",c.casualties?"Casualties −"+c.casualties:"",c.nearby?"Enemy nearby −1":"",c.dense?"Terrain −1":"",
-    c.adjustment?"Modifier "+c.adjustment:"",...c.warnings.map(w=>translate(w,true))].filter(Boolean).join(" · ");
+    c.adjustment?"Modifier "+c.adjustment:"",...c.warnings.map(w=>translate(w,lang))].filter(Boolean).join(" · ");
 }
-function describeRoll(d,inEnglish=english) {
+function describeRoll(d,lang=locale) {
   if(d.incident)return [d.incident.actor,"D6 · "+d.dados[0],...assists.incidentResult(d.incident,d.dados[0])]
-    .map((text,i)=>i>1?translate(text,inEnglish):text).join(" · ");
+    .map((text,i)=>i>1?translate(text,lang):text).join(" · ");
   if(d.shot){
     const {from,to,save,distance,variable,attacks,spell}=d.shot;
-    const magic=spell&&((!inEnglish&&SPELLS[spell]?.es)||DATA.ejercitos.flatMap(a=>a.hechizos||[]).find(h=>h.id===spell)?.nombre||spell);
-    return translate(save?"Armadura":"Disparo",inEnglish)+(magic?" · "+magic:"")+" · "+from+" → "+to+" · "+cm(distance)+
+    const magic=spell&&((lang!=="en"&&translate(SPELLS[spell]?.es,lang))||DATA.ejercitos.flatMap(a=>a.hechizos||[]).find(h=>h.id===spell)?.nombre||spell);
+    return translate(save?"Armadura":"Disparo",lang)+(magic?" · "+magic:"")+" · "+from+" → "+to+" · "+cm(distance)+
       (attacks?" · "+variable+" ["+attacks.join(", ")+"] = "+d.dados.length:"")+
       " · "+d.exitos+"/"+d.dados.length+" (≥"+d.objetivo+")";
   }
   if(d.drive){
     const r=assists.driveBack(d.dados,d.drive.full,d.drive.skulls);
-    return [translate("Retroceso",inEnglish),d.drive.actor,cm(r.total),
-      d.drive.ignored?translate("Impactos ignorados",inEnglish)+" "+d.drive.ignored:null,
-      r.confused?translate("Confundida",inEnglish):null,r.rout?translate("Desbandada",inEnglish):null,
-      translate("Aleja la unidad del tirador más cercano sin cambiar la formación",inEnglish)].filter(Boolean).join(" · ");
+    return [translate("Retroceso",lang),d.drive.actor,cm(r.total),
+      d.drive.ignored?translate("Impactos ignorados",lang)+" "+d.drive.ignored:null,
+      r.confused?translate("Confundida",lang):null,r.rout?translate("Desbandada",lang):null,
+      translate("Aleja la unidad del tirador más cercano sin cambiar la formación",lang)].filter(Boolean).join(" · ");
   }
-  if(d.topic==="zone")return translate("Desempate de zonas",inEnglish)+" · "+d.dados[0];
-  if(d.topic==="dispel")return translate("Dispersión",inEnglish)+" · "+d.dados[0]+" / 4+ · "+translate(d.dados[0]>=4?"Hechizo disipado":"No se disipa",inEnglish);
+  if(d.topic==="zone")return translate("Desempate de zonas",lang)+" · "+d.dados[0];
+  if(d.topic==="dispel")return translate("Dispersión",lang)+" · "+d.dados[0]+" / 4+ · "+translate(d.dados[0]>=4?"Hechizo disipado":"No se disipa",lang);
   if(d.spell){
     const {army,id,modifier}=d.spell;
-    const name=(!inEnglish&&typeof SPELLS!=="undefined"&&SPELLS[id]?.es)||DATA.ejercitos.find(a=>a.slug===army)?.hechizos.find(h=>h.id===id)?.nombre||id;
-    const result=d.success?(inEnglish?"Cast · check dispel":"Lanzado · revisar dispersión"):(inEnglish?"Failed":"Fallido");
+    const name=(lang!=="en"&&typeof SPELLS!=="undefined"&&translate(SPELLS[id]?.es,lang))||DATA.ejercitos.find(a=>a.slug===army)?.hechizos.find(h=>h.id===id)?.nombre||id;
+    const result=d.success?(lang==="pt"?"Lançado · verificar dissipação":lang==="en"?"Cast · check dispel":"Lanzado · revisar dispersión"):(lang==="pt"?"Falhou":lang==="en"?"Failed":"Fallido");
     return name+" · "+d.dados[0]+(modifier>=0?" + ":" − ")+Math.abs(modifier)+" / "+d.objetivo+"+ · "+result;
   }
-  if(d.topic==="fallback")return (inEnglish?"Fall back up to ":"Repliegue hasta ")+cm(d.dados.reduce((a,b)=>a+b,0));
-  if(["attack","save"].includes(d.topic))return translate(d.topic==="attack"?"Ataques":"Armadura",inEnglish)+" · "+
+  if(d.topic==="fallback")return (lang==="pt"?"Recuar até ":lang==="en"?"Fall back up to ":"Repliegue hasta ")+cm(d.dados.reduce((a,b)=>a+b,0));
+  if(["attack","save"].includes(d.topic))return translate(d.topic==="attack"?"Ataques":"Armadura",lang)+" · "+
     d.exitos+"/"+d.dados.length+" (≥"+d.objetivo+")";
-  if(inEnglish)return d.order?`${d.actor} · ${d.sum} vs ${d.objetivo} · ${translate(d.result,true)}`:
-    `${d.exitos}/${d.dados.length} successes (≥${d.objetivo})`;
+  if(lang!=="es")return d.order?`${d.actor} · ${d.sum} vs ${d.objetivo} · ${translate(d.result,lang)}`:
+    `${d.exitos}/${d.dados.length} ${lang==="pt"?"sucessos":"successes"} (≥${d.objetivo})`;
   if(d.order)return `${d.actor} · ${d.sum} frente a ${d.objetivo} · ${d.result}`;
   return `${d.exitos}/${d.dados.length} éxitos (≥${d.objetivo})`;
 }
@@ -514,7 +517,7 @@ function updateOrder() {
     spec.adjustment?"Ajuste "+spec.adjustment:""].filter(Boolean).join(" · ");
   $("calculation").innerHTML=`<strong>2D6 ≤ ${spec.total}</strong><p>${english?[`Distance ${cm(spec.distance)}${penalty(spec.penalty)}`,`Order ${spec.repeats+1}${penalty(spec.repeats)}`,
     spec.planBonus?"Battle Plans +1":"",spec.infiltrating?"Infiltration":"",spec.road?"Road +1":"",spec.heavy?"Heavy cavalry −1":"",spec.blunders?"Blunders −"+spec.blunders:"",spec.casualties?"Losses −"+spec.casualties:"",spec.nearby?"Enemy nearby −1":"",spec.dense?"Terrain −1":"",
-    spec.adjustment?"Modifier "+spec.adjustment:""].filter(Boolean).join(" · "):breakdown}</p>
+    spec.adjustment?"Modifier "+spec.adjustment:""].filter(Boolean).join(" · "):locale==="pt"?breakdown.replace("Distancia","Distância").replace("Orden","Ordem").replace("Planes de batalla","Planos de batalha").replace("Infiltración","Infiltração").replace("Carretera","Estrada").replace("Caballería","Cavalaria").replace("Pifias","Desastres").replace("Bajas","Baixas").replace("Enemigo cercano","Inimigo próximo"):breakdown}</p>
     <span class="warn">${esc(spec.warnings.map(tr).join(" "))}</span>
     ${targets.length>1?"<p>"+tr("Al tirar, estas tropas quedarán agrupadas. Podrás separarlas sin perder la orden.")+"</p>":targets[0].brigade?"<p>"+tr("Al tirar, esta unidad saldrá de la brigada.")+"</p>":""}`;
   $("override-label").hidden=!spec.warnings.length;
@@ -584,7 +587,7 @@ $("board-import").onchange=async e=>{
     preview=archive.read(JSON.parse(await file.text()));
     const {w,h,nombre,pieces,fallen,turn,rolls}=preview;
     $("archive-preview").textContent=[
-      nombre||tr("Sin nombre"),w+" × "+h+" cm · "+pieces.length+(english?" pieces":" piezas"),
+      nombre||tr("Sin nombre"),w+" × "+h+" cm · "+pieces.length+(english?" pieces":tr(" piezas")),
       tr("Ronda ")+turn.round+" · "+teamName(turn.active)+" · "+tr(battle.phases[turn.phase]),
       fallen.length+tr(" bajas completas · ")+rolls.length+tr(" tiradas")
     ].join("\n");

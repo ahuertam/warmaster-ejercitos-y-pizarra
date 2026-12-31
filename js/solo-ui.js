@@ -32,7 +32,7 @@ const soloUI=(()=>{
   }
 
   /* ---------- nueva partida ---------- */
-  const armyNames=()=>DATA.ejercitos.map(a=>a.nombre).sort((a,b)=>tr(a).localeCompare(tr(b),english?"en":"es"));
+  const armyNames=()=>DATA.ejercitos.map(a=>a.nombre).sort((a,b)=>tr(a).localeCompare(tr(b),locale));
   function fillSetup(){
     const lists=savedLists();
     const mine=$("solo-mine");
@@ -308,7 +308,7 @@ const soloUI=(()=>{
         if(animation!==mine)return;
         if(result.question){
           const q=result.question;
-          answers.push(await ask("Dispersión",q.from+" → "+q.to+" · "+(english?q.en:q.spell)+" · 4+","Intentar dispersar"));
+          answers.push(await ask("Dispersión",q.from+" → "+q.to+" · "+(english?q.en:tr(q.spell))+" · 4+","Intentar dispersar"));
         }
       }while(result.question&&animation===mine);
     }
@@ -414,8 +414,8 @@ const soloUI=(()=>{
   PHRASES.sort((x,y)=>y[0].source.length-x[0].source.length);
   function say(text){
     text=String(text||"");
-    if(!english)return text;
-    for(const [re,to] of PHRASES)text=text.replace(re,to);
+    if(locale==="es")return text;
+    for(const [re,to] of PHRASES)text=text.replace(re,english?to:tr(re.source.replaceAll("\\","")));
     return text;
   }
   // Barra plegable: por defecto plegada en pantallas pequeñas; al ampliar la mesa se pliega sola.

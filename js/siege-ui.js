@@ -13,13 +13,13 @@ const siegeEditor=(()=>{
     lines.push(tr("Abrebrechas")+" "+b.breaches+" / "+b.cap);
     const messages={
       max:(id,n)=>itemName(id)+" · "+tr("Máximo")+" "+n,
-      gates:n=>(english?"Check minimum gates":"Revisa el mínimo de portones")+" · "+n,
-      breaches:()=>english?"Too many wall breakers":"Exceso de abrebrechas",
-      pending:n=>n+(english?" unassigned purchases":" compras sin asignar"),
+      gates:n=>(english?"Check minimum gates":tr("Revisa el mínimo de portones"))+" · "+n,
+      breaches:()=>english?"Too many wall breakers":tr("Exceso de abrebrechas"),
+      pending:n=>n+(english?" unassigned purchases":tr(" compras sin asignar")),
       points:n=>tr("Máximo")+" "+n+" pts",
-      character:()=>english?"Add a character to the garrison":"Falta un personaje en la guarnición",
-      inside:n=>(english?"Tower capacity":"Capacidad de la torre")+" · "+n,
-      guard:()=>english?"Check the 25% garrison limit":"Revisa el 25 % de guarnición"
+      character:()=>english?"Add a character to the garrison":tr("Falta un personaje en la guarnición"),
+      inside:n=>(english?"Tower capacity":tr("Capacidad de la torre"))+" · "+n,
+      guard:()=>english?"Check the 25% garrison limit":tr("Revisa el 25 % de guarnición")
     };
     return lines.join(" · ")+b.warnings.map(([k,...args])=>'<div class="warn">'+esc(messages[k](...args))+'</div>').join("");
   }
@@ -33,7 +33,7 @@ const siegeEditor=(()=>{
     const s=draft.siege,b=rules.budget(draft),target=draft.objetivo;
     $("siege-scene").value=s.scene;
     $("siege-side").value=s.side;
-    $("siege-example").textContent=(english?"Load example":"Cargar ejemplo")+" · "+tr(SIEGE_LISTS[s.scene+"-"+s.side].ejercito)+" · 2000 pts";
+    $("siege-example").textContent=(english?"Load example":tr("Cargar ejemplo"))+" · "+tr(SIEGE_LISTS[s.scene+"-"+s.side].ejercito)+" · 2000 pts";
     $("siege-copy").hidden=!draft.id||!current.siege;
     $("siege-total").textContent=b.total+" / "+(target||"∞")+" pts";
     $("siege-total").classList.toggle("warn",!!target&&b.total>target);
@@ -107,12 +107,12 @@ const siegeEditor=(()=>{
   }
   $("siege-open").onclick=()=>{start(current);dialog.showModal()};
   $("siege-example").onclick=()=>{
-    if(!confirm(english?"Replace this draft with the example? Close without applying to cancel.":"¿Sustituir el borrador por el ejemplo? Cierra sin aplicar para cancelar."))return;
+    if(!confirm(english?"Replace this draft with the example? Close without applying to cancel.":tr("¿Sustituir el borrador por el ejemplo? Cierra sin aplicar para cancelar.")))return;
     start(SIEGE_LISTS[draft.siege.scene+"-"+draft.siege.side]);
   };
   $("siege-scene").onchange=$("siege-side").onchange=()=>{
     const s=draft.siege;
-    if((s.guard.length||s.purchases.length)&&!confirm(english?"Clear purchases and garrison?":"¿Vaciar compras y guarnición?"))return draw();
+    if((s.guard.length||s.purchases.length)&&!confirm(english?"Clear purchases and garrison?":tr("¿Vaciar compras y guarnición?")))return draw();
     draft.siege=engine.blank($("siege-scene").value,$("siege-side").value);
     selected=null;draw();
   };
@@ -138,7 +138,7 @@ const siegeEditor=(()=>{
   };
   $("siege-copy").onclick=()=>{
     draft.id=null;
-    draft.nombre=draft.nombre.slice(0,90)+(english?" · copy":" · copia");
+    draft.nombre=draft.nombre.slice(0,90)+(english?" · copy":tr(" · copia"));
     $("siege-apply").click();
   };
   $("siege-apply").onclick=()=>{
@@ -147,7 +147,7 @@ const siegeEditor=(()=>{
     dialog.close();openList(draft);dirty=true;
   };
   $("siege-clear").onclick=()=>{
-    if(!confirm(english?"Keep only the troops in a new list?":"¿Conservar solo las tropas en una lista nueva?"))return;
+    if(!confirm(english?"Keep only the troops in a new list?":tr("¿Conservar solo las tropas en una lista nueva?")))return;
     delete draft.siege;draft.id=null;dialog.close();openList(draft);dirty=true;
   };
   return {summary};

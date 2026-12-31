@@ -78,7 +78,7 @@ hud=(()=>{
     const query=$("hud-search").value.toLocaleLowerCase().trim();
     const list=$("hud-list"),all=troops();
     const rows=all.filter(p=>(!candidates||candidates.has(p.id))&&(label(p)+" "+sideName(p.side)+" "+tr(p.tipo)).toLocaleLowerCase().includes(query));
-    const signature=JSON.stringify([english,query,rows.map(p=>[p.id,label(p),p.side,p.stands,p.hits,p.status,p.tipo,p.character])]);
+    const signature=JSON.stringify([locale,query,rows.map(p=>[p.id,label(p),p.side,p.stands,p.hits,p.status,p.tipo,p.character])]);
     if(signature===rosterKey)return;
     rosterKey=signature;
     list.replaceChildren();
@@ -179,7 +179,7 @@ hud=(()=>{
       $("hud-spell-brief").textContent=[tr(spell.forma),spell.alcance?spell.alcance+" cm":"",!origin?tr("Elige al lanzador"):!aim?tr("Señala el objetivo"):""].filter(Boolean).join(" · ");
     }
     const p=selPiece(),home=tool==="move"&&!p&&!board.setup;
-    const mode=english+"/"+tool+"/"+(p?.id||"")+"/"+!!board.setup;
+    const mode=locale+"/"+tool+"/"+(p?.id||"")+"/"+!!board.setup;
     if(modeKey!==mode){modeKey=mode;expand(false)}
     $("hud-context").dataset.tool=tool;
     $("hud-summary").textContent=tool==="charge"?$("tool-help").textContent.split(" · ").slice(0,2).join(" · "):"";
@@ -187,7 +187,7 @@ hud=(()=>{
     $("hud-home").hidden=!home;
     if(!home)return;
     const first=troops().filter(p=>p.side===(online?.side||board.turn.active)).slice(0,5);
-    const signature=JSON.stringify([english,!!troops().length,first.map(p=>[p.id,label(p),p.side,p.stands,p.hits,p.status,p.tipo,p.character])]);
+    const signature=JSON.stringify([locale,!!troops().length,first.map(p=>[p.id,label(p),p.side,p.stands,p.hits,p.status,p.tipo,p.character])]);
     if(chipKey===signature)return;
     chipKey=signature;
     const chips=$("hud-chips");

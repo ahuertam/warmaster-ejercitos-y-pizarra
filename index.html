@@ -25,7 +25,7 @@
       <button id="help-open" aria-label="Ayuda de uso" title="Ayuda de uso"><span aria-hidden="true">?</span> Ayuda</button>
       <button id="saved-open" aria-label="Mis listas" title="Mis listas" data-icon="folder">Mis listas</button>
       <button id="install" data-icon="pc" aria-label="Instalar en este equipo" title="Instalar en este equipo"></button>
-      <button id="language" type="button" lang="en" aria-label="Switch to English" title="Switch to English">
+      <button id="language" type="button" aria-haspopup="dialog" aria-label="Cambiar idioma" title="Cambiar idioma">
         <svg class="flag-en" viewBox="0 0 60 36" aria-hidden="true">
           <rect width="60" height="36" fill="#16386e"/>
           <path d="M0 0L60 36M0 36L60 0" stroke="white" stroke-width="8"/>
@@ -36,7 +36,11 @@
         <svg class="flag-es" viewBox="0 0 60 36" aria-hidden="true">
           <rect width="60" height="36" fill="#be1232"/><path d="M0 18H60" stroke="#ffcd27" stroke-width="18"/>
         </svg>
-        <span>EN</span>
+        <svg class="flag-pt" viewBox="0 0 60 36" aria-hidden="true">
+          <rect width="60" height="36" fill="#da292c"/><rect width="24" height="36" fill="#006342"/>
+          <circle cx="24" cy="18" r="10" fill="#ffce46"/><path d="M17 11h14v8q0 5-7 7-7-2-7-7z" fill="#fff" stroke="#ba1929" stroke-width="2"/><path d="M24 13v9m-4-5h8" stroke="#16447f" stroke-width="2"/>
+        </svg>
+        <span>ES</span>
       </button>
     </div>
   </div>
@@ -874,6 +878,18 @@
         <p><b>Desde casas distintas:</b> instalad los dos una VPN gratuita como <a href="https://tailscale.com/" target="_blank" rel="noopener">Tailscale ↗</a> y comparte tu ordenador con el otro jugador. Arranca el servidor con la dirección de la VPN: <code>HOST=100.x.y.z npm run lan --prefix server</code> (la consola lista las direcciones disponibles). Lo demás es igual. Otra opción es un servidor en Internet con dirección <code>wss://</code>: ver <a href="https://github.com/ahuertam/warmaster-ejercitos-y-pizarra/blob/main/docs/SALAS.md" target="_blank" rel="noopener">SALAS ↗</a>.</p>
         <p><b>Si no conecta:</b> comprueba que la terminal sigue abierta, que los dos estáis en la misma wifi (no la de invitados), que el cortafuegos permite la conexión y que la invitación no tiene más de 15 minutos (<b>Revocar y renovar</b> crea otra).</p>
         </div>
+        <div data-lang="pt" lang="pt-PT">
+          <p>É necessário um servidor de salas acessível nos dois dispositivos. Em casa, ligue ambos à mesma rede Wi-Fi.</p>
+          <ol>
+            <li>Instale o <a href="https://nodejs.org/" target="_blank" rel="noopener">Node.js LTS</a> e descarregue o projeto do <a href="https://github.com/ahuertam/warmaster-ejercitos-y-pizarra" target="_blank" rel="noopener">GitHub</a> em <b>Code → Download ZIP</b>. Extraia os ficheiros.</li>
+            <li>Abra o terminal na pasta do projeto. Na primeira utilização, execute <code>npm ci --prefix server</code>.</li>
+            <li>Execute <code>npm run lan --prefix server</code>. Autorize ligações apenas em redes privadas e mantenha o terminal aberto.</li>
+            <li>Abra o endereço apresentado. Para transferir listas de outro endereço, use Exportar e Importar em As minhas listas.</li>
+            <li>Indique o seu nome, escolha o lado e crie a sessão. Copie a ligação e envie-a em privado ao adversário.</li>
+            <li>O adversário abre a ligação, indica o nome e pede um lugar. Aceite o pedido. Cada jogador coloca as tropas em Exércitos → Posicionar.</li>
+          </ol>
+          <p>Uma página HTTPS requer uma ligação segura <code>wss://</code>. Para jogar na rede local, use o endereço indicado pelo terminal.</p>
+        </div>
         <div data-lang="en">
         <p>You need a <b>room server</b> to connect both devices. The easiest way is to run it on a computer at home and play on the same Wi-Fi.</p>
         <ol>
@@ -971,8 +987,14 @@
     <button id="options-help"><span aria-hidden="true">?</span> Ayuda de uso</button>
     <button id="options-lists" data-icon="folder">Mis listas</button>
     <button id="options-install" data-icon="pc">Instalar aplicación</button>
-    <button id="options-language">English</button>
+    <button id="options-language">Cambiar idioma</button>
   </div>
+</dialog>
+<dialog id="language-dialog" aria-labelledby="language-title">
+  <div class="heading"><h2 id="language-title">Cambiar idioma</h2><button data-close aria-label="Cerrar" data-icon="close"></button></div>
+  <button lang="es" data-locale="es">Español</button>
+  <button lang="en" data-locale="en">English</button>
+  <button lang="pt-PT" data-locale="pt">Português (Portugal)</button>
 </dialog>
 <dialog id="help-dialog" aria-labelledby="help-title">
   <div class="heading"><h2 id="help-title">Ayuda de uso</h2><button data-close aria-label="Cerrar" data-icon="close"></button></div>
@@ -1174,6 +1196,7 @@
 <script src="js/actions.js"></script>
 <script src="js/solo.js"></script>
 <script src="js/challenges.js"></script>
+<script src="js/pt.js"></script>
 <script src="js/i18n.js"></script>
 <script src="js/app.js"></script>
 <script src="js/scenery.js"></script>

@@ -79,8 +79,8 @@ function shotPlan(){
   const warnings=[];
   const used=new Set((board.turn.fire||[]).filter(r=>r.phase===board.turn.phase&&!r.spell&&r.source===origin.id).flatMap(r=>r.stands||[]));
   const repeats=usable.filter(s=>used.has(s.a.i));
-  if(repeats.length)warnings.push((english?"Already fired · ":"Ya dispararon · ")+repeats.map(s=>s.a.i+1).join(", "));
-  if(name==="Skull Chukka")warnings.push(english?"Drive back · first dice cause confusion on 4+":"Retroceso · los primeros dados confunden a 4+");
+  if(repeats.length)warnings.push((english?"Already fired · ":tr("Ya dispararon · "))+repeats.map(s=>s.a.i+1).join(", "));
+  if(name==="Skull Chukka")warnings.push(english?"Drive back · first dice cause confusion on 4+":tr("Retroceso · los primeros dados confunden a 4+"));
   if(!attacks)warnings.push(tr("Sin ataque a distancia en el perfil. Revisa la excepción."));
   else if(profile.variable)warnings.push(tr("Ataques variables")+" · "+profile.variable+" "+tr("por peana"));
   else if(!/^\d+$/.test(attacks)&&name!=="Helblaster")warnings.push(tr("Ataque especial")+" · "+attacks);

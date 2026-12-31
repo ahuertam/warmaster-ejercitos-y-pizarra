@@ -267,8 +267,8 @@ $("players").onchange=e=>{
 $("grid-toggle").onclick=()=>setGrid(board.showGrid===false);
 
 // Solo los títulos y notas originales de la colección tienen traducción.
-function scenarioText(text,field,inEnglish=english){
-  return inEnglish&&SCENARIOS.some(scene=>scene[field]===text)?translate(text,true):text;
+function scenarioText(text,field,lang=locale){
+  return lang!=="es"&&SCENARIOS.some(scene=>scene[field]===text)?translate(text,lang):text;
 }
 function renderBoard(persist=true){
   const wrap=$("board-wrap");
@@ -486,7 +486,7 @@ $("board").addEventListener("pointermove",ev=>{
       out.style.height=out.getBoundingClientRect().height+"px";
     }
     const over=d>limit+1e-7;
-    out.textContent=cm(d)+" / "+cm(limit)+(english?(over?" · Beyond normal move":" · Normal move"):(over?" · Supera el paso ordinario":" · Movimiento ordinario"));
+    out.textContent=cm(d)+" / "+cm(limit)+(english?(over?" · Beyond normal move":" · Normal move"):tr(over?" · Supera el paso ordinario":" · Movimiento ordinario"));
     hud?.distance(out.textContent,over,ev);
     $("overlay").innerHTML=preview.map(p=>movementSvg(entries.find(e=>e.p.id===p.id).p,p,over)).join("");
   }
@@ -594,7 +594,7 @@ function loadBoard(next) {
 }
 function renderSavedBoards(){
   const all=store.get("wm-boards",[]);
-  $("saved-boards").innerHTML=all.map(b=>`<li><span><strong>${esc(b.nombre||tr("Batalla"))}</strong> · ${b.w}×${b.h} cm · ${b.pieces.length} ${english?"pieces":"piezas"}</span>
+  $("saved-boards").innerHTML=all.map(b=>`<li><span><strong>${esc(b.nombre||tr("Batalla"))}</strong> · ${b.w}×${b.h} cm · ${b.pieces.length} ${english?"pieces":tr("piezas")}</span>
     <span><button data-loadboard="${esc(b.id)}">${tr("Abrir")}</button> <button data-delboard="${esc(b.id)}">${tr("Borrar")}</button></span></li>`).join("")
     ||"<li>"+tr("Ninguna pizarra guardada.")+"</li>";
   document.querySelectorAll("[data-loadboard]").forEach(btn=>btn.onclick=()=>{
@@ -750,7 +750,7 @@ function renderPieceMount(p){
   if($("mount-field").hidden)return;
   $("piece-mount").innerHTML=`<option value="">${tr("Sin montura")}</option>`+
     options.map(m=>{const full=!m.stale&&m.nombre!==now?.name&&mountFull(p,m);
-      return `<option value="${esc(m.nombre)}" ${full?"disabled":""}>${esc(english?m.en:m.nombre)} · ${m.puntos} pts${full?" · "+tr("máximo alcanzado"):""}</option>`}).join("");
+      return `<option value="${esc(m.nombre)}" ${full?"disabled":""}>${esc(unitName(m))} · ${m.puntos} pts${full?" · "+tr("máximo alcanzado"):""}</option>`}).join("");
   $("piece-mount").value=now?.name||"";
 }
 $("piece-mount").onchange=e=>{

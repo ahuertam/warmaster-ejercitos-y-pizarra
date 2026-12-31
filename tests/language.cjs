@@ -21,7 +21,7 @@ module.exports=async function testLanguage(browser,url){
   await click("#fill");
   const list=()=>page.evaluate(()=>JSON.stringify(current));
   const before=await list();
-  await click("#language");
+  await click("#language");await click('[data-locale="en"]');
   await header();
   assert.equal(await label("#tab-armies"),"Armies");
   assert.equal(await label("#army-title"),"Empire");
@@ -38,10 +38,10 @@ module.exports=async function testLanguage(browser,url){
   assert.match(await label("#unit-profile"),/Attacks[\s\S]*Armour/);
   const boardJSON=()=>page.evaluate(()=>JSON.stringify(board));
   const deployed=await boardJSON();
-  await click("#language");
+  await click("#language");await click('[data-locale="es"]');
   assert.match(await label("#unit-profile"),/Ataques/);
   assert.equal(await boardJSON(),deployed);
-  await click("#language");
+  await click("#language");await click('[data-locale="en"]');
   await click('[data-panel="table"]');
   await page.selectOption("#new-terrain",{label:"River"});
   assert.equal(await page.inputValue("#new-terrain"),"Río");
@@ -57,8 +57,8 @@ module.exports=async function testLanguage(browser,url){
   await shot("language-table");
   await click('[data-panel="archive"]');
   await click("#report-on");
-  await click("#language");
-  await click("#language");
+  await click("#language");await click('[data-locale="es"]');
+  await click("#language");await click('[data-locale="en"]');
   await click("#report-view");
   assert.match(await label("#report-content"),/Recording started/);
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("wm-report")).entries.length),1);
@@ -72,7 +72,7 @@ module.exports=async function testLanguage(browser,url){
   await click("#tab-board");
   await header();
   await shot("language-table-320");
-  await click("#language");
+  await click("#language");await click('[data-locale="es"]');
   assert.equal(await label("#tab-board"),"Pizarra");
   assert.equal(await page.evaluate(()=>board.pieces.find(p=>p.terrain==="Río").label),"Bosque");
   await page.close();

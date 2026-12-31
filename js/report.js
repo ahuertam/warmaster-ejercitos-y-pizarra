@@ -6,12 +6,12 @@ journal=(()=>{
   let log=store.get(key,null),previous=null,rebase=null;
   if(!Array.isArray(log?.entries)||!Array.isArray(log?.scores))log=null;
   // Un informe conserva el idioma con el que empezó, aunque se reanude en otra vista.
-  const inEnglish=()=>log?.lang==="en";
-  const word=key=>translate(key,inEnglish());
+  const reportLang=()=>["pt","en"].includes(log?.lang)?log.lang:"es";
+  const word=key=>translate(key,reportLang());
   const reportSide=s=>word(battle.names[s]||"Neutral");
-  const when=()=>new Date().toLocaleString(inEnglish()?"en-GB":"es-ES");
+  const when=()=>new Date().toLocaleString(reportLang());
   const stage=t=>word("Ronda ")+t.round+" · "+reportSide(t.active)+" · "+word(battle.phaseName(t));
-  const label=p=>reportSide(p.side)+" · "+pieceLabel(p,inEnglish())+(p.copy?" #"+p.copy:"");
+  const label=p=>reportSide(p.side)+" · "+pieceLabel(p,reportLang())+(p.copy?" #"+p.copy:"");
   const coords=p=>"("+p.x.toFixed(1)+", "+p.y.toFixed(1)+") cm";
   function scores(b){
     const verdict=battle.victory(b);
@@ -23,7 +23,7 @@ journal=(()=>{
     });
     if(!verdict&&battle.manualSiege(b))lines.push(word("Asedio · Resolved la victoria según el escenario."));
     if(verdict?.concede)lines.push(word("Rendición")+" · "+reportSide(verdict.concede));
-    if(verdict)lines.push(verdict.winner?(inEnglish()?"Victory · ":"Victoria · ")+reportSide(verdict.winner):inEnglish()?"Draw":"Empate");
+    if(verdict)lines.push(verdict.winner?(word("Victoria · "))+reportSide(verdict.winner):word("Empate"));
     return lines;
   }
   function roster(b){
@@ -38,7 +38,7 @@ journal=(()=>{
     $("report-on").checked=!!previous;
     $("report-view").disabled=$("report-export").disabled=!log;
     $("report-status").textContent=log?tr(previous?"Grabando":"En pausa")+" · "+log.entries.length+
-      (english?" entries · ":" entradas · ")+log.name:tr("El registro se guarda en este navegador.");
+      (english?" entries · ":tr(" entradas · "))+log.name:tr("El registro se guarda en este navegador.");
   }
   function write(){
     written=log.updated;
@@ -68,10 +68,10 @@ journal=(()=>{
     // El evento storage llega con retraso: también se une si el informe guardado no es el último
     // que escribió esta pestaña.
     if(foreign||store.get(key,null)?.updated!==written){merge();foreign=false}
-    log.name=b.nombre||scenarioText(b.sceneName,"nombre",inEnglish())||word("Batalla");
+    log.name=b.nombre||scenarioText(b.sceneName,"nombre",reportLang())||word("Batalla");
     log.scores=scores(b);
     log.roster=roster(b);
-    log.scene=[scenarioText(b.sceneName,"nombre",inEnglish()),b.w+" × "+b.h+" cm"].filter(Boolean).join(" · ");
+    log.scene=[scenarioText(b.sceneName,"nombre",reportLang()),b.w+" × "+b.h+" cm"].filter(Boolean).join(" · ");
     log.entries.push({id:tab+"-"+(++count),time:when(),stage:stage(b.turn),events});
     log.updated=Date.now();
     write();
@@ -79,7 +79,7 @@ journal=(()=>{
   function begin(fresh){
     if(fresh&&log&&!confirm(tr("¿Sustituir el informe actual? Descárgalo antes si quieres conservarlo.")))return;
     if(fresh||!log){
-      log={lang:english?"en":"es",entries:[]};
+      log={lang:locale,entries:[]};
       log.started=when();log.id=Date.now();
     }
     previous=structuredClone(board);
@@ -112,12 +112,12 @@ journal=(()=>{
     const fallen=new Set(b.fallen.map(p=>p.id));
     const restored=new Set(a.fallen.map(p=>p.id));
     if(stage(a.turn)!==stage(b.turn))events.push(word("Comienza ")+stage(b.turn));
-    if(a.sceneName!==b.sceneName||a.w!==b.w||a.h!==b.h)events.push((scenarioText(b.sceneName,"nombre",inEnglish())||word("Mesa"))+" · "+b.w+" × "+b.h+" cm");
+    if(a.sceneName!==b.sceneName||a.w!==b.w||a.h!==b.h)events.push((scenarioText(b.sceneName,"nombre",reportLang())||word("Mesa"))+" · "+b.w+" × "+b.h+" cm");
     // Tras una reconexión pueden llegar varias tiradas juntas. Se anotan todas, de la más antigua a la última.
     const known=a.rolls[0]&&JSON.stringify(a.rolls[0]);
     const seen=b.rolls.findIndex(d=>JSON.stringify(d)===known);
     for(const d of b.rolls.slice(0,seen<0?b.rolls.length:seen).reverse())
-      events.push((d.order?word("Mando"):word("Dados"))+" ["+d.dados.join(", ")+"] · "+describeRoll(d,inEnglish())+(d.spell?" · "+d.spell.from+" → "+d.spell.to:d.note?" · "+orderNote(d,inEnglish()):""));
+      events.push((d.order?word("Mando"):word("Dados"))+" ["+d.dados.join(", ")+"] · "+describeRoll(d,reportLang())+(d.spell?" · "+d.spell.from+" → "+d.spell.to:d.note?" · "+orderNote(d,reportLang()):""));
     if(b.notes?.length>(a.notes?.length||0))events.push(word("Nota · ")+b.notes.at(-1).text);
     for(const p of b.pieces){
       if(p.kind!=="unit"&&p.token!=="Objetivo")continue;
@@ -146,7 +146,7 @@ journal=(()=>{
     }
     const now=scores(b);
     if(now.length!==log.scores.length||now.some((line,i)=>line!==log.scores[i]))events.push(...now);
-    if(!events.length&&(log.name!==(b.nombre||scenarioText(b.sceneName,"nombre",inEnglish())||word("Batalla"))||roster(b).some((line,i)=>line!==log.roster[i])))
+    if(!events.length&&(log.name!==(b.nombre||scenarioText(b.sceneName,"nombre",reportLang())||word("Batalla"))||roster(b).some((line,i)=>line!==log.roster[i])))
       events.push(word("Actualización de la mesa"));
     previous=structuredClone(b);
     if(events.length)append(b,events);
@@ -164,7 +164,7 @@ journal=(()=>{
   }
   function download(){
     if(!log)return;
-    const html='<!doctype html><html lang="'+(inEnglish()?"en":"es")+'"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'+
+    const html='<!doctype html><html lang="'+(reportLang())+'"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'+
       '<title>'+word("Informe de batalla")+' · '+esc(log.name)+'</title><style>body{max-width:760px;margin:2em auto;padding:0 20px;font:16px/1.5 system-ui;color:#222b32;overflow-wrap:anywhere}h1,h2,h3{font-family:Georgia,serif}h3{color:#75451f;border-top:1px solid #c9ab7f;padding-top:1em;break-after:avoid}small{color:#566470}ol{margin-top:.25em}li{break-inside:avoid}</style>'+
       '<h1>Warmaster · '+word("Informe de batalla")+'</h1>'+markup()+'</html>';
     const link=document.createElement("a");

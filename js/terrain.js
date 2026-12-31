@@ -101,7 +101,7 @@ function tracePreview(help){
   $("route-save").disabled=points.length<2;
   $("route-back").disabled=!points.length;
   help.textContent=tr(type)+" · "+(points.length<2?
-    (english?(points.length?"Tap another point":"Tap the start"):"Toca "+(points.length?"otro punto":"el inicio")):
+    (english?(points.length?"Tap another point":"Tap the start"):tr(points.length?"Toca otro punto":"Toca el inicio")):
     points.length+tr(" puntos · Toca para seguir"));
   return '<g id="path-preview">'+(points.length>1?pathArt({path:points,terrain:type,breadth},terrainColor(type)):"")+
     points.map((a,i)=>`<circle cx="${a.x}" cy="${a.y}" r=".95" fill="#ffda91" stroke="#382616" stroke-width=".28"/><circle data-node="${i}" cx="${a.x}" cy="${a.y}" r="${Math.max(1.15,10*board.w/($("board").clientWidth||900))}" fill="transparent" pointer-events="all" style="cursor:grab"/>`).join("")+'</g>';

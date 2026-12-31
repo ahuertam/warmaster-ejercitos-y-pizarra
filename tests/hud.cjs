@@ -57,7 +57,7 @@ module.exports=async(browser,url)=>{
     await page.click("#hud-army");await page.locator("#hud-list .hud-troop").first().click();
     assert.ok(await page.evaluate(()=>tool==="route"&&tracing.points.length===2));
     await page.click("#route-cancel");
-    await page.click("#language");assert.match(await page.textContent("#hud-style"),/Classic/);await page.click("#language");
+    await page.click("#language");await page.click('[data-locale="en"]');assert.match(await page.textContent("#hud-style"),/Classic/);await page.click("#language");await page.click('[data-locale="es"]');
     for(const [width,height,k] of [[320,568,1],[375,812,1],[390,844,3],[568,320,1],[844,390,1],[768,1024,1],[1024,768,1],[1366,768,1],[1920,1080,1]]){
       await page.setViewportSize({width,height});await settle();
       await page.evaluate(zoom=>{resetSelection();renderBoard(false);setZoom(zoom,{x:90,y:60})},k);

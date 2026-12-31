@@ -14,7 +14,7 @@ module.exports=async(browser,url)=>{
     const shot=async n=>{if(process.env.WM_PREVIEW)await page.screenshot({path:process.env.WM_PREVIEW+"siege-"+n+(mobile?"-phone":"")+".png"})};
     await page.goto(url);
     await page.waitForFunction(()=>navigator.serviceWorker.controller);
-    if(!mobile)await tap("#language");
+    if(!mobile){await tap("#language");await tap('[data-locale="en"]');}
     await tap("#siege-open");
     assert.equal(await page.textContent("#siege-title"),mobile?"Asedio":"Siege");
     await select("#siege-scene","atalaya");

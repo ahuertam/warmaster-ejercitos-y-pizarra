@@ -61,7 +61,7 @@ module.exports=async function milestones(browser,url){
   await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x,y+40,{steps:5});await page.mouse.up();
   await click("#route-save");
   assert.ok(await page.evaluate(()=>board.pieces.at(-1).path[1].y>0));
-  await click("#language");await click('[data-tool="spell"]');
+  await click("#language");await click('[data-locale="en"]');await click('[data-tool="spell"]');
   await page.setViewportSize({width:375,height:812});
   await click("#fit");
   await page.locator("#board").click({position:{x:140,y:200}});

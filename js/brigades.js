@@ -48,7 +48,7 @@ function renderBrigades() {
   const units=editing?draft:battle.members(board,p);
   const n=units.length;
   const contact=n>=2&&battle.inContact(geometry,units);
-  $("brigade-title").textContent=editing?`${english?"Selection":"Selección"} · ${n}/4`:`${tr("Brigada")} · ${n} · ${sideName(p.side)}`;
+  $("brigade-title").textContent=editing?`${english?"Selection":tr("Selección")} · ${n}/4`:`${tr("Brigada")} · ${n} · ${sideName(p.side)}`;
   $("form-brigade").hidden=$("cancel-brigade").hidden=!editing;
   $("form-brigade").disabled=n<2;
   $("group-order").hidden=$("disband").hidden=editing;

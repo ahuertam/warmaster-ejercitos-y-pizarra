@@ -38,7 +38,7 @@ module.exports=async function testOnline(browser,url){
     assert.equal(await a.inputValue("#army-style-b"),"");
     assert.equal(await b.locator("#board .miniatures").count(),0);
     await click(a,"[data-panel=archive]");await click(a,"#report-on");
-    await click(b,"#language");
+    await click(b,"#language");await click(b,'[data-locale="en"]');
     assert.equal(await a.getAttribute("html","lang"),"es");
     assert.equal(await b.getAttribute("html","lang"),"en");
     await click(b,"#board .piece .body");await b.waitForSelector("#profile-dialog");
