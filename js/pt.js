@@ -1,6 +1,12 @@
 "use strict";
 // Português europeu. Os valores do jogo e dos ficheiros continuam independentes do idioma.
 const portugueseUI={
+  "Misiones de aprendizaje":"Missões de aprendizagem",
+  "Misiones":"Missões",
+  "Reglamento ↗":"Regras ↗",
+  "Posición inicial · JSON":"Posição inicial · JSON",
+  "Ver pista":"Ver dica",
+  "Volver a la solución":"Voltar à solução",
   "Informe de batalla ilustrado": "Relatório de batalha ilustrado",
   "Capturas": "Capturas",
   "Por turnos": "Por turno",

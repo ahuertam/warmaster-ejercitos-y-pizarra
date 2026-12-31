@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="css/styles.css">
 <link rel="stylesheet" href="css/hud.css">
 <link rel="stylesheet" href="css/atlas.css">
+<link rel="stylesheet" href="css/missions.css">
 </head>
 <body>
 <header>
@@ -678,6 +679,7 @@
 </dialog>
 <dialog id="scenes-dialog">
   <div class="heading"><h2 data-icon="map">Escenarios</h2><button data-close aria-label="Cerrar" data-icon="close"></button></div>
+  <button id="scene-lessons" class="mission-entry" data-lessons data-icon="flag">Misiones de aprendizaje</button>
   <div class="row wrap scene-files">
     <button id="scene-import-btn" data-icon="upload">Importar JSON</button>
       <button id="scene-save-btn" data-icon="download">Exportar</button>
@@ -754,6 +756,7 @@
 </dialog>
 <dialog id="solo-dialog">
   <div class="heading"><h2 data-icon="dice">Nueva partida contra la máquina</h2><button data-close aria-label="Cerrar" data-icon="close"></button></div>
+  <button id="solo-lessons" class="mission-entry" data-lessons data-icon="flag">Misiones de aprendizaje</button>
   <p>Juegas en este dispositivo contra uno o varios bandos de la máquina. La partida de Pizarra se conserva aparte.</p>
   <form id="solo-form" method="dialog">
     <label>Desafío<select id="solo-challenge"></select></label>
@@ -1012,6 +1015,48 @@
   <button lang="en" data-locale="en">English</button>
   <button lang="pt-PT" data-locale="pt">Português (Portugal)</button>
 </dialog>
+<dialog id="missions" aria-labelledby="mission-title">
+  <div class="heading">
+    <h2 id="mission-title" tabindex="-1">Misiones de aprendizaje</h2>
+    <button data-close aria-label="Cerrar" data-icon="close"></button>
+  </div>
+  <div id="mission-home">
+    <p id="mission-intro"></p>
+    <div id="mission-list"></div>
+  </div>
+  <div id="mission-run" hidden>
+    <div class="mission-trail">
+      <button id="mission-index" class="quiet">‹ <span>Misiones</span></button>
+      <span id="mission-count"></span>
+      <button id="mission-reset" class="quiet">Reiniciar</button>
+    </div>
+    <div class="mission-columns">
+      <div>
+        <div id="mission-chart">
+          <svg id="mission-map" viewBox="11 15 68 43" role="img"></svg>
+          <div id="mission-pins"></div>
+        </div>
+        <div class="mission-key"><span id="mission-side"></span><span id="mission-direction"></span></div>
+        <div id="mission-lab" hidden>
+          <label><span id="mission-adjust"></span><input type="range" id="mission-slider"></label>
+          <output id="mission-reading" for="mission-slider"></output>
+          <button id="mission-restore" class="quiet" hidden>Volver a la solución</button>
+        </div>
+      </div>
+      <div class="mission-decision">
+        <h3 id="mission-question" tabindex="-1"></h3>
+        <div id="mission-options"></div>
+        <div id="mission-feedback" role="status"></div>
+        <button id="mission-hint">Ver pista</button>
+        <button id="mission-next" class="primary" hidden></button>
+      </div>
+    </div>
+    <div class="mission-footer">
+      <a id="mission-rule" target="_blank" rel="noopener">Reglamento ↗</a>
+      <button id="mission-file" class="quiet" data-icon="download">Posición inicial · JSON</button>
+    </div>
+  </div>
+</dialog>
 <dialog id="help-dialog" aria-labelledby="help-title">
   <div class="heading"><h2 id="help-title">Ayuda de uso</h2><button data-close aria-label="Cerrar" data-icon="close"></button></div>
   <div class="tutorial-entry">
@@ -1019,6 +1064,7 @@
     <button id="help-video" class="primary"><span aria-hidden="true">▶</span> Ver vídeo · 8:30</button>
     <button id="help-guide">Guía paso a paso</button>
   </div>
+  <button id="help-lessons" class="mission-entry" data-lessons data-icon="flag">Misiones de aprendizaje</button>
   <nav id="help-nav" class="row wrap" aria-label="Secciones de la ayuda"></nav>
   <div id="help-content" aria-live="polite"></div>
 </dialog>
@@ -1254,5 +1300,8 @@
 <script src="js/solo-ui.js"></script>
 <script src="js/hud.js"></script>
 <script src="js/facing.js"></script>
+<script src="js/missions.js"></script>
+<script src="js/mission-text.js"></script>
+<script src="js/mission-ui.js"></script>
 </body>
 </html>

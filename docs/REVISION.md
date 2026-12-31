@@ -1,5 +1,13 @@
 # Revisión adversarial de uso
 
+## Misiones de aprendizaje
+
+- **Reglas.** Se contrastaron las ocho situaciones con los [capítulos indicados en el tutorial](TUTORIAL.md#misiones-de-aprendizaje). Se comprobó que la amenaza a espaldas del cañón es más cercana pero no visible, que el mando baja al repetir una orden y que se usan las esquinas de la peana visible más cercana para los sectores de carga.
+- **Mapa y controles.** En las primeras pruebas las letras tapaban fichas y las cifras resultaban pequeñas en el móvil. Se separaron las letras, se habilitó la selección de la propia unidad y se repitieron las distancias junto a las opciones. Una captura detectó el botón central de magia recortado. La prueba ahora comprueba los cuatro bordes de todos los botones del mapa.
+- **Decisiones y conservación.** Se recorrieron los veinte pasos en ES, EN y PT, incluyendo una respuesta incorrecta, pista, reinicio, cambio de idioma, recarga sin red y datos de progreso con identificadores desconocidos. La prueba compara la mesa, los autoguardados y el informe antes y después. El lector de partidas comprueba los ocho JSON iniciales.
+- **Cambios de posición.** Las pruebas varían el ángulo de la carga, la posición del general, la separación de filas y el rayo de magia. Comparan el estado original tras cada experimento. El rayo puede cruzar una unidad aliada y otra enemiga, ninguna o dos enemigas.
+- **Alcance.** Se usó Chromium de escritorio y emulación táctil de 320 y 375 px de ancho, con un control adicional en horizontal de 568 × 320. Queda la comprobación en móviles físicos.
+
 ## Informe ilustrado
 
 - **Revisión equivocada.** La sala entrega el estado confirmado antes de redibujar el tablero. El mapa se genera desde esa revisión congelada. El cliente descarta revisiones repetidas y espera a la revelación durante el despliegue secreto. Se comprobó con cuatro plazas, una recarga en secreto y tres idiomas.

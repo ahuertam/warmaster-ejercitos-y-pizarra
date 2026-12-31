@@ -38,6 +38,10 @@ El [tutorial de juego](docs/TUTORIAL.md#perfiles-y-ruptura) explica cómo compro
 
 En **Ejércitos → Preparar asedio** puedes comprar material y cargar cuatro ejemplos de 2.000 puntos. En **Mesa → Escenarios → Asedios** hay dos mapas para [jugar a mano](docs/TUTORIAL.md#asedios). Consulta las [hojas de compra](docs/asedios/COMPRAS.md) y el [plan de automatización](docs/ASEDIOS.md).
 
+## Misiones de aprendizaje
+
+Abre **Ayuda → [Misiones de aprendizaje](docs/TUTORIAL.md#misiones-de-aprendizaje)**. También están disponibles desde **Mesa → Escenarios** y el diálogo de nueva partida de **Solo**. Son ocho mesas independientes con veinte decisiones guiadas, pistas y ejemplos de tiradas. Prueba a cambiar el ángulo de una carga o a desviar un rayo sobre tus propias tropas. Tu partida sigue intacta.
+
 ## Solo contra la máquina
 
 **Solo** guarda su propia mesa. Puedes usar una lista del editor o generar una, elegir nivel, rival, puntos, escenario y semilla, y jugar 1 contra 1 o 2 contra 2 con un aliado humano o automático.

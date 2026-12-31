@@ -13,6 +13,33 @@ En **Ayuda → Ver vídeo** puedes saltar directamente al capítulo que te inter
 
 El capítulo 14 explica cómo invitar al rival. Comienza en 6:33 en español e inglés y en 6:37 en portugués. No aparecen direcciones ni códigos de invitación reales.
 
+## Misiones de aprendizaje
+
+Abre **Ayuda → Misiones de aprendizaje** desde cualquier pestaña. También puedes entrar por **Pizarra → Mesa → Escenarios** o al crear una partida en **Solo**. Elige la misión que te interese. Todas están disponibles desde el principio.
+
+![Selector de las ocho misiones de aprendizaje](capturas/misiones.png)
+
+1. Llevas el bando azul. El triángulo dorado señala el frente de cada unidad. Toca una letra en el mapa o pulsa el botón correspondiente. Si te atascas, pulsa **Ver pista**. Puedes volver a intentarlo sin perder el progreso.
+2. Al acertar verás el resultado en el mapa y la explicación. Los dados de ejemplo están fijados para que puedas reproducir la misma jugada. **Siguiente paso** continúa la situación.
+3. En cuatro ejercicios aparece un deslizador tras acertar. Prueba otra posición y compara el resultado. **Volver a la solución** restablece el ejemplo. La siguiente decisión parte siempre de la solución original.
+4. **Reiniciar** vuelve al primer paso de esa misión. **Misiones** abre el índice. El navegador recuerda las misiones superadas. Al cerrar el diálogo vuelves a la pantalla anterior, sin alterar la partida, el registro ni la sala.
+5. Si quieres mover las peanas a mano, descarga **Posición inicial · JSON**. Guarda primero tu partida y abre el archivo desde **Pizarra → Archivo → Importar JSON**. La copia contiene el terreno y los perfiles del ejercicio. La guía y las respuestas se quedan en Misiones.
+
+| Misión | Qué se practica | Reglas de referencia |
+|---|---|---|
+| Salva los cañones | Distinguir al enemigo más cercano del más cercano visible y decidir cómo evadir | [Iniciativa](https://warmaster.info/en/revolution/rules/command) y [movimiento](https://warmaster.info/en/revolution/rules/movement) |
+| Una sola voz | Formar una brigada, medir desde el general y repetir una orden con Planes de batalla activado | [Mando](https://warmaster.info/en/revolution/rules/command) |
+| El costado expuesto | Identificar la peana de referencia y comparar frente, flanco y retaguardia | [Cargas](https://warmaster.info/en/revolution/rules/movement) |
+| Regreso a la cresta | Acercar las águilas a su general y volver a medir el alcance de mando | [Voladores](https://warmaster.info/en/revolution/rules/flying-units) |
+| La colina bajo fuego | Elegir blanco y resolver retroceso y confusión contra infantería defendida | [Disparo](https://warmaster.info/en/revolution/rules/shooting) |
+| Entre dos fuegos | Cambiar el ángulo de Bola de fuego y descubrir a quién alcanza | [Hechizos del Imperio](https://warmaster.info/en/revolution/armies/empire) |
+| La segunda línea | Alinear apoyos y calcular cuánto se retira el perdedor | [Combate](https://warmaster.info/en/revolution/rules/combat) |
+| La última bandera | Calcular la ruptura contando las unidades reducidas a una peana | [Fin de la batalla](https://warmaster.info/en/revolution/rules/end-of-the-battle) |
+
+![Elige el borde que atacan los caballeros según su posición inicial](capturas/mision-flanco.png)
+
+**Prueba de fuego amigo.** En Entre dos fuegos, resuelve el primer paso y mueve el deslizador hacia la izquierda. Observa qué peanas quedan resaltadas. A −37° el rayo cruza una unidad azul y otra roja. A 0° pasa entre ellas. A 37° atraviesa dos enemigas.
+
 ## Elegir la interfaz
 
 Abre **⚙ Opciones → Interfaz de la pizarra**. La vista inicial es **Táctica · controles en los bordes**. Elige **Clásica · barras originales** para recuperar la distribución de las capturas antiguas de esta guía. El cambio es inmediato y conserva la selección y el objetivo. La preferencia se guarda en el navegador de cada jugador. En pantalla completa encontrarás el engranaje en la barra de la mesa.

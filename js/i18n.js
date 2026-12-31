@@ -1,6 +1,12 @@
 "use strict";
 
 const englishUI={
+  "Misiones de aprendizaje":"Training missions",
+  "Misiones":"Missions",
+  "Reglamento ↗":"Rulebook ↗",
+  "Posición inicial · JSON":"Starting position · JSON",
+  "Ver pista":"Show hint",
+  "Volver a la solución":"Back to the solution",
   "Informe de batalla ilustrado": "Illustrated battle report",
   "Capturas": "Snapshots",
   "Por turnos": "By turn",

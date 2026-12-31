@@ -4,6 +4,8 @@ Actualizado el 31 de diciembre de 2026. Seguir en este orden. Mantener **Mover**
 
 ## 1. Antes de publicar
 
+- [ ] **Misiones en dispositivos reales.** Probar selección táctil, controles de ángulo y descarga de la posición en iPhone y Android. Comprobar con jugadores nuevos qué explicaciones siguen generando dudas.
+
 - [ ] **Informe en dispositivos reales.** Repetir seis rondas con dos ejércitos completos en Safari de iOS y Chrome de Android. Revisar la memoria, la descarga sin conexión y los saltos de página al imprimir en A4.
 
 - [ ] **Móvil físico.** Probar iPhone/Safari y Android/Chrome en vertical y horizontal, también con la aplicación instalada. En **Mover**, tocar una unidad pequeña junto a otra, abrir **Perfil**, volver, **Disparar**, elegir el blanco, tirar y resolver armadura. Repetir con **Magia**, cambiar de hechizo y cancelar. Revisar 320 px, teclado abierto, zoom, pantalla completa y vuelta tras suspender. Los controles han de seguir visibles y la ficha debe conservar la selección. Las pruebas actuales usan Chromium simulado.
@@ -43,6 +45,7 @@ Detalle en la [revisión adversarial](docs/REVISION.md#partida-entre-dos-jugador
 - [x] **Armadura del defensor.** Permitir que el dueño del blanco tire su salvación desde su cliente. El servidor debe aceptar la tirada del bando del blanco y comprobar el número de impactos pendientes.
 - [x] **Informe tras recargar.** Recordar si se estaba grabando y reanudar al abrir la página. Si no se reanuda, mostrar un aviso visible.
 - [x] **[Informe ilustrado](docs/TUTORIAL.md#informe-de-batalla-ilustrado).** Capturas opcionales por turno o fase, marcas editables, momentos destacados y exportación HTML y SVG en Pizarra, Solo y salas.
+- [x] **[Misiones de aprendizaje](docs/TUTORIAL.md#misiones-de-aprendizaje).** Ocho ejercicios con veinte decisiones, pistas, cuatro experimentos y posiciones descargables en español, inglés y portugués.
 - [x] **Propuestas sin `confirm`.** Mostrar las propuestas del rival en un aviso no bloqueante con **Aceptar**, **Rechazar** y la cuenta atrás. No interrumpir un arrastre.
 - [x] **Armadura al reabrir el disparo.** Recuperar la armadura pendiente de la unidad al volver a abrir **Disparar**.
 - [x] **Solicitud de plaza sin `confirm`.** Usar el mismo aviso para admitir al invitado y traducir el motivo al cambiar de idioma.

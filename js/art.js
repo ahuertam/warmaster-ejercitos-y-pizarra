@@ -95,13 +95,13 @@ artMode.onchange=()=>{
   store.set("wm-unit-style",artMode.value);
   renderBoard(false);
 };
-function unitIllustrations(clean=false,lang=locale){
+function unitIllustrations(clean=false,lang=locale,prefix="mini-"){
   const used=new Map();
   function symbol(art,rider){
     // Dos mandos distintos sobre la misma montura necesitan símbolos separados.
     const key=rider?art.id+":"+rider.id:art.id;
     if(!used.has(key)){
-      const id="mini-"+used.size;
+      const id=prefix+used.size;
       if(!artCache.has(key))artCache.set(key,miniatures.draw(art,rider));
       used.set(key,{id,svg:'<symbol id="'+id+'" viewBox="0 0 '+art.w+' '+art.h+
         '" preserveAspectRatio="xMidYMid meet">'+artCache.get(key)+'</symbol>'});

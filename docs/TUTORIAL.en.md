@@ -4,6 +4,14 @@
 
 The app starts in the first supported language in your browser’s list. It supports English, Spanish and European Portuguese and falls back to Spanish. Open the flag at the top right to save a choice or select **Use browser language** to follow your device again. Each player can use a different language. For two devices on a local network, start the room server first and prepare the game at its address. Saved lists belong to the browser and site where you created them.
 
+## Training missions
+
+Open **Help → Training missions**. The same eight missions are available in the scenario picker and the Solo setup window. They run on a separate table with fixed example rolls. Your current game and battle log stay intact.
+
+Choose a letter on the map or the matching answer. **Show hint** helps if you get stuck. After a correct answer, check the new position. In four exercises you can move a slider to try a different command distance, charge angle, spell direction or support gap. **Back to the solution** restores the example. Your browser remembers completed missions.
+
+For free practice, choose **Starting position · JSON**, save your current game and import the downloaded file from the board’s archive. The file contains the starting table and troops. The guided steps remain in the mission picker.
+
 ## Watch the tutorial
 
 Open **Help → Watch video** and choose a chapter. Chapter 14, **Invite an opponent**, starts at 6:33. Select **Step-by-step guide** to see a screenshot and instructions for the same chapter. Select **Watch this chapter** to go back to the video. The video, screenshots and downloads follow the flag menu.
