@@ -4,13 +4,20 @@ Herramienta independiente para construir listas y jugar con dos bandos en una me
 
 **[Tutorial con capturas](docs/TUTORIAL.md)** · [English guide](docs/TUTORIAL.en.md) · [Pendientes por prioridad](pendings.md) · [Invitar a otro jugador](docs/TUTORIAL.md#conectar-a-dos-jugadores) · [Dibujar un río o una carretera](docs/TUTORIAL.md#dibujar-un-río-o-un-camino)
 
-**Tu primera partida** · Abre **? Ayuda** o **⚙ → Ayuda de uso** en móvil. Elige **Ver vídeo** o **Guía paso a paso**. El selector permite saltar a cualquiera de los 16 capítulos y alternar entre la demostración y las instrucciones con capturas. La guía escrita funciona sin red tras instalar la aplicación. Para ver las imágenes o reproducir el [vídeo en castellano de 8 min 30 s](assets/tutorial/warmaster.mp4) necesitas conexión o una copia local. El vídeo se carga solo al pedirlo. [Subtítulos SRT](assets/tutorial/warmaster.srt).
+**Tu primera partida** · Abre **? Ayuda** o **⚙ → Ayuda de uso** en móvil. Elige **Ver vídeo** o **Guía paso a paso**. El selector permite saltar a cualquiera de los 16 capítulos y alternar entre la demostración y las instrucciones con capturas. La guía escrita funciona sin red tras instalar la aplicación. La voz, los textos en pantalla, las capturas y los subtítulos siguen el idioma de la bandera. Los tres vídeos duran 8 min 30 s. Cada uno tiene sus propios tiempos de capítulo. Las capturas y el vídeo requieren conexión o una copia local. Abrir la guía no descarga el vídeo.
+
+| Idioma | Vídeo a 1080p | Subtítulos |
+|---|---|---|
+| Español | [Ver o descargar](https://ahuertam.github.io/warmaster-ejercitos-y-pizarra/assets/tutorial/warmaster.mp4) | [SRT](assets/tutorial/warmaster.srt) |
+| English | [Watch or download](https://ahuertam.github.io/warmaster-ejercitos-y-pizarra/assets/tutorial/warmaster-en.mp4) | [SRT](assets/tutorial/warmaster-en.srt) |
+| Português de Portugal | [Ver ou descarregar](https://ahuertam.github.io/warmaster-ejercitos-y-pizarra/assets/tutorial/warmaster-pt.mp4) | [SRT](assets/tutorial/warmaster-pt.srt) |
+
 
 **Música** · El botón ♪ de la cabecera pone o quita la música de batalla, que suena en bucle; la pista, el volumen, el sonido de los dados y la animación de las tiradas están en **⚙ Opciones**, junto con la ayuda, **Mis listas** e instalar la aplicación (en el móvil, la cabecera solo muestra ♪, ⚙, la ayuda y el idioma).
 
 **Ayuda** · El botón **? Ayuda** de la cabecera explica el uso por secciones: lista, monturas, pizarra, turno y, sobre todo, la partida en sala como anfitrión o invitado. Los botones «?» de la sala y de las mejoras abren su sección.
 
-**Español / English / Português (Portugal)** · Al abrir la aplicación se usa el primer idioma compatible del navegador. Si no hay ninguno, se usa español. Desde la bandera puedes guardar una preferencia o volver a **Usar idioma del navegador**. **Open the flag menu and choose English.** Each player can choose their own language in the same room. Para jogar em português, selecione a bandeira e escolha Português (Portugal). Consulte **Ajuda → Guia passo a passo**. O vídeo é em espanhol. [Guía de idioma](docs/TUTORIAL.md#cambiar-el-idioma).
+**Español / English / Português (Portugal)** · Al abrir la aplicación se usa el primer idioma compatible del navegador. Si no hay ninguno, se usa español. Desde la bandera puedes guardar una preferencia o volver a **Usar idioma del navegador**. **Open the flag menu and choose English.** Each player can choose their own language in the same room. Para jogar em português, selecione a bandeira e escolha Português (Portugal). Consulte **Ajuda → Guia passo a passo**. O vídeo tem narração, imagens e legendas em português. [Guía de idioma](docs/TUTORIAL.md#cambiar-el-idioma).
 
 **Propuesta de multijugador** · [Salas abiertas, contraseñas y espectadores en Windows, Linux y macOS](NewMultiplayer.md). Consulta la [guía de salas](docs/SALAS.md) para jugar con la versión actual.
 

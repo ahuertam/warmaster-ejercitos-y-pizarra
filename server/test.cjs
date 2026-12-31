@@ -556,6 +556,12 @@ test("tutorial: vídeo por rangos, descarga y capturas sin exponer el montaje lo
     assert.equal((await res.arrayBuffer()).byteLength,end-start+1);
   }
   assert.equal((await fetch(video,{headers:{Range:"bytes="+size+"-"}})).status,416);
-  for(const file of ["hero.jpg","warmaster.srt"])assert.equal((await fetch(url+"assets/tutorial/"+file)).status,200);
+  for(const lang of ["","-en","-pt"]){
+    for(const file of ["hero"+lang+".jpg","warmaster"+lang+".srt"])assert.equal((await fetch(url+"assets/tutorial/"+file)).status,200);
+    const fragment=await fetch(url+"assets/tutorial/warmaster"+lang+".mp4",{headers:{Range:"bytes=4-7"}});
+    assert.equal(fragment.status,206);
+    assert.equal(await fragment.text(),"ftyp");
+  }
+  assert.equal((await fetch(url+"assets/tutorial/warmaster-other.mp4")).status,404);
   assert.equal((await fetch(url+"tutorial-local/Guion.md")).status,404);
 });

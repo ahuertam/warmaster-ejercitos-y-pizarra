@@ -327,21 +327,45 @@ $("finish-roll").onclick=()=>{
   if($("roll-overlay").classList.contains("rolling"))settleRoll();
   else hideRoll();
 };
+// Algunas órdenes antiguas solo guardan el nombre. Si hay varias
+// interpretaciones posibles, mostrar el nombre que quedó en el registro.
+function logUnitLabel(label,lang=locale){
+  if(lang==="es")return label;
+  const names=new Set();
+  for(const list of [board.pieces,board.fallen||[]]){
+    for(const p of list)if(p.kind==="unit"&&p.label===label)names.add(pieceLabel(p,lang));
+  }
+  return names.size===1?[...names][0]:label;
+}
 function orderNote(d,lang=locale){
   const c=d.command;
   if(!c||lang==="es")return d.note||"";
-  if(lang==="pt")return [c.targets.join(", "),"Comando "+c.base,c.planBonus?"Planos de batalha +1":"","Ordem "+c.ordinal,cm(c.distance)+" (−"+c.penalty+")",
+  if(lang==="pt")return [c.targets.map(label=>logUnitLabel(label,lang)).join(", "),"Comando "+c.base,c.planBonus?"Planos de batalha +1":"","Ordem "+c.ordinal,cm(c.distance)+" (−"+c.penalty+")",
     c.road?"Estrada +1":"",c.heavy?"Cavalaria pesada −1":"",c.blunders?"Desastres −"+c.blunders:"",c.casualties?"Baixas −"+c.casualties:"",c.nearby?"Inimigo próximo −1":"",c.dense?"Terreno −1":"",
     c.adjustment?"Ajuste "+c.adjustment:"",...c.warnings.map(w=>translate(w,lang))].filter(Boolean).join(" · ");
-  return [c.targets.join(", "),"Command "+c.base,c.planBonus?"Battle Plans +1":"","Order "+c.ordinal,cm(c.distance)+" (−"+c.penalty+")",
+  return [c.targets.map(label=>logUnitLabel(label,lang)).join(", "),"Command "+c.base,c.planBonus?"Battle Plans +1":"","Order "+c.ordinal,cm(c.distance)+" (−"+c.penalty+")",
     c.road?"Road +1":"",c.heavy?"Heavy cavalry −1":"",c.blunders?"Blunders −"+c.blunders:"",c.casualties?"Casualties −"+c.casualties:"",c.nearby?"Enemy nearby −1":"",c.dense?"Terrain −1":"",
     c.adjustment?"Modifier "+c.adjustment:"",...c.warnings.map(w=>translate(w,lang))].filter(Boolean).join(" · ");
+}
+// En la red y en el archivo quedan los nombres originales. Solo se localizan
+// perfiles identificables, sin reinterpretar alias ni cambiar el historial.
+function rollLabel(id,text,lang,point=false){
+  if(!id||lang==="es")return text;
+  const p=board.pieces.find(u=>u.id===id)||board.fallen?.find(u=>u.id===id);
+  if(!p?.label)return text;
+  if(!point)return text===p.label?pieceLabel(p,lang):text;
+  if(!text.startsWith(p.label+" ("))return text;
+  return pieceLabel(p,lang)+text.slice(p.label.length);
+}
+function spellRoute(s,lang=locale){
+  return rollLabel(s.caster,s.from,lang,true)+" → "+rollLabel(s.target,s.to,lang,true);
 }
 function describeRoll(d,lang=locale) {
   if(d.incident)return [d.incident.actor,"D6 · "+d.dados[0],...assists.incidentResult(d.incident,d.dados[0])]
     .map((text,i)=>i>1?translate(text,lang):text).join(" · ");
   if(d.shot){
-    const {from,to,save,distance,variable,attacks,spell}=d.shot;
+    const {save,distance,variable,attacks,spell}=d.shot;
+    const from=rollLabel(d.shot.source,d.shot.from,lang),to=rollLabel(d.shot.target,d.shot.to,lang);
     const magic=spell&&((lang!=="en"&&translate(SPELLS[spell]?.es,lang))||DATA.ejercitos.flatMap(a=>a.hechizos||[]).find(h=>h.id===spell)?.nombre||spell);
     return translate(save?"Armadura":"Disparo",lang)+(magic?" · "+magic:"")+" · "+from+" → "+to+" · "+cm(distance)+
       (attacks?" · "+variable+" ["+attacks.join(", ")+"] = "+d.dados.length:"")+
@@ -365,7 +389,7 @@ function describeRoll(d,lang=locale) {
   if(d.topic==="fallback")return (lang==="pt"?"Recuar até ":lang==="en"?"Fall back up to ":"Repliegue hasta ")+cm(d.dados.reduce((a,b)=>a+b,0));
   if(["attack","save"].includes(d.topic))return translate(d.topic==="attack"?"Ataques":"Armadura",lang)+" · "+
     d.exitos+"/"+d.dados.length+" (≥"+d.objetivo+")";
-  if(lang!=="es")return d.order?`${d.actor} · ${d.sum} vs ${d.objetivo} · ${translate(d.result,lang)}`:
+  if(lang!=="es")return d.order?`${logUnitLabel(d.actor,lang)} · ${d.sum} vs ${d.objetivo} · ${translate(d.result,lang)}`:
     `${d.exitos}/${d.dados.length} ${lang==="pt"?"sucessos":"successes"} (≥${d.objetivo})`;
   if(d.order)return `${d.actor} · ${d.sum} frente a ${d.objetivo} · ${d.result}`;
   return `${d.exitos}/${d.dados.length} éxitos (≥${d.objetivo})`;
@@ -430,7 +454,7 @@ function renderDice() {
   $("dice-result").textContent=latest?describeRoll(latest):"";
   $("dice-history").innerHTML=board.rolls.slice(0,20).map(d=>`<li><span>${esc(d.cuando)}
     ${d.context?esc(" · "+d.context.split(" · ").map(tr).join(" · ")):""} · ${esc(d.dados.join(" "))}
-    <strong>${esc(describeRoll(d))}</strong>${d.spell?`<small>${esc(d.spell.from)} → ${esc(d.spell.to)}</small>`:d.note?`<small>${esc(orderNote(d))}</small>`:""}</span></li>`).join("")
+    <strong>${esc(describeRoll(d))}</strong>${d.spell?`<small>${esc(spellRoute(d.spell))}</small>`:d.note?`<small>${esc(orderNote(d))}</small>`:""}</span></li>`).join("")
     ||"<li>"+tr("Sin tiradas todavía.")+"</li>";
 }
 // Las tiradas llevan un número creciente aunque se vacíe el historial. Sirve de marca estable.

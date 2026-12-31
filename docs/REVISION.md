@@ -7,6 +7,13 @@
 - Se probaron la cancelación de la partida nueva, el cambio de un bosque alternativo a río, las 14 parejas de dibujos, la igualdad de reglas y la vista sencilla. La galería se comprobó a 320 px en los tres idiomas.
 - Una ejecución de máquina contra máquina con la semilla de cada desafío terminó en las cuatro mesas. Se comprobó el archivo tras cada turno. En Hel Fenn y Finuval apareció una maniobra pendiente de resolución manual por partida. Estas pruebas no establecen el equilibrio competitivo. Los desempates de la guía son opcionales y manuales.
 
+## Tutoriales en inglés y portugués
+
+- Se repitieron las demostraciones con el idioma correspondiente en Chromium, incluidas las vistas táctiles y dos clientes conectados al servidor local. Las tiradas de ejemplo están preparadas para mostrar un éxito y un fallo. El juego conserva sus dados habituales. Las imágenes de montaje y los modelos de voz quedan locales.
+- Se corrigieron nombres de unidades en disparo, magia, órdenes e informe, junto con términos de la interfaz portuguesa y nombres de menús en inglés. Se comprueba que las traducciones respetan los nombres personalizados y las coordenadas del registro.
+- Cada MP4 contiene 15.300 fotogramas a 30 fps en 1920 × 1080, sonido AAC y 16 capítulos. Se decodificaron los dos archivos completos con FFmpeg. Se revisaron muestras visuales y sonoras y la secuencia temporal de los SRT. La locución sintética usa Kokoro con la voz británica Emma y Piper con la voz portuguesa Tugão.
+- La prueba de navegador recorre las 48 imágenes, comprueba los enlaces y, cuando hay códec MP4, reproduce y cambia de capítulo en los tres idiomas. También se prueban los rangos de bytes del servidor. La aplicación no añade los vídeos al precargado sin conexión. Para servirlos en una sala propia hay que actualizar los archivos del servidor y los medios.
+
 ## Ayuda, seguimiento e idiomas
 
 - La selección automática considera la lista del navegador en orden y respeta la selección manual, incluido el español o el mismo idioma que se detectó. Una preferencia desconocida se ignora. La bandera permite volver al modo automático. Las pruebas de interfaz que buscan textos castellanos fijan el idioma del contexto de prueba de forma explícita.

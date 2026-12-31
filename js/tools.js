@@ -379,8 +379,8 @@ $("spell-cast").onclick=()=>{
   if(!castReady(activeSpell()))return;
   $("cast-mod").value=0;
   pendingCast=castRequest();
-  $("cast-title").textContent=activeSpell().nombre+" · "+activeSpell().tirada;
-  $("cast-route").textContent=pendingCast.from+" → "+pendingCast.to;
+  $("cast-title").textContent=spellName(activeSpell())+" · "+activeSpell().tirada;
+  $("cast-route").textContent=spellRoute(pendingCast);
   $("cast-check").textContent=(origin?.kind==="unit"&&origin.tipo!=="Hechicero"?tr("Verifica que puede lanzar este hechizo.")+" ":"")+$("tool-help").textContent+
     (dispeller(origin?.side)?" · "+tr("El rival puede disipar con 4+ si el lanzador está a 50 cm o menos."):"")+
     (repeatedSpell()?" · "+tr("Esta unidad ya ha recibido este hechizo en el turno."):"")+

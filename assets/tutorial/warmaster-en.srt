@@ -1,0 +1,660 @@
+1
+00:00:00,950 --> 00:00:03,598
+Can you hold the bridge
+before the orcs arrive?
+
+2
+00:00:04,157 --> 00:00:08,455
+Let’s build this battlefield from scratch,
+starting with the map you see here.
+
+3
+00:00:09,014 --> 00:00:11,171
+You’ll deploy your troops, issue an order,
+
+4
+00:00:11,171 --> 00:00:13,789
+turn a brigade and save
+the battle for another day.
+
+5
+00:00:14,671 --> 00:00:17,441
+Follow along on your
+computer or your phone.
+
+6
+00:00:18,600 --> 00:00:20,837
+Start with the three tabs at the top.
+
+7
+00:00:21,240 --> 00:00:23,306
+Use Armies to build your lists.
+
+8
+00:00:23,709 --> 00:00:28,017
+In Tabletop, you can move everything
+by hand, on your own or with friends.
+
+9
+00:00:28,420 --> 00:00:30,978
+Choose Solo to play against the computer.
+
+10
+00:00:31,381 --> 00:00:33,846
+Now open the settings menu with the cog.
+
+11
+00:00:34,249 --> 00:00:37,707
+I’ll use the tactical layout,
+with controls along the sides.
+
+12
+00:00:38,110 --> 00:00:40,686
+You can switch back to
+the classic layout here.
+
+13
+00:00:41,089 --> 00:00:44,597
+The flag lets you override the
+language detected by your browser.
+
+14
+00:00:45,600 --> 00:00:48,735
+In Armies, choose the
+Empire. Name the list Bridge
+
+15
+00:00:48,735 --> 00:00:51,430
+Guard and set a limit of a thousand points.
+
+16
+00:00:51,804 --> 00:00:55,730
+If you see Add minimum units, click
+it to fill the compulsory slots.
+
+17
+00:00:56,103 --> 00:00:58,617
+Search for Crossbowmen and add one unit.
+
+18
+00:00:59,086 --> 00:01:01,112
+Check how many points you have left.
+
+19
+00:01:01,486 --> 00:01:03,602
+If you can afford a Wizard, add one.
+
+20
+00:01:03,602 --> 00:01:06,366
+Then complete your list
+and check the warnings.
+
+21
+00:01:06,835 --> 00:01:09,124
+Notice the army’s break point, too.
+
+22
+00:01:09,497 --> 00:01:12,868
+As you lose units, use this
+number to check when to withdraw.
+
+23
+00:01:13,241 --> 00:01:15,069
+Now select Save list.
+
+24
+00:01:15,442 --> 00:01:19,627
+On a phone, open the settings menu
+and choose My lists to find it again.
+
+25
+00:01:20,600 --> 00:01:23,819
+Open Tabletop, then Table,
+and choose Scenarios.
+
+26
+00:01:24,367 --> 00:01:26,702
+Under Originals, choose Bridge Meadows.
+
+27
+00:01:27,143 --> 00:01:30,694
+Check the table dimensions,
+then select Apply scenario.
+
+28
+00:01:31,134 --> 00:01:33,803
+Try hiding the grid. Turn on the top-down
+
+29
+00:01:33,803 --> 00:01:36,342
+artwork to see the buildings and trees.
+
+30
+00:01:36,890 --> 00:01:39,777
+To add a road, choose
+Road, select Draw on table,
+
+31
+00:01:39,777 --> 00:01:41,604
+then mark each bend on the map.
+
+32
+00:01:42,314 --> 00:01:44,490
+Select Finish to complete the road.
+
+33
+00:01:44,930 --> 00:01:47,616
+Once you’re happy with the
+layout, lock the terrain.
+
+34
+00:01:47,616 --> 00:01:50,560
+That keeps the trees in place
+while you move your troops.
+
+35
+00:01:51,600 --> 00:01:54,464
+Go back to Armies and
+open your Empire list.
+
+36
+00:01:54,988 --> 00:01:58,041
+Select Deploy, choose your
+miniature style and pick Blue.
+
+37
+00:01:58,688 --> 00:02:02,938
+If you’re sharing a screen, open the
+orc list next and deploy it as Red.
+
+38
+00:02:03,586 --> 00:02:07,646
+Be careful. Choosing Blue again
+would replace your own troops.
+
+39
+00:02:08,170 --> 00:02:11,065
+You can arrange the ranks
+by hand before the battle.
+
+40
+00:02:11,589 --> 00:02:14,158
+Open Files and switch on Record game now,
+
+41
+00:02:14,158 --> 00:02:17,353
+so the battle report includes
+your first decisions.
+
+42
+00:02:18,600 --> 00:02:20,789
+Choose Move and tap a unit.
+
+43
+00:02:21,233 --> 00:02:24,240
+Tap its name to see attacks,
+hits, armour and points.
+
+44
+00:02:24,684 --> 00:02:27,675
+Point at the bridge and scroll
+the mouse wheel to zoom in.
+
+45
+00:02:28,028 --> 00:02:30,356
+On your phone, spread two fingers to zoom
+
+46
+00:02:30,356 --> 00:02:32,571
+in and pinch them together to zoom out.
+
+47
+00:02:32,923 --> 00:02:35,726
+To move a unit, drag with just one finger.
+
+48
+00:02:36,078 --> 00:02:37,970
+Watch the line as you drag.
+
+49
+00:02:38,322 --> 00:02:41,249
+It turns red when you exceed
+the unit’s normal move.
+
+50
+00:02:41,601 --> 00:02:46,056
+Bring the unit closer to its starting
+point. The line turns green again.
+
+51
+00:02:46,408 --> 00:02:50,097
+The line is a guide. You
+decide where to let go.
+
+52
+00:02:50,541 --> 00:02:53,556
+Made a mistake? Just press Undo.
+
+53
+00:02:54,600 --> 00:02:57,202
+Let’s turn the front
+rank towards the bridge.
+
+54
+00:02:57,624 --> 00:03:01,671
+With Move selected, double-click the
+unit, or tap it twice on your phone.
+
+55
+00:03:02,354 --> 00:03:06,331
+Drag the golden arrow around the dial
+until it points towards the crossing.
+
+56
+00:03:06,752 --> 00:03:09,824
+The blue mark shows which way
+you were facing at the start.
+
+57
+00:03:10,245 --> 00:03:14,461
+Use the adjustment buttons to fine-tune
+the angle, one degree at a time.
+
+58
+00:03:14,882 --> 00:03:18,004
+Check the distance travelled by
+the stand that moves furthest.
+
+59
+00:03:18,425 --> 00:03:20,721
+Close the dial to cancel this turn.
+
+60
+00:03:21,246 --> 00:03:24,958
+Try the rotation again.
+This time, press Apply.
+
+61
+00:03:25,483 --> 00:03:28,474
+One tap on Undo restores
+the previous position.
+
+62
+00:03:29,600 --> 00:03:33,234
+Select Brigade and tap two units
+of halberdiers that are touching.
+
+63
+00:03:33,873 --> 00:03:35,327
+Now press Group.
+
+64
+00:03:35,718 --> 00:03:38,207
+A brigade can include up to four units.
+
+65
+00:03:38,598 --> 00:03:40,700
+Open Formation. Preview a column,
+
+66
+00:03:40,700 --> 00:03:43,693
+then switch back to a
+line to cover the bridge.
+
+67
+00:03:44,332 --> 00:03:48,442
+In the Orders step, select the general
+on the round base and choose Command.
+
+68
+00:03:48,933 --> 00:03:52,450
+Choose the brigade, check the
+target number, and roll two dice.
+
+69
+00:03:53,089 --> 00:03:55,948
+If the order succeeds, move
+the whole group together.
+
+70
+00:03:56,339 --> 00:03:59,609
+If the order fails, read the
+result before you continue.
+
+71
+00:04:00,600 --> 00:04:03,191
+In this practice position, enemy troops are
+
+72
+00:04:03,191 --> 00:04:05,722
+approaching the bridge. Can we reach them?
+
+73
+00:04:06,192 --> 00:04:08,472
+Open Charges and choose a manoeuvre.
+
+74
+00:04:08,472 --> 00:04:11,574
+Select the attacking unit
+first, then its target.
+
+75
+00:04:12,158 --> 00:04:15,732
+Check the angle and distance, and
+look for obstacles in the way.
+
+76
+00:04:16,202 --> 00:04:20,085
+Once you have a valid position,
+press Charge to move into contact.
+
+77
+00:04:20,669 --> 00:04:23,172
+If your situation calls for an exception,
+
+78
+00:04:23,172 --> 00:04:26,530
+switch back to Move. You can
+always resolve it by hand.
+
+79
+00:04:27,600 --> 00:04:30,970
+Let’s go back to a position
+where our crossbowmen can shoot.
+
+80
+00:04:31,377 --> 00:04:34,041
+In Shooting and magic,
+select the crossbowmen,
+
+81
+00:04:34,041 --> 00:04:36,067
+press Shoot and pick an enemy unit.
+
+82
+00:04:36,577 --> 00:04:39,819
+Check which stands are in range
+and have a clear line of sight.
+
+83
+00:04:40,227 --> 00:04:42,403
+Check for cover, then roll to hit.
+
+84
+00:04:42,912 --> 00:04:46,622
+If you score hits and the target
+has an armour save, roll for armour.
+
+85
+00:04:47,132 --> 00:04:48,850
+Now select the Wizard.
+
+86
+00:04:49,258 --> 00:04:51,494
+Open Magic and choose a spell.
+
+87
+00:04:51,902 --> 00:04:55,329
+Follow the instructions to
+position the template on the table.
+
+88
+00:04:55,736 --> 00:04:58,761
+Press Cast, check the target
+number and roll the die.
+
+89
+00:04:59,271 --> 00:05:02,593
+If the spell succeeds, read
+its effect before applying it.
+
+90
+00:05:03,600 --> 00:05:06,945
+The phase selector helps you
+keep track of the turn sequence.
+
+91
+00:05:07,424 --> 00:05:10,110
+In Combat, check support and casualties.
+
+92
+00:05:10,589 --> 00:05:14,830
+Use the Piece panel to remove a
+stand or mark the unit as confused.
+
+93
+00:05:15,425 --> 00:05:18,857
+Open Game to review the scores
+and each army’s break point.
+
+94
+00:05:19,336 --> 00:05:23,608
+Check whether any units still need
+to move. Then select End turn.
+
+95
+00:05:24,087 --> 00:05:26,153
+Watch the colour change at the top.
+
+96
+00:05:26,632 --> 00:05:28,521
+It’s your opponent’s turn now.
+
+97
+00:05:29,600 --> 00:05:32,890
+In Solo, choose your list and
+the army you want to face.
+
+98
+00:05:33,261 --> 00:05:36,926
+Pick manual deployment and let
+the computer take the first turn.
+
+99
+00:05:37,297 --> 00:05:40,603
+You still have time to form your
+brigades before anyone moves.
+
+100
+00:05:40,974 --> 00:05:43,135
+When you’re ready, press Start battle.
+
+101
+00:05:43,506 --> 00:05:47,416
+If you’re zoomed in, the camera pulls
+back to show you which unit is acting.
+
+102
+00:05:47,788 --> 00:05:51,509
+Use Pause on the Solo bar, then
+advance one step at a time.
+
+103
+00:05:51,976 --> 00:05:54,796
+Watch the orders change
+as the computer plays.
+
+104
+00:05:55,406 --> 00:05:59,234
+Prefer to keep your own view?
+Switch off Follow action.
+
+105
+00:05:59,701 --> 00:06:02,629
+At the end of the turn, the
+camera returns to your view.
+
+106
+00:06:03,600 --> 00:06:08,383
+Ready to fight over a fortress? Go
+to Armies and select Prepare siege.
+
+107
+00:06:08,796 --> 00:06:11,992
+Choose the watchtower scenario
+and play as the defender.
+
+108
+00:06:12,405 --> 00:06:14,208
+Load the example list.
+
+109
+00:06:14,620 --> 00:06:18,527
+The unit inside the tower
+costs three times as much.
+
+110
+00:06:18,527 --> 00:06:21,681
+This garrison uses 495 of your 500 points.
+
+111
+00:06:22,094 --> 00:06:25,811
+To see the map, open Table, then
+Scenarios, and choose Sieges.
+
+112
+00:06:26,327 --> 00:06:29,354
+Your siege purchases are
+saved with your army list.
+
+113
+00:06:29,767 --> 00:06:32,587
+Place the troops and
+resolve the outcome by hand.
+
+114
+00:06:33,600 --> 00:06:38,161
+To play on two devices, you need a room
+server that both players can reach.
+
+115
+00:06:38,569 --> 00:06:42,825
+GitHub Pages hosts the app. The
+room server runs separately.
+
+116
+00:06:43,233 --> 00:06:45,678
+For this demonstration, we’re using a local
+
+117
+00:06:45,678 --> 00:06:48,238
+server and two browsers
+on the same computer.
+
+118
+00:06:48,646 --> 00:06:52,099
+Open Tabletop, choose Files,
+then select Play online.
+
+119
+00:06:52,609 --> 00:06:56,662
+Enter the server address and
+your name. Choose the blue side.
+
+120
+00:06:57,070 --> 00:07:01,076
+To share this battlefield, leave
+Start with an empty table unticked.
+
+121
+00:07:01,484 --> 00:07:04,048
+Select Create session, then Copy link.
+
+122
+00:07:04,559 --> 00:07:07,350
+Send the invitation
+privately to your opponent.
+
+123
+00:07:07,758 --> 00:07:11,676
+Your opponent opens the link,
+enters a name and requests a seat.
+
+124
+00:07:12,084 --> 00:07:15,358
+Accept the request, then check
+that both players are online.
+
+125
+00:07:15,869 --> 00:07:20,490
+Move one unit. Check that it moves
+to the same position on both screens.
+
+126
+00:07:21,600 --> 00:07:23,513
+Let’s return to the bridge.
+
+127
+00:07:23,946 --> 00:07:26,907
+Use the camera to save a
+picture of the entire table,
+
+128
+00:07:26,907 --> 00:07:29,197
+even when you’re zoomed in on one corner.
+
+129
+00:07:29,630 --> 00:07:32,121
+Open Files and select View report.
+
+130
+00:07:32,554 --> 00:07:36,732
+Look through the entries to see who issued
+each order and what the dice showed.
+
+131
+00:07:37,165 --> 00:07:40,111
+Download the report as an HTML file.
+
+132
+00:07:40,544 --> 00:07:45,413
+To carry on from this exact position,
+select Export JSON under Full game.
+
+133
+00:07:45,846 --> 00:07:50,840
+Use Import JSON to select the file
+you saved. Then press Open copy.
+
+134
+00:07:51,380 --> 00:07:54,526
+Check the active turn and
+the position of your brigade.
+
+135
+00:07:54,959 --> 00:07:58,567
+If you only want the map, export
+the terrain from Scenarios.
+
+136
+00:07:59,600 --> 00:08:03,275
+Now it’s your turn.
+Here’s one last challenge.
+
+137
+00:08:03,770 --> 00:08:07,193
+Open Bridge Meadows. Deploy
+two blue units, group them,
+
+138
+00:08:07,193 --> 00:08:10,679
+and use the dial to face the
+brigade towards the bridge.
+
+139
+00:08:11,468 --> 00:08:14,891
+Cancel the first rotation,
+then confirm a second one.
+
+140
+00:08:15,503 --> 00:08:18,172
+Save the game and open it again as a copy.
+
+141
+00:08:18,785 --> 00:08:22,925
+If both units are still together and
+facing the bridge, you’re ready to play.
+
+142
+00:08:23,537 --> 00:08:25,506
+So, who’s playing the orcs?

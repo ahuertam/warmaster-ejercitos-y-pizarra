@@ -399,7 +399,7 @@ const soloUI=(()=>{
     [/ retrocede /g," is driven back "],[/ y se desbanda/g," and routs"],[/ y queda confundida/g," and is confused"],[/Combate/g,"Combat"],
     [/rendición/g,"concession"],[/1D6 por cada paso abierto/g,"1D6 for each unit making way"],[/repliegue hasta /g,"fall back up to "],[/revisa el repliegue a mano/g,"check fall back manually"],[/ se retira /g," retreats "],[/empate, siguen en combate/g,"draw, still engaged"],[/ persigue a /g," pursues "],[/ no puede retirarse /g," cannot retreat "],
     [/colócala a mano o retírala/g,"place it by hand or remove it"],[/ está rodeada, no puede retirarse y es destruida/g," is surrounded, cannot retreat and is destroyed"],
-    [/ se sitúa tras /g," moves behind "],[/el centro/g,"the centre"],[/La brigada de /g,"The brigade of "],[/ avanza en bloque/g," advances as one"],
+    [/ se sitúa tras el centro/g," moves behind the centre"],[/ se sitúa tras /g," moves behind "],[/el centro/g,"the centre"],[/La brigada de /g,"The brigade of "],[/ avanza en bloque/g," advances as one"],
     [/ espera fuera del alcance de carga enemigo/g," waits out of enemy charge reach"],[/ intenta /g," tries "],[/ lanza /g," casts "],[/ sobre /g," on "],
     [/, pero el rival lo dispersa/g,", but the enemy dispels it"],[/ · falla/g," · fails"],[/Turno de /g,"Turn of "],[/Fin de la batalla/g,"End of battle"],
     [/gana /g,"wins "],[/ a puntos/g," on points"],[/empate a puntos/g,"draw on points"],[/ llega a la ruptura/g," reaches its break point"],[/ pierde a su general/g," loses its general"],
@@ -411,8 +411,12 @@ const soloUI=(()=>{
   function say(text){
     text=String(text||"");
     if(locale==="es")return text;
+    const actor=board.pieces.filter(p=>p.kind==="unit"&&p.label&&text.startsWith(p.label+" "))
+      .sort((a,b)=>b.label.length-a.label.length)[0];
+    const prefix=actor?logUnitLabel(actor.label):"";
+    if(actor)text=text.slice(actor.label.length);
     for(const [re,to] of PHRASES)text=text.replace(re,english?to:tr(re.source.replaceAll("\\","")));
-    return text;
+    return prefix+text;
   }
   // Barra plegable: por defecto plegada en pantallas pequeñas; al ampliar la mesa se pliega sola.
   let folded=store.get("wm-solo-folded",null);

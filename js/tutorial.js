@@ -20,6 +20,14 @@
     [482,"girado","Tu turno","Vuelve a La vega del puente. Despliega dos unidades azules, agrúpalas y gira la brigada hacia el puente. Cancela el primer giro y confirma otro. Guarda y abre la copia. Comprueba que las dos unidades siguen juntas y miran al puente."]
   ];
   const dialog=$("tutorial-dialog"),video=$("tutorial-video"),select=$("tutorial-chapter");
+  // La locución cambia la duración de cada capítulo. Los tiempos se toman
+  // de los marcadores de cada MP4 y se usan también en la guía escrita.
+  const starts={
+    es:chapters.map(([t])=>t),
+    en:[0,18,45,80,111,138,174,209,240,267,303,329,363,393,441,479],
+    pt:[0,19,45,81,113,138,176,211,244,269,306,332,368,397,444,480]
+  };
+  const asset=(name,ext)=>"assets/tutorial/"+name+(locale==="es"?"":"-"+locale)+"."+ext;
   let current=0,reading=false,resumeMusic=false;
   const time=t=>Math.floor(t/60)+":"+String(t%60).padStart(2,"0");
   function chapter(i){
@@ -33,7 +41,7 @@
     const shot=$("tutorial-shot");
     shot.hidden=false;
     shot.alt=tr(title);
-    shot.src=$("tutorial-zoom").href="assets/tutorial/"+file+".jpg";
+    shot.src=$("tutorial-zoom").href=asset(file,"jpg");
     $("tutorial-reader").scrollTop=0;
   }
   $("tutorial-shot").onerror=()=>{$("tutorial-shot").hidden=true};
@@ -44,9 +52,9 @@
   function play(){
     if(!video.hasAttribute("src")||video.error){
       $("tutorial-error").hidden=true;
-      video.src="assets/tutorial/warmaster.mp4";
+      video.src=asset("warmaster","mp4");
     }
-    video.currentTime=chapters[current][0];
+    video.currentTime=starts[locale][current];
     video.play().catch(e=>{
       if(e.name!=="AbortError"&&e.name!=="NotAllowedError")$("tutorial-error").hidden=false;
     });
@@ -61,7 +69,9 @@
     else play();
   }
   function open(guide){
-    select.replaceChildren(...chapters.map(([start,,title],i)=>new Option(time(start)+" · "+tr(title),i)));
+    $("tutorial-download").href=asset("warmaster","mp4");
+    $("tutorial-subtitles").href=asset("warmaster","srt");
+    select.replaceChildren(...chapters.map(([,,title],i)=>new Option(time(starts[locale][i])+" · "+tr(title),i)));
     dialog.showModal();
     mode(guide);
   }
@@ -77,7 +87,7 @@
   select.onchange=()=>jump(select.selectedIndex);
   video.ontimeupdate=()=>{
     if(!dialog.open||reading||video.seeking)return;
-    const index=chapters.findLastIndex(([t])=>t<=video.currentTime);
+    const index=starts[locale].findLastIndex(t=>t<=video.currentTime);
     if(index>=0&&index!==current)chapter(index);
   };
   video.onplay=()=>{

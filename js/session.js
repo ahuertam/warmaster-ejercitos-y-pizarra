@@ -19,7 +19,7 @@ function pieceLabel(p,lang=locale){
     if(unit?.nombre===p.label)return lang==="en"?unit.en||unit.nombre:translate(unit.nombre,lang);
     if(!unit&&p.label==="Unidad")return translate(p.label,lang);
   }
-  if(p.kind==="terrain"&&p.terrain===p.label||p.kind==="marker"&&p.token===p.label)return translate(p.label,lang);
+  if(p.kind==="terrain"&&(p.terrain===p.label||p.section==="tower"&&p.label==="Atalaya")||p.kind==="marker"&&p.token===p.label)return translate(p.label,lang);
   return p.label;
 }
 function unitCard(p){

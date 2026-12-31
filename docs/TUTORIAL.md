@@ -4,6 +4,15 @@
 
 Puedes jugar en una sola pantalla desde [GitHub Pages](https://ahuertam.github.io/warmaster-ejercitos-y-pizarra/) o abriendo `index.html` en el PC. Si vais a jugar desde **dos dispositivos por wifi**, arrancad primero [el servidor local](#conectar-a-dos-jugadores) y preparad la partida en la dirección que aparece en el terminal. Cada dirección web tiene su propio almacenamiento.
 
+## Ver el tutorial
+En **Ayuda → Ver vídeo** puedes saltar directamente al capítulo que te interesa. Con **Guía paso a paso** pasarás a la captura y al texto del mismo capítulo. **Ver este capítulo** vuelve a la demostración. Las descargas de vídeo y de subtítulos corresponden al idioma de la bandera.
+
+- [Castellano](../assets/tutorial/warmaster.mp4) · [Subtítulos](../assets/tutorial/warmaster.srt)
+- [English](../assets/tutorial/warmaster-en.mp4) · [Subtitles](../assets/tutorial/warmaster-en.srt)
+- [Português de Portugal](../assets/tutorial/warmaster-pt.mp4) · [Legendas](../assets/tutorial/warmaster-pt.srt)
+
+El capítulo 14 explica cómo invitar al rival. Comienza en 6:33 en español e inglés y en 6:37 en portugués. No aparecen direcciones ni códigos de invitación reales.
+
 ## Elegir la interfaz
 
 Abre **⚙ Opciones → Interfaz de la pizarra**. La vista inicial es **Táctica · controles en los bordes**. Elige **Clásica · barras originales** para recuperar la distribución de las capturas antiguas de esta guía. El cambio es inmediato y conserva la selección y el objetivo. La preferencia se guarda en el navegador de cada jugador. En pantalla completa encontrarás el engranaje en la barra de la mesa.

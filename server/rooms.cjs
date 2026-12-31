@@ -14,9 +14,9 @@ function send(s,data){
 }
 function serve(req,res){
   const file=req.url.split("?")[0].slice(1)||"index.html";
-  if(file==="assets/tutorial/warmaster.mp4")return serveVideo(req,res,path.join(__dirname,"..",file));
+  if(/^assets\/tutorial\/warmaster(?:-en|-pt)?\.mp4$/.test(file))return serveVideo(req,res,path.join(__dirname,"..",file));
   const mime={html:"text/html",js:"text/javascript",css:"text/css",webmanifest:"application/manifest+json",svg:"image/svg+xml",jpg:"image/jpeg",png:"image/png",mp3:"audio/mpeg",srt:"application/x-subrip"};
-  if(!/^(index\.html|sw\.js|manifest\.webmanifest|(css|js|assets)\/[\w-]+\.\w+|assets\/tutorial\/([\w-]+\.jpg|warmaster\.srt))$/.test(file)){
+  if(!/^(index\.html|sw\.js|manifest\.webmanifest|(css|js|assets)\/[\w-]+\.\w+|assets\/tutorial\/([\w-]+\.jpg|warmaster(?:-en|-pt)?\.srt))$/.test(file)){
     res.writeHead(404);res.end();return;
   }
   fs.readFile(path.join(__dirname,"..",file),(err,data)=>{

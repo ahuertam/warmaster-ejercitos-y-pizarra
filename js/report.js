@@ -117,7 +117,7 @@ journal=(()=>{
     const known=a.rolls[0]&&JSON.stringify(a.rolls[0]);
     const seen=b.rolls.findIndex(d=>JSON.stringify(d)===known);
     for(const d of b.rolls.slice(0,seen<0?b.rolls.length:seen).reverse())
-      events.push((d.order?word("Mando"):word("Dados"))+" ["+d.dados.join(", ")+"] · "+describeRoll(d,reportLang())+(d.spell?" · "+d.spell.from+" → "+d.spell.to:d.note?" · "+orderNote(d,reportLang()):""));
+      events.push((d.order?word("Mando"):word("Dados"))+" ["+d.dados.join(", ")+"] · "+describeRoll(d,reportLang())+(d.spell?" · "+spellRoute(d.spell,reportLang()):d.note?" · "+orderNote(d,reportLang()):""));
     if(b.notes?.length>(a.notes?.length||0))events.push(word("Nota · ")+b.notes.at(-1).text);
     for(const p of b.pieces){
       if(p.kind!=="unit"&&p.token!=="Objetivo")continue;
