@@ -1,5 +1,13 @@
 # Revisión adversarial de uso
 
+## Misiones de aprendizaje · segunda revisión
+
+- **Cargas y medidas.** Al pasar de −69° a −31° los caballeros entraban en la duna y a 0° saltaban 7 cm respecto al inicio. Se recolocó la duna y se mantuvo el punto de partida a 0°. Se prueban las 181 posiciones del control, con la misma peana de referencia visible y la caballería dentro del mapa. Las líneas de medida llegan al borde de cada peana, incluido el mando circular. La longitud dibujada se compara con el valor en centímetros.
+- **Órdenes y regreso.** El lector aceptaba la posición inicial, pero rechazaba los pasos siguientes porque faltaba el indicador de general. Ahora se registran el avance de 5 cm y el fallo de la segunda orden. La ayuda propone entonces 0 cm de movimiento. Las águilas consumen el regreso y siguen pudiendo recibir una orden. Ambas maniobras usan las acciones de la pizarra.
+- **Impactos.** El ejercicio de disparo conserva los dos impactos sin salvar durante el retroceso. En [combate](https://warmaster.info/en/revolution/rules/combat) se cuentan los tres apoyos antes de retirar una peana de alabarderos. Una cruz marca la baja. Los orcos conservan los dos impactos recibidos al retroceder 2 cm.
+- **Teclado y móvil.** Al pedir una pista, el foco vuelve a la primera respuesta. Tras acertar pasa al deslizador si lo hay. Se comprueba su visibilidad, el cambio con teclado y la separación entre medidas y letras en las misiones de iniciativa y disparo.
+- **Partidas guardadas.** Cada misión tiene sus propios identificadores para que la miniatura personalizada en una copia no cambie las de otras misiones. Se comprueba la escritura y lectura de los 40 estados de las veinte decisiones. En Chromium se descarga la posición inicial de flanco, se importa sin conexión y se ejecuta y deshace la carga con los controles de la pizarra.
+
 ## Misiones de aprendizaje
 
 - **Reglas.** Se contrastaron las ocho situaciones con los [capítulos indicados en el tutorial](TUTORIAL.md#misiones-de-aprendizaje). Se comprobó que la amenaza a espaldas del cañón es más cercana pero no visible, que el mando baja al repetir una orden y que se usan las esquinas de la peana visible más cercana para los sectores de carga.

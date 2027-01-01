@@ -39,15 +39,18 @@
     $("mission-rule").href="https://warmaster.info/en/revolution/"+(mission.id==="magic"?"armies/empire":"rules/"+mission.rule);
     present();
   }
-  const text=(x,y,s,size=1.85)=>`<text x="${x}" y="${y}" text-anchor="middle" fill="#fff9df" font-size="${size}" font-weight="700" stroke="#141716" stroke-width=".58" paint-order="stroke">${esc(s)}</text>`;
-  function trace({a,b,text:caption,style}){
+  const text=(x,y,s,size=1.85,anchor="middle")=>`<text x="${x}" y="${y}" text-anchor="${anchor}" fill="#fff9df" font-size="${size}" font-weight="700" stroke="#141716" stroke-width=".58" paint-order="stroke">${esc(s)}</text>`;
+  function trace({a,b,text:caption,style},compare){
     const color={target:"#ffb555",move:"#93ffe0",measure:"#fff6dc",spell:"#edb2ff"}[style];
     const dash=style==="measure"?'stroke-dasharray=".9 .65"':"";
     const [x,y]=a,[u,v]=b;
+    // Aparta las cifras hacia el exterior cuando se comparan varios blancos.
+    const side=compare&&style==="measure"?(u>x?1:-1):0;
+    const anchor=side>0?"start":side<0?"end":"middle";
     const d=`M${x} ${y}L${u} ${v}`;
     const end=style==="measure"?"":`<path d="M0 0L-2 1 -1.5 0 -2 -1Z" transform="translate(${u} ${v}) rotate(${Math.atan2(v-y,u-x)*180/Math.PI})" fill="${color}" stroke="#162524" stroke-width=".18"/>`;
     return `<g ${dash}><path d="${d}" stroke="#20201d" stroke-width=".65"/><path d="${d}" stroke="${color}" stroke-width=".34"/></g>${end}`+
-      (caption?text((x+u)/2,(y+v)/2+.45,distanceLabel(caption),1.95):"");
+      (caption?text((x+u)/2+side*.7,(y+v)/2+.45,distanceLabel(caption),1.95,anchor):"");
   }
   function chart(s,copy,trial=null){
     const state=trial?.state||(solved?s.after:s.before),svg=$("mission-map"),art=unitIllustrations(true,locale,"lesson-mini-");
@@ -59,11 +62,18 @@
     const marks=trial?.marks||(solved&&s.result.length?s.result:s.marks);
     if(solved&&!trial)for(const p of s.before.pieces.filter(p=>p.kind==="unit")){
       const dest=units.find(q=>q.id===p.id);
+      if(dest&&dest.stands<p.stands){
+        const remaining=geometry.stands(dest);
+        for(const stand of geometry.stands(p)){
+          if(!remaining.some(q=>geometry.distance(stand,q)<.01))g+=text(stand.x,stand.y+.8,"×",2.5);
+        }
+        continue;
+      }
       if(dest&&geometry.distance(dest,p)<.01)continue;
       g+=`<polygon points="${geometry.contour(p).map(q=>q.x+","+q.y).join(" ")}" fill="#16252455" stroke="#fff1bc" stroke-width=".24" stroke-dasharray=".6 .45"/>`;
       if(!dest)g+=text(p.x,p.y+1,"×",3.5);
     }
-    g+=marks.map(trace).join("");
+    g+=marks.map(mark=>trace(mark,marks.length>1)).join("");
     if(!solved)for(const [x,y,dy] of s.pins)if(dy)g+=`<path d="M${x} ${y}v${dy}" stroke="#fff1bc" stroke-width=".34"/>`;
     for(const p of units){
       const [w,h]=dims(p),name=pieceLabel(p);
@@ -113,10 +123,12 @@
       else if(trial.hits)reading=slider.value+"° · "+(trial.hits.map(p=>tr(battle.names[p.side])+" · "+pieceLabel(p)).join(", ")||t("Sin blancos","No targets","Sem alvos"));
       else if(trial.total!=null)reading=trial.distance.toFixed(1)+" cm · "+tr("Mando")+" "+trial.total+" · 2D6";
       else reading=slider.value+" cm · "+tr("Apoyos propios")+" +"+trial.count;
+      slider.setAttribute("aria-valuetext",distanceLabel(reading));
       $("mission-reading").textContent=t("Prueba","Experiment","Teste")+" · "+distanceLabel(reading);
       chart(mission.steps[step],book[mission.id],trial);
       $("mission-restore").hidden=false;
     };
+    slider.removeAttribute("aria-valuetext");
     $("mission-restore").hidden=true;
     $("mission-restore").onclick=()=>{
       chart(mission.steps[step],book[mission.id]);
@@ -174,11 +186,14 @@
     next.hidden=false;
     next.textContent=!last?t("Siguiente paso","Next step","Próximo passo"):
       index<catalog.length-1?t("Siguiente misión","Next mission","Próxima missão"):t("Ver misiones","View missions","Ver missões");
-    next.focus({preventScroll:true});
-    next.scrollIntoView({block:"nearest"});
+    const control=$("mission-lab").hidden?next:$("mission-slider");
+    control.focus({preventScroll:true});
+    $("mission-feedback").scrollIntoView({block:"nearest"});
+    control.scrollIntoView({block:"nearest"});
   }
   $("mission-hint").onclick=()=>{
     message(t("Pista","Hint","Dica")+" ·",book[mission.id].steps[step].hint,"hint");
+    $("mission-options").firstElementChild.focus({preventScroll:true});
     $("mission-feedback").scrollIntoView({block:"nearest"});
   };
   $("mission-next").onclick=()=>{

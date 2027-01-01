@@ -21,7 +21,7 @@ Abre **Ayuda → Misiones de aprendizaje** desde cualquier pestaña. También pu
 
 1. Llevas el bando azul. El triángulo dorado señala el frente de cada unidad. Toca una letra en el mapa o pulsa el botón correspondiente. Si te atascas, pulsa **Ver pista**. Puedes volver a intentarlo sin perder el progreso.
 2. Al acertar verás el resultado en el mapa y la explicación. Los dados de ejemplo están fijados para que puedas reproducir la misma jugada. **Siguiente paso** continúa la situación.
-3. En cuatro ejercicios aparece un deslizador tras acertar. Prueba otra posición y compara el resultado. **Volver a la solución** restablece el ejemplo. La siguiente decisión parte siempre de la solución original.
+3. En cuatro ejercicios aparece un deslizador tras acertar. Arrástralo o usa las flechas del teclado para probar otra posición. **Volver a la solución** restablece el ejemplo. La siguiente decisión parte siempre de la solución original.
 4. **Reiniciar** vuelve al primer paso de esa misión. **Misiones** abre el índice. El navegador recuerda las misiones superadas. Al cerrar el diálogo vuelves a la pantalla anterior, sin alterar la partida, el registro ni la sala.
 5. Si quieres mover las peanas a mano, descarga **Posición inicial · JSON**. Guarda primero tu partida y abre el archivo desde **Pizarra → Archivo → Importar JSON**. La copia contiene el terreno y los perfiles del ejercicio. La guía y las respuestas se quedan en Misiones.
 
@@ -37,6 +37,12 @@ Abre **Ayuda → Misiones de aprendizaje** desde cualquier pestaña. También pu
 | La última bandera | Calcular la ruptura contando las unidades reducidas a una peana | [Fin de la batalla](https://warmaster.info/en/revolution/rules/end-of-the-battle) |
 
 ![Elige el borde que atacan los caballeros según su posición inicial](capturas/mision-flanco.png)
+
+**Repite la carga en la pizarra.** Importa la posición inicial de *El costado expuesto*. En **Cargas**, selecciona primero los caballeros azules y después los orcos. Comprueba los 20 cm hasta el flanco, pulsa **Cargar** y usa **Deshacer** para repetir la maniobra. También puedes mover las unidades a mano.
+
+**Lee las bajas.** En *La segunda línea*, la cruz señala la peana de alabarderos retirada. Cuenta los tres apoyos antes de retirar la baja. Azul gana 5 a 3, pero los orcos solo reciben dos impactos y retroceden 2 cm.
+
+![La línea azul pierde una peana y gana el combate por dos puntos](capturas/mision-apoyos.png)
 
 **Prueba de fuego amigo.** En Entre dos fuegos, resuelve el primer paso y mueve el deslizador hacia la izquierda. Observa qué peanas quedan resaltadas. A −37° el rayo cruza una unidad azul y otra roja. A 0° pasa entre ellas. A 37° atraviesa dos enemigas.
 

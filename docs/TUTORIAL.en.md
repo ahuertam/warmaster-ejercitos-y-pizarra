@@ -8,7 +8,9 @@ The app starts in the first supported language in your browser’s list. It supp
 
 Open **Help → Training missions**. The same eight missions are available in the scenario picker and the Solo setup window. They run on a separate table with fixed example rolls. Your current game and battle log stay intact.
 
-Choose a letter on the map or the matching answer. **Show hint** helps if you get stuck. After a correct answer, check the new position. In four exercises you can move a slider to try a different command distance, charge angle, spell direction or support gap. **Back to the solution** restores the example. Your browser remembers completed missions.
+Choose a letter on the map or the matching answer. **Show hint** helps if you get stuck. After a correct answer, check the new position. In four exercises you can drag a slider or use the arrow keys to try a different command distance, charge angle, spell direction or support gap. **Back to the solution** restores the example. Your browser remembers completed missions.
+
+In the support exercise, a cross marks the lost halberdier stand. Count all three supports before removing it. The orcs suffer two hits and retreat 2 cm.
 
 For free practice, choose **Starting position · JSON**, save your current game and import the downloaded file from the board’s archive. The file contains the starting table and troops. The guided steps remain in the mission picker.
 
