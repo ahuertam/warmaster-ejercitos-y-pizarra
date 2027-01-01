@@ -285,9 +285,9 @@ const solo=(()=>{
     board.rolls.unshift({...roll,n:Math.max((board.rolls[0]?.n||0)+1,1),cuando:"IA",context:context(board)});
     board.rolls.length=Math.min(50,board.rolls.length);
   }
-  function say(board,text){
+  function say(board,text,why){
     board.solo.log??=[];
-    board.solo.log.push({round:board.turn.round,side:board.turn.active,text:text.slice(0,400)});
+    board.solo.log.push({round:board.turn.round,side:board.turn.active,text:text.slice(0,400),...(why?{why}:{})});
     if(board.solo.log.length>200)board.solo.log.splice(0,board.solo.log.length-200);
   }
 
@@ -477,7 +477,7 @@ const solo=(()=>{
     if(formation==="custom")u.layout=layout;else delete u.layout;
     u.maneuver=mode;engage(u);
     for(const t of [e,...(plan.contacts||[])])engage(t);
-    emit(u.label+" carga contra "+e.label+(mode==="initiative"?" por iniciativa.":"."),[u.id,e.id]);
+    emit(u.label+" carga contra "+e.label+(mode==="initiative"?" por iniciativa.":"."),[u.id,e.id],false,null,{charge:true,cm:plan.longest,zone:plan.zone.i});
   }
   // Zona de peligro: a alcance de carga de un enemigo que ganaría el combate.
   function danger(board,u,end,level){
@@ -683,7 +683,9 @@ const solo=(()=>{
           note:group.map(p=>p.label).join(", ")+" · Mando "+spec.base+plan+" · Orden "+(spec.repeats+1),
           dados,objetivo:spec.total,sum:outcome.sum,result:outcome.result,success:outcome.success});
         emit(leader.label+" ordena a "+group.map(p=>p.label).join(", ")+plan+" · necesita "+spec.total+" · saca "+outcome.sum+
-          (outcome.success?" · orden recibida.":" · "+outcome.result.toLowerCase()+"."),[leader.id,...group.map(p=>p.id)]);
+          (outcome.success?" · orden recibida.":" · "+outcome.result.toLowerCase()+"."),[leader.id,...group.map(p=>p.id)],false,null,
+          {chance:Math.round(100*options[0].p),units:group.length,score:+options[0].score.toFixed(2),
+            ...(options[1]?{other:options[1].group[0].label.slice(0,160),next:+options[1].score.toFixed(2)}:{})});
         const returned=B.infiltrate(board,group,outcome.success);
         if(!outcome.success){
           if(outcome.sum===12&&leader.tipo!=="General"){
@@ -1082,8 +1084,8 @@ const solo=(()=>{
     board.solo??={cpu:seats,level,seed:1,state:1};
     const out=steps||[],retreats=[];
     const annotate=info=>retreats.length?{...info,retreats:retreats.splice(0)}:info;
-    const emit=(text,ids=[],manual=false,illustration=null)=>{
-      say(board,text);
+    const emit=(text,ids=[],manual=false,illustration=null,why=null)=>{
+      say(board,text,why);
       if(steps)out.push({text,ids,manual,illustration:annotate(illustration),board:structuredClone(board)});
     };
     const team=board.turn.active;
@@ -1148,7 +1150,7 @@ const solo=(()=>{
     const end=B.victory(board);
     if(!end)return null;
     const {winner,points:{a,b}}=end;
-    const reason=end.concede?B.names[end.concede]+" · rendición":end.withdraw.map(t=>B.names[t]+(B.score(board,t).general?" pierde a su general":" llega a la ruptura")).join(", ");
+    const reason=end.concede?B.names[end.concede]+" · rendición":end.withdraw.map(t=>B.names[t]+(B.score(board,t).captured?" se retira por objetivos":B.score(board,t).general?" pierde a su general":" llega a la ruptura")).join(", ");
     return {winner,text:(winner?"gana "+B.names[winner]+" a puntos":"empate a puntos")+" ("+a+" / "+b+")"+(reason?" · "+reason:"")};
   }
   // Ajustes de Solo: plazas de la máquina, nivel, semilla, estado de los dados, rondas y registro.
@@ -1174,7 +1176,22 @@ const solo=(()=>{
     if(raw.challenge!==undefined){check(typeof raw.challenge==="string"&&/^[a-z0-9-]{1,40}$/.test(raw.challenge));out.challenge=raw.challenge}
     if(raw.log!==undefined){
       check(Array.isArray(raw.log)&&raw.log.length<=200);
-      out.log=raw.log.map(l=>{check(typeof l?.text==="string"&&l.text.length<=400&&Number.isInteger(l.round)&&B.sides.includes(l.side));return {round:l.round,side:l.side,text:l.text}});
+      out.log=raw.log.map(l=>{
+        check(typeof l?.text==="string"&&l.text.length<=400&&Number.isInteger(l.round)&&B.sides.includes(l.side));
+        const w=l.why,entry={round:l.round,side:l.side,text:l.text};
+        if(w?.charge){
+          check(Number.isFinite(w.cm)&&Number.isInteger(w.zone)&&w.zone>=0&&w.zone<=3);
+          entry.why={charge:true,cm:w.cm,zone:w.zone};
+        }else if(w){
+          check(Number.isInteger(w.chance)&&w.chance>=0&&w.chance<=100&&Number.isInteger(w.units)&&w.units>=1&&w.units<=4&&Number.isFinite(w.score));
+          entry.why={chance:w.chance,units:w.units,score:w.score};
+          if(w.other!==undefined){
+            check(typeof w.other==="string"&&w.other.length<=160&&Number.isFinite(w.next));
+            Object.assign(entry.why,{other:w.other,next:w.next});
+          }
+        }
+        return entry;
+      });
     }
     if(raw.over!==undefined){
       check(raw.over===null||typeof raw.over==="object"&&(raw.over.winner===null||B.sides.includes(raw.over.winner))&&typeof raw.over.text==="string"&&raw.over.text.length<=200);

@@ -86,8 +86,21 @@ const battle = (() => {
   }
 
   const cost=p=>(p.points||0)+(p.extras||0)+(p.gear||[]).reduce((sum,g)=>sum+g.points,0);
+  // A toda costa. Las dos posiciones se comprueban antes de cambiar de turno.
+  function control(board){
+    return board.cost.ids.map(id=>{
+      const marker=board.pieces.find(p=>p.id===id&&p.token==="Objetivo");
+      if(!marker)return "n";
+      const near=board.pieces.filter(p=>eligible(p)&&geo.edgeDistance(marker,p)<=5+1e-7);
+      return sides.find(side=>near.some(p=>allied(side,p.side)&&!flyingTroop(p))&&near.every(p=>allied(side,p.side)))||"n";
+    });
+  }
+  function award(cost,owners,side){
+    return [0,50,200][owners.filter(s=>s===side).length]/(cost.small?2:1);
+  }
+  const accumulated=(b,side)=>b.cost?.history.reduce((n,row)=>n+award(b.cost,row.owners,side),0)||0;
   function objectives(board,side){
-    return board.pieces.filter(p=>p.kind==="marker"&&p.token==="Objetivo"&&p.side!=="n"&&allied(p.side,side))
+    return accumulated(board,side)+board.pieces.filter(p=>!board.cost?.ids.includes(p.id)&&p.kind==="marker"&&p.token==="Objetivo"&&p.side!=="n"&&allied(p.side,side))
       .reduce((sum,p)=>sum+(p.reward||0),0);
   }
   const phaseIndex=t=>t.passed*phases.length+t.phase;
@@ -120,7 +133,8 @@ const battle = (() => {
       +reduced.reduce((sum,p)=>sum+5*Math.ceil(value(p)/10),0);
     // Con aliados hay un general por ejército: el equipo se retira cuando caen todos.
     const general=dead.some(p=>p.character && p.tipo==="General")&&!alive.some(p=>p.character && p.tipo==="General");
-    return {lost,threshold,conceded,general,withdraw:general || (threshold>0 && lost>=threshold)};
+    const captured=!!board.cost&&accumulated(board,team(side)==="a"?"b":"a")>=(board.cost.small?250:500);
+    return {lost,threshold,conceded,general,...(captured?{captured}:{}),withdraw:captured || general || (threshold>0 && lost>=threshold)};
   }
 
   function freezeBreak(board){
@@ -397,7 +411,7 @@ const battle = (() => {
       get size(){return past.length},get canUndo(){return past.length>0},get canRedo(){return future.length>0}};
   }
 
-  return {rollContext,looseBrigade,brigadeReminder,steps,commandStep,phaseName,rememberFlyers,homeStatus,rollHome,homePlan,carrion,flyingTroop,sides,players,variants,commander,canCommand,names,team,allied,phases,breakInfo,excluded,started,firstTurn,nextTurn,score,freezeBreak,manualSiege,victory,confused,recover,applyBlunder,cost,objectives,note,due,order,resolve,
+  return {control,award,accumulated,rollContext,looseBrigade,brigadeReminder,steps,commandStep,phaseName,rememberFlyers,homeStatus,rollHome,homePlan,carrion,flyingTroop,sides,players,variants,commander,canCommand,names,team,allied,phases,breakInfo,excluded,started,firstTurn,nextTurn,score,freezeBreak,manualSiege,victory,confused,recover,applyBlunder,cost,objectives,note,due,order,resolve,
     distancePenalty,commandDistance,range,movements,infiltrate,troops,eligible,members,group,detach,inContact,orderStart,paces,maneuverIssue};
 })();
 if(typeof module!=="undefined")module.exports=battle;

@@ -1,5 +1,24 @@
 # Revisión adversarial de uso
 
+## Asistente opcional y mejoras de mesa · 1 de enero de 2027
+
+Se ejecutó `npm test` con Node 22 y Chromium. Pasaron 147 pruebas de lógica, 25 de servidor y los recorridos de navegador. El [recorrido nuevo](../tests/table-extras.cjs) usa una pantalla táctil emulada de 375 × 812 para la pizarra.
+
+- **Preferencia local.** Con el asistente apagado de inicio, dos salvas pendientes dejan oculto el panel. Tras activarlo y recargar aparecen las dos. Al apagarlo desaparece el detalle por peana. Se puede seguir moviendo a mano.
+- **Armaduras.** Se comprobó que dos salvas del mismo origen al mismo blanco conservan por separado 5+ y 6+ al vaciar el historial y al importar una copia después de 51 tiradas. Se probó resolver una con dados de la app y cerrar la otra en mesa. El servidor rechaza resolver dos veces la misma salva. Los archivos antiguos ambiguos requieren arbitraje manual.
+- **Recuperación y práctica.** Se vació y recuperó una mesa. La primera práctica en ventana aparte falló sin conexión. Tras integrarla en la página, fue posible ejecutar la carga de flanco sin red, repetir y salir. Los autoguardados y los informes de Pizarra y Solo coincidieron antes y después. El ensayo completo de carga se hizo con la misión de flanco.
+- **Objetivos.** Se comprobó la puntuación de ambos bandos, la disputa por voladores y la persistencia del historial de [A toda costa](https://warmaster.info/en/revolution/rules/battlefields). La colocación final de los objetivos queda en manos de los jugadores.
+- **Solo.** Con la misma semilla, mostrar la explicación conserva las decisiones y las tiradas. Se ejecutó `node scripts/solo-balance.cjs general veterano 4 1000 --paired` y se repitió a 2.000 puntos intercambiando los niveles entre bandos. La muestra sirve para probar el simulador. Se mantuvo la dificultad.
+
+| Puntos | Victorias General / Veterano | Empates | Órdenes fallidas de General | Órdenes fallidas de Veterano | Tiempo medio por turno |
+| --- | --- | --- | --- | --- | --- |
+| 1.000 | 2 / 1 | 1 | 25 de 70 | 22 de 80 | 334 ms |
+| 2.000 | 2 / 2 | 0 | 46 de 129 | 46 de 139 | 1.048 ms |
+
+Las órdenes observadas proceden del historial al final de cada turno, limitado a las últimas 50 tiradas.
+
+**Espectadores.** Con el servidor local se comprobó la vista restringida durante el despliegue secreto, el rechazo de movimientos, el zoom independiente y la revocación del enlace con expulsión. Quedan [pruebas pendientes](../pendings.md) en iPhone y Android físicos, con almacenamiento lleno y con jugadores en redes distintas antes de abrir una beta pública.
+
 ## Misiones de aprendizaje · segunda revisión
 
 - **Cargas y medidas.** Al pasar de −69° a −31° los caballeros entraban en la duna y a 0° saltaban 7 cm respecto al inicio. Se recolocó la duna y se mantuvo el punto de partida a 0°. Se prueban las 181 posiciones del control, con la misma peana de referencia visible y la caballería dentro del mapa. Las líneas de medida llegan al borde de cada peana, incluido el mando circular. La longitud dibujada se compara con el valor en centímetros.

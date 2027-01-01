@@ -62,7 +62,7 @@ online=(()=>{
       for(const field of ["nombre","terrainLocked","showGrid","landscape","groundColor","fallen","reserves","bonus","notes","players","sequential","sharedCommand","battlePlans","variants","terms"]){
         if(!equal(base[field],b[field]))meta[field]=b[field]??(["variants","terms"].includes(field)?null:field==="bonus"?{a:0,b:0}:field==="groundColor"?null:field==="landscape"?"pradera":field==="players"?2:["sequential","sharedCommand","battlePlans"].includes(field)?false:[]);
       }
-      if(["w","h","turn","alliedLayout","sceneRef","sceneName","sceneNotes","checkpoint","rolls","setup"].some(k=>!equal(b[k],base[k]))||
+      if(["cost","w","h","turn","alliedLayout","sceneRef","sceneName","sceneNotes","checkpoint","rolls","setup"].some(k=>!equal(b[k],base[k]))||
         remove.some(id=>old.get(id).kind==="unit"&&old.get(id).side!==state.side)){
         return send({type:"replace",board:b});
       }
@@ -123,6 +123,8 @@ online=(()=>{
   }
   function controls(){
     const active=state.active;
+    $("watch-controls").hidden=!(active&&credentials?.host&&credentials.watch);
+    if(!active||!credentials?.host){$("watch-details").hidden=true;$("watch-link").value=""}
     $("room-entry").hidden=active;$("room-live").hidden=!active;
     $("room-status").hidden=!active;$("room-close").hidden=!credentials?.host;
     translate();
@@ -275,7 +277,7 @@ online=(()=>{
       if(soloMode&&typeof soloUI!=="undefined")soloUI.swap(false);
       if(!state.active){journal?.restart("Conexión a la sala");original=structuredClone(board)}
       state.resuming=false;
-      state.active=true;connected=true;state.side=m.welcome.side;
+      state.active=true;connected=true;state.side=m.welcome.side;state.assistant=!!m.welcome.assistant;
       credentials={...m.welcome,url:socket.url};
       invite=credentials.invite;links=credentials.invites||{};
       try{sessionStorage.setItem(key,JSON.stringify(credentials))}catch{}
@@ -314,6 +316,12 @@ online=(()=>{
   function onMessage(m){
     if(Object.hasOwn(assists.messages,m.code))m[m.kind==="proposal"?"reason":"message"]=tr(assists.messages[m.code]);
     if(m.kind==="state")return showState(m);
+    if(m.kind==="viewers"&&credentials?.host){
+      $("watch-details").hidden=!m.link;
+      $("watch-count").textContent=tableText("Solo lectura · enlace de 15 min","Read only · 15 min link","Só leitura · ligação de 15 min")+" · "+m.count;
+      $("watch-link").value=m.link?location.href.split("#")[0]+"#"+new URLSearchParams({watch:credentials.id,link:m.link,server:credentials.url}):"";
+      return;
+    }
     if(m.kind==="prepared"&&state.secret){state.secret.peer=m.ready;translate();return}
     if(m.kind==="end"){
       end();notify(m.message);return;
@@ -399,6 +407,9 @@ online=(()=>{
     try{await navigator.clipboard.writeText(field.value);message("Enlace copiado.")}
     catch{field.select();message("Copia el enlace seleccionado.")}
   };
+  $("watch-enable").onclick=()=>transmit({type:"audience",enable:true});
+  $("watch-revoke").onclick=()=>transmit({type:"audience",enable:false});
+  $("watch-copy").onclick=()=>copyLink($("watch-link"));
   $("room-renew").onclick=()=>transmit({type:"renew"});
   $("room-remove").onclick=()=>{
     const side=guests.length>1?$("room-remove-side").value:guests[0]?.[0];
@@ -457,6 +468,7 @@ online=(()=>{
     dialog.showModal();
     return true;
   }
+  if(detachedTable)return state;
   window.addEventListener("hashchange",invitation);
   if(!invitation()){
     try{credentials=JSON.parse(sessionStorage.getItem(key));if(credentials){state.resuming=true;resume()}}catch{credentials=null}

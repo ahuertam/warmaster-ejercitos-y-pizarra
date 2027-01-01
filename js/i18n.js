@@ -1642,6 +1642,8 @@ const i18n=(()=>{
       musicState();
       journal.controls();
       online.translate();
+      coach?.translate();
+      tableExtras?.translate();
       renderTerrainButton();
       renderManeuverLabels();
       screenLabel();

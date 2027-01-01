@@ -1,7 +1,7 @@
 "use strict";
 /* Warmaster: ejércitos + pizarra. Sin dependencias. Estado en localStorage. */
 const $=id=>document.getElementById(id);
-let toastTimer,online=null,journal=null,hud=null;
+let toastTimer,online=null,journal=null,hud=null,coach=null,tableExtras=null;
 // En la pestaña Solo la mesa se guarda aparte: la partida contra la máquina no pisa la de Pizarra.
 let soloMode=false;
 const boardKey=k=>k==="wm-board-current"&&soloMode?"wm-board-solo":k;
@@ -15,9 +15,15 @@ function notify(msg) {
   toast.textContent=msg;toast.hidden=false;
   clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.hidden=true,4200);
 }
+// Las vistas de práctica y espectador nunca toman el autoguardado ni la sesión de juego.
+const detachedTable=/^#(practice|watch)=/.test(location.hash);
+const temporary=new Map();
 const store={
-  get(k,d){k=boardKey(k);try{const v=JSON.parse(localStorage.getItem(k))??d;return Array.isArray(d)&&!Array.isArray(v)?d:v}catch{return d}},
-  set(k,v){if(online?.active&&k==="wm-board-current"&&!soloMode)return online.save(v);
+  get(k,d){k=boardKey(k);
+    if(detachedTable&&(temporary.has(k)||/^wm-(board|report|solo|dice|room)/.test(k)))return structuredClone(temporary.get(k)??d);
+    try{const v=JSON.parse(localStorage.getItem(k))??d;return Array.isArray(d)&&!Array.isArray(v)?d:v}catch{return d}},
+  set(k,v){if(detachedTable){temporary.set(boardKey(k),structuredClone(v));return true}
+    if(online?.active&&k==="wm-board-current"&&!soloMode)return online.save(v);
     try{localStorage.setItem(boardKey(k),JSON.stringify(v))}
     catch{notify("No se pudo guardar. Comprueba el espacio o los permisos de almacenamiento.");return false}
     if(k==="wm-board-current")journal?.observe(v);
@@ -33,6 +39,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 /* ---------- pestañas ---------- */
 // Pestañas: Ejércitos, Pizarra y Solo. Solo usa la misma mesa con su propia partida guardada.
 function show(view){
+  if(detachedTable&&view!=="board")return;
   // Al entrar o salir de Solo se cambia de mesa antes de dibujar.
   // También al ir a Ejércitos: desde allí se despliega en la mesa de Pizarra.
   if((view==="solo")!==soloMode&&typeof soloUI!=="undefined"&&!soloUI.swap(view==="solo"))return;
@@ -483,7 +490,8 @@ $("board").addEventListener("pointermove",ev=>{
   }
   if(drag.p.kind==="unit"){
     const d=geometry.distance(drag.p,preview.find(p=>p.id===drag.p.id));
-    const limit=Math.min(...entries.map(({p})=>Math.max(0,battle.paces(p,board.turn,board).move-(p.spent||0))));
+    const remaining=entries.map(({p})=>Math.max(0,battle.paces(p,board.turn,board).move-(p.spent||0)));
+    const limit=Math.min(...remaining);
     const out=$($("brigade-bar").hidden?"tool-help":"brigade-hint");
     // Una segunda línea del aviso tampoco debe redimensionar la mesa.
     if(drag.touch&&!drag.hint){
@@ -492,6 +500,10 @@ $("board").addEventListener("pointermove",ev=>{
     }
     const over=d>limit+1e-7;
     out.textContent=cm(d)+" / "+cm(limit)+(english?(over?" · Beyond normal move":" · Normal move"):tr(over?" · Supera el paso ordinario":" · Movimiento ordinario"));
+    if(coach?.enabled()&&remaining.some(n=>n>limit+1e-7)){
+      const slow=entries[remaining.indexOf(limit)].p;
+      out.textContent+=" · "+pieceLabel(slow)+(over?" −"+cm(d-limit):"");
+    }
     hud?.distance(out.textContent,over,ev);
     $("overlay").innerHTML=preview.map(p=>movementSvg(entries.find(e=>e.p.id===p.id).p,p,over)).join("");
   }
@@ -577,10 +589,11 @@ $("add-terrain").onclick=()=>{
 };
 $("board-clear").onclick=()=>{
   if(!confirm(board.terrainLocked?tr("¿Vaciar la mesa conservando la escenografía bloqueada?"):tr("¿Vaciar la pizarra?")))return;
+  if(!backupTable())return;
   journal?.pause();if(soloMode)soloUI.forget();
   board.pieces=board.pieces.filter(p=>board.terrainLocked&&p.kind==="terrain");
   if(!board.terrainLocked){delete board.sceneRef;delete board.sceneName;delete board.sceneNotes}
-  board.fallen=[];delete board.reserves;delete board.bonus;delete board.notes;delete board.setup;resetMatch();resetSelection();renderBoard();
+  board.fallen=[];delete board.cost;delete board.reserves;delete board.bonus;delete board.notes;delete board.setup;resetMatch();resetSelection();renderBoard();
 };
 $("board-save").onclick=()=>{
   board.nombre=$("board-name").value.trim()||"Batalla";board.id=board.id||uid();
@@ -603,7 +616,7 @@ function renderSavedBoards(){
     <span><button data-loadboard="${esc(b.id)}">${tr("Abrir")}</button> <button data-delboard="${esc(b.id)}">${tr("Borrar")}</button></span></li>`).join("")
     ||"<li>"+tr("Ninguna pizarra guardada.")+"</li>";
   document.querySelectorAll("[data-loadboard]").forEach(btn=>btn.onclick=()=>{
-    loadBoard(structuredClone(all.find(b=>b.id===btn.dataset.loadboard)));
+    if(backupTable())loadBoard(structuredClone(all.find(b=>b.id===btn.dataset.loadboard)));
   });
   document.querySelectorAll("[data-delboard]").forEach(btn=>btn.onclick=()=>{
     if(!confirm(tr("¿Borrar la pizarra guardada?")))return;

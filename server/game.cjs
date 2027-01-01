@@ -46,12 +46,19 @@ function roll(board,side,d){
       const target=board.pieces.find(p=>p.id===d.shot.target);
       check(shooter?.kind==="unit"&&target?.kind==="unit"&&!battle.allied(shooter.side,target.side));
       if(d.shot.save){
-        // La armadura la puede tirar cualquiera de los dos bandos, una sola vez y con los
-        // impactos y la dificultad del último disparo de esa unidad.
+        check([shooter.side,target.side].includes(side));
         const prev=board.rolls.find(r=>r.shot?.source===shooter.id&&r.shot.target===target.id);
-        check([shooter.side,target.side].includes(side)&&prev&&!prev.shot.save&&prev.shot.target===target.id&&
-          prev.exitos===d.count&&prev.shot.armour===d.target);
-        d.shot={...prev.shot,save:true};
+        const salvo=d.shot.salvo??prev?.shot.salvo;
+        if(salvo!==undefined){
+          const row=assists.pendingShot(board,{...d.shot,salvo});
+          check(row&&row.hits===d.count&&row.armour===d.target);
+          d.shot={source:row.source,target:row.target,salvo,armour:row.armour,save:true,
+            ...(row.spell?{spell:row.spell}:{}),range:row.range??1,distance:row.distance??0};
+        }else{
+          check(prev&&!prev.shot.save&&prev.exitos===d.count&&prev.shot.armour===d.target&&
+            !t.fire?.some(r=>r.salvo&&r.source===shooter.id&&r.target===target.id));
+          d.shot={...prev.shot,save:true};
+        }
       }else{
         check(shooter.side===side);
         // Ataques de un hechizo: los fija la ficha y exigen un lanzamiento propio con éxito.
@@ -95,6 +102,12 @@ function roll(board,side,d){
     }
     if(d.drive){
       const p=board.pieces.find(p=>p.id===d.drive.unit);
+      if(d.drive.salvos){
+        const rows=(t.fire||[]).filter(r=>r.target===d.drive.unit&&r.phase===t.phase&&!r.closed&&(!r.spell||SPELLS[r.spell]?.drive!==false));
+        check(rows.length&&!rows.some(r=>r.pending)&&eq(rows.map(r=>r.salvo||0),d.drive.salvos));
+        const dice=assists.driveDice(rows.reduce((n,r)=>n+r.hits,0),geo.protectedUnit(board,p));
+        check(Math.min(100,dice.count)===d.count&&dice.ignored===d.drive.ignored);
+      }
       check(p?.kind==="unit"&&!battle.allied(p.side,side)&&d.target===6&&!d.shot&&!d.topic&&!d.incident&&
         integer(d.drive.ignored,0,2)&&integer(d.drive.full,0,1000));
     }
@@ -233,6 +246,10 @@ function play(room,side,d){
       if(d.action==="start")agreement="Comenzar la batalla con el bando "+battle.names[d.side];
     }
     else if(["dice","order","spell"].includes(d.type))roll(b,side,d);
+    else if(d.type==="settle"){
+      check(b.pieces.concat(b.fallen).some(p=>p.id===d.unit&&p.side===side)||battle.team(side)===b.turn.active);
+      check(actions.apply(b,actions.event(b,"settle",d)));
+    }
     else if(d.type==="patch")agreement=patch(b,side,d,room.host,room.streak,room.keys);
     else if(d.type==="home"){
       check(b.pieces.some(p=>p.id===d.id&&p.side===side),"Solo puedes mover tus tropas");
@@ -248,7 +265,7 @@ function play(room,side,d){
         check(room.host===side&&!b.terrainLocked,"El anfitrión elige el paisaje con la escenografía desbloqueada");
       if(b.terrainLocked)check(next.terrainLocked&&eq(next.pieces.filter(p=>p.kind==="terrain"),b.pieces.filter(p=>p.kind==="terrain")),"Desbloquea la escenografía");
       check(eq(next.rolls,b.rolls),"Conserva las tiradas de la sala");
-      if(!eq(next.terms,b.terms)||!eq(next.variants,b.variants)||next.battlePlans!==b.battlePlans||next.sharedCommand!==b.sharedCommand||next.sequential!==b.sequential)check(room.host===side);
+      if(!eq(next.cost,b.cost)||!eq(next.terms,b.terms)||!eq(next.variants,b.variants)||next.battlePlans!==b.battlePlans||next.sharedCommand!==b.sharedCommand||next.sequential!==b.sequential)check(room.host===side);
       if((next.players||2)!==(b.players||2)){
         check(room.host===side,"El anfitrión elige el número de jugadores");
         check(battle.players.slice(next.players||2).every(x=>!room.keys?.[x]),"Retira antes la plaza del aliado");

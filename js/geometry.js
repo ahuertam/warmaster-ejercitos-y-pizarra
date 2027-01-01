@@ -591,6 +591,11 @@ const geometry = (()=>{
   // Con pace, una peana cuya recta choca puede entrar en un hueco estrecho con un rodeo:
   // primero se coloca detrás de su puesto final y después avanza recta. Sustituye ese
   // trayecto en paths por {from,via,to,cm}. Sin pace, solo se admiten rectas.
+  function pathObstacle(board,unit,enemy,path){
+    if(unit.pace===100||path.via)return null;
+    return obstacles(board,unit,enemy).find(p=>(p.kind!=="terrain"||!crossable(p,unit))&&
+      sweeps(path,p)&&!bridged(board,path,p));
+  }
   function routeIssue(board,end,paths,others,flying=false,pace=0){
     if(!fits(end,board,true))return "La formación saldría de la mesa";
     const blockers=others.filter(p=>p.kind!=="terrain"||(flying?
@@ -908,7 +913,7 @@ const geometry = (()=>{
     if(!reason&&longest>(unit.pace||20)+epsilon)reason="Una peana supera el paso completo. Reduce la distancia o el giro.";
     return {pose,paths,reason,longest,through,first:a.i,target:b.i};
   }
-  return {sceneryVariants,hasVariant,sections,section,evadePairs,homePlan,terrainAs,ruleFor,treatmentNames,separatedByBarrier,bridged,ground,protectedUnit,onRoad,descentIssue,standDepth,team,allied,TERRAIN,terrainRule,screens,posed,envelop,sight,shootingSight,canContact,routeIssue,blocksSight,ranks,trace,fits,fitGroup,rotateGroup,lineUp,resize,dims,world,local,stands,corners,contour,constrain,pointDistance,distance,sector,separation,overlap,crosses,charge,chargePlan,initiativeTargets,evadePlan,sweeps,
+  return {pathObstacle,sceneryVariants,hasVariant,sections,section,evadePairs,homePlan,terrainAs,ruleFor,treatmentNames,separatedByBarrier,bridged,ground,protectedUnit,onRoad,descentIssue,standDepth,team,allied,TERRAIN,terrainRule,screens,posed,envelop,sight,shootingSight,canContact,routeIssue,blocksSight,ranks,trace,fits,fitGroup,rotateGroup,lineUp,resize,dims,world,local,stands,corners,contour,constrain,pointDistance,distance,sector,separation,overlap,crosses,charge,chargePlan,initiativeTargets,evadePlan,sweeps,
     validLayout,parts,edgeDistance,travel,stride,crossable,baseFormat};
 })();
 if(typeof module!=="undefined")module.exports=geometry;

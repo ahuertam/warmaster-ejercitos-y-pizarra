@@ -4,7 +4,11 @@ function applySize(w,h,scene=null) {
   if(soloMode&&scene?.sceneRef?.startsWith("AS"))return false;
   if(board.terrainLocked&&(scene||board.pieces.some(p=>p.kind==="terrain")))return false;
   const next=structuredClone(board);
-  if(scene)next.pieces=next.pieces.filter(p=>p.kind!=="terrain");
+  if(scene?.cost&&soloMode)return false;
+  if(scene){
+    next.pieces=next.pieces.filter(p=>p.kind!=="terrain"&&!next.cost?.ids.includes(p.id));
+    delete next.cost;
+  }
   if((w!==board.w||h!==board.h)&&!geometry.resize(next,w,h)){
     notify("Una brigada no cabe en esa mesa. Acerca las tropas o desagrúpalas antes de cambiar el tamaño.");
     return false;
@@ -12,6 +16,11 @@ function applySize(w,h,scene=null) {
   next.w=w;next.h=h;
   if(scene){
     next.pieces.push(...scene.pieces.map(p=>({...p,id:uid()})));
+    if(scene.cost){
+      const markers=scene.cost.positions.map((pos,i)=>mkPiece({...pos,id:uid(),kind:"marker",token:"Objetivo",label:"⚑ "+(i+1),side:"n",reward:0}));
+      next.cost={small:scene.cost.small,ids:markers.map(p=>p.id),history:[]};
+      next.pieces.push(...markers);
+    }
     if(next.pieces.length>1000){notify("La mesa admite hasta 1000 piezas.");return false}
     if(scene.alliedLayout){next.players=4;next.alliedLayout=scene.alliedLayout}
     else delete next.alliedLayout;
@@ -28,6 +37,7 @@ function applySize(w,h,scene=null) {
     return false;
   }
   for(const p of next.pieces)geometry.constrain(p,next);
+  if(scene&&!backupTable())return false;
   if(!store.set("wm-board-current",next))return false;
   board=next;
   if(scene)$("scenes-dialog").close();
@@ -73,6 +83,7 @@ $("scene-battle").onclick=()=>{
     next.pieces.push(...solo.settle(next,placed));
   }
   battle.freezeBreak(next);
+  if(!backupTable())return;
   journal?.pause();
   if(!store.set("wm-board-current",next))return;
   $("scenes-dialog").close();
@@ -90,7 +101,7 @@ function scenePreview(scene,index=-1) {
   map.innerHTML=terrainPatterns("sample")+
     '<defs><clipPath id="scene-bounds"><rect width="'+w+'" height="'+h+'"/></clipPath></defs><g clip-path="url(#scene-bounds)">'+
     landscapeSvg(scene,"sample")+gridSvg(scene)+
-    zonesSvg(scene)+
+    zonesSvg(scene)+(scene.cost?.positions.map(p=>'<circle cx="'+p.x+'" cy="'+p.y+'" r="5" stroke="#ffe597" fill="#3c3028"/>').join("")||"")+
     [...pieces].sort((a,b)=>layer(a)-layer(b)).map(p=>'<g transform="translate('+p.x+' '+p.y+') rotate('+p.rot+')">'+
       shapeSvg(p,p.w,p.h,terrainFill(p),"sample")+'</g>').join("")+"</g>";
   $("scene-title").textContent=scenarioText(scene.nombre,"nombre")+" · "+w+" × "+h+" cm";
@@ -104,7 +115,7 @@ function scenePreview(scene,index=-1) {
     tr("Se sustituirán el terreno y el tamaño de la mesa. Las tropas se adaptarán al espacio. Se conservan el turno y las tiradas.");
   const unsupported=soloMode&&scene.sceneRef?.startsWith("AS");
   if(unsupported)$("scene-impact").textContent=english?"Open sieges in Board.":tr("Abre los asedios en Pizarra.");
-  $("scene-apply").disabled=!!board.terrainLocked||!!hostOnly||!!unsupported;
+  $("scene-apply").disabled=!!(scene.cost&&(soloMode||online?.active&&!online.host))||!!board.terrainLocked||!!hostOnly||!!unsupported;
   $("scene-battle").hidden=!legendaryChallenge(scene);
   $("scene-battle").disabled=!!board.terrainLocked;
 }
@@ -126,6 +137,7 @@ $("scene-siege").onclick=()=>sceneGroup("siege");
 $("scene-legend").onclick=()=>sceneGroup("legend");
 $("scenes-open").onclick=()=>{
   $("scene-siege").hidden=soloMode;
+  $("cost-option").hidden=soloMode||!!(online?.active&&(!online.host||online.secret));
   sceneGroup(collection(board),board);
   $("scene-name").value=board.sceneName||board.nombre||tr("Mi escenario");
   $("scenes-dialog").showModal();

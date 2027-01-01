@@ -159,6 +159,7 @@ const soloUI=(()=>{
     solo.deployBrigades(b);
     battle.freezeBreak(b);
     b.solo.log.push({round:1,side:b.turn.active,text:(ch?"Desafío "+ch.nombre+" · ":"")+"Partida contra la máquina · nivel "+level+" · semilla "+seed+"."});
+    if(!backupTable())return;
     $("solo-dialog").close();
     try{localStorage.removeItem(BEFORE)}catch{}
     stuck=null;
@@ -334,6 +335,16 @@ const soloUI=(()=>{
     show(animation.steps[animation.i++]);
     animation.timer=setTimeout(tick,delay);
   }
+  function explain(parent,w){
+    if(!w||!coach?.enabled())return;
+    const t=tableText,details=document.createElement("details"),summary=document.createElement("summary");
+    summary.textContent=t("¿Por qué esta acción?","Why this action?","Porquê esta ação?");
+    const reason=w.charge?t("Carga viable","Reachable charge","Carga possível")+" · "+tr(["Frente","Flanco derecho","Retaguardia","Flanco izquierdo"][w.zone])+" · "+cm(w.cm):
+      w.units+" "+t("unidades","units","unidades")+" · "+w.chance+"% "+t("de éxito","success","de sucesso")+" · "+
+      t("Prioridad táctica","Tactical priority","Prioridade tática")+" "+w.score+
+      (w.other?" · "+t("Alternativa","Alternative","Alternativa")+" "+logUnitLabel(w.other)+" ("+w.next+")":"");
+    details.append(summary,reason);parent.append(details);
+  }
   function show(step){
     const previous=board;
     board=structuredClone(step.board);
@@ -341,6 +352,7 @@ const soloUI=(()=>{
     renderBoard(false);
     for(const id of step.ids||[])document.querySelector(`#board .piece[data-id="${CSS.escape(id)}"]`)?.classList.add("solo-focus");
     $("solo-say").textContent=say(step.text);
+    if(!step.phase)explain($("solo-say"),step.board.solo.log?.at(-1)?.why);
     $("solo-say").classList.toggle("warn",!!step.manual);
     render();
     followAction(step,previous);
@@ -464,7 +476,7 @@ const soloUI=(()=>{
     $("room-open").disabled=soloMode;
     const log=s?.log||[];
     $("solo-log").replaceChildren(...log.slice(-60).reverse().map(l=>{
-      const li=document.createElement("li");li.textContent="R"+l.round+" · "+say(l.text);return li;
+      const li=document.createElement("li");li.textContent="R"+l.round+" · "+say(l.text);explain(li,l.why);return li;
     }));
   }
 

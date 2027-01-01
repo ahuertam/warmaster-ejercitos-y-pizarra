@@ -367,9 +367,12 @@ test("armadura de ataques variables, dispersión validada y número de tirada ac
   const room={board:base,rev:0};
   // Tres peanas con 2D6 a 2+: los impactos pueden pasar de 10 y la armadura debe admitirse.
   const shot={type:"dice",count:3,target:2,shot:{source:"u0",target:"u51",range:30,distance:23,armour:5,save:false,variable:"2D6"},rev:0};
-  let fired;
-  for(let i=0;i<50&&!(fired?.exitos>10);i++)fired=play(room,"a",shot).board.rolls[0];
-  const shotRoom={...room,board:{...base,rolls:[fired]}};
+  // Conservar también el registro de fase que identifica la salva real.
+  let fired,after;
+  for(let i=0;i<50&&!(fired?.exitos>10);i++){
+    after=play(room,"a",shot).board;fired=after.rolls[0];
+  }
+  const shotRoom={...room,board:after};
   const saved=play(shotRoom,"b",{type:"dice",count:fired.exitos,target:5,shot:{...fired.shot,save:true},rev:0}).board.rolls[0];
   assert.equal(saved.dados.length,fired.exitos);
   // Dispersión: solo tras un hechizo con éxito del rival, a 4+ y una vez.
@@ -564,4 +567,45 @@ test("tutorial: vídeo por rangos, descarga y capturas sin exponer el montaje lo
   }
   assert.equal((await fetch(url+"assets/tutorial/warmaster-other.mp4")).status,404);
   assert.equal((await fetch(url+"tutorial-local/Guion.md")).status,404);
+});
+
+test("armadura por salva sin historial, validación de dificultad y resolución única",()=>{
+  const room={rev:0,board:clean(start())};
+  room.board.turn.fire=[5,6].map((armour,i)=>({salvo:i+1,source:"u0",target:"u51",pending:true,phase:0,hits:2,armour,range:30,distance:22}));
+  const save={type:"dice",count:2,target:5,rev:0,shot:{source:"u0",target:"u51",save:true,salvo:1}};
+  assert.throws(()=>play(room,"b",{...save,target:6}));
+  room.board=play(room,"b",save).board;
+  assert.throws(()=>play(room,"a",save));
+  assert.ok(room.board.turn.fire[1].pending);
+  const next=play(room,"a",{...save,target:6,shot:{...save.shot,salvo:2}}).board;
+  assert.ok(!next.turn.fire.some(r=>r.pending));
+  assert.equal(next.rolls[0].shot.distance,22);
+});
+test("espectadores sin plaza ni datos privados, expulsión y despliegue secreto",async t=>{
+  const server=await launch();t.after(()=>server.stop());
+  for(const secret of [false,true]){
+    const a=await connect(server),board=start();
+    board.notes=[{text:"NO PUBLICAR",round:1,side:"a",due:null}];
+    a.send({type:secret?"createPrivate":"create",board});
+    const {welcome}=await a.read("state");
+    a.send({type:"audience",enable:true});
+    const {link}=await a.read("viewers");
+    const invite={type:"watch",room:welcome.id,link};
+    const watcher=await connect(server);watcher.send(invite);
+    const view=await watcher.read("view");
+    if(secret)assert.deepEqual(view,{kind:"view",secret:true,rev:0});
+    else{
+      assert.equal(view.board.pieces.length,100);
+      assert.ok(!view.board.notes&&!view.welcome&&!view.board.checkpoint);
+      a.send({type:"move",op:"examplemove",id:"u0",dx:1,dy:0,rev:0});
+      assert.equal((await watcher.read("view")).board.pieces[0].x,13);
+    }
+    await a.read("viewers");
+    const bad=await connect(server);bad.send(invite);await bad.read("view");
+    bad.send({type:"move",op:"cantmove",id:"u0",dx:1,dy:0,rev:1});
+    await bad.read("end");
+    a.send({type:"audience",enable:false});await watcher.read("end");
+    const late=await connect(server);late.send(invite);await late.read("end");
+    a.send({type:"close"});await a.read("end");
+  }
 });

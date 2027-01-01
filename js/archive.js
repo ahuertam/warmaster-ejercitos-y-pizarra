@@ -179,6 +179,17 @@ function createArchive(data) {
       check(/^#[a-f0-9]{6}$/i.test(text(raw.groundColor)));
       result.groundColor=raw.groundColor;
     }
+    if(raw.cost){
+      const ids=list(raw.cost.ids,2,id);
+      check(ids.length===2&&ids[0]!==ids[1]);
+      const history=list(raw.cost.history,1000,r=>{
+        const owners=list(r.owners,2,v=>one(v,["a","b","n"]));
+        check(owners.length===2);
+        return {turn:integer(r.turn,4,99999),owners,...(r.corrected?{corrected:bool(r.corrected)}:{})};
+      });
+      check(new Set(history.map(r=>r.turn)).size===history.length);
+      result.cost={ids,history,small:bool(raw.cost.small)};
+    }
     if(raw.terms!=null){
       const {limit,thresholds,concede}=raw.terms;
       result.terms={};
@@ -231,9 +242,15 @@ function createArchive(data) {
     }
     if(t.fire!==undefined)state.fire=list(t.fire,1000,r=>({
       source:id(r.source),target:id(r.target),phase:integer(r.phase,0,2),hits:integer(r.hits,0,100),pending:bool(r.pending),
+      ...(r.salvo!==undefined?{salvo:integer(r.salvo,1,1e9),armour:one(r.armour,[0,2,3,4,5,6]),
+        ...(r.range!==undefined?{range:integer(r.range,1,360),distance:number(r.distance,0,500)}:{})}:{}),
       ...(r.closed?{closed:bool(r.closed)}:{}),...(r.spell?{spell:id(r.spell)}:{}),
       ...(r.stands?{stands:list(r.stands,4,i=>integer(i,0,3))}:{})
     }));
+    if(state.fire){
+      const ids=state.fire.map(r=>r.salvo).filter(Boolean);
+      check(new Set(ids).size===ids.length);
+    }
     if(t.casts!==undefined)state.casts=list(t.casts,1000,c=>({
       id:id(c.id),phase:integer(c.phase,0,2),success:bool(c.success),targets:list(c.targets,1000,id),
       ...(c.caster?{caster:id(c.caster)}:{}),...(c.dispelled?{dispelled:bool(c.dispelled)}:{})
@@ -285,6 +302,7 @@ function createArchive(data) {
         distance:number(distance,0,500),armour:one(armour,[0,2,3,4,5,6]),save:bool(save),
         ...(variable!==undefined?{variable:one(variable,["D6","2D6"])}:{}),
         ...(attacks!==undefined?{attacks:list(attacks,20,v=>integer(v,1,6))}:{}),
+        ...(d.shot.salvo!==undefined?{salvo:integer(d.shot.salvo,1,1e9)}:{}),
         ...(d.shot.stands?{stands:list(d.shot.stands,4,i=>integer(i,0,3))}:{}),
         ...(d.shot.spell!==undefined?{spell:id(d.shot.spell)}:{})};
     }
@@ -328,14 +346,20 @@ function createArchive(data) {
     check(file.format==="warmaster-scenario"&&file.version===1);
     const {w,h,pieces,showGrid,landscape,groundColor,sceneRef,alliedLayout}=table({alliedLayout:file.alliedLayout,sceneRef:file.sceneRef,w:file.w,h:file.h,pieces:file.pieces,fallen:[],showGrid:file.showGrid,landscape:file.landscape,groundColor:file.groundColor});
     check(pieces.every(p=>p.kind==="terrain"));
-    return {format:file.format,version:1,nombre:text(file.nombre),notes:text(file.notes??"",400),w,h,pieces,showGrid:showGrid??true,...(alliedLayout&&{alliedLayout}),...(sceneRef&&{sceneRef}),...(landscape&&{landscape}),...(groundColor&&{groundColor})};
+    let cost;
+    if(file.cost){
+      const positions=list(file.cost.positions,2,p=>({x:number(p.x,2,w-2),y:number(p.y,2,h-2)}));
+      check(positions.length===2);
+      cost={small:bool(file.cost.small),positions};
+    }
+    return {format:file.format,version:1,...(cost?{cost}:{}),nombre:text(file.nombre),notes:text(file.notes??"",400),w,h,pieces,showGrid:showGrid??true,...(alliedLayout&&{alliedLayout}),...(sceneRef&&{sceneRef}),...(landscape&&{landscape}),...(groundColor&&{groundColor})};
   }
   function scenario(board,nombre,notes="") {
     const pieces=board.pieces.filter(p=>p.kind==="terrain").map((p,i)=>({
       id:"t"+i,kind:"terrain",side:"n",label:p.label||p.terrain,terrain:p.terrain,treatment:p.treatment,section:p.section,sceneryAlt:p.sceneryAlt,
       x:p.x,y:p.y,w:p.w,h:p.h,rot:p.rot,shape:p.shape,color:p.color,blob:p.blob,impassable:p.impassable,path:p.path,breadth:p.breadth
     }));
-    return readScene({format:"warmaster-scenario",version:1,nombre,notes,w:board.w,h:board.h,pieces,alliedLayout:board.alliedLayout,sceneRef:board.sceneRef,showGrid:board.showGrid,landscape:board.landscape,groundColor:board.groundColor});
+    return readScene({format:"warmaster-scenario",version:1,nombre,notes,cost:board.cost&&{small:board.cost.small,positions:board.cost.ids.map(id=>board.pieces.find(p=>p.id===id))},w:board.w,h:board.h,pieces,alliedLayout:board.alliedLayout,sceneRef:board.sceneRef,showGrid:board.showGrid,landscape:board.landscape,groundColor:board.groundColor});
   }
   return {read,write,maxBytes,scenario,readScene};
 }

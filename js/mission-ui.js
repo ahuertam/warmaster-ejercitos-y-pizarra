@@ -138,6 +138,7 @@
   }
   function present(){
     solved=false;
+    $("mission-practice").hidden=true;
     const copy=book[mission.id],s=mission.steps[step],task=copy.steps[step];
     $("mission-count").textContent=copy.topic+" · "+(step+1)+"/"+mission.steps.length;
     $("mission-question").textContent=task.question;
@@ -174,6 +175,17 @@
       return;
     }
     solved=true;
+    const practice=$("mission-practice");
+    practice.textContent=t("Practicar en mesa","Practise on the board","Praticar no tabuleiro");
+    practice.hidden=detachedTable;
+    practice.onclick=()=>{
+      const frame=document.createElement("iframe"),sheet=document.createElement("dialog");
+      sheet.id="practice-sheet";sheet.setAttribute("aria-label",practice.textContent);frame.title=copy.title;
+      frame.src="index.html#practice="+mission.id;
+      sheet.append(frame);document.body.append(sheet);
+      sheet.onclose=()=>{sheet.remove();practice.focus()};
+      sheet.showModal();
+    };
     btn.classList.add("right-choice");
     for(const choice of $("mission-options").children)choice.hidden=btn!==choice;
     btn.disabled=true;

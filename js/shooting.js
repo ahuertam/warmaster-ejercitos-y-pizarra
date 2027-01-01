@@ -150,7 +150,11 @@ function drivePlan(last,target=aim){
 function lastShot(){
   for(const d of board.rolls){
     if(shotStart!==null&&!(d.n>shotStart))return null;
-    if(d.shot?.source===origin?.id)return d.shot.target===aim?.id?d:null;
+    if(d.shot?.source===origin?.id){
+      if(d.shot.target!==aim?.id)return null;
+      if(d.shot.salvo&&!d.shot.save&&d.shot.armour&&d.exitos&&!assists.pendingShot(board,d.shot))return null;
+      return d;
+    }
   }
   return null;
 }
@@ -221,8 +225,12 @@ $("shot-again").onclick=()=>{shotStart=shotMark();renderBoard(false)};
 $("shot-drive").onclick=()=>{
   const last=lastShot(),plan=last&&drivePlan(last);
   if(!plan?.count)return;
-  const drive={unit:aim.id,actor:aim.label,ignored:plan.ignored,full:battle.paces(aim,board.turn).full||0,...(plan.skulls?{skulls:plan.skulls}:{})};
-  if(online?.active)return online.send({type:"dice",count:plan.count,target:6,drive});
+  rollDrive(aim,plan);
+};
+function rollDrive(target,plan){
+  const salvos=board.turn.fire?.filter(r=>r.phase===board.turn.phase&&r.target===target.id&&!r.closed&&(!r.spell||SPELLS[r.spell]?.drive!==false)).map(r=>r.salvo||0);
+  const drive={unit:target.id,actor:target.label,ignored:plan.ignored,full:battle.paces(target,board.turn).full||0,...(plan.skulls?{skulls:plan.skulls}:{})};
+  if(online?.active)return online.send({type:"dice",count:plan.count,target:6,drive:{...drive,...(salvos?.length?{salvos}:{})}});
   const dados=dice(plan.count);
   recordRoll({dados,objetivo:6,exitos:dados.filter(n=>n===6).length,drive});
   renderBoard(false);
@@ -237,6 +245,7 @@ $("shot-fire").onclick=()=>{
 };
 // Con ataques variables, count indica las peanas que disparan y se tira antes la cantidad.
 function shoot(count,target,shot){
+  if(shot.save&&shot.salvo&&!assists.pendingShot(board,shot))return;
   shotStart=null;
   if(online?.active)return online.send({type:"dice",count,target,shot});
   if(shot.variable&&!shot.save){

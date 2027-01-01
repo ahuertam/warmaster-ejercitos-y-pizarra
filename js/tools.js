@@ -96,7 +96,7 @@ function spellQueue(){
   const done=new Set(since.filter(d=>d.shot?.spell===s.id&&!d.shot.save).map(d=>d.shot.target));
   // Armadura pendiente del último blanco: hay que tirarla antes de pasar al siguiente.
   const last=since.find(d=>d.shot?.spell===s.id);
-  const waiting=!!(last&&!last.shot.save&&last.shot.armour&&last.exitos);
+  const waiting=!!(last&&!last.shot.save&&last.shot.armour&&last.exitos&&(!last.shot.salvo||assists.pendingShot(board,last.shot)));
   const caster=cast.spell.caster?board.pieces.find(p=>p.id===cast.spell.caster):origin;
   const prior={casts:board.turn.casts?.slice(0,-1)};
   const hit=spellTargets(s,cast).filter(p=>!done.has(p.id)&&!assists.repeated(prior,s.id,[p.id]));
@@ -554,6 +554,7 @@ function chargeOverlay(help) {
   $("charge-detail").disabled=!attacker;
   $("ignore-fort").parentElement.hidden=mode()==="order"||!attacker||!board.pieces.some(p=>
     !battle.allied(p.side,attacker.side)&&p.fortified&&["Infantería","Artillería"].includes(p.tipo));
+  if(!attacker||!enemy)coach?.resetPath();
   if(!attacker){help.textContent=tr("Elige la maniobra y toca tu unidad. El triángulo indica el frente.");return ""}
   const a=attacker;
   let svg=outline(a,"#abf7ff");
@@ -571,6 +572,7 @@ function chargeOverlay(help) {
   if(!result){help.textContent=tr("Reinicia y selecciona dos tropas de bandos opuestos.");return svg}
   const {b,zone,dest,angle,line:los,longest,gap,reason,paths}=result;
   $("charge-go").hidden=!!reason;
+  svg+=coach?.highlight(result)||"";
   const color=reason?"#ffbe82":"#aefaca";
   if(mode()==="evade"){
     help.textContent=[reason||tr("Evasión posible"),result.through.length?tr("Confusión")+" · "+result.through.map(p=>pieceLabel(p)).join(", "):null,cm(longest),a.brigade?tr("Se separará de la brigada"):null,
@@ -757,6 +759,7 @@ $("charge-detail").onclick=()=>{
 };
 function maneuverAdvice(){
   const plan=currentCharge();
+  coach?.paths(plan);
   $("zone-roll").hidden=!plan?.zone?.tie;
   $("maneuver-advice").textContent=[$("tool-help").textContent,
     plan?.paths.map(p=>(p.from.i+1)+(p.via?" ↱ ":" → ")+cm(p.cm)).join(" / "),

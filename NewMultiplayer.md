@@ -2,7 +2,7 @@
 
 **Propuesta de producto y plan técnico · 30 de diciembre de 2026**
 
-Base revisada en [c53b6b0](https://github.com/ahuertam/warmaster-ejercitos-y-pizarra/tree/c53b6b0). Este documento propone trabajo futuro. El servicio público, las contraseñas y la vista de espectador siguen pendientes de implementación.
+Base revisada en [c53b6b0](https://github.com/ahuertam/warmaster-ejercitos-y-pizarra/tree/c53b6b0). Ya se puede [invitar a mirar una partida privada](docs/SALAS.md#invitar-a-mirar). El resto del documento describe la propuesta original. El servicio público, las contraseñas, el directorio y el retraso de retransmisión siguen pendientes.
 
 **Alojamiento doméstico** · [Una mesa para cuatro personas, acceso privado y condiciones para una demo pública](#7-servidor-casero-para-cuatro-personas) · [Ejemplo local de Docker Compose](docs/compose.casa.yaml).
 

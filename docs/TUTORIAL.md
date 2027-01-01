@@ -13,6 +13,23 @@ En **Ayuda → Ver vídeo** puedes saltar directamente al capítulo que te inter
 
 El capítulo 14 explica cómo invitar al rival. Comienza en 6:33 en español e inglés y en 6:37 en portugués. No aparecen direcciones ni códigos de invitación reales.
 
+## Asistente de partida
+
+Actívalo en **⚙ Opciones → Asistente de partida**. Empieza apagado y solo cambia en ese navegador. Puedes desactivarlo en plena batalla. El rival elige su propia configuración. Los movimientos manuales y las herramientas habituales siguen disponibles en ambos casos.
+
+- El número sobre **Partida** cuenta las tiradas por resolver de la fase actual. Abre el panel, pulsa **Localizar** para ver el blanco o elige la armadura correspondiente. Si hay varias salvas sobre esa unidad, resuelve primero sus armaduras para revisar el retroceso conjunto.
+- **Resuelto en mesa** cierra todas las acciones pendientes de ese blanco en la fase y añade una nota. Úsalo si ya tiraste los dados físicos. Las bajas y el desplazamiento quedan en tus manos. Al salir de la fase puedes continuar con asuntos pendientes. Pasar turno cierra la fase anterior.
+- En **Cargas → Opciones**, cada número indica una peana, su recorrido y el margen que queda. Pulsa una fila para destacar el camino en la mesa. Al arrastrar una brigada con distintos márgenes aparece la unidad que limita el avance.
+- En **Solo**, pausa la acción o abre **Registro de la máquina**. Despliega **¿Por qué esta acción?** en una orden o carga. La prioridad táctica compara opciones dentro de esa decisión. El porcentaje indica la probabilidad de superar la orden.
+
+| Dos armaduras sobre la misma unidad | Recorridos de una carga |
+| --- | --- |
+| ![Armaduras a 5+ y 6+](capturas/asistente.png) | ![Márgenes por peana](capturas/margen-carga.png) |
+
+**Recuperar mesa anterior.** En Archivo puedes revisar la fecha, la ronda y las piezas de la copia local antes de abrirla. Se conserva una copia por modo, Pizarra y Solo. Vaciar, importar o sustituir el escenario puede renovar esa copia. La recuperación pausa el informe actual. Para conservar varias versiones usa Guardar o Exportar JSON. La copia de recuperación no se crea en una sala.
+
+**A toda costa.** En **Mesa → Escenarios** elige la partida pequeña si corresponde, pulsa **A toda costa** y aplica el escenario. Puedes recolocar los dos marcadores y añadir escenografía. A partir de la tercera ronda, al pasar cada turno se calcula el control de ambos bandos a 5 cm. Los voladores solo disputan. En **Partida → A toda costa**, toca una bandera del historial para cambiar su propietario entre neutral, azul y rojo. En sala corrige el anfitrión con la aprobación correspondiente. Los puntos anteriores se conservan al cambiar el control. Consulta [las condiciones del escenario](https://warmaster.info/en/revolution/rules/battlefields).
+
 ## Misiones de aprendizaje
 
 Abre **Ayuda → Misiones de aprendizaje** desde cualquier pestaña. También puedes entrar por **Pizarra → Mesa → Escenarios** o al crear una partida en **Solo**. Elige la misión que te interese. Todas están disponibles desde el principio.
@@ -23,7 +40,8 @@ Abre **Ayuda → Misiones de aprendizaje** desde cualquier pestaña. También pu
 2. Al acertar verás el resultado en el mapa y la explicación. Los dados de ejemplo están fijados para que puedas reproducir la misma jugada. **Siguiente paso** continúa la situación.
 3. En cuatro ejercicios aparece un deslizador tras acertar. Arrástralo o usa las flechas del teclado para probar otra posición. **Volver a la solución** restablece el ejemplo. La siguiente decisión parte siempre de la solución original.
 4. **Reiniciar** vuelve al primer paso de esa misión. **Misiones** abre el índice. El navegador recuerda las misiones superadas. Al cerrar el diálogo vuelves a la pantalla anterior, sin alterar la partida, el registro ni la sala.
-5. Si quieres mover las peanas a mano, descarga **Posición inicial · JSON**. Guarda primero tu partida y abre el archivo desde **Pizarra → Archivo → Importar JSON**. La copia contiene el terreno y los perfiles del ejercicio. La guía y las respuestas se quedan en Misiones.
+5. Tras acertar, pulsa **Practicar en mesa** para ensayar la posición inicial con las herramientas reales. **Repetir** repone las piezas. **Volver a la misión** cierra la práctica temporal y recupera el ejercicio. En una sala, la partida compartida sigue en marcha mientras practicas.
+6. Si quieres conservar la posición inicial para otro día, descarga **Posición inicial · JSON**. Guarda primero tu partida y abre el archivo desde **Pizarra → Archivo → Importar JSON**. La copia contiene el terreno y los perfiles del ejercicio. La guía y las respuestas se quedan en Misiones.
 
 | Misión | Qué se practica | Reglas de referencia |
 |---|---|---|

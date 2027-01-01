@@ -70,6 +70,11 @@ function createActions(battle,geo){
         if(board.turn.passed>=99999)return false;
         if(board.turn.phase===0)battle.recover(board);
         for(const p of [...board.pieces,...board.fallen,...(board.reserves||[])]){delete p.road;delete p.offRoad;delete p.stream;delete p.maneuver;delete p.spent;delete p.infiltrating}
+        if(board.cost&&board.turn.round>=3){
+          const {history}=board.cost,turn=board.turn.passed;
+          if(history.length<1000&&!history.some(row=>row.turn===turn))
+            history.push({turn,owners:battle.control(board)});
+        }
         const {w,h,pieces,fallen,reserves,sceneRef,sceneName,sceneNotes,showGrid,landscape,groundColor,bonus}=board;
         board.checkpoint=structuredClone({w,h,pieces,fallen,reserves,sceneRef,sceneName,sceneNotes,showGrid,landscape,groundColor,bonus});
         board.turn=battle.nextTurn(board.turn);
@@ -85,6 +90,13 @@ function createActions(battle,geo){
         const p=board.pieces.find(p=>p.id===d.id&&p.kind==="marker"&&p.token==="Objetivo");
         if(!p||!["a","b","n"].includes(d.side)||!valid(d.reward,0,99999))return false;
         Object.assign(p,{side:d.side,reward:d.reward});
+        break;
+      }
+      case "settle":{
+        const t=board.turn,rows=(t.fire||[]).filter(r=>r.phase===t.phase&&!r.closed&&r.target===d.unit);
+        if(!rows.length||typeof d.text!=="string"||!d.text.trim()||d.text.length>240||board.notes?.length>=200)return false;
+        for(const row of rows){row.pending=false;row.closed=true}
+        (board.notes??=[]).push(battle.note(t,d.text,"note"));
         break;
       }
       case "note":

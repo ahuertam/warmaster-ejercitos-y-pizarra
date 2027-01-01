@@ -120,6 +120,7 @@
 
 <section id="view-board" hidden>
   <div class="card battlefield">
+    <div id="practice-banner" hidden><strong></strong><button id="practice-repeat"></button><button id="practice-leave"></button></div>
     <div id="solo-bar" hidden>
       <div class="solo-head">
         <button id="solo-toggle" class="quiet" aria-expanded="true" aria-controls="solo-more" title="Mostrar u ocultar los controles de Solo">
@@ -625,6 +626,7 @@
       <button id="report-new">Nuevo registro</button>
     </div>
     <h3>Partida completa</h3>
+    <button id="backup-recover" hidden></button>
     <div class="row wrap">
       <button id="board-export" data-icon="download">Exportar JSON</button>
       <button id="board-import-btn" data-icon="upload">Importar JSON</button>
@@ -685,6 +687,7 @@
       <button id="scene-save-btn" data-icon="download">Exportar</button>
     <input id="scene-import" type="file" accept=".json,application/json" hidden>
   </div>
+  <div id="cost-option" class="row wrap"><button id="cost-scene"></button><label class="inline"><input id="cost-small" type="checkbox"><span></span></label></div>
   <div id="scene-groups" role="group" aria-label="Colección de escenarios">
     <button id="scene-original" aria-pressed="true">Originales</button>
     <button id="scene-siege" aria-pressed="false">Asedios</button>
@@ -932,6 +935,13 @@
     <label id="room-remove-field" hidden>Plaza que retirar<select id="room-remove-side"></select></label>
     <label class="inline" id="room-reveal-field" hidden><input type="checkbox" id="room-reveal"> Revelar al retirar si los demás ya confirmaron</label>
     <button id="room-remove" hidden>Retirar al invitado y generar enlace nuevo</button>
+    <section id="watch-controls" hidden>
+      <button id="watch-enable"></button>
+      <div id="watch-details" hidden>
+        <label><span id="watch-count"></span><input id="watch-link" readonly></label>
+        <div class="row wrap"><button id="watch-copy">Copiar enlace</button><button id="watch-revoke"></button></div>
+      </div>
+    </section>
     <div id="room-invite">
       <label>Invitación de un uso · 15 minutos<strong id="room-color"></strong><input id="room-link" readonly></label>
       <div class="row wrap"><button id="room-copy">Copiar enlace</button><button id="room-renew">Renovar todos los enlaces</button></div>
@@ -978,6 +988,15 @@
   <input type="search" id="hud-search" aria-label="Buscar unidad o brigada" placeholder="Buscar unidad o brigada">
   <div id="hud-list"></div>
 </dialog>
+<dialog id="watch-dialog" aria-labelledby="watch-title">
+  <div class="row wrap">
+    <strong id="watch-title"></strong>
+    <button id="watch-minus" aria-label="−">−</button><button id="watch-fit">100%</button><button id="watch-plus" aria-label="+">+</button>
+    <button id="watch-exit"></button>
+  </div>
+  <div id="watch-status" role="status"></div><button id="watch-enter" class="primary"></button>
+  <div id="watch-camera"><svg id="watch-board" hidden></svg></div>
+</dialog>
 <dialog id="options-dialog" aria-labelledby="options-title">
   <div class="heading"><h2 id="options-title">Opciones</h2><button data-close aria-label="Cerrar" data-icon="close"></button></div>
   <label id="hud-setting">Interfaz de la pizarra
@@ -987,6 +1006,8 @@
     </select>
     <small>Solo en este dispositivo. Puedes cambiarla durante la partida.</small>
   </label>
+  <label class="inline"><input id="coach-toggle" type="checkbox"><span id="coach-name"></span></label>
+  <p class="hint" id="coach-help"></p>
   <h3>Música de batalla</h3>
   <label>Pista<select id="music-track">
     <option value="fortis">Fortis In Tenebris</option>
@@ -1053,6 +1074,7 @@
     </div>
     <div class="mission-footer">
       <a id="mission-rule" target="_blank" rel="noopener">Reglamento ↗</a>
+      <button id="mission-practice" hidden></button>
       <button id="mission-file" class="quiet" data-icon="download">Posición inicial · JSON</button>
     </div>
   </div>
@@ -1124,12 +1146,14 @@
 </dialog>
 <dialog id="score-dialog">
   <div class="heading"><h2 data-icon="flag">Partida</h2><button data-close aria-label="Cerrar" data-icon="close"></button></div>
+  <section id="coach-panel" hidden></section>
   <button id="setup-score" data-icon="flag">Guía de despliegue</button>
   <div class="row wrap">
     <label>Primer bando<select id="starter"><option value="a">Azul</option><option value="b">Rojo</option></select></label>
     <button id="restart">Reiniciar turnos</button>
   </div>
   <div id="score-results"></div><strong id="battle-outcome" aria-live="polite"></strong>
+  <details id="cost-box" hidden></details>
   <details id="battle-terms">
     <summary>Duración, ruptura y rendición</summary>
     <div class="row wrap">
@@ -1204,6 +1228,7 @@
 </dialog>
 <dialog id="maneuver-dialog">
   <div class="heading"><h2>Maniobra</h2><button data-close aria-label="Cerrar">✕</button></div>
+  <section id="coach-paths" hidden></section>
   <div id="attack-settings">
     <label>Primera peana atacante<select id="first-stand"></select></label>
     <label class="inline"><input id="slide-edge" type="checkbox">Buscar contacto desplazado de al menos 1 cm</label>
@@ -1303,5 +1328,8 @@
 <script src="js/missions.js"></script>
 <script src="js/mission-text.js"></script>
 <script src="js/mission-ui.js"></script>
+<script src="js/coach.js"></script>
+<script src="js/table-extras.js"></script>
+<script src="js/watch.js"></script>
 </body>
 </html>

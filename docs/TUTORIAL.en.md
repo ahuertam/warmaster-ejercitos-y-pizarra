@@ -4,11 +4,17 @@
 
 The app starts in the first supported language in your browser’s list. It supports English, Spanish and European Portuguese and falls back to Spanish. Open the flag at the top right to save a choice or select **Use browser language** to follow your device again. Each player can use a different language. For two devices on a local network, start the room server first and prepare the game at its address. Saved lists belong to the browser and site where you created them.
 
+## Optional game assistant
+
+In **Options**, switch on **Game assistant**. It starts off. Each browser remembers its own choice. Open the flag on the board to review pending saves and drive backs. **Resolved manually** closes every pending roll for that target in this phase and leaves a note. You can still move freely. In charge options, select a stand to highlight its path. In the Solo log, expand **Why this action?** for an order or charge.
+
+**Recover previous table** in the archive previews the most recent local backup. Board and Solo have separate backups. In scenarios, **At all costs** counts two objectives on handover from round three. Review and correct each flag in the game panel. [Spectator instructions in Spanish](SALAS.md#invitar-a-mirar).
+
 ## Training missions
 
 Open **Help → Training missions**. The same eight missions are available in the scenario picker and the Solo setup window. They run on a separate table with fixed example rolls. Your current game and battle log stay intact.
 
-Choose a letter on the map or the matching answer. **Show hint** helps if you get stuck. After a correct answer, check the new position. In four exercises you can drag a slider or use the arrow keys to try a different command distance, charge angle, spell direction or support gap. **Back to the solution** restores the example. Your browser remembers completed missions.
+Choose a letter on the map or the matching answer. **Show hint** helps if you get stuck. After a correct answer, use **Practise on the board** to try the starting position yourself. **Back to mission** closes the temporary table. In four exercises you can drag a slider or use the arrow keys to try a different command distance, charge angle, spell direction or support gap. **Back to the solution** restores the example. Your browser remembers completed missions.
 
 In the support exercise, a cross marks the lost halberdier stand. Count all three supports before removing it. The orcs suffer two hits and retreat 2 cm.
 

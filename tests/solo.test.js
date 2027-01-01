@@ -272,3 +272,14 @@ test("las brigadas iniciales de la máquina respetan contacto, función, color y
     assert.ok(group.length>=2&&group.length<=4&&group.every(q=>q.side===p.side)&&battle.inContact(geo,group));
   }
 });
+
+test("Solo conserva el motivo de la orden sin cambiar la partida al pedir el desglose",()=>{
+  const a=game(1000,{a:"general",b:"veterano"}),b=structuredClone(a),steps=[];
+  solo.playTurn(a,["a","b"],{level:"general",phases:[0],pass:false,steps});
+  solo.playTurn(b,["a","b"],{level:"general",phases:[0],pass:false});
+  assert.deepEqual(a,b);
+  const explained=steps.find(s=>!s.phase&&s.board.solo.log.at(-1)?.why?.chance!==undefined);
+  assert.ok(explained);
+  const saved=archive.read(JSON.parse(archive.write(a)));
+  assert.deepEqual(saved.solo.log,a.solo.log);
+});

@@ -113,6 +113,19 @@ const assists=(()=>{
   // Retroceso: 1D6 por impacto. Defendida ignora el primero y fortificada los dos primeros,
   // así que se tiran solo los impactos restantes. Un 6 confunde. Superar el paso completo desbanda.
   // Cada ataque queda separado de su salvación y del siguiente disparo del mismo origen.
+  // Identidad de la salva independiente del historial visible de dados.
+  function legacyShot(board,row){
+    if(row.salvo||!row.pending)return null;
+    const matches=r=>r.source===row.source&&r.target===row.target;
+    if(board.turn.fire.filter(r=>r.phase===board.turn.phase&&matches(r)).length!==1)return null;
+    const d=board.rolls.find(d=>d.shot&&matches(d.shot));
+    const B=typeof module==="undefined"?battle:require("./battle");
+    return d&&d.context===B.rollContext(board.turn)&&!d.shot.save&&!d.shot.salvo&&d.exitos===row.hits&&d.shot.spell===row.spell?d:null;
+  }
+  function pendingShot(board,shot){
+    return board.turn.fire?.find(r=>r.salvo===shot.salvo&&r.phase===board.turn.phase&&
+      r.source===shot.source&&r.target===shot.target&&r.pending&&!r.closed);
+  }
   function trackShot(board,d){
     const t=board.turn;
     if(d.drive&&t.fire){
@@ -123,11 +136,14 @@ const assists=(()=>{
     const hits=d.dados.filter(n=>n>=d.objetivo).length;
     const fire=t.fire??=[];
     if(save){
-      const row=fire.slice().reverse().find(r=>r.phase===t.phase&&r.pending&&r.source===source&&r.target===target&&r.spell===spell);
+      const row=d.shot.salvo?pendingShot(board,d.shot):fire.slice().reverse().find(r=>r.phase===t.phase&&r.pending&&r.source===source&&r.target===target&&r.spell===spell);
       if(row){row.pending=false;row.hits=Math.max(0,row.hits-hits)}
       return;
     }
-    fire.push({source,target,phase:t.phase,hits,pending:!!(armour&&hits),...(spell?{spell}:{}),...(stands?{stands}:{})});
+    let next=1+fire.reduce((n,r)=>Math.max(n,r.salvo||0),0);
+    if(next>1e9){const ids=new Set(fire.map(r=>r.salvo));next=1;while(ids.has(next))next++}
+    d.shot={...d.shot,salvo:next};
+    fire.push({source,target,salvo:next,armour:armour||0,range:d.shot.range,distance:d.shot.distance,phase:t.phase,hits,pending:!!(armour&&hits),...(spell?{spell}:{}),...(stands?{stands}:{})});
     if(fire.length>1000)fire.shift();
   }
   function driveBack(faces,full=0,skulls=0){
@@ -329,6 +345,6 @@ const assists=(()=>{
       score<=2?"Reserva. Repite al inicio del próximo turno propio.":
       score<=4?"Regresa al mismo punto del borde sin mover más este turno.":"Regresa al mismo punto del borde. Al inicio del turno puede mover con normalidad."];
   }
-  return {cast,trackShot,trackCast,affected,repeated,scouting,infiltrates,projectile,shootThreshold,shooting,variableAttacks,driveBack,driveDice,combatBonus,combat,outcome,supports,trajectory,volley,messages,codes,command,incident,incidentResult};
+  return {cast,legacyShot,pendingShot,trackShot,trackCast,affected,repeated,scouting,infiltrates,projectile,shootThreshold,shooting,variableAttacks,driveBack,driveDice,combatBonus,combat,outcome,supports,trajectory,volley,messages,codes,command,incident,incidentResult};
 })();
 if(typeof module!=="undefined")module.exports=assists;

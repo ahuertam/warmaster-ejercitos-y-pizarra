@@ -2,7 +2,7 @@
 
 Herramienta independiente para construir listas y jugar con dos bandos en una mesa a escala. Funciona con HTML, CSS y JavaScript, sin compilación. La partida local se guarda en el navegador. Para conectar dos dispositivos existe un [servidor opcional de salas](docs/SALAS.md).
 
-**[Tutorial con capturas](docs/TUTORIAL.md)** · [English guide](docs/TUTORIAL.en.md) · [Pendientes por prioridad](pendings.md) · [Invitar a otro jugador](docs/TUTORIAL.md#conectar-a-dos-jugadores) · [Dibujar un río o una carretera](docs/TUTORIAL.md#dibujar-un-río-o-un-camino)
+**[Tutorial con capturas](docs/TUTORIAL.md)** · [English guide](docs/TUTORIAL.en.md) · [Plan de mejoras](docs/PLAN_MEJORAS.md) · [Pendientes por prioridad](pendings.md) · [Invitar a otro jugador](docs/TUTORIAL.md#conectar-a-dos-jugadores) · [Dibujar un río o una carretera](docs/TUTORIAL.md#dibujar-un-río-o-un-camino)
 
 **Tu primera partida** · Abre **? Ayuda** o **⚙ → Ayuda de uso** en móvil. Elige **Ver vídeo** o **Guía paso a paso**. El selector permite saltar a cualquiera de los 16 capítulos y alternar entre la demostración y las instrucciones con capturas. La guía escrita funciona sin red tras instalar la aplicación. La voz, los textos en pantalla, las capturas y los subtítulos siguen el idioma de la bandera. Los tres vídeos duran 8 min 30 s. Cada uno tiene sus propios tiempos de capítulo. Las capturas y el vídeo requieren conexión o una copia local. Abrir la guía no descarga el vídeo.
 
@@ -19,7 +19,7 @@ Herramienta independiente para construir listas y jugar con dos bandos en una me
 
 **Español / English / Português (Portugal)** · Al abrir la aplicación se usa el primer idioma compatible del navegador. Si no hay ninguno, se usa español. Desde la bandera puedes guardar una preferencia o volver a **Usar idioma del navegador**. **Open the flag menu and choose English.** Each player can choose their own language in the same room. Para jogar em português, selecione a bandeira e escolha Português (Portugal). Consulte **Ajuda → Guia passo a passo**. O vídeo tem narração, imagens e legendas em português. [Guía de idioma](docs/TUTORIAL.md#cambiar-el-idioma).
 
-**Propuesta de multijugador** · [Salas abiertas, contraseñas y espectadores en Windows, Linux y macOS](NewMultiplayer.md). Consulta la [guía de salas](docs/SALAS.md) para jugar con la versión actual.
+**Salas privadas** · [Invita a un espectador de solo lectura](docs/SALAS.md#invitar-a-mirar). Las contraseñas y el directorio de partidas abiertas siguen en el [plan multijugador](NewMultiplayer.md).
 
 **Servidor en casa** · [Ensayo local con Docker Compose](serversPlan.md#ensayo-en-contenedor-en-casa) · [Aislamiento y plan de demo para cuatro personas](NewMultiplayer.md#7-servidor-casero-para-cuatro-personas). El ejemplo es de uso local. La demo pública queda pendiente de controles de admisión y aforo.
 
@@ -38,9 +38,15 @@ El [tutorial de juego](docs/TUTORIAL.md#perfiles-y-ruptura) explica cómo compro
 
 En **Ejércitos → Preparar asedio** puedes comprar material y cargar cuatro ejemplos de 2.000 puntos. En **Mesa → Escenarios → Asedios** hay dos mapas para [jugar a mano](docs/TUTORIAL.md#asedios). Consulta las [hojas de compra](docs/asedios/COMPRAS.md) y el [plan de automatización](docs/ASEDIOS.md).
 
+## Asistente opcional
+
+En **⚙ Opciones → Asistente de partida** puedes activar las [ayudas de turno y maniobra](docs/TUTORIAL.md#asistente-de-partida). Viene apagado. Cada dispositivo elige si quiere avisos de armadura y retroceso, márgenes por peana y explicaciones del modo Solo. **Mover** permanece disponible.
+
+**Archivo → Recuperar mesa anterior** abre una vista previa de la última copia de seguridad local. En **Mesa → Escenarios → A toda costa** puedes practicar el control de dos objetivos con puntos acumulados y corregir el resultado en Partida.
+
 ## Misiones de aprendizaje
 
-Abre **Ayuda → [Misiones de aprendizaje](docs/TUTORIAL.md#misiones-de-aprendizaje)**. También están disponibles desde **Mesa → Escenarios** y el diálogo de nueva partida de **Solo**. Son ocho mesas independientes con veinte decisiones guiadas, pistas y ejemplos de tiradas. Prueba a cambiar el ángulo de una carga o a desviar un rayo sobre tus propias tropas. Tu partida sigue intacta.
+Abre **Ayuda → [Misiones de aprendizaje](docs/TUTORIAL.md#misiones-de-aprendizaje)**. También están disponibles desde **Mesa → Escenarios** y el diálogo de nueva partida de **Solo**. Son ocho mesas independientes con veinte decisiones guiadas, pistas y ejemplos de tiradas. Prueba a cambiar el ángulo de una carga o a desviar un rayo sobre tus propias tropas. Después de acertar, pulsa **Practicar en mesa**. Tu partida sigue intacta.
 
 ## Solo contra la máquina
 

@@ -99,7 +99,7 @@ Entregado el 25 de diciembre de 2026. Pestaña propia **Solo** junto a Ejército
 | **2. Movimiento completo** | `retreatPlan`: recto por el eje de la unidad, desvíos de hasta 60°, atravesando tropas propias que no combaten (quedan confundidas); rodeada, se destruye; sin hueco, pide al jugador que la coloque. `pursuePlan`: la caballería y los carros persiguen. Cargas por iniciativa y por orden con `chargePlan` (también deslizando y escalonando). Brigadas de tropas contiguas. |
 | **3. Veterano** | Misiones por tropa (proyectiles a su alcance, caballería contra la presa más débil, objetivos del escenario), brigadas, zona de peligro (no se queda a tiro de una carga desfavorable), magia de daño con dispersión, generador de listas (`generateList`) y despliegue con flancos y frente de proyectiles. |
 | **4. General** | Simula cada orden candidata sobre una copia de la mesa y la puntúa con `evaluate`. El turno se calcula en `js/solo-worker.js`, con vuelta al hilo principal si el navegador no admite el Worker. |
-| **Desafíos** | Ocho batallas preparadas en `js/challenges.js`: escenario, rival con lista fija, nivel, puntos, rondas, quién empieza y semilla; en WM02 y WM11, también tu ejército. Los ganados se guardan en `wm-solo-won` y se marcan con ✓. |
+| **Desafíos** | Doce batallas independientes en `js/challenges.js`: escenario, rival con lista fija, nivel, puntos, rondas, quién empieza y semilla; en WM02 y WM11, también tu ejército. Los ganados se guardan en `wm-solo-won` y se marcan con ✓. |
 | **5. Aliados** | Partidas 2 contra 2: tú y un aliado máquina contra dos máquinas, o tú y otro jugador en el mismo dispositivo contra dos máquinas. El aliado máquina juega su parte de cada fase con **Juega Verde**. |
 
 **Resultados históricos previos a los ajustes del 28 de diciembre** (`npm run solo-balance`, 40 partidas con semilla a 1000 puntos y 8 rondas, alternando bandos y cinco parejas de ejércitos):
@@ -114,8 +114,14 @@ Entregado el 25 de diciembre de 2026. Pestaña propia **Solo** junto a Ejército
 - **Manual** es el valor inicial. Los dos ejércitos aparecen sobre la mesa. La máquina espera hasta **Comenzar batalla** aunque le corresponda abrir. Arrastra, gira, reforma y usa **Crear brigada → Agrupar → Formación**. Puedes volver de Pizarra sin perder la colocación. Empezar limpia el historial de movimiento de la preparación y conserva brigadas y formaciones.
 - En móvil la vista manual se centra en las tropas azules. Los rivales y aliados automáticos intentan formar brigadas desde el despliegue en los tres niveles. Agrupan entre dos y cuatro tropas del mismo color en contacto, de tipo, paso y función compatibles. Dejan fuera personajes y reservas. Si hay cinco tropas contiguas intentan formar un grupo de tres y otro de dos. Las órdenes pueden cambiar el grupo según la misión y el espacio disponible.
 - **Con guía** abre los modos de despliegue. Los exploradores se suman por equipo. La máquina reserva infiltradores, intenta su entrada con una orden y devuelve a reservas los que fallan. Puedes revisar tus reservas manualmente. **Automático** empieza en cuanto se colocan las listas.
-- Los ocho desafíos independientes se mantienen. La campaña enlaza **I · El deshielo**, **II · Los puentes** y **III · La última guardia**. Al ganar se abre el capítulo siguiente en este navegador. Los dos últimos son batallas con aliado.
+- Hay doce desafíos independientes. La campaña enlaza **I · El deshielo**, **II · Los puentes** y **III · La última guardia**. Al ganar se abre el capítulo siguiente en este navegador. Los dos últimos son batallas con aliado.
 - La opción de reacciones propone revisar evasiones al comenzar tu mando. Si puedes dispersar, la máquina espera tu decisión y conserva la tirada de lanzamiento. El cálculo se repite desde la misma semilla con tus respuestas.
+
+### Por qué actúa la máquina
+
+Activa **Asistente de partida** en Opciones y abre el registro de Solo. Cada orden nueva conserva la probabilidad calculada, la cantidad de unidades y la prioridad asignada por el motor. Cuando existe una segunda candidata también se conserva su nombre y prioridad. Las cargas indican sector y recorrido máximo. El desglose se genera al tomar la decisión y se guarda en la partida.
+
+Para comparar niveles intercambiando bandos con la misma semilla de partida, usa `npm run solo-balance -- general veterano 4 1000 --paired` y repite con 2000. El recuento de órdenes observa el historial disponible al final de cada turno, limitado a 50 tiradas.
 
 ### Motor y límites
 

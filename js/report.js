@@ -20,7 +20,7 @@ journal=(()=>{
       const s=battle.score(b,side);
       const points=verdict?.points[side]??(battle.score(b,opponent(side)).conceded+battle.objectives(b,side)+(b.bonus?.[side]||0));
       return reportSide(side)+" · "+points+word(" PV · Ruptura ")+s.lost+" / "+(s.threshold||"–")+
-        (s.general?word(" · General caído"):s.withdraw?word(" · Umbral alcanzado"):"");
+        (s.general?word(" · General caído"):s.captured?" · "+word("Objetivos"):s.withdraw?word(" · Umbral alcanzado"):"");
     });
     if(!verdict&&battle.manualSiege(b))lines.push(word("Asedio · Resolved la victoria según el escenario."));
     if(verdict?.concede)lines.push(word("Rendición")+" · "+reportSide(verdict.concede));
@@ -170,6 +170,12 @@ journal=(()=>{
     // Tras una reconexión pueden llegar varias tiradas juntas. Se anotan todas, de la más antigua a la última.
     for(const d of atlasEvents.rolls(a,b))
       events.push((d.order?word("Mando"):word("Dados"))+" ["+d.dados.join(", ")+"] · "+describeRoll(d,reportLang())+(d.spell?" · "+spellRoute(d.spell,reportLang()):d.note?" · "+orderNote(d,reportLang()):""));
+    if(b.cost){
+      const old=new Map(a.cost?.history.map(r=>[r.turn,r.owners.join("")]));
+      for(const row of b.cost.history)if(old.get(row.turn)!==row.owners.join(""))
+        events.push("⚑ R"+(1+Math.floor(row.turn/2))+" · "+reportSide(row.turn%2?opponent(b.turn.starter):b.turn.starter)+" · "+
+          battle.sides.map(s=>reportSide(s)+" +"+battle.award(b.cost,row.owners,s)+word(" PV")).join(" / ")+(row.corrected?" ✎":""));
+    }
     if(b.notes?.length>(a.notes?.length||0))events.push(word("Nota · ")+b.notes.at(-1).text);
     for(const p of b.pieces){
       if(p.kind!=="unit"&&p.token!=="Objetivo")continue;

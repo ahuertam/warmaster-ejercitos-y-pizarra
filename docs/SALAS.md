@@ -4,6 +4,15 @@ El cliente sigue siendo estático. Para jugar en la misma pantalla o usar el edi
 
 Puedes seguir el [tutorial con capturas de la conexión](TUTORIAL.md#conectar-a-dos-jugadores). Para compartir trazados y paisajes, actualiza el cliente y el proceso de salas a la misma versión. Reinicia el proceso después de guardar y cerrar las partidas activas.
 
+## Invitar a mirar
+
+1. Actualiza el cliente y el servidor. En la sala, el anfitrión pulsa **Crear enlace de espectador** y copia el enlace separado del de jugador. Compártelo solo con las personas que quieras invitar. Quien tenga el enlace podrá entrar mientras siga vigente y haya sitio.
+2. El espectador revisa el nombre del servidor y pulsa **Ver partida**. Tiene su propio zoom y puede desplazar la cámara. Durante el despliegue secreto espera a la revelación. Solo recibe la mesa pública confirmada y la fase, sin reservas, notas, tiradas, órdenes ni credenciales de las plazas.
+3. El enlace permite entrar durante 15 minutos con el anfitrión conectado. Las personas que ya están mirando pueden seguir. Renovarlo sustituye el enlace para nuevas entradas. **Cerrar acceso y expulsar espectadores** desconecta a todos los espectadores e invalida el enlace. Cerrar la sala también termina la vista.
+4. El límite de esta prueba es de cuatro personas por sala contando las plazas de jugador reservadas. Con dos jugadores caben dos espectadores. Una nueva plaza de jugador tiene prioridad. Tras una desconexión, pulsa **Ver partida** con un enlace vigente. Reiniciar el servidor invalida los enlaces de espectador.
+
+Esta función requiere el servidor de salas actualizado. GitHub Pages por sí solo sirve el cliente. La prueba local no implica que haya una sala pública disponible.
+
 ## Guía rápida
 
 | Situación | Qué hacer |

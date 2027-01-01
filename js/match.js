@@ -28,6 +28,7 @@ function resetMatch(starter="a") {
   for(const p of [...board.pieces,...board.fallen,...(board.reserves||[])]){delete p.road;delete p.offRoad;delete p.stream;delete p.maneuver;delete p.spent}
   for(const n of board.notes||[])if(n.due!==null)n.due=Math.max(1,n.due-board.turn.passed*battle.phases.length);
   board.turn=battle.firstTurn(starter);
+  if(board.cost)board.cost.history=[];
   delete board.checkpoint;
   if(board.terms)delete board.terms.concede;
 }
@@ -98,6 +99,7 @@ function brigadeWarning(){
 $("phase").onchange=()=>{
   const step=phaseKeys.indexOf($("phase").value),prev=phaseIndex(board.turn);
   const warning=step>=3?brigadeWarning():"";
+  if(Math.max(0,step-3)!==board.turn.phase&&coach&&!coach.beforeChange()){renderMatch();return}
   if(!dispatch("phase",step<4?{phase:0,step}:{phase:step-3}))return;
   renderBoard();reviewEffects();
   if(warning)notify(warning);
@@ -107,8 +109,9 @@ $("handoff").onclick=()=>{
   if(dispatch("handoff")){resetSelection();renderBoard()}
 };
 $("pass-turn").onclick=()=>{
+  if(coach&&!coach.beforeChange())return;
   const next=battle.nextTurn(board.turn);
-  const warning=brigadeWarning();
+  const warning=[brigadeWarning(),tableExtras?.summary()].filter(Boolean).join("\n");
   if(!confirm((warning?warning+"\n\n":"")+(locale==="pt"?`Passar o turno para ${teamName(next.active)} na ronda ${next.round}?`:english?`Pass the turn to ${teamName(next.active)} in round ${next.round}?`:`¿Pasar el turno al bando ${teamName(next.active)} en la ronda ${next.round}?`)))return;
   if(!dispatch("pass"))return;
   moves.clear();
@@ -131,6 +134,7 @@ $("restore-turn").onclick=()=>{
 };
 
 function renderMatch() {
+  coach?.badge();tableExtras?.render();
   const turn=board.turn;
   $("focus-side").hidden=!board.pieces.some(p=>p.kind==="unit"&&battle.players.includes(p.side));
   $("turn-controls").hidden=!battle.started(board)||!!(soloMode&&board.solo?.preparing);
@@ -203,6 +207,7 @@ function warnLoss(side) {
   return score.withdraw;
 }
 function renderScore() {
+  coach?.panel();tableExtras?.score();
   const turn=board.turn;
   $("starter").value=turn.starter;
   $("starter").disabled=!!(turn.passed||turn.orders.length);
@@ -219,7 +224,7 @@ function renderScore() {
       <span>${tr("Ruptura")} · ${s.lost} / ${s.threshold||"–"} ${english?"losses":tr("bajas")}</span>
       <b>${end?.points[side]??(base+bonus+goals)} ${english?"VP":tr("PV")}</b>
       <span>${locale==="pt"?`${base} por baixas · ${goals} por objetivos · ${bonus} do cenário`:english?`${base} casualties · ${goals} objectives · ${bonus} scenario`:`${base} por bajas · ${goals} por objetivos · ${bonus} de escenario`}</span>
-      ${s.withdraw?`<small>${tr(s.general?"General caído":"Ruptura")} · ${english?"check withdrawal":tr("revisar retirada")}</small>`:""}</div>`;
+      ${s.withdraw?`<small>${tr(s.general?"General caído":s.captured?"Objetivos":"Ruptura")} · ${english?"check withdrawal":tr("revisar retirada")}</small>`:""}</div>`;
   }).join("");
   const edit=!online?.active||online.host&&!online.secret;
   $("round-limit").value=board.solo?.rounds??board.terms?.limit??0;
@@ -440,9 +445,8 @@ function displayRoll(d,mine=true) {
     $("spell-drive").textContent=tr("Retroceso")+" "+push.count+"D6";
     $("spell-drive").onclick=()=>{
       hideRoll();
-      const drive={unit:target.id,actor:target.label,ignored:push.ignored,full:battle.paces(target,board.turn).full||0,...(push.skulls?{skulls:push.skulls}:{})};
-      if(online?.active)return online.send({type:"dice",count:push.count,target:6,drive});
-      const dados=dice(push.count);recordRoll({dados,objetivo:6,exitos:dados.filter(n=>n===6).length,drive});
+      const current=drivePlan(d,target);
+      if(current?.count)rollDrive(target,current);
     };
   }
   layer.classList.toggle("rolling",animate);
@@ -452,6 +456,7 @@ function displayRoll(d,mine=true) {
   rollTimer=setTimeout(hideRoll,animate?5000:4000);
 }
 function renderDice() {
+  coach?.badge();
   const latest=board.rolls[0];
   $("dice-result").textContent=latest?describeRoll(latest):"";
   $("dice-history").innerHTML=board.rolls.slice(0,20).map(d=>`<li><span>${esc(d.cuando)}
@@ -624,7 +629,7 @@ $("board-import").onchange=async e=>{
 };
 $("archive-dialog").onclose=()=>{preview=null};
 $("archive-accept").onclick=()=>{
-  if(!preview)return;
+  if(!preview||!backupTable())return;
   journal?.pause();
   if(!store.set("wm-board-current",preview))return;
   loadBoard(preview);

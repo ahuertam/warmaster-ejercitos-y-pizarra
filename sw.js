@@ -1,8 +1,8 @@
-// recursos: 7de0b64d10f8d006
+// recursos: 696111b1084d7f0b
 const prefix="warmaster-"+self.registration.scope+"-";
-const version=prefix+"2.26-145";
+const version=prefix+"2.26-152";
 const assets=["index.html","css/styles.css","css/hud.css","css/atlas.css","css/missions.css","js/data.js","js/items.js","js/help.js","js/siege-data.js","js/siege.js","js/siege-ui.js","js/rules.js","js/icons.js","js/geometry.js","js/formation.js","js/deployment.js","js/setup.js","js/bestiary.js","js/miniatures.js","js/art.js",
-  "js/pt.js","js/i18n.js","js/app.js","js/session.js","js/illustrated.js","js/atlas.js","js/atlas-ui.js","js/report.js","js/scenery.js","js/terrain.js","js/actions.js","js/solo.js","js/challenges.js","js/solo-ui.js","js/missions.js","js/mission-text.js","js/mission-ui.js","js/hud.js","js/facing.js","js/solo-worker.js","js/battle.js","js/assist.js","js/spells.js","js/archive.js","js/match.js","js/armies.js","js/shooting.js","js/tools.js","js/brigades.js","js/scenarios.js","js/scenes.js","js/online.js","js/install.js","js/tutorial.js","assets/crest.svg","assets/campana.jpg",
+  "js/pt.js","js/i18n.js","js/app.js","js/session.js","js/illustrated.js","js/atlas.js","js/atlas-ui.js","js/report.js","js/scenery.js","js/terrain.js","js/actions.js","js/solo.js","js/challenges.js","js/solo-ui.js","js/missions.js","js/mission-text.js","js/mission-ui.js","js/coach.js","js/table-extras.js","js/watch.js","js/hud.js","js/facing.js","js/solo-worker.js","js/battle.js","js/assist.js","js/spells.js","js/archive.js","js/match.js","js/armies.js","js/shooting.js","js/tools.js","js/brigades.js","js/scenarios.js","js/scenes.js","js/online.js","js/install.js","js/tutorial.js","assets/crest.svg","assets/campana.jpg",
   "assets/icon-192.png","assets/icon-512.png","manifest.webmanifest"];
 self.addEventListener("install",event=>{
   // La versión nueva entra en cuanto está descargada, sin esperar a cerrar todas las pestañas
@@ -18,7 +18,7 @@ self.addEventListener("activate",event=>{
 self.addEventListener("fetch",event=>{
   const req=event.request;
   if(req.method!=="GET"||!req.url.startsWith(self.registration.scope))return;
-  const path=req.url.slice(self.registration.scope.length).split("?")[0]||"index.html";
+  const path=req.url.slice(self.registration.scope.length).split(/[?#]/)[0]||"index.html";
   if(["assets/fortis.mp3","assets/fortis-v2.mp3"].includes(path))return event.respondWith(musicResponse(req));
   if(assets.includes(path))event.respondWith(caches.open(version).then(async cache=>
     (await cache.match(path))||fetch(req)));
